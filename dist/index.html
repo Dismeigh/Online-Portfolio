@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=141">
+  <link rel="stylesheet" href="styles.css?v=142">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -353,6 +353,10 @@
 
     <!-- MAIN -->
     <main id="main-content">
+      <aside class="since" id="since" hidden aria-labelledby="since-h">
+        <div class="since-head"><h2 class="since-h" id="since-h">Since you were last here</h2><span class="since-when" id="since-when"></span><button type="button" class="since-x" id="since-x" aria-label="Hide this">&times;</button></div>
+        <ul class="since-list" id="since-list"></ul>
+      </aside>
       <section id="live" class="content-section command-center sweep">
         <div class="section-kicker"><span>Session 01</span> Signal Check</div>
         <a class="event-callout" id="event-callout" href="/event/" hidden>
@@ -714,7 +718,7 @@
     </footer>
   </div>
 
-  <script src="/home.js?v=4" defer></script>
+  <script src="/home.js?v=5" defer></script>
   <script src="/log.js?v=7" defer></script>
   <script src="/crew.js?v=6" defer></script>
   <script src="/suggest.js?v=1" defer></script>

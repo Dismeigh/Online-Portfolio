@@ -1174,3 +1174,50 @@ if (!window.__dismeighErrors) {
     });
     load();
   })();
+
+
+  // "Since you were last here": for returning visitors, what changed since their last visit (answers, game nights,
+  // notice board posts, Ship's Log entries, videos). The last-visit time stays on this device only.
+  (function () {
+    const box = document.getElementById('since'); if (!box) return;
+    const KEY = 'dm-lastseen', HOUR = 3600000;
+    let last = null, since = 0;
+    try { last = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+    // Keep the same "since" for the whole visit, so clicking around and coming back doesn't wipe the list
+    try { since = Number(sessionStorage.getItem('dm-since')) || 0; } catch {}
+    if (!since) { since = last?.t || 0; try { sessionStorage.setItem('dm-since', String(since)); } catch {} }
+    const seenNights = new Set(last?.nights || []);
+    const save = nights => { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), nights: nights.slice(-40) })); } catch {} };
+    const getJ = u => fetch(u).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    Promise.all([getJ('/api/ask'), getJ('/api/gamenights'), getJ('/api/content/updates'), getJ('/api/log'), getJ('/api/youtube')]).then(([ask, gn, up, log, yt]) => {
+      const nightIds = (gn.nights || []).map(n => n.id);
+      // First visit: just remember it. Back within 6 hours: same visit, nothing new to show (and the clock isn't reset)
+      if (!since) { if (!last) save(nightIds); return; }
+      if (Date.now() - since < 6 * HOUR) return;
+      const after = t => { const ms = typeof t === 'number' ? t : Date.parse(t); return ms > since; };
+      const items = [];
+      const answers = (ask.answers || []).filter(a => after(a.at));
+      if (answers.length) items.push({ href: '/ask/', icon: '❓', text: answers.length === 1 ? `New answer: “${answers[0].q.slice(0, 70)}${answers[0].q.length > 70 ? '…' : ''}”` : `${answers.length} new answers on Ask the Captain` });
+      const nights = (gn.nights || []).filter(n => !seenNights.has(n.id) && n.open);
+      for (const n of nights.slice(0, 2)) items.push({ href: '#gnights', icon: '🎮', text: `New game night: ${n.game}, ${new Date(n.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${n.left ? '' : ' (full, waitlist open)'}` });
+      const posts = (up.updates || []).filter(u => after(u.date + 'T23:59:59'));
+      if (posts.length) items.push({ href: '/map/#new', icon: '📌', text: posts.length === 1 ? `Site update: ${posts[0].title}` : `${posts.length} site updates on the notice board` });
+      const vids = (yt.videos || []).filter(v => after(v.published));
+      if (vids.length) items.push({ href: vids.length === 1 ? vids[0].url : '#highlights', icon: '▶️', text: vids.length === 1 ? `New video: ${vids[0].title}` : `${vids.length} new videos` });
+      const entries = (log.entries || []).filter(e => after(e.at));
+      if (entries.length) items.push({ href: '/log/', icon: '✍️', text: `${entries.length} new Ship’s Log ${entries.length === 1 ? 'entry' : 'entries'}` });
+      save([...new Set([...seenNights, ...nightIds])]);
+      if (!items.length) return;
+      const days = Math.round((Date.now() - since) / 86400000);
+      document.getElementById('since-when').textContent = days < 1 ? 'earlier today' : days === 1 ? 'yesterday' : days < 60 ? `${days} days ago` : 'a while back';
+      const list = document.getElementById('since-list');
+      list.replaceChildren(...items.slice(0, 5).map(i => {
+        const li = document.createElement('li'), a = document.createElement('a');
+        a.href = i.href; if (/^https:/.test(i.href)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        const ic = document.createElement('span'); ic.setAttribute('aria-hidden', 'true'); ic.textContent = i.icon;
+        a.append(ic, document.createTextNode(' ' + i.text)); li.append(a); return li;
+      }));
+      box.hidden = false;
+      document.getElementById('since-x').addEventListener('click', () => { box.hidden = true; });
+    });
+  })();

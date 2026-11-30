@@ -3965,3 +3965,13 @@ html:has(.dash-body) { background: var(--ink); }
 .welcome-tour { color: var(--paper-dim); }
 @media (prefers-reduced-motion: reduce) { .welcome-card { animation: none; } }
 html[data-welcome] .tour-offer { display: none !important; }
+
+/* "Since you were last here" (home, returning visitors) */
+.since { width: min(1100px, calc(100% - 2rem)); margin: 1.2rem auto 0; padding: 0.9rem 1.1rem 1rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--teal); }
+.since-head { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
+.since-h { margin: 0; font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.25rem; }
+.since-when { font-family: "Special Elite", monospace; font-size: 0.85rem; color: var(--paper-dim); }
+.since-x { margin-left: auto; width: 40px; height: 40px; background: none; border: 0; color: var(--paper-dim); font-size: 1.5rem; cursor: pointer; }
+.since-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
+.since-list a { display: inline-block; padding: 0.3rem 0; color: var(--paper); text-decoration: none; border-bottom: 1px dashed transparent; }
+.since-list a:hover, .since-list a:focus-visible { color: var(--mustard); border-bottom-color: var(--mustard); }
