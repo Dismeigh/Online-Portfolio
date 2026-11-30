@@ -1,0 +1,82 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--paper);
+  background: #6441a5;
+  color: #fff;
+  font: 800 0.9rem var(--body);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--ink-3);
+}
+.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
+.ev-schedule li.is-past{ opacity: 0.55; }
+#login-form .dash-btn{ margin-top: 1rem; }
+html:has(.dash-body){ background: var(--ink); }
+#setup-form input{ max-width: 12rem; letter-spacing: 0.3em; font-size: 1.3rem; }
+#setup-form .dash-btn, #code-wrap + .dash-btn{ margin-top: 0.8rem; }
+.dash-body, html:has(.dash-body){ background: var(--ink) none !important; }
+#tu-target{ max-width: 10rem; }
+#bk-form{ margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+#bk-file{ padding: 0.6rem; width: 100%; color: var(--paper); }
+.feed-ic{ display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid currentColor; font-family: var(--display); font-size: 1rem; }
+.feed-log .feed-ic{ color: var(--teal); }
+.feed-kofi .feed-ic{ color: var(--mustard); }
+.feed-arcade .feed-ic{ color: #d85fa0; }
+.feed-secret .feed-ic{ color: #8fb8ff; }
+.hl-dot{ width: 0.9rem; height: 0.9rem; margin-top: 0.3rem; border-radius: 50%; background: #6fbf73; box-shadow: 0 0 8px #6fbf73; }
+.hl-warn .hl-dot{ background: var(--mustard); box-shadow: 0 0 8px var(--mustard); }
+.hl-down .hl-dot{ background: #e0604a; box-shadow: 0 0 8px #e0604a; }
+.hl-state{ font-family: var(--typed); font-size: 0.85rem; color: #8fd393; }
+.hl-warn .hl-state{ color: var(--mustard); }
+.hl-down .hl-state{ color: #f08a75; }
+.rates{ margin-top: 2.6rem; }
+.rates > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+#qr-url{ overflow-wrap: anywhere; }
+.cal-h{ text-align: center; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.cal-d{ position: relative; min-height: 2.9rem; padding: 0.25rem; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--paper); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.cal-d i{ position: absolute; left: 0.3rem; bottom: 0.3rem; display: flex; gap: 0.2rem; }
+.cal-d.is-pick{ background: rgba(227, 169, 47, 0.18); }
+.cal-d.is-late{ color: #f08a75; }
+.cal-job, .cal-stream, .cal-key{ display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; }
+.cal-job{ background: var(--mustard); }
+.cal-stream{ background: #8fb8ff; }
+.cal-key{ vertical-align: 0.05em; margin: 0 0.15rem 0 0.4rem; }
+.cal-key.cal-job{ background: var(--mustard); }
+.cal-key.cal-stream{ background: #8fb8ff; }
+.is-neg{ color: #f08a75 !important; }
+.cal-aud, .cal-key.cal-aud{ display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #d85fa0; }
+#help-find{ width: 100%; margin: 0.4rem 0 0.4rem; }
+.rp-title{ margin: 0.4rem 0 0.8rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--paper); }
+.rp-tiles{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+@media (min-width: 760px){.rp-tiles{ grid-template-columns: repeat(4, minmax(0, 1fr)); }}
+.rp-tile{ padding: 0.7rem 0.8rem; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); display: grid; gap: 0.15rem; }
+.rp-tile span:first-child{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.rp-tile b{ font-family: var(--display); font-weight: 400; font-size: 1.6rem; color: var(--paper); }
+.rp-up{ color: #8fd393; font-size: 0.8rem; }
+.rp-down{ color: #f08a75; font-size: 0.8rem; }
+.rp-flat{ color: var(--paper-dim); font-size: 0.8rem; }
+.rp-cols{ display: grid; gap: 1.2rem; margin-top: 0.6rem; }
+@media (min-width: 760px){.rp-cols{ grid-template-columns: 1fr 1fr; }}
+.rp-cols h4{ margin: 1rem 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: 1.05rem; text-transform: uppercase; color: var(--mustard); letter-spacing: 0.04em; }
+.rp-cols ol, .rp-facts{ margin: 0; padding-left: 1.2rem; color: var(--paper-dim); }
+.rp-cols li{ margin: 0.2rem 0; }
+.rp-cols b{ color: var(--paper); }
+.rp-note{ margin-top: 1rem; }
+@media print{body.print-report *{ visibility: hidden; }body.print-report .dash-report, body.print-report .dash-report *{ visibility: visible; }body.print-report .dash-report{ position: absolute; inset: 0 auto auto 0; width: 100%; color: #000; }body.print-report .dash-report *{ color: #000 !important; background: none !important; box-shadow: none !important; }body.print-report .rp-tile{ border-color: #999; }html:has(body.print-report), body.print-report{ background: #fff !important; background-image: none !important; }}
+.rp-tile b span{ font: inherit; }
+.builder{ margin-top: 2.6rem; max-width: 52rem; }
+.builder > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.ask-h{ margin: 0.5rem 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--mustard); }
+.ss-axis{ stroke: var(--line); stroke-width: 2; }
+.ss-avg{ fill: none; stroke: var(--mustard); stroke-width: 3; }
+.ss-peak{ fill: none; stroke: var(--teal); stroke-width: 2; stroke-dasharray: 6 4; }
+.ss-lbl{ fill: var(--paper-dim); font: 12px var(--typed); }
+.ss-key{ display: inline-block; width: 1.4rem; height: 0; margin: 0 0.3rem 0.2rem 0.6rem; vertical-align: middle; border-top: 3px solid var(--mustard); }
+.ss-key-peak{ border-top: 2px dashed var(--teal); }
+.spotlight{ margin: 1.2rem 0 0.6rem; padding: 0.9rem 1rem; border: 2px solid var(--line); background: rgba(0, 0, 0, 0.25); }
+.spotlight{ text-align: left; }
+.reviews .review-stars{ margin: 0 0 0.4rem; color: var(--mustard); letter-spacing: 0.12em; font-size: 1.1rem; }
+.backlog{ scroll-margin-top: 5rem; }

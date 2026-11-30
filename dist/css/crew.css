@@ -1,0 +1,30 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.crew-section .crew-lede{ max-width: 40rem; margin: 0.4rem 0 0.4rem; font-size: 1.1rem; color: var(--paper); }
+.crew-section .crew-summary{ margin: 0 0 1.4rem; font-family: var(--typed); color: var(--mustard); }
+.crew-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.4rem; }
+.crew-card{ display: flex; flex-direction: column; gap: 0.7rem; padding: 1.1rem; background: var(--ink-2); border-top: 6px solid var(--paper-dim); box-shadow: 8px 8px 0 rgba(0,0,0,0.45); }
+.crew-top{ display: flex; align-items: center; gap: 0.9rem; }
+.crew-pic{ flex: 0 0 72px; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ink); border: 3px solid var(--paper); font-family: var(--display); font-size: 2rem; color: var(--mustard); }
+.crew-pic img{ width: 100%; height: 100%; object-fit: cover; }
+.crew-who{ min-width: 0; }
+.crew-card .crew-name{ margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.15rem, 2.2vw, 1.45rem); line-height: 1.05; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.crew-section .crew-status{ margin: 0.2rem 0 0; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+.crew-section .crew-now{ margin: 0; display: grid; gap: 0.15rem; color: var(--paper); }
+.crew-now strong{ color: var(--mustard); font-family: var(--typed); font-weight: 400; }
+.crew-now span{ overflow-wrap: anywhere; }
+.crew-section .crew-note{ margin: 0; color: var(--paper-dim); }
+.crew-go{ align-self: flex-start; margin-top: auto; }
+.crew-strip{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.8rem 1.3rem; margin-top: 1.6rem; padding: 1rem 1.1rem; background: var(--ink-2); border-left: 6px solid var(--mustard); }
+.crew-chip{ display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.9rem 0.4rem 0.4rem; background: var(--ink); border: 2px solid var(--line); color: var(--paper); text-decoration: none; min-height: 3.2rem; }
+.crew-chip:hover, .crew-chip:focus-visible{ border-color: var(--mustard); }
+.crew-chip-pic{ flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ink-2); border: 2px solid var(--paper-dim); font-family: var(--display); font-size: 1.3rem; color: var(--mustard); }
+.crew-chip-pic img{ width: 100%; height: 100%; object-fit: cover; }
+.crew-chip-text{ display: grid; min-width: 0; }
+.crew-chip-name{ font-family: var(--display); letter-spacing: 0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.crew-chip-status{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+@media (max-width: 860px){.crew-strip{ grid-template-columns: 1fr; }}
+.coop-row{ border-left-color: #6fbf73; }
+.coop-row .status-dot{ background: #6fbf73; }
+.coop-row strong span:first-child{ color: var(--paper-dim); }
+.coop-row a{ color: var(--mustard); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.coop-row a:hover, .coop-row a:focus-visible{ color: var(--paper); }

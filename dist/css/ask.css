@@ -1,0 +1,27 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.ask-h{ margin: 0.5rem 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--mustard); }
+.ask-list{ margin: 0; padding: 0; list-style: none; display: grid; gap: 1.1rem; max-width: 44rem; }
+.ask-item{ padding: 1rem 1.1rem; background: var(--ink-2); border-left: 5px solid var(--mustard); }
+.ask-q{ display: flex; gap: 0.7rem; margin: 0; font-weight: 600; color: var(--paper); overflow-wrap: anywhere; }
+.ask-by{ margin: 0.35rem 0 0.8rem 2.4rem; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.ask-a{ display: flex; gap: 0.7rem; }
+.ask-a-text{ color: var(--paper); overflow-wrap: anywhere; }
+.ask-a-text p{ margin: 0 0 0.5rem; }
+.ask-a-text p:last-child{ margin: 0; }
+.ask-tag{ flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; background: var(--mustard); color: var(--ink); font-family: var(--display); }
+.ask-tag-a{ background: var(--red); color: var(--paper); }
+.ask-up{ margin-bottom: 2rem; }
+.ask-up-intro{ margin: -0.4rem 0 1rem; opacity: 0.85; }
+.ask-up-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.ask-up-item{ padding: 0.9rem 1.1rem; background: var(--ink-2); border-left: 5px dashed var(--teal); }
+.ask-metoo{ min-height: 40px; padding: 0.35rem 0.9rem; background: transparent; color: inherit; border: 2px solid var(--paper-dim, #b8ad98); font: inherit; font-weight: 700; cursor: pointer; }
+.ask-metoo:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.ask-search{ margin: 0 0 1.2rem; max-width: 44rem; }
+.ask-search input{ width: 100%; min-height: 46px; padding: 0.55rem 0.8rem; background: var(--ink-2); color: inherit; border: 1px solid var(--line); font: inherit; }
+.ask-search input:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 1px; }
+.ask-search-count{ margin: 0.4rem 0 0; min-height: 1.2em; font-size: 0.9rem; color: var(--paper-dim); }
+.ask-share{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.ask-share-btn{ min-height: 38px; padding: 0.3rem 0.8rem; background: transparent; color: var(--paper-dim); border: 1px solid var(--line); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.ask-share-btn:hover, .ask-share-btn:focus-visible{ color: var(--mustard); border-color: var(--mustard); }
+.ask-item{ scroll-margin-top: 6rem; }
+.ask-item.is-linked{ box-shadow: 0 0 0 2px var(--mustard); }

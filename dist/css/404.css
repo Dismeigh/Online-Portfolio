@@ -1,0 +1,15 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.lost-code{ margin: 0.2rem 0 0; font-family: var(--display); font-size: clamp(5rem, 22vw, 9rem); line-height: 0.9; color: var(--paper); }
+.lost-search{ display: grid; gap: 0.4rem; margin: 0 auto 1.2rem; max-width: 420px; text-align: left; }
+.lost-search label{ font-family: var(--typed); color: var(--paper-dim); font-size: 0.9rem; }
+.lost-search-row{ display: flex; gap: 0.5rem; }
+.lost-search input{ flex: 1; min-width: 0; min-height: 2.9rem; padding: 0.5rem 0.8rem; border: 2px solid var(--paper); background: var(--ink); color: var(--paper); font: 16px var(--body); }
+.lost-search input:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.lost-search .lost-search-row button{ flex: 0 0 auto; width: auto; min-width: 0; padding: 0 1.1rem; cursor: pointer; }
+.lost-quote{ margin: 1.6rem auto 0; padding-top: 1.2rem; max-width: 420px; border-top: 1px dashed var(--line); }
+.lost-quote figcaption{ font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.lost-quote blockquote{ margin: 0.5rem 0 0; }
+.lost-quote blockquote p{ margin: 0; font-family: var(--display); font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; color: var(--paper); }
+.lost-quote blockquote p::before{ content: '\201C'; color: var(--red); }
+.lost-quote blockquote p::after{ content: '\201D'; color: var(--red); }
+.lost-quote-by{ margin: 0.4rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); }

@@ -1,0 +1,9 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.spotted-photo{ margin: 0; }
+.spotted-photo img{ display: block; width: 100%; height: auto; border: 5px solid var(--paper); box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.55); transform: rotate(-1.5deg); }
+.spotted-photo figcaption{ margin-top: 0.9rem; font-family: var(--typed); color: var(--mustard); }
+.spotted-copy h2{ margin: 0 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; }
+.spotted-copy ul{ margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.spotted-copy a{ color: var(--mustard); font-weight: 700; }
+.spotted-note{ margin-top: 1.2rem; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+@media (max-width: 720px){.spotted-photo{ max-width: 340px; }}

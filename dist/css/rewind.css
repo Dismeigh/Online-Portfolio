@@ -1,0 +1,32 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.rw-years{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.rw-years a{ display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.2rem 0.75rem; border: 2px solid var(--paper); color: var(--paper); font-family: var(--display); letter-spacing: 0.04em; text-decoration: none; }
+.rw-years a[aria-current="page"], .rw-years a:hover{ background: var(--paper); color: var(--ink); }
+.rw-status{ font-family: var(--typed); color: var(--paper-dim); }
+.rw-tiles{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.rw-tile{ padding: 1rem 1.1rem 1.2rem; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5); }
+.rw-tile:nth-child(odd){ transform: rotate(-1deg); }
+.rw-tile:nth-child(even){ transform: rotate(1deg); }
+.rw-tile span{ display: block; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
+.rw-tile strong{ display: block; margin-top: 0.3rem; font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 4vw, 2.6rem); line-height: 1.05; text-transform: uppercase; overflow-wrap: break-word; }
+.rw-tile strong.is-text{ font-size: clamp(1.25rem, 2.6vw, 1.9rem); }
+.rw-grid{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; margin-top: 2rem; }
+.rw-card{ padding: 1.4rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--mustard); }
+.rw-card:nth-child(2){ border-left-color: var(--teal); }
+.rw-card h2{ margin: 0 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; }
+.rw-months, .rw-games{ margin: 0; padding: 0; list-style: none; display: grid; gap: 0.35rem; }
+.rw-months li{ display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) 2rem; align-items: center; gap: 0.6rem; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.rw-bar{ height: 0.9rem; background: var(--ink-3); }
+.rw-bar i{ display: block; height: 100%; background: var(--mustard); }
+.rw-n{ text-align: right; color: var(--paper); }
+.rw-games li{ display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0 0.6rem; padding: 0.5rem 0; border-bottom: 1px dashed var(--line); }
+.rw-rank{ grid-row: span 2; font-family: var(--display); font-size: 1.5rem; color: var(--mustard); }
+.rw-game{ font-weight: 600; }
+.rw-gh{ font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.rw-note{ margin: 0.8rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.rw-facts{ margin-top: 1.6rem; display: grid; gap: 0.4rem; color: var(--paper-dim); }
+.rw-facts p{ margin: 0; }
+.rw-facts strong{ color: var(--paper); }
+.rw-share{ margin-top: 1.4rem; }
+.rw-fine{ margin-top: 1rem; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+@media (max-width: 760px){.rw-tiles{ grid-template-columns: repeat(2, minmax(0, 1fr)); }.rw-grid, .lore-grid{ grid-template-columns: 1fr; }.lore-card, .rw-tile{ transform: none !important; }}

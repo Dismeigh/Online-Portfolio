@@ -1,0 +1,4 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.shop-title{ font-size: clamp(2.4rem, 8vw, 3.6rem); margin-top: 0.2rem; }
+.shop-retry{ margin: 1.2rem 0 0; font-size: 0.95rem; }
+.shop-retry a{ color: var(--mustard); }

@@ -1,0 +1,48 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.press-h{ margin: 2.4rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
+.press-copy{ max-width: 42rem; }
+.press-bio{ display: flex; gap: 1rem; align-items: flex-start; max-width: 46rem; padding: 1rem 1.1rem; background: var(--ink-2); border-left: 4px solid var(--mustard); }
+.press-bio p{ margin: 0; flex: 1; }
+.press-copy-btn{ flex: none; min-height: 2.5rem; padding: 0 1rem; background: transparent; color: var(--mustard); border: 2px solid var(--mustard); font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
+.press-copy-btn:hover, .press-copy-btn:focus-visible{ background: var(--mustard); color: var(--ink); }
+.press-grid{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.4rem; }
+.press-grid li{ display: grid; gap: 0.7rem; justify-items: start; }
+.press-grid img{ width: 100%; height: auto; border: 3px solid var(--paper); }
+.press-swatches{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; }
+.press-swatches li{ display: flex; align-items: center; gap: 0.6rem; }
+.press-swatches span{ width: 2.2rem; height: 2.2rem; border: 2px solid var(--paper); }
+.press-font-anton{ font-family: var(--display); font-size: 1.2em; }
+.press-font-typed{ font-family: var(--typed); }
+.press-font-body{ font-family: var(--body); font-weight: 800; }
+.press-links{ columns: 2 14rem; padding-left: 1.2rem; }
+.press-links li{ margin: 0.35rem 0; }
+@media (max-width: 560px){.press-bio{ flex-direction: column; }}
+.press-collab{ max-width: 46rem; margin: 1.6rem 0 0.4rem; padding: 1.1rem 1.2rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 var(--teal); }
+.press-collab-tag{ display: inline-block; margin: 0 0 0.7rem; padding: 0.2rem 0.7rem; background: var(--teal); color: var(--paper); font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.press-collab-kinds{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.press-collab-kinds li{ padding: 0.25rem 0.7rem; border: 2px solid var(--ink); font-weight: 600; }
+.press-collab-note{ margin: 0.8rem 0 0; font-weight: 600; }
+.press-collab-how{ margin: 0.7rem 0 0; font-family: var(--typed); font-size: 0.9rem; }
+.press-collab-how a{ color: var(--red); }
+.press-collab-form-wrap{ margin-top: 0.9rem; border-top: 2px dashed rgba(20, 17, 15, 0.3); padding-top: 0.7rem; }
+.press-collab-form-wrap summary{ min-height: 2.5rem; display: flex; align-items: center; font-family: var(--display); font-size: 1.15rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--red); cursor: pointer; }
+.press-collab-form{ display: grid; gap: 0.35rem; margin-top: 0.4rem; }
+.press-collab-form label{ margin-top: 0.4rem; font-family: var(--typed); color: #5a4c41; }
+.press-collab-form label span{ font-size: 0.8rem; }
+.press-collab-form input, .press-collab-form select, .press-collab-form textarea{ width: 100%; min-height: 2.75rem; padding: 0.5rem 0.7rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; }
+.press-collab-form input:focus, .press-collab-form select:focus, .press-collab-form textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
+.press-collab-form .press-collab-send{ justify-self: start; margin-top: 0.8rem; background: var(--ink); color: var(--mustard); border-color: var(--ink); cursor: pointer; font-size: 1rem; }
+.press-collab-form .press-collab-send:hover, .press-collab-form .press-collab-send:focus-visible{ background: var(--red); color: var(--paper); border-color: var(--red); }
+.press-collab-msg{ margin: 0.3rem 0 0; font-weight: 700; color: #9e3326; }
+.press-collab-fine{ margin: 0; font-size: 0.8rem; color: #5a4c41; }
+.press-past{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; max-width: 46rem; }
+.press-past li{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; padding: 0.6rem 0.9rem; background: var(--ink-2); border-left: 4px solid var(--teal); }
+.press-past a, .press-past b{ font-family: var(--display); font-weight: 400; font-size: 1.15rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--mustard); }
+.press-past span{ color: var(--paper); }
+.press-past small{ margin-left: auto; font-family: var(--typed); color: var(--paper-dim); }
+.press-nights{ margin: 0.9rem 0 0; }
+.press-nights-h{ margin: 0 0 0.4rem; font-family: var(--typed); color: #5a4c41; font-size: 0.9rem; }
+.press-nights-list{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.press-night{ min-height: 2.75rem; padding: 0.3rem 0.8rem; background: #fffaf0; color: var(--ink); border: 2px solid var(--teal); font: 700 0.9rem/1.2 "Work Sans", sans-serif; cursor: pointer; }
+.press-night:hover, .press-night:focus-visible{ background: var(--teal); color: var(--paper); outline: none; }
+#cr-night-wrap{ display: grid; gap: 0.35rem; }

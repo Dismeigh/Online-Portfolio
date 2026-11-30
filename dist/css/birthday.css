@@ -1,0 +1,11 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.log-bday{ max-width: 44rem; margin: 0 0 1.2rem; padding: 0.8rem 1rem; background: var(--mustard); color: var(--ink); font-weight: 600; box-shadow: 6px 6px 0 var(--red); }
+.log-bday a{ color: var(--ink); text-decoration: underline; }
+.bday-year{ margin-top: 1.8rem; }
+.bday-h{ margin: 0 0 0.8rem; font-family: var(--display); font-weight: 400; font-size: 2.2rem; color: var(--mustard); }
+.bday-h small{ font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+.bday-list{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.9rem; }
+.bday-card{ padding: 0.8rem 0.9rem; background: var(--paper); color: var(--ink); transform: rotate(var(--tilt, -1deg)); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5); }
+.bday-card:nth-child(2n){ --tilt: 1.2deg; }
+.bday-card:nth-child(3n){ --tilt: -0.4deg; }
+.bday-card strong{ font-family: var(--display); font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: var(--red); }

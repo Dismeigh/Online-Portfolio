@@ -31,14 +31,18 @@ test('Gear and debut pages are hidden (404) until switched on', async () => {
 test('old /new/ link redirects to the notice board', async () => {
   const r = await v.get('/new/'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/map\/#new$/);
 });
-test('version numbers match: every page asks for the same styles.css and app.js version', () => {
+test('stylesheets are built from styles/styles.css and up to date', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync('python3', ['scripts/split-css.py', '--check'], { stdio: 'pipe' });  // throws (and fails) if out of date
+});
+test('version numbers match: every page asks for the same core.css and app.js version', () => {
   const seen = { css: new Set(), app: new Set() };
   for (const p of ['/', ...PAGES]) {
     const html = fs.readFileSync(path.join(DIST, p === '/' ? 'index.html' : p.slice(1) + 'index.html'), 'utf8');
-    for (const m of html.matchAll(/\/styles\.css\?v=(\d+)/g)) seen.css.add(m[1]);
+    for (const m of html.matchAll(/\/core\.css\?v=(\w+)/g)) seen.css.add(m[1]);
     for (const m of html.matchAll(/\/app\.js\?v=(\d+)/g)) seen.app.add(m[1]);
   }
-  assert.ok(seen.css.size <= 1, `styles.css versions: ${[...seen.css]}`);
+  assert.ok(seen.css.size === 1, `core.css versions: ${[...seen.css]}`);
   assert.ok(seen.app.size <= 1, `app.js versions: ${[...seen.app]}`);
 });
 test('the service worker precaches files that exist', () => {

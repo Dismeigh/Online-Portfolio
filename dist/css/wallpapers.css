@@ -1,0 +1,28 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.wp-grid{ list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.6rem; }
+.wp-card{ display: grid; gap: 0.6rem; justify-items: center; text-align: center; }
+.wp-card > a:first-child{ display: block; width: 100%; max-width: 240px; border: 4px solid var(--paper); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); transition: transform 0.15s ease; }
+.wp-card > a:first-child:hover, .wp-card > a:first-child:focus-visible{ transform: translateY(-4px) rotate(-1deg); }
+.wp-card > a:first-child:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 4px; }
+.wp-card img{ display: block; width: 100%; height: auto; }
+.wp-card h2{ margin: 0.4rem 0 0; font-family: var(--display); font-weight: 400; font-size: 1.5rem; text-transform: uppercase; }
+.poster-section{ margin-top: 3rem; }
+.poster-maker{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 2rem; align-items: start; margin-top: 1.4rem; }
+.poster-form{ display: grid; gap: 0.45rem; }
+.poster-form label{ font-family: var(--typed); color: var(--paper-dim); margin-top: 0.6rem; }
+.poster-form input[type="text"]{ min-height: 2.75rem; padding: 0 0.8rem; background: var(--ink-2); color: var(--paper); border: 2px solid var(--line); font: inherit; font-size: 1rem; }
+.poster-form input[type="text"]:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.poster-form input[type="file"]{ color: var(--paper-dim); font: inherit; }
+.poster-chips{ display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.poster-chips button{ min-height: 2.25rem; padding: 0 0.8rem; background: transparent; color: var(--paper); border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.poster-chips button:hover, .poster-chips button:focus-visible{ border-color: var(--mustard); color: var(--mustard); }
+.poster-link{ justify-self: start; min-height: 2.25rem; background: none; border: 0; color: var(--mustard); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+.poster-actions{ display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; }
+.poster-canvas{ width: 100%; height: auto; border: 4px solid var(--paper); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); }
+@media (max-width: 760px){.poster-maker{ grid-template-columns: 1fr; }.poster-canvas{ max-width: 340px; justify-self: center; order: -1; }}
+.poster-styles{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
+.poster-styles legend{ margin-bottom: 0.4rem; padding: 0; font-family: var(--typed); color: var(--paper-dim); }
+.poster-styles label{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.9rem; border: 2px solid var(--line); border-radius: 999px; color: var(--paper); cursor: pointer; }
+.poster-styles label:has(input:checked){ border-color: var(--mustard); background: var(--mustard); color: var(--ink); }
+.poster-styles input{ accent-color: var(--ink); }
+.poster-styles label:has(input:focus-visible){ outline: 3px solid var(--mustard); outline-offset: 2px; }

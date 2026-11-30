@@ -1,0 +1,37 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.guide-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+.guide-card{ padding: 1.2rem 1.25rem 1.3rem; background: var(--ink-2); border-top: 6px solid var(--mustard); box-shadow: 8px 8px 0 rgba(0,0,0,0.45); }
+.guide-card.guide-rules{ background: var(--paper); color: var(--ink); border-top-color: var(--red); box-shadow: 8px 8px 0 var(--red); }
+.guide-section .guide-num{ margin: 0; font-family: var(--typed); color: var(--mustard); }
+.guide-section .guide-rules .guide-num{ color: #9e3326; }
+.guide-card h2{ margin: 0.1rem 0 0.7rem; font-family: var(--display); font-weight: 400; font-size: clamp(1.7rem, 4vw, 2.2rem); line-height: 1; text-transform: uppercase; }
+.guide-section .guide-card p{ color: var(--paper-dim); }
+.guide-section .guide-note{ margin: -0.3rem 0 0.6rem; font-size: 0.92rem; }
+.guide-list{ margin: 0; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
+.guide-rules .guide-list{ color: #2a231e; }
+.guide-rules .guide-list li::marker{ color: var(--red); }
+.guide-links{ color: var(--paper); }
+.guide-links a{ color: var(--mustard); font-weight: 600; }
+.guide-cmd-list{ margin: 0; display: grid; gap: 0.45rem; }
+.guide-cmd-list div{ display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.6rem; align-items: baseline; }
+.guide-cmd-list dt code{ display: inline-block; padding: 0.05rem 0.45rem; background: var(--ink); color: var(--mustard); border: 1px solid var(--line); font-family: var(--typed); font-size: 0.95rem; }
+.guide-cmd-list dd{ margin: 0; color: var(--paper); }
+.guide-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem !important; }
+@media (max-width: 860px){.guide-grid{ grid-template-columns: 1fr; }.guide-cmd-list div{ grid-template-columns: 6.5rem minmax(0, 1fr); }}
+.discord-dot{ width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #3ba55d; box-shadow: 0 0 0 3px rgba(59, 165, 93, 0.3); }
+.guide-crew{ grid-column: 1 / -1; border-top-color: #5865f2; scroll-margin-top: 5rem; }
+.crew-count{ display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.8rem; font-family: var(--typed); color: var(--paper-dim); }
+.crew-count b{ color: var(--paper); font-family: var(--display); font-weight: 400; font-size: 1.2rem; letter-spacing: 0.02em; }
+.crew-decks{ list-style: none; margin: 0.6rem 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
+.crew-decks li{ display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: start; padding: 0.7rem 0.85rem; background: rgba(0, 0, 0, 0.28); border-left: 4px solid var(--mustard); }
+.crew-decks li > span[aria-hidden]{ grid-row: span 2; font-size: 1.3rem; line-height: 1.2; }
+.crew-decks b{ color: var(--paper); }
+.crew-decks li > span:last-child{ color: var(--paper-dim); font-size: 0.92rem; }
+.crew-cols{ display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem 2rem; }
+.crew-cols h3{ margin: 0 0 0.5rem; font-family: var(--display); font-weight: 400; font-size: 1.25rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--mustard); }
+.crew-steps{ margin: 0; padding-left: 1.3rem; display: grid; gap: 0.3rem; }
+.crew-ranks{ margin: 0 0 0.3rem; font-family: var(--typed); color: var(--paper); line-height: 1.7; }
+.crew-ranks span{ color: var(--mustard); }
+.crew-notes{ margin: 1rem 0 0; color: var(--paper-dim); }
+.crew-board{ background: #5865f2; border-color: #5865f2; color: #fff; }
+.crew-board:hover, .crew-board:focus-visible{ background: var(--paper); color: var(--ink); }

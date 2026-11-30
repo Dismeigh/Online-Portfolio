@@ -1,0 +1,34 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.event-section .ev-loading p, .event-section .ev-empty p{ color: var(--paper-dim); max-width: 40rem; }
+.ev-status{ margin: 0 0 0.6rem; }
+.ev-badge{ display: inline-block; padding: 0.15rem 0.7rem; background: var(--mustard); color: var(--ink); font-family: var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
+[data-event-phase="live"] .ev-badge{ background: var(--red); color: var(--paper); }
+[data-event-phase="live"] .ev-badge::before{ content: "\25CF  "; }
+[data-event-phase="ended"] .ev-badge{ background: var(--paper-dim); }
+.event-section .ev-when{ margin: 0.3rem 0 1.2rem; font-family: var(--typed); color: var(--mustard); }
+.ev-clock{ display: inline-block; margin-bottom: 1.4rem; padding: 0.9rem 1.2rem 1rem; background: var(--ink); border: 3px solid var(--paper); box-shadow: 8px 8px 0 var(--red); }
+.ev-clock[hidden]{ display: none; }
+.event-section .ev-clock-label{ margin: 0 0 0.4rem; font-family: var(--typed); color: var(--paper-dim); }
+.ev-clock-digits{ display: flex; gap: clamp(0.6rem, 3vw, 1.4rem); }
+.ev-clock-digits span{ display: grid; justify-items: center; min-width: 3.2ch; }
+.ev-clock-digits b{ font-family: var(--display); font-weight: 400; font-size: clamp(2.4rem, 9vw, 4.4rem); line-height: 1; color: var(--mustard); font-variant-numeric: tabular-nums; }
+.ev-clock-digits small{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); text-transform: uppercase; }
+.event-section .ev-desc{ max-width: 44rem; font-size: 1.08rem; color: var(--paper); }
+.ev-goal{ max-width: 44rem; margin: 1.4rem 0; padding: 1rem 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 rgba(0,0,0,0.5); }
+.ev-goal-top{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1rem; align-items: baseline; }
+.event-section .ev-goal-label{ margin: 0; font-family: var(--display); font-size: 1.35rem; text-transform: uppercase; color: var(--ink); }
+.event-section .ev-goal-nums{ margin: 0; font-family: var(--typed); color: #5a4c41; }
+.ev-goal-bar{ height: 1.4rem; margin-top: 0.6rem; background: #d9ccb2; border: 3px solid var(--ink); }
+.ev-goal-bar span{ display: block; height: 100%; width: 0; background: repeating-linear-gradient(-45deg, var(--red) 0 12px, #9e3326 12px 24px); transition: width 0.8s ease; }
+.ev-goal-link{ margin-top: 0.8rem; }
+.ev-goal-link[hidden]{ display: none; }
+.ev-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 1rem 0; }
+.ev-schedule-wrap{ margin-top: 1.8rem; max-width: 44rem; }
+.ev-schedule-wrap[hidden]{ display: none; }
+.ev-schedule{ margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.ev-schedule li{ display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr); gap: 1rem; padding: 0.65rem 0.8rem; border-bottom: 1px dashed rgba(239,230,210,0.25); }
+.ev-sched-time{ font-family: var(--typed); color: var(--mustard); }
+.ev-sched-title{ color: var(--paper); }
+.ev-schedule li.is-past{ opacity: 0.55; }
+@media (max-width: 560px){.ev-schedule li{ grid-template-columns: 1fr; gap: 0.15rem; }}
+.ev-tip[hidden]{ display: none; }

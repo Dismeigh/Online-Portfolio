@@ -1,0 +1,21 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.inv-head{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 3px solid #14110f; }
+.inv-brand{ margin: 0; font-family: var(--display); font-size: 1.8rem; text-transform: uppercase; line-height: 1; }
+.inv-from{ margin: 0.3rem 0 0; font-size: 0.85rem; color: #5a4c41; }
+.inv-meta{ text-align: right; }
+.inv-meta p{ margin: 0; }
+.inv-word{ font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; color: #9e3326; }
+.inv-loading{ margin: 1rem 0 0; }
+.inv-to{ display: grid; margin: 1rem 0; }
+.inv-to span:first-child{ font-family: var(--typed); font-size: 0.85rem; color: #5a4c41; }
+.inv-to b{ font-size: 1.2rem; }
+.inv-table{ width: 100%; border-collapse: collapse; margin: 0.5rem 0 1rem; }
+.inv-table th, .inv-table td{ padding: 0.55rem 0.4rem; border-bottom: 1px solid #d8ccb6; text-align: left; }
+.inv-table thead th{ font-family: var(--typed); font-weight: 400; font-size: 0.85rem; color: #5a4c41; border-bottom: 2px solid #14110f; }
+.inv-table tfoot th, .inv-table tfoot td{ font-weight: 800; border-bottom: 0; }
+.inv-stamp{ display: inline-block; margin: 0 0 1rem; padding: 0.3rem 0.9rem; border: 3px solid; font-family: var(--display); font-size: 1.3rem; text-transform: uppercase; transform: rotate(-3deg); }
+.inv-stamp.is-paid{ color: #2e7d32; }
+.inv-stamp.is-deposit{ color: #9e6a00; }
+.inv-terms{ margin: 0 0 1rem; font-size: 0.9rem; color: #5a4c41; white-space: pre-wrap; }
+.inv-actions{ display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0; }
+@media print{.invoice-page, .invoice-page body{ background: #fff !important; }}

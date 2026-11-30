@@ -1,0 +1,23 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.gear-preview{ margin: 1rem 0 0; padding: 0.7rem 1rem; background: rgba(227, 169, 43, 0.14); border-left: 5px solid var(--mustard); color: var(--paper); font-weight: 600; max-width: 44rem; }
+.debut-stage{ position: relative; width: min(320px, 80vw); aspect-ratio: 4 / 5; margin: 1.6rem 0 1rem; background: #0b0a09; border: 2px solid var(--line); overflow: hidden; box-shadow: 8px 8px 0 var(--mustard); }
+.debut-figure{ position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--teal); opacity: 0.85; transition: filter 1s ease; }
+.debut-static{ position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: screen; transition: opacity 1.4s ease; }
+.debut-img{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: debut-in 1.6s ease both; }
+.debut-img[hidden]{ display: none; }
+.debut-stage.is-revealed .debut-static{ opacity: 0; }
+.debut-stage.is-revealed .debut-figure{ filter: none !important; }
+.debut-signal{ position: absolute; left: 0.6rem; bottom: 0.4rem; margin: 0; font-family: "Special Elite", monospace; font-size: 0.85rem; color: var(--mustard); text-shadow: 0 1px 2px #000; }
+.debut-count-label{ margin: 0 0 0.3rem; font-family: "Special Elite", monospace; color: var(--mustard); }
+.debut-clock{ display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.debut-clock div{ min-width: 4.4rem; padding: 0.5rem 0.6rem; text-align: center; border: 1px solid var(--line); background: var(--ink-2); }
+.debut-clock b{ display: block; font-family: var(--display); font-weight: 400; font-size: 2.2rem; line-height: 1; }
+.debut-clock span{ font-size: 0.8rem; color: var(--paper-dim); }
+.debut-when{ margin: 0.6rem 0 0; color: var(--paper-dim); }
+.debut-h{ font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.8rem; margin: 0.4rem 0 0.8rem; }
+.debut-credits{ list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.4rem; }
+.debut-credits span{ display: inline-block; min-width: 7rem; color: var(--paper-dim); font-family: "Special Elite", monospace; font-size: 0.9rem; }
+.debut-credits a{ color: var(--mustard); }
+.debut-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 1.2rem; }
+.debut-msg{ min-height: 1.2em; margin: 0.6rem 0 0; }
+@media (prefers-reduced-motion: reduce){.debut-img{ animation: none; }.debut-figure, .debut-static{ transition: none; }}

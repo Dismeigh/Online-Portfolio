@@ -1,7 +1,10 @@
 # Browser caching. Pages and data keep Cloudflare's default (always re-check), so updates show right away.
 # Styles and scripts are loaded with ?v= version numbers, so browsers can keep them for 30 days.
-/styles.css
-  Cache-Control: public, max-age=2592000
+# Stylesheets carry a fingerprint of their contents (?v=...), so a changed file always gets a new address
+/core.css
+  Cache-Control: public, max-age=31536000, immutable
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
 /app.js
   Cache-Control: public, max-age=2592000
 /bounty-run.js
