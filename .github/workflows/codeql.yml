@@ -1,0 +1,37 @@
+name: Code scanning
+
+# GitHub's CodeQL reads the site's JavaScript (dist/, functions/, lib/) looking for common security mistakes,
+# like visitor text ending up in a page unescaped or in a database query. Runs on every push to main and once a
+# week. Findings show under the repository's Security tab -> Code scanning, and GitHub emails new ones.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '23 13 * * 2'   # Tuesdays, ~8:23 AM Eastern
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+          config: |
+            paths-ignore:
+              - node_modules
+              - tests
+              - scripts
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

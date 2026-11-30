@@ -1,0 +1,20 @@
+# Dependabot: checks once a week whether the code library the site uses (ical.js) or the GitHub Actions in
+# .github/workflows have a newer version or a known security problem, and opens a pull request to update it.
+# The tests run on that pull request, so you can see it's safe before merging.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:17"
+      timezone: America/New_York
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    labels: [dependencies]
