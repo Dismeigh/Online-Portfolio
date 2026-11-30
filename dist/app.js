@@ -17,6 +17,12 @@ if (!window.__dismeighErrors) {
     const r = e.reason, stack = String(r?.stack || ''), m = stack.match(/(https?:\/\/[^\s)]+?):(\d+):\d+/);
     if (m) report(r?.message || String(r), m[1], Number(m[2]));
   });
+  // Content Security Policy: if the browser blocks something on this site, report it (only the kind of thing and where
+  // it came from, never page content), so a too-strict rule or an injected script shows up in Error reports
+  addEventListener('securitypolicyviolation', e => {
+    let from = 'inline'; try { from = e.blockedURI && /^https?:/.test(e.blockedURI) ? new URL(e.blockedURI).host : e.blockedURI || 'inline'; } catch {}
+    report(`Security policy blocked ${String(e.effectiveDirective || e.violatedDirective).split(' ')[0]} from ${from}`, location.href, e.lineNumber || 0);
+  });
 }
 (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,6 +65,30 @@ if (!window.__dismeighErrors) {
         el.innerHTML = l.live ? '<b class="welcome-live">I&rsquo;m live right now!</b> Come hang out.'
           : n && !n.allDay ? `Next stream: <b>${when(n.start)}</b>${n.title ? ` &middot; ${String(n.title).replace(/[&<>"']/g, '')}` : ''}` : 'Follow so you catch the next stream.';
       });
+    } catch {}
+  })();
+
+  // Real-world speed (lib/vitals.js): how fast this page loaded and reacted, sent once when leaving the page.
+  // Only the page, "phone" or "computer", and four timings. Nothing about the visitor.
+  (() => {
+    try {
+      if (!('PerformanceObserver' in window) || /^\/(dashboard|overlay)\//.test(location.pathname)) return;
+      const v = { lcp: null, cls: 0, inp: null };
+      const watch = (type, fn) => { try { new PerformanceObserver(l => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...(type === 'event' ? { durationThreshold: 40 } : {}) }); } catch {} };
+      watch('largest-contentful-paint', e => { v.lcp = Math.round(e.renderTime || e.startTime); });
+      // Layout jumps: biggest burst (shifts less than 1 s apart, within 5 s), ignoring ones right after a tap or key
+      let burst = 0, first = 0, last = 0;
+      watch('layout-shift', e => { if (e.hadRecentInput) return; if (e.startTime - last > 1000 || e.startTime - first > 5000) { burst = 0; first = e.startTime; } burst += e.value; last = e.startTime; v.cls = Math.max(v.cls, burst); });
+      watch('event', e => { if (e.interactionId) v.inp = Math.max(v.inp || 0, Math.round(e.duration)); });
+      let sent = false;
+      const send = () => {
+        if (sent) return; sent = true;
+        const nav = performance.getEntriesByType('navigation')[0];
+        const body = JSON.stringify({ p: location.pathname, d: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 'phone' : 'computer', lcp: v.lcp, cls: Math.round(v.cls * 1000) / 1000, inp: v.inp, ttfb: nav ? Math.round(nav.responseStart) : null });
+        try { navigator.sendBeacon && navigator.sendBeacon('/api/vitals', new Blob([body], { type: 'application/json' })); } catch {}
+      };
+      addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(); });
+      addEventListener('pagehide', send);
     } catch {}
   })();
 

@@ -746,8 +746,22 @@
     drawDebut(r.data.debut, r.data.preview);
     flash($('db-msg'), bad ? 'Saved, but a link that didn\u2019t start with https:// was left out.' : r.data.debut.on ? 'Saved. The page is live at /debut/.' : 'Saved. The page is still hidden: tick the box when you\u2019re ready.');
   });
+  // ---------- Real-world speed ----------
+  const rvFmt = (k, x) => x == null ? '\u2013' : k === 'cls' ? String(x) : x >= 1000 ? `${(x / 1000).toFixed(1)} s` : `${x} ms`;
+  const rvCell = (k, m) => `<td class="rv-${m?.grade || 'none'}">${rvFmt(k, m?.p75)}</td>`;
+  async function loadVitals() {
+    const r = await api(`vitals?days=${$('rv-days').value}&dev=${$('rv-dev').value}`); if (r.status !== 200) return;
+    const d = r.data, pname = p => p === '/' ? 'Home' : p.replace(/^\/|\/$/g, '').replace(/^./, c => c.toUpperCase());
+    if (!d.pages.length) { $('rv-body').innerHTML = '<p class="dash-note">No numbers yet. They start coming in as people visit (counted from today).</p>'; return; }
+    const worst = d.pages.filter(p => p.visits >= 10 && p.lcp.grade === 'poor')[0];
+    $('rv-body').innerHTML = `<div class="dash-rv-all">${['lcp', 'cls', 'inp', 'ttfb'].map(k => `<div class="rv-${d.all[k].grade || 'none'}"><span>${esc(d.metrics[k].label)}</span><b>${rvFmt(k, d.all[k].p75)}</b></div>`).join('')}</div>
+      ${worst ? `<p class="dash-note">Slowest busy page: <b>${esc(pname(worst.page))}</b>. Its main content takes about ${rvFmt('lcp', worst.lcp.p75)} for 1 in 4 visits.</p>` : ''}
+      <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Page</th><th scope="col">Visits</th><th scope="col">Main content</th><th scope="col">Jumps</th><th scope="col">Tap response</th><th scope="col">Server</th></tr></thead>
+      <tbody>${d.pages.map(p => `<tr><th scope="row">${esc(pname(p.page))}</th><td>${p.visits}</td>${rvCell('lcp', p.lcp)}${rvCell('cls', p.cls)}${rvCell('inp', p.inp)}${rvCell('ttfb', p.ttfb)}</tr>`).join('')}</tbody></table></div>`;
+  }
+  $('rv-days').addEventListener('change', loadVitals); $('rv-dev').addEventListener('change', loadVitals);
   loaders.site = async () => {
-    loadDebut();
+    loadDebut(); loadVitals();
     loadErrs();
     const { data } = await api('site');
     const b = data.banner;

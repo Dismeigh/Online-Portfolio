@@ -7,7 +7,39 @@ import { debutOn } from '../lib/debut.js';
 import { migrate, skipSchema } from '../lib/schema.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
 const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, check: gearOn }, debut: { at: 0, on: false, test: /^\/debut(\/|\/index\.html)?$/, check: debutOn } };
+// Content Security Policy: the browser only runs scripts this site shipped. Inline scripts are allowed by their exact
+// fingerprint (SHA-256), worked out here for each page as it's served, so editing a page never needs a manual update.
+// Outside content is limited to the services the site actually embeds or calls.
+const FRAMES = ['https://player.twitch.tv', 'https://clips.twitch.tv', 'https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://open.spotify.com', 'https://w.soundcloud.com', 'https://ko-fi.com'];
+const CONNECT = ['https://decapi.me', 'https://discord.com'];
+const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/gi;
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+export async function cspFor(html, path) {
+  const hashes = [];
+  for (const m of html.matchAll(INLINE)) if (m[1].trim()) hashes.push(`'sha256-${b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])))}'`);
+  return [
+    "default-src 'self'", `script-src 'self' ${[...new Set(hashes)].join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
+    "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${CONNECT.join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/dashboard(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
+  ].join('; ');
+}
+async function withCSP(res, path) {
+  try {
+    if (!res || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+    const html = await res.text();
+    const out = new Response(html, res);
+    out.headers.set('Content-Security-Policy', await cspFor(html, path));
+    out.headers.set('X-Content-Type-Options', 'nosniff');
+    out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    if (!out.headers.has('Referrer-Policy')) out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    return out;
+  } catch { return res; }
+}
 export async function onRequest(ctx) {
+  const res = await route(ctx);
+  return withCSP(res, new URL(ctx.request.url).pathname);
+}
+async function route(ctx) {
   const { request, env, next } = ctx;
   const path = new URL(request.url).pathname;
   // Database schema: bring it up to date once (lib/schema.js), then skip per-feature schema checks for this request

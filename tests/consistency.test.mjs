@@ -71,3 +71,20 @@ test('backups never include visitor data or secrets', async () => {
   const txt = (await A.get('/api/admin/backup')).text;
   for (const bad of ['visitor_salt', 'push_vapid', 'admin_totp', 'p256dh', '203.0.113.']) assert.ok(!txt.includes(bad), bad);
 });
+
+test('every page has a Content Security Policy that allows exactly its own inline scripts', async () => {
+  const crypto = await import('node:crypto');
+  const dirs = ['/', ...fs.readdirSync('dist', { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(path.join('dist', d.name, 'index.html'))).map(d => `/${d.name}/`)];
+  const v = S.visitor();
+  for (const p of dirs) {
+    const r = await v.get(p + (['/gear/', '/debut/'].includes(p) ? '?preview=1' : ''));
+    const csp = r.headers.get('content-security-policy') || '';
+    assert.match(csp, /script-src 'self'/, `${p} has no script policy`);
+    assert.doesNotMatch(csp, /unsafe-inline'[^;]*;[^;]*style-src|script-src[^;]*unsafe-(inline|eval)/, `${p} allows unsafe scripts`);
+    for (const m of r.text.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/gi)) {
+      if (!m[1].trim()) continue;
+      const h = crypto.createHash('sha256').update(m[1]).digest('base64');
+      assert.ok(csp.includes(`'sha256-${h}'`), `${p}: an inline script isn't allowed by the policy`);
+    }
+  }
+});

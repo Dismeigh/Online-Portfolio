@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=144">
-  <link rel="stylesheet" href="/dashboard.css?v=12">
+  <link rel="stylesheet" href="/dashboard.css?v=13">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -760,6 +760,12 @@
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="db-save">Save</button><a class="dash-btn" href="/debut/?preview=1" target="_blank" rel="noopener">Preview the page</a></div>
           <p class="dash-msg" id="db-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="rv-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors&rsquo; own phones and computers</p><h2 id="rv-h">Real-world speed</h2></div>
+            <div class="dash-actions"><select id="rv-dev" aria-label="Device"><option value="">All devices</option><option value="phone">Phones</option><option value="computer">Computers</option></select><select id="rv-days" aria-label="Time range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div></div>
+          <div id="rv-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">Each number is what 3 out of 4 visits got or better. <span class="rv-g">Green</span> is what Google calls good, <span class="rv-o">yellow</span> needs work, <span class="rv-p">red</span> is poor. Main content shows: under 2.5 s is good. Layout jumps: under 0.1. Tap response: under 200 ms.</p>
+        </section>
         <section class="dash-card" aria-labelledby="er-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors' browsers</p><h2 id="er-h">Error reports</h2></div><button type="button" class="dash-btn dash-small" id="er-refresh">Refresh</button></div>
           <p class="dash-msg" id="er-msg" role="status"></p>
@@ -891,6 +897,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=64" defer></script>
+  <script src="/dashboard.js?v=65" defer></script>
 </body>
 </html>

@@ -407,3 +407,11 @@
 .dash-kill-row b { font-size: 0.85rem; color: #7fd18b; }
 .dash-kill-row.is-paused { border-color: #e06a4e; background: rgba(224, 106, 78, 0.08); }
 .dash-kill-row.is-paused b { color: #ff8c6e; }
+/* Real-world speed */
+.dash-rv-all { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.6rem; margin-bottom: 0.8rem; }
+.dash-rv-all div { padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-top-width: 4px; }
+.dash-rv-all span { display: block; font-size: 0.8rem; opacity: 0.8; }
+.dash-rv-all b { font-size: 1.4rem; }
+.rv-good, .rv-g { color: #7fd18b; } .rv-ok, .rv-o { color: #e3c14a; } .rv-poor, .rv-p { color: #ff8c6e; }
+.dash-rv-all .rv-good { border-top-color: #7fd18b; } .dash-rv-all .rv-ok { border-top-color: #e3c14a; } .dash-rv-all .rv-poor { border-top-color: #ff8c6e; }
+.dash-rv-all div b { color: inherit; }

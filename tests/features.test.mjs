@@ -123,3 +123,14 @@ test('quiet hours hold alerts and the snooze can be ended', async () => {
   await A.post('/api/admin/push', { action: 'snooze', hours: 0 });
   assert.equal((await A.get('/api/admin/push')).json.quiet.snooze, 0);
 });
+
+test('real-world speed: counted per page, odd values and private pages ignored', async () => {
+  const v = S.visitor();
+  for (const lcp of [900, 1200, 1800, 5200]) await v.post('/api/vitals', { p: '/garage/', d: 'phone', lcp, cls: 0.02, inp: 80, ttfb: 150 });
+  await v.post('/api/vitals', { p: '/dashboard/', d: 'phone', lcp: 100 });
+  await v.post('/api/vitals', { p: '/garage/', d: 'phone', lcp: -5, cls: 'x' });
+  const d = (await A.get('/api/admin/vitals?days=7&dev=phone')).json;
+  assert.deepEqual(d.pages.map(p => p.page), ['/garage/']);
+  assert.equal(d.pages[0].visits, 4);
+  assert.equal(d.pages[0].lcp.p75, 2000); assert.equal(d.pages[0].lcp.grade, 'good');
+});
