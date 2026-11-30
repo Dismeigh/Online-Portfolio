@@ -65,8 +65,8 @@ def shoot(browser, url, size):
     page.wait_for_timeout(1200)
     # Scroll through once so lazy pictures and scroll-in effects settle, then back to the top
     page.evaluate('async()=>{for(let y=0;y<document.body.scrollHeight;y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0)}')
-    page.wait_for_function('() => [...document.images].every(i => i.complete)', timeout=10000)
-    page.evaluate('Promise.all([...document.images].map(i => i.decode().catch(() => {})))')
+    # Wait (up to 8 s) for pictures to finish; one that never loads (blocked outside link) isn't a reason to stop
+    page.evaluate('() => Promise.race([Promise.all([...document.images].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 8000))])')
     page.wait_for_timeout(1500)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
