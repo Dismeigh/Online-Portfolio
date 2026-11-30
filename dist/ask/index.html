@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=138">
+  <link rel="stylesheet" href="/styles.css?v=139">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Ask the Captain", "item": "https://www.denizen-dismeigh.com/ask/"}]}</script>
 </head>
@@ -183,6 +183,11 @@
         </section>
 
         <h2 class="ask-h">Answered</h2>
+        <div class="ask-search" id="ask-search-wrap" hidden>
+          <label for="ask-search" class="sr-only">Search the answers</label>
+          <input type="search" id="ask-search" placeholder="Search the answers (try &ldquo;car&rdquo; or &ldquo;anime&rdquo;)" autocomplete="off" spellcheck="false" maxlength="60">
+          <p class="ask-search-count" id="ask-search-count" role="status"></p>
+        </div>
         <ol class="ask-list" id="ask-list" aria-live="polite"></ol>
         <p class="log-empty" id="ask-empty">Loading&hellip;</p>
       </section>
@@ -229,9 +234,18 @@
           const by = el('p', 'ask-by', `Asked by ${a.name} · answered ${day(a.at)}${a.votes ? ` · ${a.votes} ${a.votes === 1 ? 'person' : 'people'} wanted to know` : ''}`);
           const aa = el('div', 'ask-a'); aa.append(el('span', 'ask-tag ask-tag-a', 'A'));
           const body = el('div', 'ask-a-text'); a.answer.split(/\n+/).forEach(p => body.append(el('p', '', p))); aa.append(body);
-          li.append(qq, by, aa); return li;
+          const acts = el('div', 'ask-share');
+          const link = el('button', 'ask-share-btn', 'Share link'); link.type = 'button'; link.dataset.share = a.id;
+          const img = el('button', 'ask-share-btn', 'Save as image'); img.type = 'button'; img.dataset.card = a.id;
+          acts.append(link, img);
+          li.id = `q-${a.id}`; li.dataset.text = `${a.q} ${a.answer} ${a.name}`.toLowerCase();
+          li.append(qq, by, aa, acts); return li;
         }));
-        empty.textContent = (d.answers || []).length ? '' : 'No answers yet. Be the first to ask!';
+        answers = d.answers || [];
+        document.getElementById('ask-search-wrap').hidden = answers.length < 4;
+        empty.textContent = answers.length ? '' : 'No answers yet. Be the first to ask!';
+        const hit = location.hash.match(/^#q-(\d+)$/) && document.getElementById(location.hash.slice(1));
+        if (hit) { hit.classList.add('is-linked'); hit.scrollIntoView({ block: 'center' }); }
       } catch { empty.textContent = 'Couldn’t load answers right now.'; }
     }
     form.addEventListener('submit', async e => {
@@ -245,7 +259,60 @@
       } catch { msg.textContent = 'Couldn’t send that. Check your connection.'; }
       btn.disabled = false;
     });
+    let answers = [];
     load();
+
+    // Search the answers: matches the question, the answer and the name, all words must match
+    const search = document.getElementById('ask-search'), sCount = document.getElementById('ask-search-count');
+    search.addEventListener('input', () => {
+      const words = search.value.toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
+      list.querySelectorAll('.ask-item').forEach(li => { const ok = words.every(w => li.dataset.text.includes(w)); li.hidden = !ok; if (ok) shown++; });
+      sCount.textContent = words.length ? (shown ? `${shown} answer${shown === 1 ? '' : 's'} found` : 'No answers match that yet. Ask it above!') : '';
+    });
+
+    // Share one answer: a link with a proper preview (/q/<id>), or a picture card for stories and Discord
+    const shareMsg = (b, t) => { const was = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = was; }, 2000); };
+    list.addEventListener('click', async e => {
+      const s = e.target.closest('[data-share]'), c = e.target.closest('[data-card]');
+      if (s) {
+        const a = answers.find(x => x.id === Number(s.dataset.share)), url = `${location.origin}/q/${a.id}`;
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: 'Ask the Captain', text: a.q, url }); } catch {} return; }
+        try { await navigator.clipboard.writeText(url); shareMsg(s, 'Link copied!'); } catch { prompt('Copy this link:', url); }
+      }
+      if (c) { c.disabled = true; try { await saveCard(answers.find(x => x.id === Number(c.dataset.card))); } catch { shareMsg(c, 'Couldn\u2019t make it'); } c.disabled = false; }
+    });
+    async function saveCard(a) {
+      await Promise.all(['400 80px Anton', '400 40px "Work Sans"', '400 30px "Special Elite"'].map(f => document.fonts.load(f).catch(() => {})));
+      const W = 1080, H = 1350, P = 90, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+      x.fillStyle = '#14110f'; x.fillRect(0, 0, W, H);
+      x.save(); x.translate(W, 0); x.rotate(0.05); x.fillStyle = '#e3a92b'; x.fillRect(-560, 70, 620, 120); x.restore();
+      x.fillStyle = '#b8402f'; x.fillRect(0, H - 150, W, 150);
+      x.fillStyle = '#e3a92b'; x.font = '400 34px "Special Elite", monospace'; x.fillText('Ask the Captain', P, 150);
+      const wrap = (text, font, max, lh, maxLines) => {
+        x.font = font; const out = []; let line = '';
+        for (const w of String(text).split(/\s+/)) { const t = line ? `${line} ${w}` : w; if (x.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; }
+        if (line) out.push(line);
+        if (out.length > maxLines) { out.length = maxLines; let l = out[maxLines - 1]; while (x.measureText(l + '\u2026').width > max) l = l.replace(/\s*\S+$/, ''); out[maxLines - 1] = l + '\u2026'; }
+        return out.map(t => ({ t, lh }));
+      };
+      // Question: shrink until it fits in 5 lines
+      const Q = a.q.toUpperCase(); let qSize = 84, qLines; do { qLines = wrap(Q, `400 ${qSize}px Anton, Impact, sans-serif`, W - P * 2, qSize * 1.08, 99); qSize -= 4; } while (qLines.length > 5 && qSize > 44);
+      if (qLines.length > 5) qLines = wrap(Q, `400 ${qSize}px Anton, Impact, sans-serif`, W - P * 2, qSize * 1.08, 5);
+      let y = 250; x.fillStyle = '#efe6d2'; x.font = `400 ${qSize + 4}px Anton, Impact, sans-serif`;
+      for (const l of qLines) { y += l.lh; x.fillText(l.t, P, y); }
+      x.fillStyle = '#b9ad97'; x.font = '400 30px "Work Sans", sans-serif'; y += 56; x.fillText(`Asked by ${a.name}`, P, y);
+      y += 70;
+      const room = Math.max(3, Math.floor((H - 230 - y) / 52));
+      const aLines = wrap(a.answer.replace(/\n+/g, ' '), '400 38px "Work Sans", sans-serif', W - P * 2 - 30, 52, room);
+      x.fillStyle = '#3f8f8c'; x.fillRect(P, y + 10, 8, aLines.length * 52);
+      x.fillStyle = '#efe6d2'; x.font = '400 38px "Work Sans", sans-serif'; for (const l of aLines) { y += l.lh; x.fillText(l.t, P + 30, y); }
+      x.fillStyle = '#14110f'; x.font = '400 44px Anton, Impact, sans-serif'; x.fillText('DISMEIGH', P, H - 58);
+      x.font = '400 30px "Work Sans", sans-serif'; x.textAlign = 'right'; x.fillText('denizen-dismeigh.com/ask', W - P, H - 62);
+      const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+      const file = new File([blob], `dismeigh-answer-${a.id}.png`, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = file.name; document.body.append(link); link.click(); setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 1000);
+    }
 
     // Up for votes: "Me too" on waiting questions the captain picked. One tap each; tap again to take it back.
     const upBox = document.getElementById('ask-up'), upList = document.getElementById('ask-up-list'), upMsg = document.getElementById('ask-up-msg');

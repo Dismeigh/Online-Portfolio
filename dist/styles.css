@@ -3894,3 +3894,14 @@ html:has(.dash-body) { background: var(--ink); }
 .ask-metoo { min-height: 40px; padding: 0.35rem 0.9rem; background: transparent; color: inherit; border: 2px solid var(--paper-dim, #b8ad98); font: inherit; font-weight: 700; cursor: pointer; }
 .ask-metoo.is-on { background: var(--teal); border-color: var(--teal); color: #fff; }
 .ask-metoo:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+/* Ask: search and sharing */
+.ask-search { margin: 0 0 1.2rem; max-width: 44rem; }
+.ask-search input { width: 100%; min-height: 46px; padding: 0.55rem 0.8rem; background: var(--ink-2); color: inherit; border: 1px solid var(--line); font: inherit; }
+.ask-search input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 1px; }
+.ask-search-count { margin: 0.4rem 0 0; min-height: 1.2em; font-size: 0.9rem; color: var(--paper-dim); }
+.ask-share { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.ask-share-btn { min-height: 38px; padding: 0.3rem 0.8rem; background: transparent; color: var(--paper-dim); border: 1px solid var(--line); font: inherit; font-size: 0.88rem; cursor: pointer; }
+.ask-share-btn:hover, .ask-share-btn:focus-visible { color: var(--mustard); border-color: var(--mustard); }
+.ask-item { scroll-margin-top: 6rem; }
+.ask-item.is-linked { box-shadow: 0 0 0 2px var(--mustard); }
