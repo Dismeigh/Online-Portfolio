@@ -35,3 +35,12 @@ jobs:
       - uses: github/codeql-action/analyze@v3
         with:
           category: /language:javascript-typescript
+          output: sarif-results
+      # A readable list of what it found, right in the run's log (the same findings as the Security tab)
+      - name: Summary of findings
+        if: always()
+        run: |
+          for f in sarif-results/*.sarif; do
+            jq -r '.runs[].results[] | "\(.level // "warning")\t\(.ruleId)\t\(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)\t\(.message.text | gsub("\n"; " ") | .[0:160])"' "$f"
+          done | sort | tee findings.txt
+          echo "Total findings: $(wc -l < findings.txt)"
