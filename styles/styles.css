@@ -1132,7 +1132,7 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
 .featured-clip-label i { color: var(--mustard); }
 .clip-count { font-family: var(--typed); font-size: 0.85rem; letter-spacing: 0; text-transform: none; opacity: 0.85; }
 
-.clip-carousel { margin-top: 1rem; }
+.clip-carousel { position: relative; margin-top: 1rem; }  /* holds the theater button outside the frame's overflow */
 .clip-frame {
   position: relative;
   display: grid;
@@ -4003,3 +4003,8 @@ html[data-welcome] .tour-offer { display: none !important; }
 
 /* Outage mode: shown at the top of pages when the database isn't answering (functions/_middleware.js) */
 .outage-note { position: relative; z-index: 50; padding: 0.6rem 1rem; text-align: center; background: var(--mustard); color: var(--ink); font-weight: 600; font-size: 0.92rem; }
+/* Phones: the video's own controls (mute, full screen) sit in its top corners, so the theater button moves up beside
+   the "Now playing" label instead of covering them */
+@media (max-width: 760px) {
+  .clip-theater-btn { top: auto; bottom: calc(100% + 0.9rem); right: 0; }
+}

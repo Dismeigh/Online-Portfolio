@@ -359,7 +359,7 @@
 }
 .featured-clip-label i{ color: var(--mustard); }
 .clip-count{ font-family: var(--typed); font-size: 0.85rem; letter-spacing: 0; text-transform: none; opacity: 0.85; }
-.clip-carousel{ margin-top: 1rem; }
+.clip-carousel{ position: relative; margin-top: 1rem; }
 .clip-frame{
   position: relative;
   display: grid;
@@ -874,3 +874,4 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .golive-topics label{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
 .golive-topics input{ width: 18px; height: 18px; accent-color: var(--mustard); }
 .golive-topics small{ color: var(--paper-dim); }
+@media (max-width: 760px){.clip-theater-btn{ top: auto; bottom: calc(100% + 0.9rem); right: 0; }}
