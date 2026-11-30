@@ -5,7 +5,7 @@
     try {
       const r = await fetch(`https://decapi.me/twitch/${path}`, { cache: 'no-store' });
       const t = (await r.text()).trim();
-      return r.ok && t && !/^error|not found|no user|user not found/i.test(t) ? t : '';
+      return r.ok && t && !/^(error|not found|no user|user not found)/i.test(t) ? t : '';
     } catch { return null; }   // null = couldn't reach Twitch
   };
   const isLive = t => t && !/offline|not live|not currently/i.test(t);

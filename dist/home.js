@@ -795,11 +795,11 @@ if (!window.__dismeighErrors) {
       const parents = ['www.denizen-dismeigh.com', 'denizen-dismeigh.com', location.hostname].filter((h, i, a) => h && a.indexOf(h) === i).map(h => `parent=${encodeURIComponent(h)}`).join('&');
       let embed = '', tall = false;
       const host = u.hostname.replace(/^www\./, '');
-      const twitchSlug = host === 'clips.twitch.tv' ? u.pathname.split('/').filter(Boolean)[0] : (host.endsWith('twitch.tv') && u.pathname.includes('/clip/')) ? u.pathname.split('/clip/')[1].split('/')[0] : '';
+      const twitchSlug = host === 'clips.twitch.tv' ? u.pathname.split('/').filter(Boolean)[0] : ((host === 'twitch.tv' || host.endsWith('.twitch.tv')) && u.pathname.includes('/clip/')) ? u.pathname.split('/clip/')[1].split('/')[0] : '';
       if (twitchSlug) embed = `https://clips.twitch.tv/embed?clip=${encodeURIComponent(twitchSlug)}&${parents}&autoplay=true`;
       else if (host === 'youtu.be') embed = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(u.pathname.slice(1))}?autoplay=1&rel=0`;
-      else if (host.endsWith('youtube.com')) { const id = u.searchParams.get('v') || u.pathname.split('/shorts/')[1]; if (id) { embed = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id.split('/')[0])}?autoplay=1&rel=0`; tall = u.pathname.includes('/shorts/'); } }
-      else if (host.endsWith('tiktok.com')) { const id = (u.pathname.match(/video\/(\d+)/) || [])[1]; if (id) { embed = `https://www.tiktok.com/embed/v2/${id}`; tall = true; } }
+      else if (host === 'youtube.com' || host.endsWith('.youtube.com')) { const id = u.searchParams.get('v') || u.pathname.split('/shorts/')[1]; if (id) { embed = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id.split('/')[0])}?autoplay=1&rel=0`; tall = u.pathname.includes('/shorts/'); } }
+      else if (host === 'tiktok.com' || host.endsWith('.tiktok.com')) { const id = (u.pathname.match(/video\/(\d+)/) || [])[1]; if (id) { embed = `https://www.tiktok.com/embed/v2/${id}`; tall = true; } }
       const player = document.getElementById('pinned-player');
       if (tall) player.classList.add('is-tall');
       const btn = document.createElement(embed ? 'button' : 'a');
@@ -887,7 +887,7 @@ if (!window.__dismeighErrors) {
     const vids = [...document.querySelectorAll('video[data-poster^="assets/clips/clip-"]')];
     if (!vids.length) return;
     const ts = t => { const m = String(t).match(/^(?:(\d{1,2}):)?(\d{1,2}(?:\.\d{1,3})?)$/); const s = m ? Number(m[1] || 0) * 60 + Number(m[2]) : 0; const mm = Math.floor(s / 60), ss = (s - mm * 60).toFixed(3).padStart(6, '0'); return `00:${String(mm).padStart(2, '0')}:${ss}`; };
-    const clean = t => String(t).replace(/-->/g, '->').replace(/[<>&]/g, '');
+    const clean = t => String(t).replace(/--!?>/g, '->').replace(/[<>&]/g, '');
     fetch('/api/content/captions').then(r => (r.ok ? r.json() : null)).then(d => {
       const list = d?.captions || [];
       vids.forEach((v, i) => {

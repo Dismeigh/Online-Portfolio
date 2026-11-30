@@ -191,7 +191,7 @@
     document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== name; });
     document.querySelectorAll('.dash-tabs [data-tab]').forEach(b => { if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (push) history.replaceState(null, '', `#${name}`);
-    loaders[name]?.();
+    if (Object.hasOwn(loaders, name)) loaders[name]();
   }
   document.querySelectorAll('.dash-tabs [data-tab]').forEach(b => b.addEventListener('click', () => { openTab(b.dataset.tab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }));
   document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => loaders[b.dataset.refresh]?.()));
@@ -1548,7 +1548,7 @@
 
 
   // Booth mode link: which clips play
-  const boothLink = () => { const on = [...document.querySelectorAll('#booth-clips input:checked')].map(x => x.value); $('booth-open').href = `/booth/?clips=${on.length ? on.join(',') : 'none'}`; try { localStorage.setItem('dm-booth-clips', on.join(',') || 'none'); } catch {} };
+  const boothLink = () => { const on = [...document.querySelectorAll('#booth-clips input:checked')].map(x => x.value); $('booth-open').href = `/booth/?clips=${on.length ? on.map(v => encodeURIComponent(v.replace(/[^\w-]/g, ''))).join(',') : 'none'}`; try { localStorage.setItem('dm-booth-clips', on.join(',') || 'none'); } catch {} };
   try { const saved = localStorage.getItem('dm-booth-clips'); if (saved) document.querySelectorAll('#booth-clips input').forEach(x => { x.checked = saved !== 'none' && saved.split(',').includes(x.value); }); } catch {}
   $('booth-clips').addEventListener('change', boothLink); boothLink();
   // Site feedback

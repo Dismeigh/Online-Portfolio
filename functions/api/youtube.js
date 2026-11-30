@@ -4,7 +4,8 @@ import { clipSettings, arrange } from '../../lib/clips.js';
 const CHANNEL_ID = 'UCx0VYoE6vgo8oOLU44XCJMw';
 const FEED = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
 
-const decode = s => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+// &amp; goes last, so "&amp;lt;" becomes the text "&lt;" (not "<")
+const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 
 export function parseFeed(xml, limit = 3) {
   const entries = xml.split('<entry>').slice(1);
