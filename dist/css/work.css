@@ -123,3 +123,12 @@
 .review-text p{ margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .review-by{ margin: 0.4rem 0 0; color: var(--muted, #b9ab97); font-size: 0.9rem; }
 .review-by b{ color: var(--paper); }
+.work-voice{ display: grid; grid-template-columns: auto 1fr; gap: 1.4rem; align-items: start; margin-top: 2rem; padding: 1.5rem 1.6rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--teal); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35); }
+.work-voice-mic{ width: 64px; height: 64px; fill: var(--teal); stroke: var(--teal); stroke-width: 4; stroke-linecap: round; }
+.work-voice-mic rect{ stroke: none; }
+.work-voice h3{ margin: 0.2rem 0 0.5rem; }
+.work-voice p{ margin: 0 0 0.8rem; max-width: 62ch; }
+.work-voice .card-tag{ margin: 0; }
+.work-voice-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-top: 1rem; }
+.work-voice-quote{ color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
+@media (max-width: 560px){.work-voice{ grid-template-columns: 1fr; gap: 0.6rem; }.work-voice-mic{ width: 44px; height: 44px; }}
