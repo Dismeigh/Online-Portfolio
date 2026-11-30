@@ -21,6 +21,47 @@ if (!window.__dismeighErrors) {
 (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Welcome for people arriving from a clip or post (TikTok, YouTube, X, Instagram...): a one-time card with who
+  // Dismeigh is, when the next stream is, and one follow button. Never shown again on this device once closed or used.
+  (() => {
+    try {
+      if (localStorage.getItem('dm-welcome')) return;
+      const ref = document.referrer ? new URL(document.referrer).hostname.replace(/^(www|m|l|lm|out|mobile)\./, '') : '';
+      const SOCIAL = { 'tiktok.com': 'TikTok', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'x.com': 'X', 't.co': 'X', 'twitter.com': 'X', 'instagram.com': 'Instagram',
+        'facebook.com': 'Facebook', 'reddit.com': 'Reddit', 'threads.net': 'Threads', 'bsky.app': 'Bluesky' };
+      const from = SOCIAL[ref]; if (!from) return;
+      let seen = []; try { seen = JSON.parse(localStorage.getItem('dismeigh-explored')) || []; } catch {}
+      if (seen.length > 1 || /^\/(dashboard|status|agree|invoice|overlay|booth|share)\//.test(location.pathname)) return;
+      localStorage.setItem('dm-welcome', '1');
+      const card = document.createElement('aside'); card.className = 'welcome-card'; card.setAttribute('aria-label', 'Welcome');
+      card.innerHTML = `<button type="button" class="welcome-x" aria-label="Close">&times;</button>
+        <p class="welcome-kicker">Found me on ${from}? Welcome aboard!</p>
+        <p class="welcome-who"><b>I&rsquo;m Dismeigh.</b> I stream co-op chaos and Fallout on Twitch, voice act, and work on my Focus ST.</p>
+        <p class="welcome-next" id="welcome-next">Checking when I&rsquo;m live next&hellip;</p>
+        <div class="welcome-btns"><a class="subscribe-btn" href="https://www.twitch.tv/dismeigh" target="_blank" rel="noopener noreferrer" data-welcome="follow">Follow on Twitch</a><a class="welcome-tour" href="/guide/">New here? Start with the guide</a></div>`;
+      // This card replaces the "New here? Take a quick tour" offer for this visit; on the home page it can start the tour itself
+      document.documentElement.dataset.welcome = '';
+      card.querySelector('.welcome-tour').addEventListener('click', e => { const t = document.querySelector('.tour-offer .tour-start'); if (t) { e.preventDefault(); close(); t.click(); } });
+      const close = () => { card.classList.add('is-out'); setTimeout(() => card.remove(), 300); };
+      card.querySelector('.welcome-x').addEventListener('click', close);
+      card.querySelector('[data-welcome]').addEventListener('click', () => setTimeout(close, 400));
+      addEventListener('keydown', e => { if (e.key === 'Escape' && card.isConnected) close(); });
+      // Wait for the home page's title intro to finish so the card isn't hidden behind it
+      let waited = 0;
+      const show = () => { const intro = document.getElementById('title-intro'); if (intro && !intro.hidden && intro.isConnected && getComputedStyle(intro).display !== 'none' && (waited += 300) < 9000) return setTimeout(show, 300); if (document.querySelector('.tour-offer')) card.querySelector('.welcome-tour').textContent = 'New here? Take the quick tour'; document.body.append(card); };
+      setTimeout(show, 1200);
+      const when = d => { const t = new Date(d), today = new Date(), tm = new Date(Date.now() + 86400000);
+        const day = t.toDateString() === today.toDateString() ? 'today' : t.toDateString() === tm.toDateString() ? 'tomorrow' : t.toLocaleDateString([], { weekday: 'long' });
+        return `${day} at ${t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`; };
+      Promise.all([fetch('/api/live').then(r => r.ok ? r.json() : {}).catch(() => ({})), fetch('/api/schedule').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([l, sc]) => {
+        const el = card.querySelector('#welcome-next'); if (!el) return;
+        const n = sc.next;
+        el.innerHTML = l.live ? '<b class="welcome-live">I&rsquo;m live right now!</b> Come hang out.'
+          : n && !n.allDay ? `Next stream: <b>${when(n.start)}</b>${n.title ? ` &middot; ${String(n.title).replace(/[&<>"']/g, '')}` : ''}` : 'Follow so you catch the next stream.';
+      });
+    } catch {}
+  })();
+
   // Installable app: register the service worker
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -1074,6 +1115,10 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
       window.dismeighSeasonFx?.();
     }
     // Gear page link in the footer, only while the page is switched on (dashboard: Content -> Gear)
+    if (s.debut) document.querySelectorAll('.footer-nav a[href="/arcade/"]').forEach(a => {
+      const li = a.closest('li'); if (!li || li.parentNode.querySelector('a[href="/debut/"]')) return;
+      const g = document.createElement('li'); g.innerHTML = `<a href="/debut/">${s.debut.revealed ? 'VTuber debut' : 'VTuber debut <span aria-hidden="true">&#128225;</span>'}</a>`; li.after(g);
+    });
     if (s.gear) document.querySelectorAll('.footer-nav a[href="/press/"]').forEach(a => {
       const li = a.closest('li'); if (!li || li.parentNode.querySelector('a[href="/gear/"]')) return;
       const g = document.createElement('li'); g.innerHTML = '<a href="/gear/">My gear</a>'; li.after(g);

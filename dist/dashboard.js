@@ -355,7 +355,7 @@
       F('name', 'Meet', 'text', { max: 80, required: true }), F('date', 'Date', 'date', { required: true }), F('time', 'Time (like 18:30, optional)', 'text', { max: 5 }),
       F('place', 'Where (venue or city)', 'text', { max: 80 }), F('link', 'Event link (https://..., optional)', 'text', { max: 300 }), F('note', 'Note (optional)', 'text', { max: 160 }),
     ] },
-    updates: { note: 'The What\u2019s new page. Visitors see a small \u201cNew\u201d dot in the menu until they open the page, and it goes away on its own 2 weeks after your newest post.', fields: [
+    updates: { note: 'The notice board at the top of the Ship map page. Visitors see a small \u201cNew\u201d dot in the menu until they open it, and it goes away on its own 2 weeks after your newest post.', fields: [
       F('date', 'Date', 'date', { required: true }), F('title', 'Title', 'text', { max: 80, required: true }), F('text', 'What changed', 'textarea', { max: 400 }),
       F('link', 'Link (like /garage/, optional)', 'text', { max: 120 }),
     ] },
@@ -718,7 +718,30 @@
     if (status !== 200) return flash($('er-msg'), data.error || 'Couldn\u2019t save.');
     errs = data.errors || []; drawErrs();
   });
+  // ---------- VTuber debut page ----------
+  const dbLocal = ms => ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+  const dbRow = (c = {}) => `<div class="dash-three dash-db-credit"><div><label>Role</label><input data-k="role" maxlength="40" value="${esc(c.role || '')}" placeholder="Model art"></div><div><label>Name</label><input data-k="name" maxlength="60" value="${esc(c.name || '')}"></div><div><label>Link</label><input data-k="url" maxlength="300" value="${esc(c.url || '')}" placeholder="https://"></div><button type="button" class="dash-btn dash-small" data-db-del aria-label="Remove this credit">Remove</button></div>`;
+  function drawDebut(d, p) {
+    $('db-on').checked = d.on; $('db-at').value = dbLocal(d.at); $('db-title').value = d.title === 'The debut' ? '' : d.title; $('db-tagline').value = d.tagline;
+    $('db-image').value = d.image; $('db-alt').value = d.imageAlt; $('db-vod').value = d.vod; $('db-now').checked = d.revealNow;
+    $('db-credits').innerHTML = d.credits.map(dbRow).join('');
+    $('db-chip').className = `dash-chip ${d.on ? 'dash-chip-ok' : ''}`;
+    $('db-chip-text').textContent = !d.on ? 'Hidden' : p?.revealed ? 'Revealed' : d.at ? 'Counting down' : 'On, no date yet';
+  }
+  const loadDebut = async () => { const r = await api('debut'); if (r.status === 200) drawDebut(r.data.debut, r.data.preview); };
+  $('db-add').addEventListener('click', () => { if ($('db-credits').children.length < 8) $('db-credits').insertAdjacentHTML('beforeend', dbRow()); });
+  $('db-credits').addEventListener('click', e => { if (e.target.closest('[data-db-del]')) e.target.closest('.dash-db-credit').remove(); });
+  $('db-save').addEventListener('click', async () => {
+    const at = $('db-at').value ? new Date($('db-at').value).getTime() : 0;
+    const credits = [...document.querySelectorAll('.dash-db-credit')].map(r => Object.fromEntries([...r.querySelectorAll('input')].map(i => [i.dataset.k, i.value.trim()])));
+    const bad = credits.find(c => c.url && !/^https:\/\//i.test(c.url)) || ($('db-vod').value.trim() && !/^https:\/\//i.test($('db-vod').value.trim()));
+    const r = await api('debut', { on: $('db-on').checked, at, title: $('db-title').value, tagline: $('db-tagline').value, image: $('db-image').value, imageAlt: $('db-alt').value, vod: $('db-vod').value, credits, revealNow: $('db-now').checked });
+    if (r.status !== 200) return flash($('db-msg'), 'Couldn\u2019t save.');
+    drawDebut(r.data.debut, r.data.preview);
+    flash($('db-msg'), bad ? 'Saved, but a link that didn\u2019t start with https:// was left out.' : r.data.debut.on ? 'Saved. The page is live at /debut/.' : 'Saved. The page is still hidden: tick the box when you\u2019re ready.');
+  });
   loaders.site = async () => {
+    loadDebut();
     loadErrs();
     const { data } = await api('site');
     const b = data.banner;
@@ -1528,7 +1551,7 @@
   async function loadToday() {
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
-    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights')]);
+    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale')]);
     const items = [], next = sched.next;
     const todayKey = todayET(), nextDay = next ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) : '';
     if (next) items.push({ tab: 'streams', icon: next.live ? '🔴' : '📺', text: next.live ? `Live now: <b>${esc(next.title)}</b>` : `${nextDay === todayKey ? 'Streaming today' : 'Next stream'}: <b>${esc(next.title)}</b>, ${esc(etWhen(next.start))} ET` });
@@ -1543,9 +1566,21 @@
     const newFb = (fbk.feedback || []).filter(f => !f.done).length; if (newFb) items.push({ tab: 'overview', icon: '\ud83d\udee0\ufe0f', text: `<b>${newFb}</b> site feedback note${newFb === 1 ? '' : 's'} to read` });
     const newSug = (sug.suggestions || []).length; if (newSug) items.push({ tab: 'content', icon: '\ud83d\udcac', text: `<b>${newSug}</b> quote or clip suggestion${newSug === 1 ? '' : 's'} waiting` });
     const dueSoon = (cl.jobs || []).filter(j => j.due && j.stage !== 'done' && j.due <= plusDays(todayKey, 3)).length; if (dueSoon) items.push({ tab: 'clients', icon: '⏰', text: `<b>${dueSoon}</b> job${dueSoon === 1 ? '' : 's'} due in the next 3 days` });
+    // Getting stale: things that make the site look abandoned if they sit too long. Each can be dismissed for 30 days.
+    const nudges = [...(stl.nudges || [])], now = Date.now();
+    if (next && !(sched.upcoming || []).some(e => Date.parse(e.start) < now + 7 * 86400000)) nudges.push({ key: `nosched:${todayKey}`, tab: 'streams', icon: '\ud83d\uddd3\ufe0f', text: 'Nothing on the schedule for the next 7 days. The home page looks quiet without it.' });
+    const oldQ = (ask.questions || []).filter(q => !q.answered_at && now - q.at > 14 * 86400000).length;
+    if (oldQ) nudges.push({ key: `oldask:${oldQ}`, tab: 'guestbook', icon: '\u23f3', text: `<b>${oldQ}</b> question${oldQ === 1 ? ' has' : 's have'} waited over 2 weeks. Answer, put up for votes, or delete?` });
+    for (const n of (gn.nights || []).filter(n => n.open && n.at > now && n.at < now + 48 * 3600000 && !n.signups.length)) nudges.push({ key: `gnempty:${n.id}`, tab: 'streams', icon: '\ud83d\udce3', text: `Nobody has signed up for <b>${esc(n.game)}</b> game night yet. Worth a shout-out on stream or Discord?` });
+    const hidden = (() => { try { return JSON.parse(localStorage.getItem('dm-nudges-hidden') || '{}'); } catch { return {}; } })();
+    for (const n of nudges) if (!(hidden[n.key] > now)) items.push({ ...n, stale: true });
     if (items.length === 1 && next) items.push({ tab: '', icon: '✨', text: 'Nothing else needs you right now.' });
-    $('td-list').innerHTML = items.map(i => `<li>${i.tab ? `<button type="button" data-td="${i.tab}">` : '<span>'}<span aria-hidden="true">${i.icon}</span> <span>${i.text}</span>${i.tab ? '</button>' : '</span>'}</li>`).join('');
+    $('td-list').innerHTML = items.map(i => `<li${i.stale ? ' class="td-stale"' : ''}>${i.tab ? `<button type="button" data-td="${i.tab}">` : '<span>'}<span aria-hidden="true">${i.icon}</span> <span>${i.text}</span>${i.tab ? '</button>' : '</span>'}${i.stale ? `<button type="button" class="td-hide" data-hide="${esc(i.key)}" aria-label="Hide this for 30 days" title="Hide for 30 days">&times;</button>` : ''}</li>`).join('');
   }
+  $('td-list').addEventListener('click', e => {
+    const h = e.target.closest('[data-hide]');
+    if (h) { try { const m = JSON.parse(localStorage.getItem('dm-nudges-hidden') || '{}'); for (const k in m) if (m[k] < Date.now()) delete m[k]; m[h.dataset.hide] = Date.now() + 30 * 86400000; localStorage.setItem('dm-nudges-hidden', JSON.stringify(m)); } catch {} h.closest('li').remove(); }
+  });
   $('td-list').addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (b) { openTab(b.dataset.td); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
   $('td-refresh').addEventListener('click', loadToday);
   // Income

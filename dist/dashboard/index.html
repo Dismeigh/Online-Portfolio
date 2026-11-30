@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=140">
-  <link rel="stylesheet" href="/dashboard.css?v=7">
+  <link rel="stylesheet" href="/styles.css?v=141">
+  <link rel="stylesheet" href="/dashboard.css?v=8">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -713,6 +713,28 @@
             <p class="dash-msg" id="look-msg" role="status"></p>
           </form>
         </section>
+        <section class="dash-card" aria-labelledby="db-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">VTuber in progress</p><h2 id="db-h">Debut page</h2></div><span class="dash-chip" id="db-chip"><span class="dash-dot" aria-hidden="true"></span><span id="db-chip-text">Hidden</span></span></div>
+          <p class="dash-note">A countdown page at /debut/ with a &ldquo;signal&rdquo; teaser that gets clearer as the day gets closer. At the debut time it flips to your model, credits and VOD. Until then, the model, credits and VOD stay on the server, so nobody can spoil it by peeking at the page code.</p>
+          <label class="dash-inline-check"><input type="checkbox" id="db-on"> <span>Show the debut page on the site <small>(adds it to the footer too)</small></span></label>
+          <div class="dash-two">
+            <div><label for="db-at">Debut date and time</label><input id="db-at" type="datetime-local"></div>
+            <div><label for="db-title">Page title</label><input id="db-title" maxlength="60" placeholder="The debut"></div>
+          </div>
+          <label for="db-tagline">Teaser line <span>(optional)</span></label><input id="db-tagline" maxlength="160" placeholder="Something&rsquo;s coming through the static&hellip;">
+          <h3 class="dash-h3">Revealed on debut day</h3>
+          <div class="dash-two">
+            <div><label for="db-image">Model image <span>(a link, or send me the art and I&rsquo;ll add it)</span></label><input id="db-image" maxlength="300" placeholder="/debut/model.png or https://&hellip;"></div>
+            <div><label for="db-alt">Describe the image <span>(for screen readers)</span></label><input id="db-alt" maxlength="160"></div>
+          </div>
+          <label for="db-vod">Debut VOD link <span>(add after the stream)</span></label><input id="db-vod" maxlength="300" placeholder="https://www.twitch.tv/videos/&hellip;">
+          <p class="dash-meta">Credits (artist, rigger, anyone you want to thank). Links must start with https://</p>
+          <div id="db-credits"></div>
+          <button type="button" class="dash-btn dash-small" id="db-add">Add a credit</button>
+          <label class="dash-inline-check"><input type="checkbox" id="db-now"> <span>Reveal now <small>(don&rsquo;t wait for the countdown)</small></span></label>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="db-save">Save</button><a class="dash-btn" href="/debut/?preview=1" target="_blank" rel="noopener">Preview the page</a></div>
+          <p class="dash-msg" id="db-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="er-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors' browsers</p><h2 id="er-h">Error reports</h2></div><button type="button" class="dash-btn dash-small" id="er-refresh">Refresh</button></div>
           <p class="dash-msg" id="er-msg" role="status"></p>
@@ -837,6 +859,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=59" defer></script>
+  <script src="/dashboard.js?v=60" defer></script>
 </body>
 </html>

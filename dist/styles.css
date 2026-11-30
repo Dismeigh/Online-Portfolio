@@ -3927,3 +3927,41 @@ html:has(.dash-body) { background: var(--ink); }
 .ask-about-card { margin: 0.7rem 0 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .build-col .ask-about { color: #5a4a33; border-color: rgba(20, 17, 15, 0.35); min-height: 26px; line-height: 22px; padding: 0 0.55rem; }
 .build-col .ask-about:hover, .build-col .ask-about:focus-visible { color: var(--ink); background: var(--mustard); border-color: var(--ink); }
+
+/* VTuber debut page */
+.debut-stage { position: relative; width: min(320px, 80vw); aspect-ratio: 4 / 5; margin: 1.6rem 0 1rem; background: #0b0a09; border: 2px solid var(--line); overflow: hidden; box-shadow: 8px 8px 0 var(--mustard); }
+.debut-figure { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--teal); opacity: 0.85; transition: filter 1s ease; }
+.debut-static { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: screen; transition: opacity 1.4s ease; }
+.debut-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: debut-in 1.6s ease both; }
+.debut-img[hidden] { display: none; }
+.debut-stage.is-revealed .debut-static { opacity: 0; }
+.debut-stage.is-revealed .debut-figure { filter: none !important; }
+.debut-signal { position: absolute; left: 0.6rem; bottom: 0.4rem; margin: 0; font-family: "Special Elite", monospace; font-size: 0.85rem; color: var(--mustard); text-shadow: 0 1px 2px #000; }
+@keyframes debut-in { from { opacity: 0; filter: blur(16px) brightness(2); } to { opacity: 1; filter: none; } }
+.debut-count-label { margin: 0 0 0.3rem; font-family: "Special Elite", monospace; color: var(--mustard); }
+.debut-clock { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.debut-clock div { min-width: 4.4rem; padding: 0.5rem 0.6rem; text-align: center; border: 1px solid var(--line); background: var(--ink-2); }
+.debut-clock b { display: block; font-family: var(--display); font-weight: 400; font-size: 2.2rem; line-height: 1; }
+.debut-clock span { font-size: 0.8rem; color: var(--paper-dim); }
+.debut-when { margin: 0.6rem 0 0; color: var(--paper-dim); }
+.debut-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.8rem; margin: 0.4rem 0 0.8rem; }
+.debut-credits { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.4rem; }
+.debut-credits span { display: inline-block; min-width: 7rem; color: var(--paper-dim); font-family: "Special Elite", monospace; font-size: 0.9rem; }
+.debut-credits a { color: var(--mustard); }
+.debut-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 1.2rem; }
+.debut-msg { min-height: 1.2em; margin: 0.6rem 0 0; }
+@media (prefers-reduced-motion: reduce) { .debut-img { animation: none; } .debut-figure, .debut-static { transition: none; } }
+
+/* One-time welcome for visitors arriving from a clip or post */
+.welcome-card { position: fixed; z-index: 60; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(420px, calc(100vw - 1.6rem)); padding: 1.1rem 1.2rem 1.2rem;
+  background: var(--ink-2); border: 2px solid var(--mustard); box-shadow: 6px 6px 0 #000; animation: welcome-up 0.4s ease both; }
+.welcome-card.is-out { opacity: 0; transform: translate(-50%, 20px); transition: opacity 0.3s, transform 0.3s; }
+@keyframes welcome-up { from { opacity: 0; transform: translate(-50%, 30px); } }
+.welcome-x { position: absolute; top: 0.3rem; right: 0.4rem; width: 40px; height: 40px; background: none; border: 0; color: inherit; font-size: 1.6rem; cursor: pointer; }
+.welcome-kicker { margin: 0 2rem 0.4rem 0; font-family: "Special Elite", monospace; color: var(--mustard); }
+.welcome-who, .welcome-next { margin: 0 0 0.5rem; }
+.welcome-live { color: #ff5d5d; }
+.welcome-btns { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 0.8rem; }
+.welcome-tour { color: var(--paper-dim); }
+@media (prefers-reduced-motion: reduce) { .welcome-card { animation: none; } }
+html[data-welcome] .tour-offer { display: none !important; }
