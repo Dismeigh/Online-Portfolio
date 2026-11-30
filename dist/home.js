@@ -1111,17 +1111,31 @@ if (!window.__dismeighErrors) {
     const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
     let nights = [], picked = null, shownAt = 0;
     const when = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    let hall = [];
     function draw() {
-      box.hidden = !nights.length; if (!nights.length) return;
-      list.innerHTML = nights.map((n, i) => `<li class="gnight${n.mine ? ' is-mine' : ''}">
+      box.hidden = !nights.length && !hall.length;
+      list.hidden = !nights.length;
+      document.getElementById('gnights-intro').hidden = !nights.length;
+      list.innerHTML = nights.map((n, i) => {
+        const btns = n.mine ? `<span class="gnight-in">You&rsquo;re in!</span> <button type="button" class="subscribe-btn" data-gn-cal="${i}">Add to calendar</button> <button type="button" class="game-skip" data-gn-drop="${i}">Give up my spot</button>`
+          : n.waitPlace ? `<span class="gnight-in">You&rsquo;re #${n.waitPlace} on the waitlist.</span> <button type="button" class="game-skip" data-gn-drop="${i}">Leave the waitlist</button>`
+          : !n.open ? '<span class="gnight-closed">Sign-ups closed</span>'
+          : n.left ? `<button type="button" class="subscribe-btn" data-gn-claim="${i}">Claim a spot</button>`
+          : n.waitOpen ? `<button type="button" class="subscribe-btn" data-gn-claim="${i}">Join the waitlist</button>` : '';
+        return `<li class="gnight${n.mine ? ' is-mine' : ''}">
         <p class="gnight-when">${esc(when(n.at))}</p>
         <p class="gnight-title"><b>${esc(n.game)}</b>${n.title && n.title !== 'Crew game night' ? ` &middot; ${esc(n.title)}` : ''}</p>
         ${n.note ? `<p class="gnight-note">${esc(n.note)}</p>` : ''}
-        <p class="gnight-left">${n.left ? `${n.left} of ${n.slots} spot${n.slots === 1 ? '' : 's'} left` : 'Full'}</p>
-        <div class="gnight-btns">${n.mine ? `<span class="gnight-in">You&rsquo;re in!</span> <button type="button" class="subscribe-btn" data-gn-cal="${i}">Add to calendar</button> <button type="button" class="game-skip" data-gn-drop="${i}">Give up my spot</button>`
-          : n.open && n.left ? `<button type="button" class="subscribe-btn" data-gn-claim="${i}">Claim a spot</button>` : n.open ? '' : '<span class="gnight-closed">Sign-ups closed</span>'}</div></li>`).join('');
+        <p class="gnight-left">${n.left ? `${n.left} of ${n.slots} spot${n.slots === 1 ? '' : 's'} left` : `Full${n.waiting ? ` &middot; ${n.waiting} waiting` : ''}`}</p>
+        ${n.waitPlace ? '<p class="gnight-note">If someone drops out, you move up on your own. Check back here, or watch for Dismeigh on Discord.</p>' : ''}
+        <div class="gnight-btns">${btns}</div></li>`;
+      }).join('');
+      const hf = document.getElementById('gnights-hall');
+      hf.hidden = !hall.length;
+      document.getElementById('gnights-hall-list').innerHTML = hall.slice(0, 4).map(h => `<li><span class="gnight-when">${esc(new Date(h.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))} &middot; ${esc(h.game)}</span>
+        ${h.winner ? `<b>&#127942; ${esc(h.winner)}</b>` : ''}${h.moment ? `<span class="gnight-moment">&ldquo;${esc(h.moment)}&rdquo;</span>` : ''}</li>`).join('');
     }
-    const load = () => fetch('/api/gamenights', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d) { nights = d.nights || []; draw(); } }).catch(() => {});
+    const load = () => fetch('/api/gamenights', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d) { nights = d.nights || []; hall = d.hall || []; draw(); } }).catch(() => {});
     async function send(method, body) {
       msg.textContent = '';
       try {
@@ -1143,12 +1157,12 @@ if (!window.__dismeighErrors) {
     }
     list.addEventListener('click', async ev => {
       const c = ev.target.closest('[data-gn-claim]'), d = ev.target.closest('[data-gn-drop]'), k = ev.target.closest('[data-gn-cal]');
-      if (c) { picked = nights[Number(c.dataset.gnClaim)]; form.hidden = false; shownAt = Date.now(); nameIn.value = localStorage.getItem('dismeigh-gn-name') || ''; nameIn.focus(); msg.textContent = `Claiming a spot for ${picked.game}.`; }
-      if (d && confirmDrop(d)) { const n = nights[Number(d.dataset.gnDrop)]; if (await send('DELETE', { id: n.id })) msg.textContent = 'Spot given back. Thanks for freeing it up!'; }
+      if (c) { picked = nights[Number(c.dataset.gnClaim)]; form.hidden = false; shownAt = Date.now(); nameIn.value = localStorage.getItem('dismeigh-gn-name') || ''; nameIn.focus(); msg.textContent = picked.left ? `Claiming a spot for ${picked.game}.` : `Joining the waitlist for ${picked.game}.`; }
+      if (d && confirmDrop(d)) { const n = nights[Number(d.dataset.gnDrop)]; if (await send('DELETE', { id: n.id })) msg.textContent = n.mine ? 'Spot given back. Thanks for freeing it up!' : 'You left the waitlist.'; }
       if (k) calendar(nights[Number(k.dataset.gnCal)]);
     });
     // Two taps to give a spot back, so a stray tap doesn't lose it
-    function confirmDrop(b) { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = 'Tap again to give it up'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Give up my spot'; } }, 4000); return false; }
+    function confirmDrop(b) { if (b.dataset.sure) return true; const was = b.textContent; b.dataset.sure = '1'; b.textContent = 'Tap again to confirm'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = was; } }, 4000); return false; }
     document.getElementById('gn-cancel').addEventListener('click', () => { form.hidden = true; picked = null; msg.textContent = ''; });
     form.addEventListener('submit', async ev => {
       ev.preventDefault(); if (!picked) return;

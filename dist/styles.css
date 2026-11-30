@@ -3873,3 +3873,24 @@ html:has(.dash-body) { background: var(--ink); }
 .gnights-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .gnights-row input { flex: 1 1 200px; min-height: 44px; padding: 0.5rem 0.7rem; background: var(--ink); color: inherit; border: 1px solid var(--line); font: inherit; }
 .gnights-msg { margin: 0.7rem 0 0; min-height: 1.2em; }
+
+/* Notice board (What's new, now on the Ship map page) */
+.map-notice { margin: 1.4rem 0 2.2rem; padding: 1.1rem 1.2rem 1.3rem; border: 1px dashed var(--line); scroll-margin-top: 5rem; }
+.map-notice-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.5rem; margin: 0; }
+.map-notice .new-list { margin-top: 0.9rem; }
+.map-notice .new-title { font-size: 1.15rem; }
+.map-notice #new-more { margin-top: 1rem; }
+.gnights-hall { margin-top: 1.2rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.gnights-hall-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.2rem; margin: 0 0 0.6rem; color: var(--mustard); }
+.gnights-hall-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.gnights-hall-list li { display: grid; gap: 0.15rem; }
+.gnight-moment { font-style: italic; opacity: 0.9; }
+
+/* Ask: Up for votes */
+.ask-up { margin-bottom: 2rem; }
+.ask-up-intro { margin: -0.4rem 0 1rem; opacity: 0.85; }
+.ask-up-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.ask-up-item { padding: 0.9rem 1.1rem; background: var(--ink-2); border-left: 5px dashed var(--teal); }
+.ask-metoo { min-height: 40px; padding: 0.35rem 0.9rem; background: transparent; color: inherit; border: 2px solid var(--paper-dim, #b8ad98); font: inherit; font-weight: 700; cursor: pointer; }
+.ask-metoo.is-on { background: var(--teal); border-color: var(--teal); color: #fff; }
+.ask-metoo:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }

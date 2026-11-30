@@ -608,10 +608,10 @@
     const waiting = askRows.filter(q => !q.answered_at).length;
     document.querySelector('#ask-filter [data-ask="new"]').textContent = `Waiting${waiting ? ` (${waiting})` : ''}`;
     $('ask-body').innerHTML = list.length ? `<ul class="dash-list">${list.map(q => `
-      <li class="dash-row${q.hidden ? ' is-hidden' : ''}" data-focus="ask-${q.id}"><div class="dash-row-main"><b>${esc(q.name)}</b> <span class="dash-meta">${esc(when(q.at))}${q.hidden ? ' · hidden' : ''}</span><p>${esc(q.q)}</p>
+      <li class="dash-row${q.hidden ? ' is-hidden' : ''}" data-focus="ask-${q.id}"><div class="dash-row-main"><b>${esc(q.name)}</b> <span class="dash-meta">${esc(when(q.at))}${q.hidden ? ' · hidden' : ''}${q.voting ? ' · up for votes' : ''}</span>${q.votes ? ` <span class="dash-badge">&#128075; ${q.votes} me too</span>` : ''}<p>${esc(q.q)}</p>
         <form class="dash-ask-form" data-ask-form="${q.id}"><label for="aa-${q.id}">${q.answered_at ? 'Your answer' : 'Answer'}</label><textarea id="aa-${q.id}" rows="3" maxlength="1200" placeholder="Your answer shows under the question on the Ask page">${esc(q.answer)}</textarea>
         <div class="dash-actions"><button type="submit" class="dash-btn dash-small dash-primary">${q.answered_at ? 'Update answer' : 'Answer and post'}</button></div></form></div>
-        <div class="dash-row-actions">${q.answered_at ? `<button type="button" class="dash-btn dash-small" data-ask-act="${q.hidden ? 'unhide' : 'hide'}" data-id="${q.id}">${q.hidden ? 'Show' : 'Hide'}</button>` : ''}
+        <div class="dash-row-actions">${q.answered_at ? `<button type="button" class="dash-btn dash-small" data-ask-act="${q.hidden ? 'unhide' : 'hide'}" data-id="${q.id}">${q.hidden ? 'Show' : 'Hide'}</button>` : `<button type="button" class="dash-btn dash-small" data-ask-act="${q.voting ? 'unvote' : 'vote'}" data-id="${q.id}" title="${q.voting ? 'Takes it off the Ask page and clears its votes' : 'Shows the question (not the answer) on the Ask page so viewers can tap Me too'}">${q.voting ? 'Take down from votes' : 'Put up for votes'}</button>`}
           <button type="button" class="dash-btn dash-small dash-danger" data-ask-act="delete" data-id="${q.id}">Delete</button></div></li>`).join('')}</ul>`
       : `<p class="dash-note">${askView === 'new' ? 'No questions waiting.' : 'Nothing answered yet.'}</p>`;
   }
@@ -1431,7 +1431,7 @@
     if (e.key === '+' || e.key === '=') { e.preventDefault(); dcBump(1); } else if (e.key === '-' || e.key === '_') { e.preventDefault(); dcBump(-1); }
   });
   // ---------- Game nights ----------
-  let gnNights = [], gnEdit = 0;
+  let gnNights = [], gnChamps = [], gnEdit = 0;
   const gnLocal = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
   function drawGn() {
     const now = Date.now();
@@ -1439,11 +1439,20 @@
       <p><b>${esc(n.game)}</b>${n.title && n.title !== 'Crew game night' ? ` &middot; ${esc(n.title)}` : ''} <span class="dash-meta">${esc(new Date(n.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.at < now ? ' (past)' : ''}</span></p>
       <p class="dash-meta">${n.signups.length} of ${n.slots} spots taken${n.open ? '' : ' &middot; sign-ups closed'}${n.note ? ` &middot; ${esc(n.note)}` : ''}</p>
       ${n.signups.length ? `<ul class="dash-gn-who">${n.signups.map(u => `<li>${esc(u.name)} <button type="button" class="dash-btn dash-small" data-gn-kick="${u.id}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('')}</ul>` : ''}
+      ${n.waitlist.length ? `<p class="dash-meta">Waitlist (moves up on its own when a spot opens):</p><ul class="dash-gn-who is-wait">${n.waitlist.map((u, i) => `<li>#${i + 1} ${esc(u.name)} <button type="button" class="dash-btn dash-small" data-gn-kick="${u.id}" aria-label="Remove ${esc(u.name)} from the waitlist">Remove</button></li>`).join('')}</ul>` : ''}
+      ${n.champ ? `<p class="dash-gn-champ">&#127942; ${n.champ.winner ? `<b>${esc(n.champ.winner)}</b>` : ''}${n.champ.moment ? ` &ldquo;${esc(n.champ.moment)}&rdquo;` : ''}</p>` : ''}
+      <details class="dash-job-more" data-gn-hof="${n.id}"><summary>${n.champ ? 'Edit Hall of Fame entry' : 'Add to the Hall of Fame'}</summary>
+        <div class="dash-two"><div><label for="gn-w-${n.id}">Winner <span>(optional)</span></label><input id="gn-w-${n.id}" maxlength="32" value="${esc(n.champ?.winner || '')}"></div>
+        <div><label for="gn-m-${n.id}">Best moment <span>(optional)</span></label><input id="gn-m-${n.id}" maxlength="140" value="${esc(n.champ?.moment || '')}"></div></div>
+        <div class="dash-actions"><button type="button" class="dash-btn dash-small dash-primary" data-gn-champ="${n.id}">Save</button></div>
+        <p class="dash-hint">Shows on the home page. Leave both empty and save to take it down. Only use names people are happy to have shown.</p></details>
       <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-gn-edit="${n.id}">Edit</button><button type="button" class="dash-btn dash-small" data-gn-toggle="${n.id}">${n.open ? 'Close sign-ups' : 'Reopen sign-ups'}</button>${n.signups.length ? `<button type="button" class="dash-btn dash-small" data-gn-copy="${n.id}">Copy names</button>` : ''}<button type="button" class="dash-btn dash-small dash-danger" data-gn-del="${n.id}">Delete</button></div></div>`).join('')
       : '<p class="dash-note">No game nights yet. Post one and it shows up on the home page.</p>';
+    const loose = gnChamps.filter(c => !c.night);
+    $('gn-list').insertAdjacentHTML('beforeend', loose.length ? `<h3 class="dash-h3">Hall of Fame from older nights</h3><ul class="dash-gn-who">${loose.map(c => `<li>${esc(c.game)}: ${esc(c.winner || c.moment)} <button type="button" class="dash-btn dash-small dash-danger" data-gn-unchamp="${c.id}">Remove</button></li>`).join('')}</ul>` : '');
   }
-  const loadGn = async () => { gnNights = (await api('gamenights')).data.nights || []; drawGn(); };
-  const gnSend = async body => { const r = await api('gamenights', body); if (r.status !== 200) { flash($('gn-msg'), r.data.error || 'Could not save.'); return false; } gnNights = r.data.nights; drawGn(); return true; };
+  const loadGn = async () => { const d = (await api('gamenights')).data; gnNights = d.nights || []; gnChamps = d.champs || []; drawGn(); };
+  const gnSend = async body => { const r = await api('gamenights', body); if (r.status !== 200) { flash($('gn-msg'), r.data.error || 'Could not save.'); return false; } gnNights = r.data.nights; gnChamps = r.data.champs || []; drawGn(); return true; };
   const gnOpen = (n = {}) => { gnEdit = n.id || 0; $('gn-form').hidden = false; $('gn-game').value = n.game || ''; $('gn-title').value = n.title || ''; $('gn-at').value = n.at ? gnLocal(n.at) : ''; $('gn-mins').value = n.minutes || 120; $('gn-slots').value = n.slots || 4; $('gn-note').value = n.note || ''; $('gn-game').focus(); };
   $('gn-new').addEventListener('click', () => gnOpen());
   $('gn-cancel').addEventListener('click', () => { $('gn-form').hidden = true; });
@@ -1457,6 +1466,8 @@
     if (d.gnEdit) gnOpen(gnNights.find(n => n.id === Number(d.gnEdit)));
     if (d.gnToggle) gnSend({ action: 'toggle', id: d.gnToggle });
     if (d.gnKick) gnSend({ action: 'kick', signup: d.gnKick });
+    if (d.gnChamp) { if (await gnSend({ action: 'champ', id: d.gnChamp, winner: $(`gn-w-${d.gnChamp}`).value, moment: $(`gn-m-${d.gnChamp}`).value })) flash($('gn-msg'), 'Hall of Fame updated.'); }
+    if (d.gnUnchamp && confirm('Remove this Hall of Fame entry?')) gnSend({ action: 'champHide', champ: d.gnUnchamp });
     if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
     if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
   });

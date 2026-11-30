@@ -9,6 +9,8 @@ const GEAR = /^\/gear(\/|\/index\.html)?$/;
 export async function onRequest(ctx) {
   const { request, env, next } = ctx;
   const path = new URL(request.url).pathname;
+  // What's new moved onto the Ship map page
+  if (/^\/new(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/#new', request.url).toString(), 301);
   if (!['GET', 'HEAD'].includes(request.method) || !env.ARCADE || !isPage(path)) return next();
   try {
     if (Date.now() - cache.at > 15000) cache = { at: Date.now(), v: await maintenanceState(env.ARCADE) };

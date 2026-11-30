@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta
     name="description"
-    content="A deck plan of Dismeigh’s ship: every room is a page on the site, from the Bridge to the Hangar."
+    content="A deck plan of Dismeigh’s ship: every room is a page on the site, plus the notice board with the latest site updates."
   >
   <meta name="author" content="Dismeigh">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/map/">
@@ -24,7 +24,7 @@
   <meta property="og:title" content="Ship Map | Dismeigh">
   <meta
     property="og:description"
-    content="A deck plan of Dismeigh’s ship: every room is a page on the site, from the Bridge to the Hangar."
+    content="A deck plan of Dismeigh’s ship: every room is a page on the site, plus the notice board with the latest site updates."
   >
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
   <meta name="twitter:title" content="Ship Map | Dismeigh">
   <meta
     name="twitter:description"
-    content="A deck plan of Dismeigh’s ship: every room is a page on the site, from the Bridge to the Hangar."
+    content="A deck plan of Dismeigh’s ship: every room is a page on the site, plus the notice board with the latest site updates."
   >
   <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:image:alt" content="Ship Map | Dismeigh">
@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=137">
+  <link rel="stylesheet" href="/styles.css?v=138">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Ship Map", "item": "https://www.denizen-dismeigh.com/map/"}]}</script>
 </head>
@@ -138,7 +138,7 @@
       <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
     </nav>
     <div class="nav-menu" id="nav-menu" hidden>
-      <a href="/new/" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
       <a href="/#support-heading">Support &amp; Shop</a>
       <a href="/guide/">New Viewer Guide</a>
       <a href="/map/">Ship map</a>
@@ -156,9 +156,15 @@
       <section id="map" class="content-section map-section sweep">
         <div class="section-kicker"><span>Side B</span> Find your way around</div>
         <h1 class="split-title">Ship map</h1>
-        <p class="wp-lede">Every room on the ship is a page on the site. Tap a room to go there.</p>
+        <p class="wp-lede">Every room on the ship is a page on the site. Tap a room to go there, or check the notice board for the latest upgrades.</p>
+        <section class="map-notice" id="new" aria-labelledby="new-h">
+          <h2 id="new-h" class="map-notice-h">Notice board: what&rsquo;s new</h2>
+          <ol class="new-list" id="new-list"></ol>
+          <p class="log-empty" id="new-empty">Loading&hellip;</p>
+          <button type="button" class="subscribe-btn" id="new-more" hidden>Show older updates</button>
+        </section>
         <div class="map-layout">
-          <div class="map-plan"><svg class="map-svg" viewBox="0 0 460 1000" xmlns="http://www.w3.org/2000/svg" aria-labelledby="map-svg-t"><title id="map-svg-t">Deck plan of the ship. Each room links to a page.</title><path class="map-hull" d="M230 20 C300 40 360 110 362 200 L362 500 L452 550 L452 680 L362 712 L362 860 L330 942 L130 942 L98 860 L98 712 L8 680 L8 550 L98 500 L98 200 C100 110 160 40 230 20 Z"/><path class="map-window" d="M200 52 L260 52 L250 66 L210 66 Z"/><rect class="map-engine" x="150" y="944" width="60" height="24"/><rect class="map-engine" x="250" y="944" width="60" height="24"/><path class="map-flame" d="M156 970 L204 970 L180 998 Z"/><path class="map-flame" d="M256 970 L304 970 L280 998 Z"/><g class="map-vent" aria-hidden="true"><rect x="392" y="640" width="26" height="16" rx="2"/><path d="M396 645 H414 M396 648 H414 M396 651 H414"/><circle cx="394.5" cy="642.5" r="1"/><circle cx="415.5" cy="642.5" r="1"/><circle cx="394.5" cy="653.5" r="1"/><circle cx="415.5" cy="653.5" r="1"/></g><a class="map-room" href="/#live" aria-label="Bridge: Live + schedule"><rect x="160" y="80" width="140" height="80"/><text class="map-name" x="230.0" y="116.0" style="font-size:15px">BRIDGE</text><text class="map-page" x="230.0" y="135.0">Live + schedule</text></a><a class="map-room" href="/ask/" aria-label="Comms: Ask the Captain"><rect x="108" y="175" width="118" height="80"/><text class="map-name" x="167.0" y="211.0" style="font-size:15px">COMMS</text><text class="map-page" x="167.0" y="230.0">Ask the Captain</text></a><a class="map-room" href="/guide/" aria-label="Briefing: Viewer guide"><rect x="234" y="175" width="118" height="80"/><text class="map-name" x="293.0" y="211.0" style="font-size:15px">BRIEFING</text><text class="map-page" x="293.0" y="230.0">Viewer guide</text></a><a class="map-room" href="/log/" aria-label="Log room: Ship’s Log"><rect x="108" y="265" width="118" height="80"/><text class="map-name" x="167.0" y="301.0" style="font-size:15px">LOG ROOM</text><text class="map-page" x="167.0" y="320.0">Ship’s Log</text></a><a class="map-room" href="/lore/" aria-label="Archives: Channel lore"><rect x="234" y="265" width="118" height="80"/><text class="map-name" x="293.0" y="301.0" style="font-size:15px">ARCHIVES</text><text class="map-page" x="293.0" y="320.0">Channel lore</text></a><a class="map-room" href="/new/" aria-label="Notice board: What’s new"><rect x="108" y="355" width="118" height="80"/><text class="map-name" x="167.0" y="391.0" style="font-size:15px">NOTICE BOARD</text><text class="map-page" x="167.0" y="410.0">What’s new</text></a><a class="map-room" href="/secrets/" aria-label="Intel room: Secret hints"><rect x="234" y="355" width="118" height="80"/><text class="map-name" x="293.0" y="391.0" style="font-size:15px">INTEL ROOM</text><text class="map-page" x="293.0" y="410.0">Secret hints</text></a><a class="map-room" href="/shelf/" aria-label="Lounge: Dismeigh’s Shelf"><rect x="108" y="445" width="244" height="60"/><text class="map-name" x="230.0" y="471.0" style="font-size:15px">LOUNGE</text><text class="map-page" x="230.0" y="490.0">Dismeigh’s Shelf</text></a><a class="map-room" href="/voice/" aria-label="Voice booth: Voice"><rect x="14" y="525" width="82" height="100"/><text class="map-name" x="55.0" y="571.0" style="font-size:13px">VOICE BOOTH</text><text class="map-page" x="55.0" y="590.0">Voice</text></a><a class="map-room" href="/work/" aria-label="Workshop: Work"><rect x="364" y="525" width="82" height="100"/><text class="map-name" x="405.0" y="571.0" style="font-size:13px">WORKSHOP</text><text class="map-page" x="405.0" y="590.0">Work</text></a><a class="map-room" href="/crew/" aria-label="Quarters: The Crew"><rect x="108" y="515" width="118" height="80"/><text class="map-name" x="167.0" y="551.0" style="font-size:15px">QUARTERS</text><text class="map-page" x="167.0" y="570.0">The Crew</text></a><a class="map-room" href="/#bounties" aria-label="Arcade: Bounties"><rect x="234" y="515" width="118" height="80"/><text class="map-name" x="293.0" y="551.0" style="font-size:15px">ARCADE</text><text class="map-page" x="293.0" y="570.0">Bounties</text></a><a class="map-room" href="/wallpapers/" aria-label="Cargo hold: Wallpapers"><rect x="108" y="605" width="118" height="80"/><text class="map-name" x="167.0" y="641.0" style="font-size:15px">CARGO HOLD</text><text class="map-page" x="167.0" y="660.0">Wallpapers</text></a><a class="map-room" href="/press/" aria-label="Airlock: Press kit"><rect x="234" y="605" width="118" height="80"/><text class="map-name" x="293.0" y="641.0" style="font-size:15px">AIRLOCK</text><text class="map-page" x="293.0" y="660.0">Press kit</text></a><a class="map-room" href="/birthday/" aria-label="Mess hall: Birthday Wall"><rect x="108" y="695" width="244" height="60"/><text class="map-name" x="230.0" y="721.0" style="font-size:15px">MESS HALL</text><text class="map-page" x="230.0" y="740.0">Birthday Wall</text></a><a class="map-room" href="/garage/" aria-label="Hangar: The Garage"><rect x="108" y="765" width="244" height="100"/><text class="map-name" x="230.0" y="811.0" style="font-size:15px">HANGAR</text><text class="map-page" x="230.0" y="830.0">The Garage</text></a><a class="map-room" href="/rewind/" aria-label="Engine room: Rewind"><rect x="142" y="875" width="176" height="56"/><text class="map-name" x="230.0" y="899.0" style="font-size:15px">ENGINE ROOM</text><text class="map-page" x="230.0" y="918.0">Rewind</text></a><g class="map-hatch" id="map-hatch" tabindex="0" role="button" aria-label="A loose panel on the hull"><rect class="map-hatch-hit" x="30" y="630" width="46" height="36"/><rect class="map-hatch-hole" x="41" y="641" width="24" height="14"/><g class="map-hatch-panel"><rect x="40" y="640" width="26" height="16" rx="2"/><path d="M44 645 H62 M44 648 H62 M44 651 H62"/><circle cx="42.5" cy="642.5" r="1"/><circle cx="63.5" cy="642.5" r="1"/><circle cx="42.5" cy="653.5" r="1"/><circle cx="63.5" cy="653.5" r="1"/></g></g></svg><div class="map-secret" id="map-secret" hidden tabindex="-1" aria-labelledby="map-secret-h">
+          <div class="map-plan"><svg class="map-svg" viewBox="0 0 460 1000" xmlns="http://www.w3.org/2000/svg" aria-labelledby="map-svg-t"><title id="map-svg-t">Deck plan of the ship. Each room links to a page.</title><path class="map-hull" d="M230 20 C300 40 360 110 362 200 L362 500 L452 550 L452 680 L362 712 L362 860 L330 942 L130 942 L98 860 L98 712 L8 680 L8 550 L98 500 L98 200 C100 110 160 40 230 20 Z"/><path class="map-window" d="M200 52 L260 52 L250 66 L210 66 Z"/><rect class="map-engine" x="150" y="944" width="60" height="24"/><rect class="map-engine" x="250" y="944" width="60" height="24"/><path class="map-flame" d="M156 970 L204 970 L180 998 Z"/><path class="map-flame" d="M256 970 L304 970 L280 998 Z"/><g class="map-vent" aria-hidden="true"><rect x="392" y="640" width="26" height="16" rx="2"/><path d="M396 645 H414 M396 648 H414 M396 651 H414"/><circle cx="394.5" cy="642.5" r="1"/><circle cx="415.5" cy="642.5" r="1"/><circle cx="394.5" cy="653.5" r="1"/><circle cx="415.5" cy="653.5" r="1"/></g><a class="map-room" href="/#live" aria-label="Bridge: Live + schedule"><rect x="160" y="80" width="140" height="80"/><text class="map-name" x="230.0" y="116.0" style="font-size:15px">BRIDGE</text><text class="map-page" x="230.0" y="135.0">Live + schedule</text></a><a class="map-room" href="/ask/" aria-label="Comms: Ask the Captain"><rect x="108" y="175" width="118" height="80"/><text class="map-name" x="167.0" y="211.0" style="font-size:15px">COMMS</text><text class="map-page" x="167.0" y="230.0">Ask the Captain</text></a><a class="map-room" href="/guide/" aria-label="Briefing: Viewer guide"><rect x="234" y="175" width="118" height="80"/><text class="map-name" x="293.0" y="211.0" style="font-size:15px">BRIEFING</text><text class="map-page" x="293.0" y="230.0">Viewer guide</text></a><a class="map-room" href="/log/" aria-label="Log room: Ship’s Log"><rect x="108" y="265" width="118" height="80"/><text class="map-name" x="167.0" y="301.0" style="font-size:15px">LOG ROOM</text><text class="map-page" x="167.0" y="320.0">Ship’s Log</text></a><a class="map-room" href="/lore/" aria-label="Archives: Channel lore"><rect x="234" y="265" width="118" height="80"/><text class="map-name" x="293.0" y="301.0" style="font-size:15px">ARCHIVES</text><text class="map-page" x="293.0" y="320.0">Channel lore</text></a><a class="map-room" href="#new" aria-label="Notice board: What’s new"><rect x="108" y="355" width="118" height="80"/><text class="map-name" x="167.0" y="391.0" style="font-size:15px">NOTICE BOARD</text><text class="map-page" x="167.0" y="410.0">What’s new</text></a><a class="map-room" href="/secrets/" aria-label="Intel room: Secret hints"><rect x="234" y="355" width="118" height="80"/><text class="map-name" x="293.0" y="391.0" style="font-size:15px">INTEL ROOM</text><text class="map-page" x="293.0" y="410.0">Secret hints</text></a><a class="map-room" href="/shelf/" aria-label="Lounge: Dismeigh’s Shelf"><rect x="108" y="445" width="244" height="60"/><text class="map-name" x="230.0" y="471.0" style="font-size:15px">LOUNGE</text><text class="map-page" x="230.0" y="490.0">Dismeigh’s Shelf</text></a><a class="map-room" href="/voice/" aria-label="Voice booth: Voice"><rect x="14" y="525" width="82" height="100"/><text class="map-name" x="55.0" y="571.0" style="font-size:13px">VOICE BOOTH</text><text class="map-page" x="55.0" y="590.0">Voice</text></a><a class="map-room" href="/work/" aria-label="Workshop: Work"><rect x="364" y="525" width="82" height="100"/><text class="map-name" x="405.0" y="571.0" style="font-size:13px">WORKSHOP</text><text class="map-page" x="405.0" y="590.0">Work</text></a><a class="map-room" href="/crew/" aria-label="Quarters: The Crew"><rect x="108" y="515" width="118" height="80"/><text class="map-name" x="167.0" y="551.0" style="font-size:15px">QUARTERS</text><text class="map-page" x="167.0" y="570.0">The Crew</text></a><a class="map-room" href="/#bounties" aria-label="Arcade: Bounties"><rect x="234" y="515" width="118" height="80"/><text class="map-name" x="293.0" y="551.0" style="font-size:15px">ARCADE</text><text class="map-page" x="293.0" y="570.0">Bounties</text></a><a class="map-room" href="/wallpapers/" aria-label="Cargo hold: Wallpapers"><rect x="108" y="605" width="118" height="80"/><text class="map-name" x="167.0" y="641.0" style="font-size:15px">CARGO HOLD</text><text class="map-page" x="167.0" y="660.0">Wallpapers</text></a><a class="map-room" href="/press/" aria-label="Airlock: Press kit"><rect x="234" y="605" width="118" height="80"/><text class="map-name" x="293.0" y="641.0" style="font-size:15px">AIRLOCK</text><text class="map-page" x="293.0" y="660.0">Press kit</text></a><a class="map-room" href="/birthday/" aria-label="Mess hall: Birthday Wall"><rect x="108" y="695" width="244" height="60"/><text class="map-name" x="230.0" y="721.0" style="font-size:15px">MESS HALL</text><text class="map-page" x="230.0" y="740.0">Birthday Wall</text></a><a class="map-room" href="/garage/" aria-label="Hangar: The Garage"><rect x="108" y="765" width="244" height="100"/><text class="map-name" x="230.0" y="811.0" style="font-size:15px">HANGAR</text><text class="map-page" x="230.0" y="830.0">The Garage</text></a><a class="map-room" href="/rewind/" aria-label="Engine room: Rewind"><rect x="142" y="875" width="176" height="56"/><text class="map-name" x="230.0" y="899.0" style="font-size:15px">ENGINE ROOM</text><text class="map-page" x="230.0" y="918.0">Rewind</text></a><g class="map-hatch" id="map-hatch" tabindex="0" role="button" aria-label="A loose panel on the hull"><rect class="map-hatch-hit" x="30" y="630" width="46" height="36"/><rect class="map-hatch-hole" x="41" y="641" width="24" height="14"/><g class="map-hatch-panel"><rect x="40" y="640" width="26" height="16" rx="2"/><path d="M44 645 H62 M44 648 H62 M44 651 H62"/><circle cx="42.5" cy="642.5" r="1"/><circle cx="63.5" cy="642.5" r="1"/><circle cx="42.5" cy="653.5" r="1"/><circle cx="63.5" cy="653.5" r="1"/></g></g></svg><div class="map-secret" id="map-secret" hidden tabindex="-1" aria-labelledby="map-secret-h">
             <p class="map-secret-kicker">Not on any official deck plan</p>
             <h2 id="map-secret-h">The Stowaway&rsquo;s Bunk</h2>
             <p>A hammock strung between two pipes. A stack of instant noodles. A sticky note on the wall that just says &ldquo;one more mod.&rdquo; Somebody has definitely been living down here.</p>
@@ -170,7 +176,7 @@
             <li><a href="/guide/"><b>Briefing</b> <span>Viewer guide</span></a><p>New here? House rules, chat commands and what to expect.</p></li>
             <li><a href="/log/"><b>Log room</b> <span>Ship’s Log</span></a><p>Sign the guestbook and see who’s been aboard.</p></li>
             <li><a href="/lore/"><b>Archives</b> <span>Channel lore</span></a><p>Running jokes, legendary moments and the Quote Board.</p></li>
-            <li><a href="/new/"><b>Notice board</b> <span>What’s new</span></a><p>The latest upgrades to the ship.</p></li>
+            <li><a href="#new"><b>Notice board</b> <span>What’s new</span></a><p>The latest upgrades to the ship.</p></li>
             <li><a href="/secrets/"><b>Intel room</b> <span>Secret hints</span></a><p>Clues for every secret hidden on board.</p></li>
             <li><a href="/shelf/"><b>Lounge</b> <span>Dismeigh’s Shelf</span></a><p>Favorite anime, games, cars and music.</p></li>
             <li><a href="/voice/"><b>Voice booth</b> <span>Voice</span></a><p>Voice acting work and open roles.</p></li>
@@ -194,7 +200,7 @@
       <p class="footer-est">Est. June 10, 2021</p>
       <nav class="footer-nav" aria-label="All pages">
         <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map</a></li><li><a href="/new/">What&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
@@ -221,8 +227,26 @@
 
 
 
+
+    fetch('/api/content/updates').then(r => r.ok ? r.json() : null).then(d => {
+      const list = (d && d.updates) || [], ol = document.getElementById('new-list'), empty = document.getElementById('new-empty');
+      const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      let seen = ''; try { seen = localStorage.getItem('dm-seen-new') || ''; } catch {}
+      ol.replaceChildren(...list.map((u, i) => {
+        const li = el('li', `new-item${u.date > seen && seen ? ' is-fresh' : ''}`); if (i >= 3) li.hidden = true;
+        const t = el('time', 'new-date', new Date(`${u.date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })); t.dateTime = u.date;
+        li.append(t, el('h3', 'new-title', u.title));
+        if (u.text) li.append(el('p', 'new-text', u.text));
+        if (/^(https:\/\/|\/(?!\/))/.test(u.link || '')) { const a = el('a', 'new-link', 'Check it out'); a.href = u.link; if (u.link.startsWith('https:')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } li.append(a); }
+        return li;
+      }));
+      empty.textContent = list.length ? '' : 'Nothing posted yet.';
+      const more = document.getElementById('new-more');
+      if (list.length > 3) { more.hidden = false; more.onclick = () => { ol.querySelectorAll('li[hidden]').forEach(li => { li.hidden = false; }); more.hidden = true; }; }
+      if (list[0]) { try { localStorage.setItem('dm-seen-new', list[0].date); } catch {} window.dismeighNewSeen?.(); }
+    }).catch(() => { document.getElementById('new-empty').textContent = 'Couldn\u2019t load updates right now.'; });
   }
   </script>
-  <script src="/app.js?v=77" defer></script>
+  <script src="/app.js?v=78" defer></script>
 </body>
 </html>

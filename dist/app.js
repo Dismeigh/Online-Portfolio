@@ -485,13 +485,13 @@ if (!window.__dismeighErrors) {
   }
 
   // "What's new" dot: shows on the menu button and the What's new link when there's a post this visitor hasn't seen.
-  // It goes away when they open /new/, or on its own 14 days after the newest post.
+  // It goes away when they open the notice board on /map/, or on its own 14 days after the newest post.
   (() => {
     const more = document.querySelector('.nav-more'), link = document.querySelector('.nav-new-link');
     if (!more || !link) return;
     const show = latest => {
       let seen = ''; try { seen = localStorage.getItem('dm-seen-new') || ''; } catch {}
-      const fresh = latest && latest > seen && Date.now() - Date.parse(`${latest}T12:00:00`) < 14 * 86400000 && location.pathname !== '/new/';
+      const fresh = latest && latest > seen && Date.now() - Date.parse(`${latest}T12:00:00`) < 14 * 86400000 && location.pathname !== '/map/';
       more.classList.toggle('has-new', !!fresh); link.classList.toggle('has-new', !!fresh);
       if (fresh) link.setAttribute('aria-label', 'What’s new (new update)'); else link.removeAttribute('aria-label');
     };
@@ -741,7 +741,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Wallpapers', '/wallpapers/', 'Page', 'Free phone wallpapers with Dismeigh\u2019s art.', 'wallpaper wallpapers lock screen background download free phone'],
     ['Wanted poster maker', '/wallpapers/#poster', 'Page', 'Make your own Bebop-style wanted poster.', 'wanted poster maker bounty profile picture pfp woolongs make generator'],
     ['Ask the Captain', '/ask/', 'Page', 'Send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq'],
-    ['What\u2019s new', '/new/', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
+    ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
     ['The cat\u2019s diary', '/cat/', 'Page', 'What the ship\u2019s cat got up to each day.', 'cat kitty pet diary ship cat treats feed'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],
