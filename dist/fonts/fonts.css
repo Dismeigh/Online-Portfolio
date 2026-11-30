@@ -1,0 +1,4 @@
+/* Self-hosted fonts (Latin subset). Also at the top of styles.css; this file is for pages that don't load styles.css. */
+@font-face { font-family: "Anton"; src: url("/fonts/anton.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Special Elite"; src: url("/fonts/special-elite.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("/fonts/work-sans.woff") format("woff"); font-weight: 400 800; font-style: normal; font-display: swap; }

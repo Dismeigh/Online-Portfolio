@@ -47,10 +47,8 @@
   <meta name="supported-color-schemes" content="dark">
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Special+Elite&family=Work+Sans:wght@400;600;800&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=135">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=136">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "https://www.denizen-dismeigh.com/privacy/"}]}</script>
 </head>
@@ -195,8 +193,7 @@
 
           <h2>Other services the site loads</h2>
           <ul>
-            <li><b>Cloudflare</b> hosts the site and the database.</li>
-            <li><b>Google Fonts</b> for the lettering.</li>
+            <li><b>Cloudflare</b> hosts the site and the database. The fonts are hosted here too, so no font service sees your visit.</li>
             <li><b>Twitch</b> (stream and clip players), <b>YouTube</b> (video thumbnails and the privacy-friendly youtube-nocookie player), <b>decapi.me</b> (the follower count and the Crew page&rsquo;s live status; your own live status is checked by this site&rsquo;s server) and <b>Discord</b> (the server&rsquo;s online count).</li>
           </ul>
           <p>Those services see a normal visit from your browser when their part of a page loads, and their own privacy policies apply.</p>

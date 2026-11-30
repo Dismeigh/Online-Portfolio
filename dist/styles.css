@@ -1,3 +1,7 @@
+/* Self-hosted fonts (Latin subset), no Google request needed */
+@font-face { font-family: "Anton"; src: url("/fonts/anton.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Special Elite"; src: url("/fonts/special-elite.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("/fonts/work-sans.woff") format("woff"); font-weight: 400 800; font-style: normal; font-display: swap; }
 /* =========================================================
    VOICE   late-night jazz bar meets bounty office: loose, cool, a little worn
    IDEA    a 60s jazz record sleeve / anime title card: flat slabs of colour,
@@ -3824,3 +3828,23 @@ html:has(.dash-body) { background: var(--ink); }
 .teaser-card .log-empty { margin: 0; color: var(--paper-dim); }
 .arcade-more { margin: 2rem 0 0; color: var(--paper-dim); }
 .arcade-more a { color: var(--mustard); }
+/* Home: link from the Discord card to the guide */
+.discord-inside { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; margin-top: 0.2rem; color: var(--mustard); font-weight: 600; font-size: 0.95rem; text-decoration: none; }
+.discord-inside:hover, .discord-inside:focus-visible { text-decoration: underline; }
+/* Viewer guide: Join the crew */
+.guide-crew { grid-column: 1 / -1; border-top-color: #5865f2; scroll-margin-top: 5rem; }
+.crew-count { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.8rem; font-family: var(--typed); color: var(--paper-dim); }
+.crew-count b { color: var(--paper); font-family: var(--display); font-weight: 400; font-size: 1.2rem; letter-spacing: 0.02em; }
+.crew-decks { list-style: none; margin: 0.6rem 0 1.2rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem; }
+.crew-decks li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; align-items: start; padding: 0.7rem 0.85rem; background: rgba(0, 0, 0, 0.28); border-left: 4px solid var(--mustard); }
+.crew-decks li > span[aria-hidden] { grid-row: span 2; font-size: 1.3rem; line-height: 1.2; }
+.crew-decks b { color: var(--paper); }
+.crew-decks li > span:last-child { color: var(--paper-dim); font-size: 0.92rem; }
+.crew-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem 2rem; }
+.crew-cols h3 { margin: 0 0 0.5rem; font-family: var(--display); font-weight: 400; font-size: 1.25rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--mustard); }
+.crew-steps { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.3rem; }
+.crew-ranks { margin: 0 0 0.3rem; font-family: var(--typed); color: var(--paper); line-height: 1.7; }
+.crew-ranks span { color: var(--mustard); }
+.crew-notes { margin: 1rem 0 0; color: var(--paper-dim); }
+.crew-board { background: #5865f2; border-color: #5865f2; color: #fff; }
+.crew-board:hover, .crew-board:focus-visible { background: var(--paper); color: var(--ink); }
