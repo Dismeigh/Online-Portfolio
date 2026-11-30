@@ -1397,9 +1397,18 @@
   function drawGl(d) {
     $('gl-count').textContent = `${d.count} signed up`; $('gl-chip').className = `dash-chip ${d.count ? 'dash-chip-ok' : ''}`;
     if (document.activeElement !== $('gl-message')) $('gl-message').value = d.message || ''; $('gl-auto').checked = !!d.auto;
+    const nw = d.pings?.news, ng = d.pings?.nights;
+    $('gl-topics').innerHTML = `<b>${d.nightsCount || 0}</b> want game night pings &middot; <b>${d.newsCount || 0}</b> want big news.${nw ? ` Last big news: ${esc(when(new Date(nw.at).toISOString()))}, sent to ${nw.sent} of ${nw.total}.` : ''}${ng ? ` Last game night ping: ${esc(when(new Date(ng.at).toISOString()))}.` : ''}`;
     const j = d.job; if (j) $('gl-msg').textContent = `Last alert: ${when(new Date(j.at).toISOString())}, sent to ${j.sent} of ${j.total}${j.done ? '' : ' (still sending)'}.`;
   }
   const loadGl = async () => drawGl((await api('golive')).data);
+  $('gl-news-send').addEventListener('click', async () => {
+    const msg = $('gl-news').value.trim(); if (!msg) return flash($('gl-news-msg'), 'Write the message first.');
+    if (!confirm(`Send this to everyone who picked big news?\n\n"${msg}"\n\nYou can only send one a week.`)) return;
+    const r = await api('golive', { action: 'news', message: msg, url: $('gl-news-url').value.trim() });
+    drawGl(r.data); flash($('gl-news-msg'), r.status === 200 ? 'Sending now.' : r.data.error || 'Couldn\u2019t send.');
+    if (r.status === 200) { $('gl-news').value = ''; $('gl-news-url').value = ''; }
+  });
   $('gl-save').addEventListener('click', async () => { const { data } = await api('golive', { action: 'settings', auto: $('gl-auto').checked, message: $('gl-message').value }); drawGl(data); flash($('gl-msg'), 'Saved.'); });
   $('gl-send').addEventListener('click', async e => {
     const btn = e.currentTarget; btn.disabled = true;
@@ -1560,8 +1569,30 @@
     $('lc-body').innerHTML = list.length ? `<ul class="dash-bars dash-bars-wide">${list.map(x => `<li><span>${esc(x.name)}</span><span class="dash-bar"><i style="width:${Math.round(x.n / top * 100)}%"></i></span><b>${x.n}</b></li>`).join('')}</ul>` : '<p class="dash-note">No taps counted yet in this range.</p>';
   }
   $('lc-days').addEventListener('change', loadClicks);
+  // ---------- Weekly goals ----------
+  let wg = null;
+  function drawGoals(d) {
+    wg = d; $('wg-week').textContent = `Week of ${new Date(d.weekOf + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
+    if (!d.set) { $('wg-body').innerHTML = '<p class="dash-note">No goals yet. Set a few weekly targets (like 3 streams and 2 Shorts) and this card tracks them for you.</p>'; return; }
+    const rows = Object.entries(d.goals).filter(([, n]) => n).map(([k, n]) => {
+      const have = d.progress[k], pct = Math.min(100, Math.round(have / n * 100));
+      return `<li class="${have >= n ? 'is-done' : ''}"><span>${esc(d.kinds[k])}</span><span class="dash-bar" role="img" aria-label="${have} of ${n}"><i style="width:${pct}%"></i></span><b>${have} of ${n}${have >= n ? ' \u2713' : ''}</b></li>`;
+    }).join('');
+    $('wg-body').innerHTML = `<ul class="dash-bars dash-bars-wide dash-goal-bars">${rows}</ul>
+      <p class="dash-goal-streak">${d.done ? '\ud83c\udf89 Every goal hit this week!' : ''} ${d.streak ? `\ud83d\udd25 <b>${d.streak}</b>-week streak${d.best > d.streak ? ` (best: ${d.best})` : ''}` : d.weeks ? 'Streak: 0 weeks. This week can start a new one.' : 'Your streak starts counting after your first full week.'}</p>`;
+  }
+  const loadGoals = async () => { const r = await api('goals'); if (r.status === 200) drawGoals(r.data); };
+  $('wg-edit').addEventListener('click', () => { $('wg-form').hidden = false; for (const k of ['streams', 'shorts', 'posts', 'answers']) $(`wg-${k}`).value = wg?.goals?.[k] || 0; $('wg-streams').focus(); });
+  $('wg-cancel').addEventListener('click', () => { $('wg-form').hidden = true; });
+  $('wg-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const r = await api('goals', Object.fromEntries(['streams', 'shorts', 'posts', 'answers'].map(k => [k, Number($(`wg-${k}`).value) || 0])));
+    if (r.status === 200) { $('wg-form').hidden = true; drawGoals(r.data); }
+  });
+
   // Today: the one card to check first
   async function loadToday() {
+    loadGoals();
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
     const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log')]);

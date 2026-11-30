@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=143">
-  <link rel="stylesheet" href="/dashboard.css?v=10">
+  <link rel="stylesheet" href="/styles.css?v=144">
+  <link rel="stylesheet" href="/dashboard.css?v=11">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -85,6 +85,20 @@
       <section class="dash-card dash-today" aria-labelledby="td-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="td-date">Today</p><h2 id="td-h">Today</h2></div><button type="button" class="dash-btn dash-small" id="td-refresh">Refresh</button></div>
         <ul class="dash-today-list" id="td-list"><li class="dash-note">Loading&hellip;</li></ul>
+      </section>
+      <section class="dash-card dash-goals" aria-labelledby="wg-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker" id="wg-week">This week</p><h2 id="wg-h">Weekly goals</h2></div><button type="button" class="dash-btn dash-small" id="wg-edit">Set goals</button></div>
+        <div id="wg-body"><p class="dash-note">Loading&hellip;</p></div>
+        <form id="wg-form" hidden>
+          <p class="dash-hint">Set a number for what you want to do each week (Monday to Sunday). Leave 0 for things you don&rsquo;t want to track. It all counts itself: streams from your schedule, Shorts from your YouTube channel (StreamLadder posts count), posts from the notice board, answers from Ask.</p>
+          <div class="dash-goal-inputs">
+            <div><label for="wg-streams">Streams</label><input id="wg-streams" type="number" min="0" max="30"></div>
+            <div><label for="wg-shorts">Shorts on YouTube</label><input id="wg-shorts" type="number" min="0" max="30"></div>
+            <div><label for="wg-posts">Notice board posts</label><input id="wg-posts" type="number" min="0" max="30"></div>
+            <div><label for="wg-answers">Ask answers</label><input id="wg-answers" type="number" min="0" max="30"></div>
+          </div>
+          <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save goals</button><button type="button" class="dash-btn" id="wg-cancel">Cancel</button></div>
+        </form>
       </section>
       <section class="dash-stats" aria-label="At a glance">
         <div class="dash-stat"><span class="dash-stat-k">Goal bar</span><b id="st-goal">Off</b></div>
@@ -493,6 +507,15 @@
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="gl-send">I&rsquo;m live: notify viewers</button><button type="button" class="dash-btn" id="gl-save">Save</button></div>
           <p class="dash-msg" id="gl-msg" role="status"></p>
           <p class="dash-hint">Tapping the alert opens your Twitch. It only sends once every 3 hours, so a restart mid-stream won&rsquo;t ping everyone twice.</p>
+          <h3 class="dash-h3">Other pings viewers can choose</h3>
+          <p class="dash-note" id="gl-topics">Loading&hellip;</p>
+          <p class="dash-hint">Game nights: when you post a new game night, everyone who picked &ldquo;Game nights&rdquo; gets a ping (at most one a day).</p>
+          <label for="gl-news">Big news ping <span>(one a week at most, so save it for things that matter)</span></label>
+          <input id="gl-news" maxlength="140" placeholder="My VTuber debut is Saturday at 8 PM. Don&rsquo;t miss it!">
+          <label for="gl-news-url">Opens <span>(a page on your site like /debut/, or an https:// link)</span></label>
+          <input id="gl-news-url" maxlength="300" placeholder="/">
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="gl-news-send">Send big news</button></div>
+          <p class="dash-msg" id="gl-news-msg" role="status"></p>
         </section>
         <section class="dash-card" aria-labelledby="st-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page schedule, calendar subscriptions and Rewind</p><h2 id="st-h">Stream schedule</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="st-new">Add a stream</button></div>
@@ -861,6 +884,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=62" defer></script>
+  <script src="/dashboard.js?v=63" defer></script>
 </body>
 </html>

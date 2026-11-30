@@ -1023,10 +1023,25 @@ if (!window.__dismeighErrors) {
       note.textContent = ios && !installed ? 'On iPhone: tap Share, then “Add to Home Screen.” Open the site from your Home Screen and this button shows up.' : 'This browser can’t do notifications. Follow on Twitch to get live alerts there.';
       return;
     }
+    // Extra topics (game nights, big news): picked here, saved with the subscription
+    const topicsBox = document.getElementById('golive-topics'), boxes = [...topicsBox.querySelectorAll('input')];
+    let saved = []; try { saved = JSON.parse(localStorage.getItem('dm-golive-topics') || '[]') || []; } catch {}
+    boxes.forEach(b => { b.checked = saved.includes(b.value); });
+    topicsBox.hidden = false;
+    const topics = () => boxes.filter(b => b.checked).map(b => b.value);
+    topicsBox.addEventListener('change', async () => {
+      try { localStorage.setItem('dm-golive-topics', JSON.stringify(topics())); } catch {}
+      if (btn.getAttribute('aria-pressed') !== 'true') { note.textContent = 'Saved. Tap the bell to turn alerts on.'; return; }
+      try {
+        const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); if (!sub) return;
+        const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), topics: topics() }) });
+        note.textContent = r.ok ? 'Updated what you get pinged for.' : 'Couldn\u2019t update that. Try again.';
+      } catch { note.textContent = 'Couldn\u2019t update that. Try again.'; }
+    });
     const b64 = s => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
     const set = on => { btn.setAttribute('aria-pressed', String(on)); label.textContent = on ? 'You’ll get a heads-up when I go live (tap to stop)' : 'Notify me when Dismeigh goes live'; };
     navigator.serviceWorker.ready.then(reg => reg.pushManager.getSubscription()).then(sub => set(!!sub && localStorage.getItem('dm-golive') === '1')).catch(() => {});
-    note.textContent = 'One notification when the stream starts. No account, no email. Turn it off here any time.';
+    note.textContent = 'One notification when the stream starts, plus anything you tick below. No account, no email. Turn it off here any time.';
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       try {
@@ -1039,7 +1054,7 @@ if (!window.__dismeighErrors) {
         } else {
           if (await Notification.requestPermission() !== 'granted') { note.textContent = 'Notifications are blocked for this site. Allow them in your browser settings, then try again.'; return; }
           if (!sub) { const { key } = await (await fetch('/api/notify')).json(); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }); }
-          const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON() }) });
+          const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), topics: topics() }) });
           if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '');
           try { localStorage.setItem('dm-golive', '1'); } catch {}
           set(true); note.textContent = 'You’re on the list. See you on stream!';

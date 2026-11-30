@@ -3982,3 +3982,10 @@ html[data-welcome] .tour-offer { display: none !important; }
 .log-report[data-sure] { opacity: 1; color: #ff8c6e; font-weight: 700; }
 .log-report:disabled { text-decoration: none; cursor: default; }
 .log-entry.is-gone { opacity: 0; transition: opacity 0.4s; }
+
+/* Go-live: extra ping topics */
+.golive-topics { margin: 0.7rem 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
+.golive-topics legend { float: left; margin-right: 0.6rem; font-weight: 600; font-size: 0.92rem; }
+.golive-topics label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
+.golive-topics input { width: 18px; height: 18px; accent-color: var(--mustard); }
+.golive-topics small { color: var(--paper-dim); }

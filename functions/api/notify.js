@@ -10,7 +10,7 @@ export const onRequestPost = guard(async ({ request, env }) => {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
   await goliveTables(env.ARCADE);
-  const r = await subscribe(env, b?.sub);
+  const r = await subscribe(env, b?.sub, b?.topics);
   return json(r, r.error ? 400 : 200);
 });
 export const onRequestDelete = guard(async ({ request, env }) => {

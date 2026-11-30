@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=143">
+  <link rel="stylesheet" href="styles.css?v=144">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -499,6 +499,11 @@
           </div>
           <div class="golive" id="golive" hidden>
             <button type="button" class="subscribe-btn golive-btn" id="golive-btn" aria-pressed="false"><span aria-hidden="true">&#128276;</span> <span id="golive-label">Notify me when Dismeigh goes live</span></button>
+            <fieldset class="golive-topics" id="golive-topics" hidden>
+              <legend>Also ping me for</legend>
+              <label><input type="checkbox" value="nights"> Game nights</label>
+              <label><input type="checkbox" value="news"> Big news <small>(once a week at most)</small></label>
+            </fieldset>
             <p class="golive-note" id="golive-note"></p>
           </div>
           <div class="gnights" id="gnights" hidden>
@@ -718,7 +723,7 @@
     </footer>
   </div>
 
-  <script src="/home.js?v=5" defer></script>
+  <script src="/home.js?v=6" defer></script>
   <script src="/log.js?v=9" defer></script>
   <script src="/crew.js?v=6" defer></script>
   <script src="/suggest.js?v=1" defer></script>
