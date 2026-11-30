@@ -1783,9 +1783,17 @@
     if (!q) return;
     $('qh-on').checked = q.on; $('qh-from').value = q.from; $('qh-to').value = q.to;
     document.querySelectorAll('#qh-allow input').forEach(i => { i.checked = q.allow.includes(i.value); });
-    $('qh-chip').className = `dash-chip ${q.on ? 'dash-chip-ok' : ''}`;
-    $('qh-chip-text').textContent = q.on ? (now ? `Quiet now${held ? ` \u00b7 ${held} waiting` : ''}` : `${hourName(q.from)} to ${hourName(q.to)}`) : 'Off';
+    const snoozed = q.snooze > Date.now(), until = snoozed ? new Date(q.snooze).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    $('qh-chip').className = `dash-chip ${q.on || snoozed ? 'dash-chip-ok' : ''}`;
+    $('qh-chip-text').textContent = snoozed ? `Snoozed till ${until}${held ? ` \u00b7 ${held} waiting` : ''}` : q.on ? (now ? `Quiet now${held ? ` \u00b7 ${held} waiting` : ''}` : `${hourName(q.from)} to ${hourName(q.to)}`) : 'Off';
+    $('qh-snooze-line').textContent = snoozed ? `Snoozed until ${until}. Alerts you picked below still come through.` : 'Need a break right now?';
+    $('qh-unsnooze').hidden = !snoozed;
   }
+  document.querySelectorAll('[data-snooze]').forEach(b => b.addEventListener('click', async () => {
+    const r = await api('push', { action: 'snooze', hours: Number(b.dataset.snooze) });
+    if (r.status !== 200) return flash($('qh-msg'), r.data.error || 'Couldn\u2019t do that.');
+    flash($('qh-msg'), b.dataset.snooze === '0' ? 'Snooze ended. Anything that waited is on its way.' : `Snoozed for ${b.dataset.snooze} hour${b.dataset.snooze === '1' ? '' : 's'}.`); loaders.alerts();
+  }));
   $('qh-save').addEventListener('click', async () => {
     const quiet = { on: $('qh-on').checked, from: Number($('qh-from').value), to: Number($('qh-to').value), allow: [...document.querySelectorAll('#qh-allow input:checked')].map(i => i.value) };
     if (quiet.on && quiet.from === quiet.to) return flash($('qh-msg'), 'Pick different start and end times.');

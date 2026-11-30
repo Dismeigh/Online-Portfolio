@@ -253,7 +253,7 @@
 
     // Explorer: rooms you've opened light up (remembered on this device only)
     {
-      let seen = []; try { seen = JSON.parse(localStorage.getItem('dm-rooms') || '[]'); } catch {}
+      let seen = []; try { seen = JSON.parse(localStorage.getItem('dismeigh-explored') || '[]'); } catch {}  // app.js keeps this list (Explorer secret)
       const key = href => new URL(href, location.href).pathname;
       const rooms = new Map();
       document.querySelectorAll('.map-room, .map-dir a').forEach(a => { const k = key(a.getAttribute('href')); if (!rooms.has(k)) rooms.set(k, []); rooms.get(k).push(a); });
@@ -263,11 +263,11 @@
       const total = rooms.size, left = total - n;
       document.getElementById('map-explore-n').textContent = n; document.getElementById('map-explore-total').textContent = total;
       document.getElementById('map-explore-fill').style.width = `${Math.round(n / total * 100)}%`;
-      document.getElementById('map-explore-tip').textContent = !left ? 'Every room explored. You know this ship better than the crew does.' : `Unexplored rooms are dimmed. ${left === 1 ? 'One room left!' : `${left} to go.`}`;
+      document.getElementById('map-explore-tip').textContent = !left ? 'Every room explored. That earned you the Explorer secret!' : `Unexplored rooms are dimmed. Explore them all to unlock a secret. ${left === 1 ? 'One room left!' : `${left} to go.`}`;
       document.getElementById('map-explore').hidden = false;
     }
   }
   </script>
-  <script src="/app.js?v=79" defer></script>
+  <script src="/app.js?v=80" defer></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=140">
-  <link rel="stylesheet" href="/dashboard.css?v=6">
+  <link rel="stylesheet" href="/dashboard.css?v=7">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -634,7 +634,11 @@
         </section>
         <section class="dash-card" aria-labelledby="qh-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">All your devices</p><h2 id="qh-h">Quiet hours</h2></div><span class="dash-chip" id="qh-chip"><span class="dash-dot" aria-hidden="true"></span><span id="qh-chip-text">Off</span></span></div>
-          <p class="dash-note">During quiet hours, alerts wait instead of buzzing your phone. When quiet hours end, you get one &ldquo;While you were away&rdquo; alert listing what came in. Times are Eastern.</p>
+          <p class="dash-note">During quiet hours or a snooze, alerts wait instead of buzzing your phone. When it ends, you get one &ldquo;While you were away&rdquo; alert listing what came in. Times are Eastern.</p>
+          <div class="dash-snooze">
+            <p class="dash-snooze-line" id="qh-snooze-line">Need a break right now?</p>
+            <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-snooze="1">Snooze 1 hour</button><button type="button" class="dash-btn dash-small" data-snooze="3">Snooze 3 hours</button><button type="button" class="dash-btn dash-small" data-snooze="0" id="qh-unsnooze" hidden>End snooze</button></div>
+          </div>
           <label class="dash-inline-check"><input type="checkbox" id="qh-on"> <span>Use quiet hours</span></label>
           <div class="dash-two">
             <div><label for="qh-from">Quiet from</label><select id="qh-from"></select></div>
@@ -833,6 +837,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=58" defer></script>
+  <script src="/dashboard.js?v=59" defer></script>
 </body>
 </html>

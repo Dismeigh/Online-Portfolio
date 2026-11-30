@@ -21,12 +21,6 @@ if (!window.__dismeighErrors) {
 (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Ship map explorer: remember which pages (rooms) this browser has opened. Stays on this device.
-  try {
-    const p = location.pathname.replace(/index\.html$/, ''), rooms = JSON.parse(localStorage.getItem('dm-rooms') || '[]');
-    if (/^\/([a-z-]+\/)?$/.test(p) && !rooms.includes(p) && rooms.length < 60) { rooms.push(p); localStorage.setItem('dm-rooms', JSON.stringify(rooms)); }
-  } catch {}
-
   // Installable app: register the service worker
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
@@ -220,18 +214,19 @@ if (!window.__dismeighErrors) {
 
   // Secret 6: visit every main page on the site (tracked in this browser)
   {
-    const PAGES = ['/', '/garage/', '/work/', '/voice/', '/crew/', '/shelf/', '/guide/', '/log/', '/lore/', '/rewind/', '/wallpapers/', '/press/', '/ask/', '/map/'];
+    // Every room on the Ship map (keep in step with /map/, which reads the same list to light up rooms)
+    const PAGES = ['/', '/ask/', '/guide/', '/log/', '/lore/', '/map/', '/secrets/', '/shelf/', '/voice/', '/work/', '/crew/', '/arcade/', '/wallpapers/', '/press/', '/birthday/', '/garage/', '/rewind/'];
     const VKEY = 'dismeigh-explored';
     let path = location.pathname.replace(/index\.html$/, '');
     if (!path.endsWith('/')) path += '/';
     if (PAGES.includes(path)) {
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(VKEY)) || []; } catch {}
-      if (!seen.includes(path)) {
-        seen.push(path);
-        try { localStorage.setItem(VKEY, JSON.stringify(seen)); } catch {}
-        if (PAGES.every(p => seen.includes(p))) setTimeout(() => window.dismeighUnlock('explorer'), 1500);
-      }
+      // Fold in rooms saved by the short-lived first version of the map explorer
+      try { const old = JSON.parse(localStorage.getItem('dm-rooms') || '[]'); seen = [...new Set([...seen, ...old.filter(p => PAGES.includes(p))])]; localStorage.removeItem('dm-rooms'); } catch {}
+      if (!seen.includes(path)) seen.push(path);
+      try { localStorage.setItem(VKEY, JSON.stringify(seen)); } catch {}
+      if (PAGES.every(p => seen.includes(p)) && !(() => { try { return JSON.parse(localStorage.getItem('dismeigh-secrets')) || []; } catch { return []; } })().includes('explorer')) setTimeout(() => window.dismeighUnlock('explorer'), 1500);
     }
   }
 
