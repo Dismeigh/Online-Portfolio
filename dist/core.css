@@ -1138,3 +1138,4 @@ html[data-welcome] .tour-offer{ display: none !important; }
 .log-report:disabled{ text-decoration: none; cursor: default; }
 .log-entry.is-gone{ opacity: 0; transition: opacity 0.4s; }
 .outage-note{ position: relative; z-index: 50; padding: 0.6rem 1rem; text-align: center; background: var(--mustard); color: var(--ink); font-weight: 600; font-size: 0.92rem; }
+.card-hub .section-kicker{ justify-content: center; }
