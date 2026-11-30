@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=143">
-  <link rel="stylesheet" href="/dashboard.css?v=9">
+  <link rel="stylesheet" href="/dashboard.css?v=10">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -102,6 +102,8 @@
           <div class="dash-card-head"><div><p class="dash-card-kicker">What people tap</p><h2 id="lc-h">Link taps</h2></div>
             <label class="sr-only" for="lc-days">Time range</label><select id="lc-days" class="dash-small-select"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></div>
           <div id="lc-body"><p class="dash-note">Loading&hellip;</p></div>
+          <h3 class="dash-h3">Which pages turn visitors into followers</h3>
+          <div id="lp-body"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-hint">Counts taps on links to other sites (Twitch, Discord, Ko-fi and so on). Only a number per link per day is kept, nothing about who tapped.</p>
         </section>
         <section class="dash-card dash-card-stats" aria-labelledby="stats-h">
@@ -859,6 +861,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=61" defer></script>
+  <script src="/dashboard.js?v=62" defer></script>
 </body>
 </html>

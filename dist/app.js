@@ -513,7 +513,8 @@ if (!window.__dismeighErrors) {
     });
   })();
 
-  // Link tap counts for the dashboard: only which kind of outside link (Twitch, Discord, Ko-fi...), nothing about who tapped
+  // Link tap counts for the dashboard: only which kind of outside link (Twitch, Discord, Ko-fi...) and which page of this
+  // site it was on, nothing about who tapped
   if (!/^\/(dashboard|overlay|booth)/.test(location.pathname)) {
     document.addEventListener('click', e => {
       const a = e.target.closest?.('a[href]'); if (!a) return;
@@ -521,7 +522,7 @@ if (!window.__dismeighErrors) {
       if (/^mailto:/i.test(a.href)) h = 'email';
       else if (/^webcal:/i.test(a.href)) h = 'calendar';
       else { try { const u = new URL(a.href); if (u.origin === location.origin || !/^https?:$/.test(u.protocol)) return; h = u.hostname; } catch { return; } }
-      const body = JSON.stringify({ h });
+      const body = JSON.stringify({ h, p: location.pathname });
       try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/click', new Blob([body], { type: 'application/json' })))) fetch('/api/click', { method: 'POST', body, keepalive: true }).catch(() => {}); } catch {}
     }, { capture: true, passive: true });
   }

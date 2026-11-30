@@ -633,17 +633,23 @@
   loaders.guestbook = async () => {
     loadAsk();
     const { data } = await api('log');
-    const rows = (data.entries || []).sort((a, b) => (b.reports && b.hidden) - (a.reports && a.hidden));
-    $('log-body').innerHTML = rows.length ? `<ul class="dash-list">${rows.map(r => `
+    const rows = (data.entries || []).sort((a, b) => (b.held - a.held) || ((b.reports && b.hidden) - (a.reports && a.hidden)));
+    const heldN = rows.filter(r => r.held).length, shieldOn = data.shield > Date.now();
+    const shieldBar = shieldOn || heldN ? `<div class="dash-shield"><p><b>&#128737;&#65039; ${shieldOn ? `Shield is up until ${esc(new Date(data.shield).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}.` : 'Shield is down.'}</b> ${heldN ? `${heldN} entr${heldN === 1 ? 'y is' : 'ies are'} waiting for your OK.` : 'Nothing waiting.'}</p>
+      <div class="dash-actions">${heldN ? '<button type="button" class="dash-btn dash-small dash-primary" data-shield="approveAll">Approve all</button><button type="button" class="dash-btn dash-small dash-danger" data-shield="deleteHeld">Delete all waiting</button>' : ''}${shieldOn ? '<button type="button" class="dash-btn dash-small" data-shield="shieldOff">Lower the shield now</button>' : ''}</div></div>`
+      : '<p class="dash-hint">Troll-wave shield: if lots of different people post within 10 minutes, new entries wait for your OK for an hour. <button type="button" class="dash-btn dash-small" data-shield="shieldOn">Raise it now</button></p>';
+    $('log-body').innerHTML = shieldBar + (rows.length ? `<ul class="dash-list">${rows.map(r => `
       <li class="dash-row${r.hidden ? ' is-hidden' : ''}${r.pinned ? ' is-pinned' : ''}">
-        <div class="dash-row-main"><b>${esc(r.name)}</b> <span class="dash-meta">${esc(when(r.at))}${r.pinned ? ' · 📌 pinned' : ''}${r.hidden ? ' · hidden' : ''}</span>${r.reports ? ` <span class="dash-badge dash-badge-warn">&#9873; ${r.reports} report${r.reports === 1 ? '' : 's'}${r.hidden ? ', hidden until you check it' : ''}</span>` : ''}<p>${esc(r.message)}</p></div>
+        <div class="dash-row-main"><b>${esc(r.name)}</b> <span class="dash-meta">${esc(when(r.at))}${r.pinned ? ' · 📌 pinned' : ''}${r.held ? ' · waiting for your OK (shield)' : r.hidden ? ' · hidden' : ''}</span>${r.reports ? ` <span class="dash-badge dash-badge-warn">&#9873; ${r.reports} report${r.reports === 1 ? '' : 's'}${r.hidden ? ', hidden until you check it' : ''}</span>` : ''}<p>${esc(r.message)}</p></div>
         <div class="dash-row-actions">
           <button type="button" class="dash-btn dash-small" data-log="${r.pinned ? 'unpin' : 'pin'}" data-id="${r.id}">${r.pinned ? 'Unpin' : 'Pin'}</button>
-          ${r.reports && r.hidden ? `<button type="button" class="dash-btn dash-small dash-primary" data-log="restore" data-id="${r.id}" title="Shows it again; reports can't hide it again">It&rsquo;s fine, restore</button>` : `<button type="button" class="dash-btn dash-small" data-log="${r.hidden ? 'unhide' : 'hide'}" data-id="${r.id}">${r.hidden ? 'Show' : 'Hide'}</button>`}${r.reports && !r.hidden ? `<button type="button" class="dash-btn dash-small" data-log="restore" data-id="${r.id}">Clear reports</button>` : ''}
+          ${r.held ? `<button type="button" class="dash-btn dash-small dash-primary" data-log="approve" data-id="${r.id}">Approve</button>` : r.reports && r.hidden ? `<button type="button" class="dash-btn dash-small dash-primary" data-log="restore" data-id="${r.id}" title="Shows it again; reports can't hide it again">It&rsquo;s fine, restore</button>` : `<button type="button" class="dash-btn dash-small" data-log="${r.hidden ? 'unhide' : 'hide'}" data-id="${r.id}">${r.hidden ? 'Show' : 'Hide'}</button>`}${r.reports && !r.hidden ? `<button type="button" class="dash-btn dash-small" data-log="restore" data-id="${r.id}">Clear reports</button>` : ''}
           <button type="button" class="dash-btn dash-small dash-danger" data-log="delete" data-id="${r.id}">Delete</button>
-        </div></li>`).join('')}</ul>` : '<p class="dash-note">No entries yet.</p>';
+        </div></li>`).join('')}</ul>` : '<p class="dash-note">No entries yet.</p>');
   };
   $('log-body').addEventListener('click', async e => {
+    const sh = e.target.closest('[data-shield]');
+    if (sh) { if (sh.dataset.shield === 'deleteHeld' && !confirm('Delete every entry waiting for your OK?')) return; sh.disabled = true; await api('log', { action: sh.dataset.shield }); loaders.guestbook(); return; }
     const b = e.target.closest('[data-log]'); if (!b) return;
     if (b.dataset.log === 'delete' && !confirm('Delete this entry for good?')) return;
     b.disabled = true; await api('log', { id: Number(b.dataset.id), action: b.dataset.log }); loaders.guestbook();
@@ -1544,6 +1550,13 @@
   // Link taps
   async function loadClicks() {
     const d = (await api(`clicks?days=${$('lc-days').value}`)).data, list = d.links || [], top = Math.max(1, ...list.map(x => x.n));
+    const pages = d.pages || [], pname = p => p === '/' ? 'Home' : p.replace(/^\/|\/$/g, '').replace(/^./, c => c.toUpperCase());
+    const best = pages.filter(p => p.views >= 20 && p.rate !== null).sort((a, b) => b.rate - a.rate)[0];
+    $('lp-body').innerHTML = pages.length ? `${best ? `<p class="dash-note">Best at turning visits into Twitch taps: <b>${esc(pname(best.page))}</b> (${best.rate}% of its visits).</p>` : ''}
+      <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Page</th><th scope="col">Twitch</th><th scope="col">Discord</th><th scope="col">Ko-fi</th><th scope="col">Visits</th><th scope="col">Twitch rate</th></tr></thead>
+      <tbody>${pages.map(p => `<tr><th scope="row">${esc(pname(p.page))}</th><td>${p.Twitch}</td><td>${p.Discord}</td><td>${p['Ko-fi']}</td><td>${p.views || '–'}</td><td>${p.rate === null ? '–' : `${p.rate}%`}</td></tr>`).join('')}</tbody></table></div>
+      <p class="dash-hint">Counted from today on. Rates show once a page has a few visits; small numbers jump around, so look at 30 or 90 days.</p>`
+      : '<p class="dash-note">Nothing yet. Every Twitch, Discord or Ko-fi tap from now on is counted with the page it happened on.</p>';
     $('lc-body').innerHTML = list.length ? `<ul class="dash-bars dash-bars-wide">${list.map(x => `<li><span>${esc(x.name)}</span><span class="dash-bar"><i style="width:${Math.round(x.n / top * 100)}%"></i></span><b>${x.n}</b></li>`).join('')}</ul>` : '<p class="dash-note">No taps counted yet in this range.</p>';
   }
   $('lc-days').addEventListener('change', loadClicks);
@@ -1559,7 +1572,9 @@
     if (nextDay === todayKey && !next.live && ckd.items) { const d = ckd.done.length, t = ckd.items.length; items.push({ tab: 'streams', icon: d === t ? '✅' : '☐', text: d === t ? 'Pre-stream checklist done. Ready to go live.' : `Pre-stream checklist: <b>${d} of ${t}</b> done` }); }
     const gnSoon = (gn.nights || []).filter(n => n.at > Date.now() && n.at < Date.now() + 36 * 3600000).sort((a, b) => a.at - b.at)[0];
     if (gnSoon) items.push({ tab: 'streams', icon: '🎮', text: `Game night: <b>${esc(gnSoon.game)}</b> ${esc(new Date(gnSoon.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}, ${gnSoon.signups.length} of ${gnSoon.slots} spots taken` });
-    const flagged = (lg.entries || []).filter(e => e.reports && e.hidden).length;
+    const heldLog = (lg.entries || []).filter(e => e.held).length;
+    if (heldLog) items.push({ tab: 'guestbook', icon: '\ud83d\udee1\ufe0f', text: `<b>${heldLog}</b> Ship\u2019s Log entr${heldLog === 1 ? 'y is' : 'ies are'} waiting for your OK (troll-wave shield)` });
+    const flagged = (lg.entries || []).filter(e => e.reports && e.hidden && !e.held).length;
     if (flagged) items.push({ tab: 'guestbook', icon: '\u2691', text: `<b>${flagged}</b> Ship\u2019s Log entr${flagged === 1 ? 'y was' : 'ies were'} hidden after reports. Check ${flagged === 1 ? 'it' : 'them'}` });
     const waiting = (ask.questions || []).filter(q => !q.answered_at).length; if (waiting) items.push({ tab: 'guestbook', icon: '❓', text: `<b>${waiting}</b> question${waiting === 1 ? '' : 's'} waiting for an answer` });
     const newReq = (cl.requests || []).filter(r => r.status === 'new').length; if (newReq) items.push({ tab: 'clients', icon: '📥', text: `<b>${newReq}</b> new quote request${newReq === 1 ? '' : 's'}` });

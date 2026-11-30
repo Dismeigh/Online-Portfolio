@@ -133,7 +133,7 @@
         if (!r.ok) { msg.textContent = d.error || 'Couldn’t sign the log.'; if (d.field === 'name') nameIn.focus(); else if (d.field === 'message') msgIn.focus(); return; }
         try { localStorage.setItem('dismeigh-arcade-name', name); localStorage.setItem('dm-log-stamp', stamp); } catch {}
         msgIn.value = ''; updateCount();
-        msg.textContent = 'Signed! Thanks for stopping by.';
+        msg.textContent = d.held ? 'Thanks! The log is extra busy right now, so your entry shows up once the captain gives it a quick look.' : 'Signed! Thanks for stopping by.';
         render(list, d.entries || [], empty, 'No entries yet.', 50);
         window.dismeighBuzz?.([20, 30, 40]);
       } catch { msg.textContent = 'Couldn’t reach the log. Try again.'; }

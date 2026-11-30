@@ -393,3 +393,5 @@
 .dash-db-credit { grid-template-columns: 1fr 1fr 1.6fr auto; align-items: end; margin-bottom: 0.5rem; }
 @media (max-width: 640px) { .dash-db-credit { grid-template-columns: 1fr; } }
 .dash-badge-warn { border-color: #e06a4e; color: #ff8c6e; }
+.dash-shield { margin-bottom: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--mustard); background: rgba(227, 169, 43, 0.08); }
+.dash-shield p { margin: 0 0 0.5rem; }
