@@ -5,6 +5,7 @@ import { statsTables, countView, countSource, siteStats } from '../../lib/stats.
 import { maybeWeeklyRecap, maybeMonthlyReport } from '../../lib/push.js';
 import { maybeHealthCheck } from '../../lib/health.js';
 import { maybeAutoAlert } from '../../lib/golive.js';
+import { maybeAutoBackup } from '../../lib/autobackup.js';
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.ARCADE || !sameOrigin(request)) return new Response(null, { status: 204 });
   try {
@@ -12,7 +13,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     let p = '/', r = null; try { ({ p, r } = JSON.parse(body)); } catch {}
     await statsTables(env.ARCADE); await countView(env.ARCADE, p);
     if (r) await countSource(env.ARCADE, r);
-    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env)]);
+    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env), maybeAutoBackup(env, new URL(request.url).origin)]);
     if (waitUntil) waitUntil(recap); else await recap;
   } catch {}
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });

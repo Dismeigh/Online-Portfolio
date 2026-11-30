@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=136">
-  <link rel="stylesheet" href="/dashboard.css?v=2">
+  <link rel="stylesheet" href="/dashboard.css?v=3">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -673,6 +673,12 @@
             <p class="dash-msg" id="look-msg" role="status"></p>
           </form>
         </section>
+        <section class="dash-card" aria-labelledby="er-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors' browsers</p><h2 id="er-h">Error reports</h2></div><button type="button" class="dash-btn dash-small" id="er-refresh">Refresh</button></div>
+          <p class="dash-msg" id="er-msg" role="status"></p>
+          <div id="er-body"></div>
+          <p class="dash-hint">When a page breaks for someone, the site notes what failed, the file and line, the page and the browser type. Nothing about the person is kept. Same errors are counted together. You get one phone alert for a new error (at most one every 3 hours). Mark it fixed once you've dealt with it; if it happens again, it comes back.</p>
+        </section>
       </div>
 
       <div data-panel="help" hidden>
@@ -692,6 +698,9 @@
           <details class="dash-help-item"><summary>Show open collab nights</summary><p>Clients tab, Collabs. Tick the nights of the week you&rsquo;re open and add a time if you like. The press kit page lists the next open dates (3 weeks ahead). Tap a date in the dashboard to mark it taken, then Save. Streamers can pick a night in the request form.</p></details>
           <details class="dash-help-item"><summary>Update the game backlog</summary><p>Content tab, Game backlog. Add games as Playing now, Up next, Beaten or Dropped. It shows on the Shelf page above your Verdicts.</p></details>
           <details class="dash-help-item"><summary>Set up the Gear page</summary><p>Content tab, Gear. Add your mic, camera, PC, VTuber setup and so on, pick a section for each, and save. The page stays hidden from visitors (it shows a &ldquo;page not found&rdquo;) until you tick &ldquo;Show the Gear page on the site&rdquo;. While it&rsquo;s off, use the Preview link under the switch to see it with what you&rsquo;ve saved. Once it&rsquo;s on, a Gear link shows in every page footer.</p></details>
+          <details class="dash-help-item"><summary>Automatic backups (and making them extra safe)</summary><p>Once a week the site backs itself up on its own and keeps the newest 8 (Security &amp; backups tab). You can download any of them or restore from one. Out of the box they&rsquo;re kept inside the site&rsquo;s database, which covers mistakes. To keep them somewhere separate too: in Cloudflare, open Storage &amp; Databases &rarr; KV, create a namespace (any name), then open your Pages project &rarr; Settings &rarr; Bindings &rarr; Add &rarr; KV namespace, set the variable name to <b>BACKUPS</b>, pick that namespace, save, and redeploy. KV is free for this. Backups never include passwords, two-step keys or visitor data.</p></details>
+          <details class="dash-help-item"><summary>What are error reports?</summary><p>Site tab, Error reports. If a page breaks in someone&rsquo;s browser, the site notes the error, the file and line, the page and the browser type (like &ldquo;Safari (phone)&rdquo;). Nothing about the person is kept. Turn on &ldquo;Site health&rdquo; alerts to get a phone alert when a new one shows up. Mark it fixed once it&rsquo;s sorted; it comes back if it happens again.</p></details>
+          <details class="dash-help-item"><summary>Searches that found nothing</summary><p>Overview tab, Site numbers: &ldquo;Looked for, found nothing&rdquo; lists what visitors searched for that the site had no answer to. Add a page, lore entry or FAQ for the common ones, then tap Handled to clear it from the list.</p></details>
           <details class="dash-help-item"><summary>Use the death counter</summary><p>Streams tab, Death counter. Type the game and tap Start counting. Tap +1 when you die (or press the + key while the card is on screen); &minus; fixes a mistake. Add the Death counter overlay in OBS (Streams tab, Stream overlays), and tick the box to show it on the home page too. New game saves the old count in Past runs; End run hides it everywhere.</p></details>
           <details class="dash-help-item"><summary>Add overlays to OBS</summary><p>Streams tab, Stream overlays. Copy a link and add it in OBS as a Browser source at the size shown.</p></details>
           <details class="dash-help-item"><summary>Close the site for a bit</summary><p>Site tab, Maintenance mode. Visitors see a back-soon page. This dashboard, Ko-fi and client links keep working.</p></details>
@@ -758,6 +767,13 @@
           <div class="dash-card-head"><div><p class="dash-card-kicker">Just in case</p><h2 id="bk-h">Backup and restore</h2></div></div>
           <p class="dash-note">One file with everything you&rsquo;ve typed in here: content, site settings, Ko-fi goals, arcade targets, notes, client jobs and Ship&rsquo;s Log entries. No passwords, login codes or visitor info.</p>
           <div class="dash-actions"><a class="dash-btn dash-primary" id="bk-download" href="/api/admin/backup" download>Download backup</a></div>
+          <div class="dash-autobk">
+            <h3 class="dash-h3">Automatic weekly backups</h3>
+            <p class="dash-note" id="abk-where"></p>
+            <div id="abk-body"></div>
+            <div class="dash-actions"><button type="button" class="dash-btn dash-small" id="abk-now">Back up now</button></div>
+            <p class="dash-msg" id="abk-msg" role="status"></p>
+          </div>
           <form id="bk-form">
             <label for="bk-file">Restore from a backup file</label>
             <input id="bk-file" type="file" accept="application/json,.json">
@@ -781,6 +797,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=54" defer></script>
+  <script src="/dashboard.js?v=55" defer></script>
 </body>
 </html>

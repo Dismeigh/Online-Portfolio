@@ -367,3 +367,6 @@
 .dash-pick-h { margin: 0; padding-top: 0.55rem; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
 .dash-pick .dash-sub { margin: 0; }
 @media (max-width: 560px) { .dash-pick-group { grid-template-columns: 1fr; gap: 0.3rem; } .dash-pick-h { padding-top: 0; } }
+.dash-misses li { align-items: center; padding-block: 0.25rem; }
+.dash-misses span { overflow-wrap: anywhere; }
+.dash-err-msg { font-family: ui-monospace, monospace; font-size: 0.9rem; overflow-wrap: anywhere; }

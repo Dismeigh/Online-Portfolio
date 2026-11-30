@@ -274,6 +274,16 @@
   document.querySelectorAll('#act-filter [data-act-k]').forEach(b => b.addEventListener('click', () => {
     actK = b.dataset.actK; document.querySelectorAll('#act-filter [data-act-k]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawActs();
   }));
+  // Searches that found nothing: tap Handled once you've added it to the site (or decided not to)
+  function drawMisses(rows) {
+    return rows.length ? `<ul class="dash-rank dash-misses">${rows.map(r => `<li><span>${esc(r.term)} <em class="dash-miss">${r.misses}\u00d7</em></span><button type="button" class="dash-btn dash-small" data-miss="${esc(r.term)}">Handled</button></li>`).join('')}</ul><p class="dash-hint">Things visitors searched for that the site had no answer to. Add a page, lore entry or FAQ for the common ones, then tap Handled.</p>` : '<p class="dash-note">Nothing yet. Every search found something.</p>';
+  }
+  $('stats-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-miss]'); if (!b) return;
+    b.disabled = true;
+    const { status, data } = await api('stats', { action: 'handled', term: b.dataset.miss });
+    if (status === 200) $('miss-body').innerHTML = drawMisses(data.misses || []); else b.disabled = false;
+  });
   loaders.overview = async () => {
     loadToday(); loadClicks(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
@@ -297,6 +307,7 @@
         <div><h3 class="dash-h3">Top pages, 30 days</h3>${s.topPages.length ? `<ol class="dash-rank">${s.topPages.map(r => `<li><span>${esc(pageName(r.path))}</span><b>${r.n}</b></li>`).join('')}</ol>` : '<p class="dash-note">No views counted yet.</p>'}</div>
         <div><h3 class="dash-h3">Where visitors come from, 30 days</h3>${(s.sources || []).length ? `<ol class="dash-rank">${s.sources.map(r => `<li><span>${esc(r.source)}</span><b>${r.n}</b></li>`).join('')}</ol>` : '<p class="dash-note">Nothing counted yet. This started on Nov 23, 2026.</p>'}</div>
         <div><h3 class="dash-h3">What people search for, 30 days</h3>${(s.searches || []).length ? `<ol class="dash-rank">${s.searches.map(r => `<li><span>${esc(r.term)}${r.misses >= r.n ? ' <em class="dash-miss">no results</em>' : r.misses ? ` <em class="dash-miss">${r.misses} with no results</em>` : ''}</span><b>${r.n}</b></li>`).join('')}</ol><p class="dash-hint">&ldquo;No results&rdquo; means people looked for it and the site had nothing. Good hint for what to add.</p>` : '<p class="dash-note">Nothing counted yet. This started on Nov 24, 2026.</p>'}</div>
+        <div><h3 class="dash-h3">Looked for, found nothing</h3><div id="miss-body">${drawMisses(s.misses || [])}</div></div>
         <div><h3 class="dash-h3">Everything else</h3><ul class="dash-rank">
           <li><span>Visitors, all time</span><b>${s.visitors.total}</b></li>
           <li><span>Bounty Run plays (7 / 30 days)</span><b>${s.arcade.bounty.week} / ${s.arcade.bounty.month}</b></li>
@@ -689,7 +700,26 @@
   }
   $('co-nights').addEventListener('change', drawCoTaken);
   $('co-taken').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const d = b.dataset.d; coTaken.has(d) ? coTaken.delete(d) : coTaken.add(d); drawCoTaken(); flash($('co-msg'), 'Tap Save to update the press kit page.'); });
+  // Error reports from visitors' browsers
+  let errs = [];
+  function drawErrs() {
+    const open = errs.filter(e => e.open), done = errs.filter(e => !e.open);
+    const row = e => `<li class="dash-row${e.open ? '' : ' is-hidden'}"><div class="dash-row-main"><b class="dash-err-msg">${esc(e.msg)}</b>
+        <span class="dash-meta">${esc(e.src)}:${e.line} \u00b7 on ${esc(e.page)} \u00b7 ${esc(e.browser)} \u00b7 ${e.n}\u00d7 \u00b7 last ${esc(when(e.last))}${e.open ? '' : ' \u00b7 fixed'}</span></div>
+        <div class="dash-row-actions">${e.open ? `<button type="button" class="dash-btn dash-small dash-primary" data-er="fixed" data-sig="${esc(e.sig)}">Mark fixed</button>` : ''}<button type="button" class="dash-btn dash-small" data-er="delete" data-sig="${esc(e.sig)}">Delete</button></div></li>`;
+    $('er-body').innerHTML = (open.length ? `<ul class="dash-list">${open.map(row).join('')}</ul>` : '<p class="dash-note">No open errors. Everything&rsquo;s running smooth.</p>')
+      + (done.length ? `<details class="dc-past"><summary>Fixed (${done.length})</summary><ul class="dash-list">${done.map(row).join('')}</ul><button type="button" class="dash-btn dash-small" data-er="clearFixed">Clear fixed</button></details>` : '');
+  }
+  const loadErrs = async () => { const { status, data } = await api('errors'); if (status === 200) { errs = data.errors || []; drawErrs(); } };
+  $('er-refresh').addEventListener('click', loadErrs);
+  $('er-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-er]'); if (!b) return;
+    const { status, data } = await api('errors', { action: b.dataset.er, sig: b.dataset.sig || '' });
+    if (status !== 200) return flash($('er-msg'), data.error || 'Couldn\u2019t save.');
+    errs = data.errors || []; drawErrs();
+  });
   loaders.site = async () => {
+    loadErrs();
     const { data } = await api('site');
     const b = data.banner;
     $('b-text').value = b?.text || ''; $('b-link').value = b?.link || ''; $('b-until').value = toLocal(b?.until);
@@ -874,16 +904,43 @@
 
   // ---------- Backup and restore ----------
   const saveFile = (obj, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); };
+  // Automatic weekly backups: list, download, use one for a restore, or make one now
+  let abkPicked = null;
+  const drawAbk = d => {
+    $('abk-where').innerHTML = d.store === 'kv'
+      ? `Kept in separate Cloudflare storage, so they survive even if the database is damaged. The newest 8 are kept.${d.last ? ` Last one: ${esc(when(d.last))}.` : ''}`
+      : `Kept inside the site's database (newest 8). That covers mistakes and bad restores. For extra safety, add a KV namespace named BACKUPS in Cloudflare (see Help).${d.last ? ` Last one: ${esc(when(d.last))}.` : ''}`;
+    $('abk-body').innerHTML = (d.backups || []).length ? `<ul class="dash-list">${d.backups.map(b => `<li class="dash-row"><div class="dash-row-main"><b>${esc(new Date(b.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }))}</b> <span class="dash-meta">${Math.max(1, Math.round(b.size / 1024))} KB</span></div>
+      <div class="dash-row-actions"><a class="dash-btn dash-small" href="/api/admin/autobackup?id=${encodeURIComponent(b.id)}" download>Download</a><button type="button" class="dash-btn dash-small" data-abk="${esc(b.id)}">Restore from this</button></div></li>`).join('')}</ul>`
+      : '<p class="dash-note">None yet. The first one is made automatically within a day or so, or tap Back up now.</p>';
+  };
+  const loadAbk = async () => { const { status, data } = await api('autobackup'); if (status === 200) drawAbk(data); };
+  $('abk-now').addEventListener('click', async () => {
+    $('abk-now').disabled = true;
+    const { status, data } = await api('autobackup', { action: 'now' });
+    $('abk-now').disabled = false;
+    if (status !== 200) return flash($('abk-msg'), data.error || 'Couldn\u2019t make a backup.');
+    drawAbk(data); flash($('abk-msg'), 'Backed up.', true);
+  });
+  $('abk-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-abk]'); if (!b) return;
+    const r = await fetch(`/api/admin/autobackup?id=${encodeURIComponent(b.dataset.abk)}`, { credentials: 'same-origin' });
+    if (!r.ok) return flash($('abk-msg'), 'Couldn\u2019t load that backup.');
+    abkPicked = await r.json(); $('bk-file').value = '';
+    flash($('bk-msg'), `Using the automatic backup from ${when(abkPicked.at)}. Pick the parts below, then tap Restore.`, true);
+    $('bk-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('bk-file').addEventListener('change', () => { abkPicked = null; });
   $('bk-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const f = $('bk-file').files[0]; if (!f) return flash($('bk-msg'), 'Pick a backup file first.');
-    let backup; try { backup = JSON.parse(await f.text()); } catch { return flash($('bk-msg'), 'That file couldn\u2019t be read.'); }
+    const f = $('bk-file').files[0]; if (!f && !abkPicked) return flash($('bk-msg'), 'Pick a backup file first.');
+    let backup = abkPicked; if (f) { try { backup = JSON.parse(await f.text()); } catch { return flash($('bk-msg'), 'That file couldn\u2019t be read.'); } }
     if (backup?.app !== 'dismeigh-dashboard-backup') return flash($('bk-msg'), 'That isn\u2019t a dashboard backup file.');
     const only = [...document.querySelectorAll('#bk-only input:checked')].map(i => i.value);
     if (!only.length) return flash($('bk-msg'), 'Pick at least one part to restore.');
     if (!confirm(`Restore from the backup made ${when(backup.at)}? The parts you picked get replaced (the Ship\u2019s Log only gets missing entries added).`)) return;
     const { data } = await api('backup', { backup, only });
-    flash($('bk-msg'), data.error || `Restored: ${data.done.join(', ')}.`); $('bk-file').value = '';
+    flash($('bk-msg'), data.error || `Restored: ${data.done.join(', ')}.`); $('bk-file').value = ''; abkPicked = null;
   });
   $('bk-before').addEventListener('click', async () => {
     const { status, data } = await api('backup', { action: 'before' });
@@ -1662,7 +1719,7 @@
 
   // ---------- Login history ----------
   loaders.security = async () => {
-    loadBackup(); loadDevices();
+    loadBackup(); loadDevices(); loadAbk();
     const { data } = await api('history');
     const bad = ev => /wrong|blocked/i.test(ev);
     $('sec-body').innerHTML = (data.history || []).length ? `<ul class="dash-list">${data.history.map(h => `

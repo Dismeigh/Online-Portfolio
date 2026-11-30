@@ -1,4 +1,23 @@
 // Shared across every page: app install support, the spaceship cursor, and the secret achievements.
+// Error reports: if a script on this site breaks, send a short note to the dashboard (no personal info, max 5 per page)
+if (!window.__dismeighErrors) {
+  window.__dismeighErrors = true;
+  const sent = new Set();
+  const report = (msg, src, line) => {
+    try {
+      if (!msg || !src || sent.size >= 5 || location.hostname === 'localhost') return;
+      const u = new URL(src, location.href); if (u.origin !== location.origin) return;
+      const key = `${msg}|${u.pathname}|${line}`; if (sent.has(key)) return; sent.add(key);
+      fetch('/api/errors', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ msg: String(msg).slice(0, 300), src: u.pathname, line: line || 0, page: location.pathname }) }).catch(() => {});
+    } catch {}
+  };
+  addEventListener('error', e => { if (e.error || e.message) report(e.message || String(e.error), e.filename, e.lineno); });
+  addEventListener('unhandledrejection', e => {
+    const r = e.reason, stack = String(r?.stack || ''), m = stack.match(/(https?:\/\/[^\s)]+?):(\d+):\d+/);
+    if (m) report(r?.message || String(r), m[1], Number(m[2]));
+  });
+}
 (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
