@@ -415,3 +415,11 @@
 .rv-good, .rv-g { color: #7fd18b; } .rv-ok, .rv-o { color: #e3c14a; } .rv-poor, .rv-p { color: #ff8c6e; }
 .dash-rv-all .rv-good { border-top-color: #7fd18b; } .dash-rv-all .rv-ok { border-top-color: #e3c14a; } .dash-rv-all .rv-poor { border-top-color: #ff8c6e; }
 .dash-rv-all div b { color: inherit; }
+/* Passkeys */
+.dash-passkey-btn { width: 100%; justify-content: center; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; }
+.dash-passkey-btn svg { width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none; }
+.dash-or { display: flex; align-items: center; gap: 0.6rem; margin: 1rem 0; color: var(--paper-dim, #b9ad97); font-size: 0.85rem; }
+.dash-or::before, .dash-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.dash-pk-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.dash-pk-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); }
+.dash-pk-list li > span:first-child { display: grid; }

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=130207bad9"><link rel="stylesheet" href="/css/dashboard.css?v=ccc124d97b">
-  <link rel="stylesheet" href="/dashboard.css?v=13">
+  <link rel="stylesheet" href="/dashboard.css?v=14">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -35,6 +35,10 @@
 
     <section class="dash-card" id="login" hidden aria-labelledby="login-h">
       <h2 id="login-h">Log in</h2>
+      <div class="dash-passkey-login" id="pk-login-wrap" hidden>
+        <button type="button" class="dash-btn dash-primary dash-passkey-btn" id="pk-login"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6.5 7-6.5 1.2 0 2.3.2 3.3.6M17 11.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zm0 5V22m0-2h2" fill="none"/></svg> Sign in with a passkey</button>
+        <p class="dash-or"><span>or use your password</span></p>
+      </div>
       <form id="login-form">
         <label for="pw">Password</label>
         <input id="pw" type="password" autocomplete="current-password" required maxlength="200">
@@ -827,6 +831,12 @@
           <div class="dash-kill" id="ks-list"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-msg" id="ks-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="pk-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Face ID, fingerprint or Windows Hello</p><h2 id="pk-h">Passkeys</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="pk-add">Add a passkey</button></div>
+          <p class="dash-note">A passkey lets this device sign you in with its own lock (face, fingerprint or PIN) instead of the password and 6-digit code. It can&rsquo;t be phished: it only works on your real site. Your password and code keep working as a backup. Changing DASHBOARD_PASSWORD removes every passkey.</p>
+          <div id="pk-list"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="pk-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="dv-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Phones and computers that have logged in</p><h2 id="dv-h">Your devices</h2></div><button type="button" class="dash-btn dash-small dash-danger" id="dv-out">Sign out everywhere</button></div>
           <p class="dash-note">A login from a device that isn&rsquo;t on this list pings your phone (Alerts tab, failed logins switch). Sign out everywhere logs out every other device at once; you stay in here.</p>
@@ -897,6 +907,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=66" defer></script>
+  <script src="/dashboard.js?v=67" defer></script>
 </body>
 </html>

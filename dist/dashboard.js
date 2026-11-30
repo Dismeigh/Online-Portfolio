@@ -8,6 +8,10 @@
     const data = await r.json().catch(() => ({}));
     return { status: r.status, data };
   };
+  // Passkey helpers: WebAuthn sends bytes; the server speaks base64url
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(s + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0)); };
+  const pkSupported = !!(window.PublicKeyCredential && navigator.credentials);
   // A random ID for this browser, so the dashboard can tell a new device from one it has seen before
   const deviceId = () => { try { let v = localStorage.getItem('dm-dash-device'); if (!v) { v = [...crypto.getRandomValues(new Uint8Array(18))].map(b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('dm-dash-device', v); } return v; } catch { return ''; } };
   const show = which => { for (const id of ['login', 'setup', 'panel']) $(id).hidden = which !== id; $('hero-bar').hidden = which !== 'panel'; };
@@ -90,6 +94,22 @@
     if (first) document.dispatchEvent(new Event('dash:in'));
   }
 
+  // ---------- Passkeys (lib/passkey.js) ----------
+  // Show the passkey button on the login screen when this browser can use passkeys
+  if (pkSupported) $('pk-login-wrap').hidden = false;
+  $('pk-login').addEventListener('click', async () => {
+    $('login-msg').textContent = '';
+    const o = await api('passkey', { action: 'loginOptions' });
+    if (o.status !== 200) { $('login-msg').textContent = o.data.error || 'Passkeys aren\u2019t available right now.'; if (o.status === 404) $('pk-login-wrap').hidden = true; return; }
+    let cred;
+    try {
+      cred = await navigator.credentials.get({ publicKey: { challenge: unb64u(o.data.challenge), rpId: o.data.rpId, timeout: o.data.timeout, userVerification: 'required', allowCredentials: o.data.allowCredentials.map(c => ({ type: 'public-key', id: unb64u(c.id) })) } });
+    } catch (err) { $('login-msg').textContent = err?.name === 'NotAllowedError' ? 'Passkey sign-in was cancelled.' : 'This device couldn\u2019t use a passkey. Use your password.'; return; }
+    const r = cred.response;
+    const { status, data } = await api('passkey', { action: 'login', id: cred.id, clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.authenticatorData), signature: b64u(r.signature), device: deviceId() });
+    if (status === 200) return load();
+    $('login-msg').textContent = data.error || 'Couldn\u2019t sign in with that passkey.';
+  });
   $('use-backup').addEventListener('click', () => {
     const c = $('code'); c.value = ''; c.setAttribute('inputmode', 'text'); c.setAttribute('autocomplete', 'off');
     $('code-label').textContent = 'Backup code (like ABCD-EF23)'; $('use-backup').hidden = true; c.focus();
@@ -173,6 +193,9 @@
 
 // Dashboard sections: tabs, stats, content editors, Ship's Log, leaderboards, banner and looks, login history, install
 (() => {
+  const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(s + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0)); };
+  const pkSupported = !!(window.PublicKeyCredential && navigator.credentials);
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const api = async (path, body) => {
@@ -1860,6 +1883,35 @@
   });
 
   // ---------- Login history ----------
+  // Passkey list and adding one (Security tab)
+  const pkName = () => { const ua = navigator.userAgent; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android phone' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows PC' : 'This device'; };
+  function drawPasskeys(list) {
+    $('pk-add').hidden = !pkSupported;
+    $('pk-list').innerHTML = list.length ? `<ul class="dash-pk-list">${list.map(k => `<li><span><b>${esc(k.name)}</b><span class="dash-meta">Added ${esc(when(new Date(k.created).toISOString()))}${k.last ? ` &middot; last used ${esc(when(new Date(k.last).toISOString()))}` : ' &middot; not used yet'}</span></span><span class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-pk-rename="${esc(k.id)}">Rename</button><button type="button" class="dash-btn dash-small dash-danger" data-pk-remove="${esc(k.id)}">Remove</button></span></li>`).join('')}</ul>`
+      : `<p class="dash-note">${pkSupported ? 'No passkeys yet. Tap \u201cAdd a passkey\u201d on the phone or computer you sign in from most.' : 'This browser can\u2019t make passkeys. Try Safari, Chrome or Edge on a recent phone or computer.'}</p>`;
+  }
+  const loadPasskeys = async () => { const r = await api('passkey'); if (r.status === 200) drawPasskeys(r.data.passkeys); };
+  $('pk-add').addEventListener('click', async () => {
+    const o = await api('passkey', { action: 'registerOptions' });
+    if (o.status !== 200) return flash($('pk-msg'), o.data.error || 'Couldn\u2019t start.');
+    const d = o.data;
+    let cred;
+    try {
+      cred = await navigator.credentials.create({ publicKey: { ...d, challenge: unb64u(d.challenge), user: { ...d.user, id: unb64u(d.user.id) }, excludeCredentials: d.excludeCredentials.map(c => ({ type: 'public-key', id: unb64u(c.id) })) } });
+    } catch (err) { return flash($('pk-msg'), err?.name === 'InvalidStateError' ? 'This device already has a passkey here.' : err?.name === 'NotAllowedError' ? 'Cancelled.' : 'This device couldn\u2019t make a passkey.'); }
+    const r = cred.response;
+    if (!r.getPublicKey || !r.getAuthenticatorData) return flash($('pk-msg'), 'This browser is too old for passkeys here. Update it and try again.');
+    const name = prompt('Name this passkey (so you know which device it is):', pkName()) || pkName();
+    const res = await api('passkey', { action: 'register', id: cred.id, clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.getAuthenticatorData()), publicKey: b64u(r.getPublicKey()), alg: r.getPublicKeyAlgorithm(), name });
+    if (res.status !== 200) return flash($('pk-msg'), res.data.error || 'Couldn\u2019t add it.');
+    drawPasskeys(res.data.passkeys); flash($('pk-msg'), `Added. Next time, tap \u201cSign in with a passkey\u201d on this device.`);
+  });
+  $('pk-list').addEventListener('click', async e => {
+    const rm = e.target.closest('[data-pk-remove]'), rn = e.target.closest('[data-pk-rename]');
+    if (rm && confirm('Remove this passkey? That device will need the password and code again.')) { const r = await api('passkey', { action: 'remove', id: rm.dataset.pkRemove }); if (r.status === 200) drawPasskeys(r.data.passkeys); }
+    if (rn) { const name = prompt('New name:'); if (name) { const r = await api('passkey', { action: 'rename', id: rn.dataset.pkRename, name }); if (r.status === 200) drawPasskeys(r.data.passkeys); } }
+  });
+
   // ---------- Pause switches ----------
   function drawKill(sw) {
     const paused = Object.values(sw).filter(x => x.on).length;
@@ -1874,7 +1926,7 @@
     drawKill(r.data.switches); flash($('ks-msg'), 'Saved. It takes effect within about 15 seconds.');
   });
   loaders.security = async () => {
-    loadKill();
+    loadKill(); loadPasskeys();
     loadBackup(); loadDevices(); loadAbk();
     const { data } = await api('history');
     const bad = ev => /wrong|blocked/i.test(ev);
