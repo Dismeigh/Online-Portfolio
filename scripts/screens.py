@@ -54,7 +54,7 @@ def start_server():
 def shoot(browser, url, size):
     w, h, dpr, touch = SIZES[size]
     ctx = browser.new_context(viewport={'width': w, 'height': h}, device_scale_factor=dpr, has_touch=touch, is_mobile=touch,
-                              reduced_motion='reduce', locale='en-US', timezone_id='America/New_York', service_workers='block')
+                              reduced_motion='reduce', bypass_csp=True, locale='en-US', timezone_id='America/New_York', service_workers='block')
     page = ctx.new_page()
     page.clock.set_fixed_time(FROZEN)
     page.add_init_script(SEEDED + "try{localStorage.setItem('dismeigh-intro','1');localStorage.setItem('dm-welcome','1');localStorage.setItem('dm-cat-hide','1')}catch{}")
@@ -65,7 +65,7 @@ def shoot(browser, url, size):
     page.wait_for_timeout(1200)
     # Scroll through once so lazy pictures and scroll-in effects settle, then back to the top
     page.evaluate('async()=>{for(let y=0;y<document.body.scrollHeight;y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0)}')
-    page.wait_for_function('[...document.images].every(i => i.complete)', timeout=10000)
+    page.wait_for_function('() => [...document.images].every(i => i.complete)', timeout=10000)
     page.evaluate('Promise.all([...document.images].map(i => i.decode().catch(() => {})))')
     page.wait_for_timeout(1500)
     masks = [page.locator(sel) for sel in MASK]
