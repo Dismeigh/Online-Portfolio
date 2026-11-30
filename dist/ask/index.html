@@ -265,7 +265,7 @@
       const START = { 'mod-done': t => `How do you like the ${t} on the ST? `, 'mod-planned': t => `When is the ${t} going on the ST? `, anime: t => `What do you love most about ${t}? `,
         games: t => `What keeps you coming back to ${t}? `, music: t => `What's your favorite ${t} song? `, cars: t => `What's next for the ${t}? ` };
       if (about) {
-        q.value = (Object.hasOwn(START, u.get('from') || '') ? START[u.get('from')] : t => `About ${t}: `)(about); count();
+        q.value = (new Map(Object.entries(START)).get(u.get('from')) || (t => `About ${t}: `))(about); count();
         msg.textContent = 'Your question is started. Change it however you like, then send it in.';
         form.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length);
         history.replaceState(null, '', location.pathname + location.hash);
