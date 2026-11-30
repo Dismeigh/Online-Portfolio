@@ -1776,8 +1776,25 @@
   const toKey = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
   let pushKey = '', mySub = null;
   const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  // Quiet hours (shared by every device)
+  const hourName = h => `${h % 12 || 12}:00 ${h < 12 ? 'AM' : 'PM'}`;
+  for (const id of ['qh-from', 'qh-to']) $(id).innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${hourName(h)}</option>`).join('');
+  function drawQuiet(q, now, held) {
+    if (!q) return;
+    $('qh-on').checked = q.on; $('qh-from').value = q.from; $('qh-to').value = q.to;
+    document.querySelectorAll('#qh-allow input').forEach(i => { i.checked = q.allow.includes(i.value); });
+    $('qh-chip').className = `dash-chip ${q.on ? 'dash-chip-ok' : ''}`;
+    $('qh-chip-text').textContent = q.on ? (now ? `Quiet now${held ? ` \u00b7 ${held} waiting` : ''}` : `${hourName(q.from)} to ${hourName(q.to)}`) : 'Off';
+  }
+  $('qh-save').addEventListener('click', async () => {
+    const quiet = { on: $('qh-on').checked, from: Number($('qh-from').value), to: Number($('qh-to').value), allow: [...document.querySelectorAll('#qh-allow input:checked')].map(i => i.value) };
+    if (quiet.on && quiet.from === quiet.to) return flash($('qh-msg'), 'Pick different start and end times.');
+    const r = await api('push', { action: 'quiet', quiet });
+    if (r.status !== 200) return flash($('qh-msg'), r.data.error || 'Couldn\u2019t save.');
+    flash($('qh-msg'), quiet.on ? 'Saved. Your phone will stay quiet during those hours.' : 'Quiet hours are off.'); loaders.alerts();
+  });
   loaders.alerts = async () => {
-    const { data } = await api('push'); pushKey = data.key;
+    const { data } = await api('push'); pushKey = data.key; drawQuiet(data.quiet, data.quietNow, data.held);
     const iosBrowser = /iPhone|iPad/.test(navigator.userAgent) && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
     mySub = pushOk() ? await navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).catch(() => null) : null;
     const mine = mySub && (data.devices || []).find(d => d.endpoint === mySub.endpoint);

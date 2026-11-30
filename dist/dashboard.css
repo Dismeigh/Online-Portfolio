@@ -381,3 +381,5 @@
 .dash-gn-who.is-wait li { border-style: dashed; }
 .dash-gn-champ { color: var(--mustard); }
 .dash-badge { display: inline-block; padding: 0.05rem 0.45rem; border: 1px solid var(--mustard, #e3a92b); color: var(--mustard, #e3a92b); font-size: 0.8rem; }
+.dash-inline-check { display: flex; gap: 0.5rem; align-items: center; margin: 0.6rem 0 0.8rem; font-weight: 600; min-height: 44px; }
+.dash-inline-check input { width: 20px; height: 20px; }

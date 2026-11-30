@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=139">
+  <link rel="stylesheet" href="/styles.css?v=140">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Garage", "item": "https://www.denizen-dismeigh.com/garage/"}]}</script>
 </head>
@@ -448,6 +448,14 @@
 
     // Build progress meter, counted from the build sheet lists (which the dashboard's saved copy can replace)
     const buildMeter = () => {
+      // "Ask about this": each mod gets a small link that opens Ask the Captain with the question started
+      document.querySelectorAll('.build-col li').forEach(li => {
+        if (li.querySelector('.ask-about')) return;
+        const name = li.textContent.trim(), from = li.closest('.build-done') ? 'mod-done' : 'mod-planned';
+        const a = document.createElement('a'); a.className = 'ask-about'; a.textContent = 'Ask';
+        a.href = `/ask/?about=${encodeURIComponent(name.slice(0, 80))}&from=${from}`; a.setAttribute('aria-label', `Ask Dismeigh about the ${name}`);
+        li.append(' ', a);
+      });
       const done = document.querySelectorAll('.build-done li').length;
       const planned = document.querySelectorAll('.build-planned li').length;
       document.getElementById('build-done-count').textContent = done;
@@ -550,7 +558,7 @@
   }
   </script>
   <script src="/drag-race.js?v=40" defer></script>
-  <script src="/app.js?v=78" defer></script>
+  <script src="/app.js?v=79" defer></script>
   <script src="/goal.js?v=2" defer></script>
 </body>
 </html>

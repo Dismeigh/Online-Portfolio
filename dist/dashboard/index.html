@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=139">
-  <link rel="stylesheet" href="/dashboard.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=140">
+  <link rel="stylesheet" href="/dashboard.css?v=6">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -632,6 +632,26 @@
           <h3 class="dash-h3">Devices getting alerts</h3>
           <div id="al-devices"></div>
         </section>
+        <section class="dash-card" aria-labelledby="qh-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">All your devices</p><h2 id="qh-h">Quiet hours</h2></div><span class="dash-chip" id="qh-chip"><span class="dash-dot" aria-hidden="true"></span><span id="qh-chip-text">Off</span></span></div>
+          <p class="dash-note">During quiet hours, alerts wait instead of buzzing your phone. When quiet hours end, you get one &ldquo;While you were away&rdquo; alert listing what came in. Times are Eastern.</p>
+          <label class="dash-inline-check"><input type="checkbox" id="qh-on"> <span>Use quiet hours</span></label>
+          <div class="dash-two">
+            <div><label for="qh-from">Quiet from</label><select id="qh-from"></select></div>
+            <div><label for="qh-to">Until</label><select id="qh-to"></select></div>
+          </div>
+          <fieldset class="dash-checks" id="qh-allow">
+            <legend>Still alert me right away for</legend>
+            <label><input type="checkbox" value="login"> <span>Dashboard logins <small>(recommended, in case it isn&rsquo;t you)</small></span></label>
+            <label><input type="checkbox" value="kofi"> <span>Ko-fi tips and payments</span></label>
+            <label><input type="checkbox" value="goal"> <span>Goal milestones</span></label>
+            <label><input type="checkbox" value="health"> <span>Something on the site breaks</span></label>
+            <label><input type="checkbox" value="quote"> <span>New quote requests</span></label>
+            <label><input type="checkbox" value="collab"> <span>Collab requests and game night sign-ups</span></label>
+          </fieldset>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="qh-save">Save quiet hours</button></div>
+          <p class="dash-msg" id="qh-msg" role="status"></p>
+        </section>
       </div>
 
       <div data-panel="site" hidden>
@@ -813,6 +833,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=57" defer></script>
+  <script src="/dashboard.js?v=58" defer></script>
 </body>
 </html>

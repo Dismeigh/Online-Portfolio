@@ -21,6 +21,12 @@ if (!window.__dismeighErrors) {
 (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Ship map explorer: remember which pages (rooms) this browser has opened. Stays on this device.
+  try {
+    const p = location.pathname.replace(/index\.html$/, ''), rooms = JSON.parse(localStorage.getItem('dm-rooms') || '[]');
+    if (/^\/([a-z-]+\/)?$/.test(p) && !rooms.includes(p) && rooms.length < 60) { rooms.push(p); localStorage.setItem('dm-rooms', JSON.stringify(rooms)); }
+  } catch {}
+
   // Installable app: register the service worker
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));

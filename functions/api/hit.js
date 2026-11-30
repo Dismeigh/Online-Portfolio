@@ -2,7 +2,7 @@
 // site they came from (r: 'twitch.tv' or 'direct'). Stores nothing about the visitor.
 import { sameOrigin } from '../../lib/arcade.js';
 import { statsTables, countView, countSource, siteStats } from '../../lib/stats.js';
-import { maybeWeeklyRecap, maybeMonthlyReport } from '../../lib/push.js';
+import { maybeWeeklyRecap, maybeMonthlyReport, maybeFlushHeld } from '../../lib/push.js';
 import { maybeHealthCheck } from '../../lib/health.js';
 import { maybeAutoAlert } from '../../lib/golive.js';
 import { maybeAutoBackup } from '../../lib/autobackup.js';
@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     let p = '/', r = null; try { ({ p, r } = JSON.parse(body)); } catch {}
     await statsTables(env.ARCADE); await countView(env.ARCADE, p);
     if (r) await countSource(env.ARCADE, r);
-    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env), maybeAutoBackup(env, new URL(request.url).origin)]);
+    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env), maybeAutoBackup(env, new URL(request.url).origin), maybeFlushHeld(env)]);
     if (waitUntil) waitUntil(recap); else await recap;
   } catch {}
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
