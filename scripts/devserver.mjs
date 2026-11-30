@@ -32,6 +32,16 @@ globalThis.fetch = (u, o) => {
   return Promise.resolve(new Response('', { status: 201 }));  // push services, webhooks, anything else
 };
 
+// ---------- Cloudflare's cache (caches.default), kept in memory ----------
+if (typeof globalThis.caches === 'undefined') {
+  const mem = new Map();
+  globalThis.caches = { default: {
+    put: async (req, res) => { mem.set(String(req.url ?? req), { body: await res.arrayBuffer(), headers: [...res.headers] }); },
+    match: async req => { const hit = mem.get(String(req.url ?? req)); return hit ? new Response(hit.body.slice(0), { headers: hit.headers }) : undefined; },
+    delete: async req => mem.delete(String(req.url ?? req)),
+  } };
+}
+
 // ---------- D1 on SQLite ----------
 export function makeDB() {
   const sql = new DatabaseSync(':memory:');

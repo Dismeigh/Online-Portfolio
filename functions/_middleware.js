@@ -27,7 +27,8 @@ export async function cspFor(html, path) {
 async function withCSP(res, path) {
   try {
     if (!res || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
-    const html = await res.text();
+    let html = await res.text();
+    if (Date.now() - outageAt < 60000 && !/^\/dashboard(\/|$)/.test(path)) html = html.replace(/(<body[^>]*>)/i, `$1${OUTAGE_NOTE}`);
     const out = new Response(html, res);
     out.headers.set('Content-Security-Policy', await cspFor(html, path));
     out.headers.set('X-Content-Type-Options', 'nosniff');
@@ -40,18 +41,50 @@ export async function onRequest(ctx) {
   const res = await route(ctx);
   return withCSP(res, new URL(ctx.request.url).pathname);
 }
+// ---------- Outage mode ----------
+// Public data the site shows (schedule, content, answers, Ship's Log...) is the same for everyone, so a recent good
+// copy is kept in Cloudflare's cache. If the database is down and a request fails, visitors get that saved copy
+// (marked X-Served-From: saved-copy) instead of an error, and pages show a small "some features are resting" note.
+// Anything personal to one visitor (their game night spot, their votes) is never saved or served this way.
+const LASTGOOD = [/^\/api\/(site|schedule|ask|log|goal|deaths|debut|reviews|rewind|youtube)$/, /^\/api\/content\/[a-z]+$/, /^\/api\/arcade\/scores$/];
+const saved = new Map();  // when each copy was last refreshed by this server (refresh at most every 10 minutes)
+let outageAt = 0;         // last time the database failed while serving a page
+const savedKey = url => new Request(`${url.origin}/__saved-copy${url.pathname}${url.search}`);
+async function withSavedCopy(ctx, url) {
+  const store = typeof caches !== 'undefined' ? caches.default : null;
+  let res = null;
+  try { res = await ctx.next(); } catch { res = null; }
+  if (res && res.status < 500) {
+    if (store && res.status === 200 && Date.now() - (saved.get(url.pathname + url.search) || 0) > 600000) {
+      saved.set(url.pathname + url.search, Date.now());
+      const copy = new Response(res.clone().body, { headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'public, max-age=1209600' } });
+      const job = store.put(savedKey(url), copy).catch(() => {});
+      if (ctx.waitUntil) ctx.waitUntil(job);
+    }
+    return res;
+  }
+  // The live version failed: hand out the saved copy if there is one
+  outageAt = Date.now();
+  const old = store ? await store.match(savedKey(url)).catch(() => null) : null;
+  if (!old) return res || new Response(JSON.stringify({ error: 'This part of the site is resting for a bit. Try again soon.' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+  const out = new Response(old.body, { status: 200, headers: { 'Content-Type': old.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store', 'X-Served-From': 'saved-copy' } });
+  return out;
+}
+const OUTAGE_NOTE = '<div class="outage-note" role="status">Some features are resting for a bit. Everything you can see still works; posting and sign-ups will be back soon.</div>';
+
 async function route(ctx) {
   const { request, env, next } = ctx;
-  const path = new URL(request.url).pathname;
+  const url = new URL(request.url), path = url.pathname;
   // Database schema: bring it up to date once (lib/schema.js), then skip per-feature schema checks for this request
   if (env.ARCADE) {
     try { await migrate(env.ARCADE); env.ARCADE = skipSchema(env.ARCADE); } catch {}  // if it fails, features still create their own tables
   }
   // What's new moved onto the Ship map page
   if (/^\/new(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/#new', request.url).toString(), 301);
+  if (request.method === 'GET' && LASTGOOD.some(r => r.test(path))) return withSavedCopy(ctx, url);
   if (!['GET', 'HEAD'].includes(request.method) || !env.ARCADE || !isPage(path)) return next();
   try {
-    if (Date.now() - cache.at > 15000) cache = { at: Date.now(), v: await maintenanceState(env.ARCADE) };
+    if (Date.now() - cache.at > 15000) { await env.ARCADE.prepare('SELECT 1 AS ok').first(); cache = { at: Date.now(), v: await maintenanceState(env.ARCADE) }; }  // the SELECT notices an outage
     if (cache.v?.on || path === '/maintenance.html') return shopPage(env, request, cache.v?.note || '');
     // Pages that stay hidden until switched on in the dashboard (Gear, VTuber debut). ?preview=1 loads the shell only.
     const h = Object.values(hidden).find(x => x.test.test(path));
@@ -63,6 +96,6 @@ async function route(ctx) {
       }
       const res = await next(); const out = new Response(res.body, res); out.headers.set('Cache-Control', 'no-store'); return out;
     }
-  } catch {}
+  } catch { outageAt = Date.now(); }  // the database didn't answer: pages still load, with the "resting" note
   return next();
 }
