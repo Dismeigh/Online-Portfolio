@@ -62,12 +62,17 @@ def shoot(browser, url, size):
     page.route('**/*', lambda r, q: r.continue_() if q.url.startswith(origin) else r.abort())
     page.goto(url + ('&' if '?' in url else '?') + 'season=off', wait_until='load')
     page.evaluate('document.fonts.ready')
+    try: page.wait_for_load_state('networkidle', timeout=8000)
+    except Exception: pass
     page.wait_for_timeout(1200)
     # Scroll through once so lazy pictures and scroll-in effects settle, then back to the top
     page.evaluate('async()=>{for(let y=0;y<document.body.scrollHeight;y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,40))}scrollTo(0,0)}')
     # Wait (up to 8 s) for pictures to finish; one that never loads (blocked outside link) isn't a reason to stop
     page.evaluate('() => Promise.race([Promise.all([...document.images].map(i => i.decode().catch(() => {}))), new Promise(r => setTimeout(r, 8000))])')
+    try: page.wait_for_load_state('networkidle', timeout=8000)
+    except Exception: pass
     page.wait_for_timeout(1500)
+    page.evaluate('() => { document.activeElement?.blur?.(); scrollTo(0, 0); }'); page.wait_for_timeout(300)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
     ctx.close()
