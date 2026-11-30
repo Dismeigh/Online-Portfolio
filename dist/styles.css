@@ -3975,3 +3975,10 @@ html[data-welcome] .tour-offer { display: none !important; }
 .since-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.25rem; }
 .since-list a { display: inline-block; padding: 0.3rem 0; color: var(--paper); text-decoration: none; border-bottom: 1px dashed transparent; }
 .since-list a:hover, .since-list a:focus-visible { color: var(--mustard); border-bottom-color: var(--mustard); }
+
+/* Ship's Log: Report button */
+.log-report { margin-top: 0.3rem; min-height: 32px; padding: 0.15rem 0.5rem; background: none; border: 0; color: var(--paper-dim); font: inherit; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: 0.75; }
+.log-report:hover, .log-report:focus-visible { opacity: 1; color: #ff8c6e; }
+.log-report[data-sure] { opacity: 1; color: #ff8c6e; font-weight: 700; }
+.log-report:disabled { text-decoration: none; cursor: default; }
+.log-entry.is-gone { opacity: 0; transition: opacity 0.4s; }

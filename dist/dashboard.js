@@ -633,13 +633,13 @@
   loaders.guestbook = async () => {
     loadAsk();
     const { data } = await api('log');
-    const rows = data.entries || [];
+    const rows = (data.entries || []).sort((a, b) => (b.reports && b.hidden) - (a.reports && a.hidden));
     $('log-body').innerHTML = rows.length ? `<ul class="dash-list">${rows.map(r => `
       <li class="dash-row${r.hidden ? ' is-hidden' : ''}${r.pinned ? ' is-pinned' : ''}">
-        <div class="dash-row-main"><b>${esc(r.name)}</b> <span class="dash-meta">${esc(when(r.at))}${r.pinned ? ' · 📌 pinned' : ''}${r.hidden ? ' · hidden' : ''}</span><p>${esc(r.message)}</p></div>
+        <div class="dash-row-main"><b>${esc(r.name)}</b> <span class="dash-meta">${esc(when(r.at))}${r.pinned ? ' · 📌 pinned' : ''}${r.hidden ? ' · hidden' : ''}</span>${r.reports ? ` <span class="dash-badge dash-badge-warn">&#9873; ${r.reports} report${r.reports === 1 ? '' : 's'}${r.hidden ? ', hidden until you check it' : ''}</span>` : ''}<p>${esc(r.message)}</p></div>
         <div class="dash-row-actions">
           <button type="button" class="dash-btn dash-small" data-log="${r.pinned ? 'unpin' : 'pin'}" data-id="${r.id}">${r.pinned ? 'Unpin' : 'Pin'}</button>
-          <button type="button" class="dash-btn dash-small" data-log="${r.hidden ? 'unhide' : 'hide'}" data-id="${r.id}">${r.hidden ? 'Show' : 'Hide'}</button>
+          ${r.reports && r.hidden ? `<button type="button" class="dash-btn dash-small dash-primary" data-log="restore" data-id="${r.id}" title="Shows it again; reports can't hide it again">It&rsquo;s fine, restore</button>` : `<button type="button" class="dash-btn dash-small" data-log="${r.hidden ? 'unhide' : 'hide'}" data-id="${r.id}">${r.hidden ? 'Show' : 'Hide'}</button>`}${r.reports && !r.hidden ? `<button type="button" class="dash-btn dash-small" data-log="restore" data-id="${r.id}">Clear reports</button>` : ''}
           <button type="button" class="dash-btn dash-small dash-danger" data-log="delete" data-id="${r.id}">Delete</button>
         </div></li>`).join('')}</ul>` : '<p class="dash-note">No entries yet.</p>';
   };
@@ -1551,7 +1551,7 @@
   async function loadToday() {
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
-    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale')]);
+    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log')]);
     const items = [], next = sched.next;
     const todayKey = todayET(), nextDay = next ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) : '';
     if (next) items.push({ tab: 'streams', icon: next.live ? '🔴' : '📺', text: next.live ? `Live now: <b>${esc(next.title)}</b>` : `${nextDay === todayKey ? 'Streaming today' : 'Next stream'}: <b>${esc(next.title)}</b>, ${esc(etWhen(next.start))} ET` });
@@ -1559,6 +1559,8 @@
     if (nextDay === todayKey && !next.live && ckd.items) { const d = ckd.done.length, t = ckd.items.length; items.push({ tab: 'streams', icon: d === t ? '✅' : '☐', text: d === t ? 'Pre-stream checklist done. Ready to go live.' : `Pre-stream checklist: <b>${d} of ${t}</b> done` }); }
     const gnSoon = (gn.nights || []).filter(n => n.at > Date.now() && n.at < Date.now() + 36 * 3600000).sort((a, b) => a.at - b.at)[0];
     if (gnSoon) items.push({ tab: 'streams', icon: '🎮', text: `Game night: <b>${esc(gnSoon.game)}</b> ${esc(new Date(gnSoon.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}, ${gnSoon.signups.length} of ${gnSoon.slots} spots taken` });
+    const flagged = (lg.entries || []).filter(e => e.reports && e.hidden).length;
+    if (flagged) items.push({ tab: 'guestbook', icon: '\u2691', text: `<b>${flagged}</b> Ship\u2019s Log entr${flagged === 1 ? 'y was' : 'ies were'} hidden after reports. Check ${flagged === 1 ? 'it' : 'them'}` });
     const waiting = (ask.questions || []).filter(q => !q.answered_at).length; if (waiting) items.push({ tab: 'guestbook', icon: '❓', text: `<b>${waiting}</b> question${waiting === 1 ? '' : 's'} waiting for an answer` });
     const newReq = (cl.requests || []).filter(r => r.status === 'new').length; if (newReq) items.push({ tab: 'clients', icon: '📥', text: `<b>${newReq}</b> new quote request${newReq === 1 ? '' : 's'}` });
     const newCo = (co.collabs || []).filter(c => !c.replied).length; if (newCo) items.push({ tab: 'clients', icon: '🤝', text: `<b>${newCo}</b> collab request${newCo === 1 ? '' : 's'} to answer` });

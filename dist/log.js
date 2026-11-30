@@ -30,10 +30,32 @@
       else head.append(name, when);
       const msg = document.createElement('p'); msg.className = 'log-entry-msg'; msg.textContent = e.message;
       li.append(head, msg, reactBar(e));
+      if (!e.pinned) li.append(reportBtn(e, li));
       return li;
     }));
     emptyEl.textContent = emptyText; emptyEl.hidden = rows.length > 0;
   };
+  // Report: two taps (so it isn't hit by accident). Two reports from different people hide the entry until the captain checks.
+  let reported = []; try { reported = JSON.parse(localStorage.getItem('dm-log-reported') || '[]') || []; } catch {}
+  function reportBtn(e, li) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'log-report';
+    const done = reported.includes(e.id);
+    b.textContent = done ? 'Reported' : 'Report'; b.disabled = done; b.setAttribute('aria-label', done ? 'You reported this entry' : `Report ${e.name}'s entry`);
+    b.addEventListener('click', async () => {
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to report'; setTimeout(() => { if (b.isConnected && !b.disabled) { delete b.dataset.sure; b.textContent = 'Report'; } }, 4000); return; }
+      b.disabled = true;
+      try {
+        const r = await fetch('/api/log/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: e.id }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { b.textContent = d.error ? 'Couldn\u2019t report' : 'Try again'; b.title = d.error || ''; b.disabled = false; delete b.dataset.sure; return; }
+        reported.push(e.id); try { localStorage.setItem('dm-log-reported', JSON.stringify(reported.slice(-200))); } catch {}
+        b.textContent = 'Reported. Thanks for looking out!';
+        if (d.hidden) setTimeout(() => { li.classList.add('is-gone'); setTimeout(() => li.remove(), 400); }, 1200);
+      } catch { b.textContent = 'Try again'; b.disabled = false; delete b.dataset.sure; }
+    });
+    return b;
+  }
+
   // Emoji reactions: one per visitor per entry
   const EMOJI = { fire: ['\u{1F525}', 'Fire'], lol: ['\u{1F602}', 'Funny'], rocket: ['\u{1F680}', 'Rocket'], cowboy: ['\u{1F920}', 'Space cowboy'] };
   let mine = {}; try { mine = JSON.parse(localStorage.getItem('dm-log-reacted') || '{}') || {}; } catch {}

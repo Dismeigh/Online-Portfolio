@@ -392,3 +392,4 @@
 /* Debut credits rows */
 .dash-db-credit { grid-template-columns: 1fr 1fr 1.6fr auto; align-items: end; margin-bottom: 0.5rem; }
 @media (max-width: 640px) { .dash-db-credit { grid-template-columns: 1fr; } }
+.dash-badge-warn { border-color: #e06a4e; color: #ff8c6e; }
