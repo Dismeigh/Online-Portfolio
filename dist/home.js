@@ -1102,3 +1102,61 @@ if (!window.__dismeighErrors) {
     }, { passive: true });
   })();
   
+
+  // Crew game nights: claim a spot (names stay private), give it back, or add it to your calendar
+  (function () {
+    const box = document.getElementById('gnights'); if (!box) return;
+    const list = document.getElementById('gnights-list'), form = document.getElementById('gnights-form'), msg = document.getElementById('gnights-msg');
+    const nameIn = document.getElementById('gn-name');
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    let nights = [], picked = null, shownAt = 0;
+    const when = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    function draw() {
+      box.hidden = !nights.length; if (!nights.length) return;
+      list.innerHTML = nights.map((n, i) => `<li class="gnight${n.mine ? ' is-mine' : ''}">
+        <p class="gnight-when">${esc(when(n.at))}</p>
+        <p class="gnight-title"><b>${esc(n.game)}</b>${n.title && n.title !== 'Crew game night' ? ` &middot; ${esc(n.title)}` : ''}</p>
+        ${n.note ? `<p class="gnight-note">${esc(n.note)}</p>` : ''}
+        <p class="gnight-left">${n.left ? `${n.left} of ${n.slots} spot${n.slots === 1 ? '' : 's'} left` : 'Full'}</p>
+        <div class="gnight-btns">${n.mine ? `<span class="gnight-in">You&rsquo;re in!</span> <button type="button" class="subscribe-btn" data-gn-cal="${i}">Add to calendar</button> <button type="button" class="game-skip" data-gn-drop="${i}">Give up my spot</button>`
+          : n.open && n.left ? `<button type="button" class="subscribe-btn" data-gn-claim="${i}">Claim a spot</button>` : n.open ? '' : '<span class="gnight-closed">Sign-ups closed</span>'}</div></li>`).join('');
+    }
+    const load = () => fetch('/api/gamenights', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d) { nights = d.nights || []; draw(); } }).catch(() => {});
+    async function send(method, body) {
+      msg.textContent = '';
+      try {
+        const r = await fetch('/api/gamenights', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { msg.textContent = d.error || 'That didn’t go through. Try again.'; return false; }
+        nights = d.nights || nights; draw(); return true;
+      } catch { msg.textContent = 'No connection. Try again in a moment.'; return false; }
+    }
+    function calendar(n) {
+      const t = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const e = s => String(s).replace(/\\/g, '\\\\').replace(/[;,]/g, m => '\\' + m).replace(/\r?\n/g, ' ');
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Dismeigh//Game night//EN', 'BEGIN:VEVENT', `UID:dismeigh-gamenight-${n.id}@denizen-dismeigh.com`, `DTSTAMP:${t(Date.now())}`,
+        `DTSTART:${t(n.at)}`, `DTEND:${t(n.at + n.minutes * 60000)}`, `SUMMARY:${e(`Game night with Dismeigh: ${n.game}`)}`, `DESCRIPTION:${e(n.note || 'Crew game night')}`, 'URL:https://www.denizen-dismeigh.com/#schedule',
+        'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', 'DESCRIPTION:Game night starts in 30 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'dismeigh-game-night.ics';
+      document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    }
+    list.addEventListener('click', async ev => {
+      const c = ev.target.closest('[data-gn-claim]'), d = ev.target.closest('[data-gn-drop]'), k = ev.target.closest('[data-gn-cal]');
+      if (c) { picked = nights[Number(c.dataset.gnClaim)]; form.hidden = false; shownAt = Date.now(); nameIn.value = localStorage.getItem('dismeigh-gn-name') || ''; nameIn.focus(); msg.textContent = `Claiming a spot for ${picked.game}.`; }
+      if (d && confirmDrop(d)) { const n = nights[Number(d.dataset.gnDrop)]; if (await send('DELETE', { id: n.id })) msg.textContent = 'Spot given back. Thanks for freeing it up!'; }
+      if (k) calendar(nights[Number(k.dataset.gnCal)]);
+    });
+    // Two taps to give a spot back, so a stray tap doesn't lose it
+    function confirmDrop(b) { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = 'Tap again to give it up'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Give up my spot'; } }, 4000); return false; }
+    document.getElementById('gn-cancel').addEventListener('click', () => { form.hidden = true; picked = null; msg.textContent = ''; });
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault(); if (!picked) return;
+      const name = nameIn.value.trim();
+      try { localStorage.setItem('dismeigh-gn-name', name); } catch {}
+      if (await send('POST', { id: picked.id, name, website: document.getElementById('gn-website').value, elapsed: Date.now() - shownAt })) {
+        form.hidden = true; msg.textContent = `You’re in for ${picked.game}! Add it to your calendar so you don’t miss it.`; picked = null;
+      }
+    });
+    load();
+  })();

@@ -107,7 +107,9 @@
       ui.title.textContent = isBest ? 'New best!' : 'Ship down';
       ui.sub.textContent = `Score ${finalScore.toLocaleString()} · ${chipCount} bounty chip${chipCount === 1 ? '' : 's'}`;
       ui.btn.textContent = 'Run it back';
-      const ranked = qualifies(finalScore);
+      // No run ticket (offline, or the server didn't answer): the score can't be posted, but the best still saves here
+      const ranked = run ? qualifies(finalScore) : false;
+      if (!run && !navigator.onLine) ui.sub.textContent += ' · Offline, so it saved on this device';
       ui.form.hidden = !ranked; ui.btn.hidden = ranked; ui.msg.textContent = '';
       ui.post.disabled = false;
       gamesOver++; if (tip) tip.hidden = gamesOver < 2;

@@ -1308,7 +1308,7 @@
     else {
       const bars = (list, unit) => { const top = Math.max(1, ...list.map(x => x.avg)); return `<ul class="dash-bars">${list.map(x => `<li><span>${esc(x.label)}</span><span class="dash-bar"><i style="width:${Math.round(x.avg / top * 100)}%"></i></span><b>${x.avg}</b></li>`).join('')}</ul><p class="dash-hint">Average viewers, from ${list.reduce((s, x) => s + x.n, 0)} logged ${unit}.</p>`; };
       const tip = [B.bestDay && `<b>${esc(B.bestDay.label)}s</b> (${B.bestDay.avg} avg over ${B.bestDay.n} streams)`, B.bestHour && `starting around <b>${esc(B.bestHour.label)}</b> (${B.bestHour.avg} avg)`].filter(Boolean).join(', ');
-      $('ss-best').innerHTML = `<h3 class="dash-h3">Best time to stream</h3>${tip ? `<p class="dash-best-tip">Your best so far: ${tip}.</p>` : '<p class="dash-note">Not enough repeats yet to call a winner. Each day or time needs at least 2 streams.</p>'}
+      $('ss-best').innerHTML = `<h3 class="dash-h3">Best time to stream</h3>${tip ? `<p class="dash-best-tip">Your best so far: ${tip}.</p>${B.versus ? `<p class="dash-note">${esc(B.bestDay.label)}s pull <b>${B.versus.times}&times;</b> the viewers of your ${esc(B.versus.label)}s (${B.versus.avg} avg).</p>` : ''}` : '<p class="dash-note">Not enough repeats yet to call a winner. Each day or time needs at least 2 streams.</p>'}
         <details class="dash-job-more"><summary>By day and start time</summary><h4 class="dash-h4">By day</h4>${bars(B.days, 'streams')}${B.hours.length ? `<h4 class="dash-h4">By start time <span class="dash-meta">(from your stream schedule)</span></h4>${bars(B.hours, 'streams that were on the schedule')}` : '<p class="dash-hint">Start times come from the Streams schedule. Streams that weren\u2019t on it only count by day.</p>'}</details>
         <p class="dash-hint">Small numbers swing a lot, so treat this as a hint, not a rule. It gets better the more you log.</p>`;
     }
@@ -1430,7 +1430,37 @@
     const r = $('dc-run').getBoundingClientRect(); if (!r.height || r.bottom < 0 || r.top > innerHeight) return;
     if (e.key === '+' || e.key === '=') { e.preventDefault(); dcBump(1); } else if (e.key === '-' || e.key === '_') { e.preventDefault(); dcBump(-1); }
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); };
+  // ---------- Game nights ----------
+  let gnNights = [], gnEdit = 0;
+  const gnLocal = ms => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  function drawGn() {
+    const now = Date.now();
+    $('gn-list').innerHTML = gnNights.length ? gnNights.map(n => `<div class="dash-gn${n.at < now ? ' is-past' : ''}">
+      <p><b>${esc(n.game)}</b>${n.title && n.title !== 'Crew game night' ? ` &middot; ${esc(n.title)}` : ''} <span class="dash-meta">${esc(new Date(n.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}${n.at < now ? ' (past)' : ''}</span></p>
+      <p class="dash-meta">${n.signups.length} of ${n.slots} spots taken${n.open ? '' : ' &middot; sign-ups closed'}${n.note ? ` &middot; ${esc(n.note)}` : ''}</p>
+      ${n.signups.length ? `<ul class="dash-gn-who">${n.signups.map(u => `<li>${esc(u.name)} <button type="button" class="dash-btn dash-small" data-gn-kick="${u.id}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('')}</ul>` : ''}
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-gn-edit="${n.id}">Edit</button><button type="button" class="dash-btn dash-small" data-gn-toggle="${n.id}">${n.open ? 'Close sign-ups' : 'Reopen sign-ups'}</button>${n.signups.length ? `<button type="button" class="dash-btn dash-small" data-gn-copy="${n.id}">Copy names</button>` : ''}<button type="button" class="dash-btn dash-small dash-danger" data-gn-del="${n.id}">Delete</button></div></div>`).join('')
+      : '<p class="dash-note">No game nights yet. Post one and it shows up on the home page.</p>';
+  }
+  const loadGn = async () => { gnNights = (await api('gamenights')).data.nights || []; drawGn(); };
+  const gnSend = async body => { const r = await api('gamenights', body); if (r.status !== 200) { flash($('gn-msg'), r.data.error || 'Could not save.'); return false; } gnNights = r.data.nights; drawGn(); return true; };
+  const gnOpen = (n = {}) => { gnEdit = n.id || 0; $('gn-form').hidden = false; $('gn-game').value = n.game || ''; $('gn-title').value = n.title || ''; $('gn-at').value = n.at ? gnLocal(n.at) : ''; $('gn-mins').value = n.minutes || 120; $('gn-slots').value = n.slots || 4; $('gn-note').value = n.note || ''; $('gn-game').focus(); };
+  $('gn-new').addEventListener('click', () => gnOpen());
+  $('gn-cancel').addEventListener('click', () => { $('gn-form').hidden = true; });
+  $('gn-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const at = new Date($('gn-at').value).getTime();
+    if (await gnSend({ action: 'save', id: gnEdit, game: $('gn-game').value, title: $('gn-title').value, at, minutes: $('gn-mins').value, slots: $('gn-slots').value, note: $('gn-note').value })) { $('gn-form').hidden = true; flash($('gn-msg'), 'Saved. It\u2019s on the home page.'); }
+  });
+  $('gn-list').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.gnEdit) gnOpen(gnNights.find(n => n.id === Number(d.gnEdit)));
+    if (d.gnToggle) gnSend({ action: 'toggle', id: d.gnToggle });
+    if (d.gnKick) gnSend({ action: 'kick', signup: d.gnKick });
+    if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
+    if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
+  });
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;
@@ -1487,12 +1517,14 @@
   async function loadToday() {
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
-    const [sched, ckd, ask, cl, co, fbk, sug, rvw] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews')]);
+    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights')]);
     const items = [], next = sched.next;
     const todayKey = todayET(), nextDay = next ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) : '';
     if (next) items.push({ tab: 'streams', icon: next.live ? '🔴' : '📺', text: next.live ? `Live now: <b>${esc(next.title)}</b>` : `${nextDay === todayKey ? 'Streaming today' : 'Next stream'}: <b>${esc(next.title)}</b>, ${esc(etWhen(next.start))} ET` });
     else items.push({ tab: 'streams', icon: '📺', text: 'No streams on the schedule. Add some in the Streams tab.' });
     if (nextDay === todayKey && !next.live && ckd.items) { const d = ckd.done.length, t = ckd.items.length; items.push({ tab: 'streams', icon: d === t ? '✅' : '☐', text: d === t ? 'Pre-stream checklist done. Ready to go live.' : `Pre-stream checklist: <b>${d} of ${t}</b> done` }); }
+    const gnSoon = (gn.nights || []).filter(n => n.at > Date.now() && n.at < Date.now() + 36 * 3600000).sort((a, b) => a.at - b.at)[0];
+    if (gnSoon) items.push({ tab: 'streams', icon: '🎮', text: `Game night: <b>${esc(gnSoon.game)}</b> ${esc(new Date(gnSoon.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}, ${gnSoon.signups.length} of ${gnSoon.slots} spots taken` });
     const waiting = (ask.questions || []).filter(q => !q.answered_at).length; if (waiting) items.push({ tab: 'guestbook', icon: '❓', text: `<b>${waiting}</b> question${waiting === 1 ? '' : 's'} waiting for an answer` });
     const newReq = (cl.requests || []).filter(r => r.status === 'new').length; if (newReq) items.push({ tab: 'clients', icon: '📥', text: `<b>${newReq}</b> new quote request${newReq === 1 ? '' : 's'}` });
     const newCo = (co.collabs || []).filter(c => !c.replied).length; if (newCo) items.push({ tab: 'clients', icon: '🤝', text: `<b>${newCo}</b> collab request${newCo === 1 ? '' : 's'} to answer` });

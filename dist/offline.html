@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#14110f">
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
-  <link rel="stylesheet" href="/styles.css?v=136">
+  <link rel="stylesheet" href="/styles.css?v=137">
 </head>
 <body>
   <main class="lost">
@@ -20,6 +20,45 @@
       <p class="lost-copy">Looks like you&rsquo;re out of range. Reconnect and the ship will pick right back up.</p>
       <div class="lost-links"><a href="/" class="social-btn">Try again</a></div>
     </section>
+    <section id="bounty-run-section" class="run-section offline-arcade" aria-labelledby="bounty-run-heading">
+      <div class="bounty-run" id="bounty-run">
+        <div class="run-head">
+          <h2 id="bounty-run-heading">Bounty Run, offline edition</h2>
+          <p>Kill time while you wait. The scoreboard needs a signal, so your best score saves on this device for now.</p>
+        </div>
+          <div class="run-layout">
+            <div class="game-box" id="game-box">
+              <canvas id="game" role="img" aria-label="Bounty Run game. Drag inside the game, use the mouse, or the arrow keys to steer."></canvas>
+              <div class="game-hud" aria-hidden="true"><span>Score <b id="g-score">0</b></span><span>Best <b id="g-best">0</b></span></div>
+              <div class="game-overlay" id="g-overlay">
+                <p class="game-title" id="g-title">Bounty Run</p>
+                <p class="game-sub" id="g-sub" aria-live="polite">Phone: drag inside this box to steer. Computer: mouse, arrow keys or A and D.</p>
+                <form class="game-form" id="g-form" hidden>
+                  <label for="g-name">Name for the scoreboard</label>
+                  <input id="g-name" name="name" maxlength="10" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="Up to 10 characters">
+                  <p class="game-msg" id="g-msg" role="alert"></p>
+                  <div class="game-form-btns"><button type="submit" id="g-post">Post score</button><button type="button" id="g-skip" class="game-skip">Skip</button></div>
+                </form>
+                <button type="button" class="game-start" id="g-start">Launch</button>
+                <a class="game-tip" id="g-tip" href="https://ko-fi.com/dismeigh" target="_blank" rel="noopener noreferrer" data-kofi-tip hidden>Enjoying the arcade? Refuel the ship &#9749;</a>
+              </div>
+            </div>
+            <section class="scoreboard" aria-labelledby="scoreboard-heading" hidden>
+              <h4 id="scoreboard-heading">Scoreboard</h4>
+              <div class="board-tabs" role="tablist" aria-label="Scoreboard">
+                <button type="button" role="tab" data-board="all" aria-selected="true">All-time</button>
+                <button type="button" role="tab" data-board="week" aria-selected="false">This week</button>
+              </div>
+              <ol class="board-list" id="board-list" aria-live="polite"></ol>
+              <p class="board-msg" id="board-msg">Loading the board&hellip;</p>
+              <p class="board-note">This week&rsquo;s board resets every Monday. Your personal best also saves on this device.</p>
+            </section>
+          </div>
+        </div>
+      
+      </div>
+    </section>
   </main>
+  <script src="/bounty-run.js?v=39" defer></script>
 </body>
 </html>

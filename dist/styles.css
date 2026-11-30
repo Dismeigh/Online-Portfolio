@@ -3848,3 +3848,28 @@ html:has(.dash-body) { background: var(--ink); }
 .crew-notes { margin: 1rem 0 0; color: var(--paper-dim); }
 .crew-board { background: #5865f2; border-color: #5865f2; color: #fff; }
 .crew-board:hover, .crew-board:focus-visible { background: var(--paper); color: var(--ink); }
+
+/* Offline page: Bounty Run under the "no signal" card, scoreboard hidden */
+.offline-arcade { width: min(640px, 100%); margin-top: 2rem; text-align: left; }
+.offline-arcade .run-head h2 { font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.2rem); text-transform: uppercase; margin: 0 0 0.3rem; }
+.offline-arcade .run-layout { grid-template-columns: 1fr; }
+
+/* Crew game nights (home, under the schedule) */
+.gnights { margin-top: 1.8rem; padding: 1.2rem 1.3rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--mustard); }
+.gnights-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.5rem; margin: 0 0 0.3rem; }
+.gnights-intro { margin: 0 0 1rem; opacity: 0.85; }
+.gnights-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.gnight { padding: 0.9rem 1rem; border: 1px dashed var(--line); }
+.gnight.is-mine { border-style: solid; border-color: var(--teal); }
+.gnight p { margin: 0 0 0.35rem; }
+.gnight-when { font-family: "Special Elite", monospace; color: var(--mustard); font-size: 0.9rem; }
+.gnight-note { font-size: 0.92rem; opacity: 0.85; }
+.gnight-left { font-weight: 600; }
+.gnight-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+.gnight-in { color: var(--teal); font-weight: 700; }
+.gnight-closed { opacity: 0.7; }
+.gnights-form { margin-top: 1rem; }
+.gnights-form label { display: block; margin-bottom: 0.35rem; font-weight: 600; }
+.gnights-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gnights-row input { flex: 1 1 200px; min-height: 44px; padding: 0.5rem 0.7rem; background: var(--ink); color: inherit; border: 1px solid var(--line); font: inherit; }
+.gnights-msg { margin: 0.7rem 0 0; min-height: 1.2em; }

@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=136">
-  <link rel="stylesheet" href="/dashboard.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=137">
+  <link rel="stylesheet" href="/dashboard.css?v=4">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -468,6 +468,22 @@
           <details class="dc-past"><summary>Past runs</summary><ul class="dash-list" id="dc-runs"></ul></details>
           <p class="dash-hint">Overlay: Stream overlays card (below) &rarr; Death counter. With this card on screen, the + and &minus; keys also count.</p>
         </section>
+        <section class="dash-card" aria-labelledby="gn-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Play with viewers</p><h2 id="gn-h">Game nights</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="gn-new">Post a game night</button></div>
+          <form id="gn-form" class="dash-job-form" hidden>
+            <div class="dash-two"><div><label for="gn-game">Game</label><input id="gn-game" maxlength="40" required></div><div><label for="gn-title">Title <span>(optional)</span></label><input id="gn-title" maxlength="60" placeholder="Crew game night"></div></div>
+            <div class="dash-three">
+              <div><label for="gn-at">Starts</label><input id="gn-at" type="datetime-local" required></div>
+              <div><label for="gn-mins">Length <span>(minutes)</span></label><input id="gn-mins" type="number" min="15" max="600" value="120"></div>
+              <div><label for="gn-slots">Spots</label><input id="gn-slots" type="number" min="1" max="50" value="4" required></div>
+            </div>
+            <label for="gn-note">Note for players <span>(optional, like where to join or the lobby code plan)</span></label><input id="gn-note" maxlength="160">
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button><button type="button" class="dash-btn" id="gn-cancel">Cancel</button></div>
+          </form>
+          <p class="dash-msg" id="gn-msg" role="status"></p>
+          <div id="gn-list"></div>
+          <p class="dash-hint">Shows under the schedule on the home page while a night is coming up. Viewers see how many spots are left, never the names. You get a push alert (Collab alerts) when someone claims a spot.</p>
+        </section>
         <section class="dash-card" aria-labelledby="gl-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Viewers who tapped &ldquo;Notify me&rdquo;</p><h2 id="gl-h">Go-live alerts</h2></div><span class="dash-chip" id="gl-chip"><span class="dash-dot" aria-hidden="true"></span><span id="gl-count">0 signed up</span></span></div>
           <label for="gl-message">Alert message</label><input id="gl-message" maxlength="120" placeholder="Dismeigh is live! Come hang out on Twitch.">
@@ -797,6 +813,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=55" defer></script>
+  <script src="/dashboard.js?v=56" defer></script>
 </body>
 </html>

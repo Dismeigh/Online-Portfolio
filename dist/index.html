@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=136">
+  <link rel="stylesheet" href="styles.css?v=137">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -497,6 +497,17 @@
             <button type="button" class="subscribe-btn golive-btn" id="golive-btn" aria-pressed="false"><span aria-hidden="true">&#128276;</span> <span id="golive-label">Notify me when Dismeigh goes live</span></button>
             <p class="golive-note" id="golive-note"></p>
           </div>
+          <div class="gnights" id="gnights" hidden>
+            <h3 class="gnights-h">Crew game nights</h3>
+            <p class="gnights-intro">Play with Dismeigh. Claim a spot with your Discord or Twitch name. Only Dismeigh sees the names; everyone else just sees how many spots are left.</p>
+            <ul class="gnights-list" id="gnights-list"></ul>
+            <form class="gnights-form" id="gnights-form" hidden>
+              <label for="gn-name">Your Discord or Twitch name</label>
+              <div class="gnights-row"><input id="gn-name" name="name" maxlength="32" autocomplete="nickname" spellcheck="false" required><button type="submit" class="subscribe-btn" id="gn-go">Claim my spot</button><button type="button" class="game-skip" id="gn-cancel">Cancel</button></div>
+              <label class="log-trap" aria-hidden="true">Website <input id="gn-website" name="website" tabindex="-1" autocomplete="off"></label>
+            </form>
+            <p class="gnights-msg" id="gnights-msg" role="status"></p>
+          </div>
         </div>
       </section>
 
@@ -699,7 +710,7 @@
     </footer>
   </div>
 
-  <script src="/home.js?v=2" defer></script>
+  <script src="/home.js?v=3" defer></script>
   <script src="/log.js?v=7" defer></script>
   <script src="/crew.js?v=6" defer></script>
   <script src="/suggest.js?v=1" defer></script>
