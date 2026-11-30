@@ -32,8 +32,6 @@ html:has(.dash-body){ background: var(--ink); }
 .hl-state{ font-family: var(--typed); font-size: 0.85rem; color: #8fd393; }
 .hl-warn .hl-state{ color: var(--mustard); }
 .hl-down .hl-state{ color: #f08a75; }
-.rates{ margin-top: 2.6rem; }
-.rates > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 #qr-url{ overflow-wrap: anywhere; }
 .cal-h{ text-align: center; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
 .cal-d{ position: relative; min-height: 2.9rem; padding: 0.25rem; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); color: var(--paper); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }

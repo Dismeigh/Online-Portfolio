@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=37fe57038f"><link rel="stylesheet" href="/css/dashboard.css?v=ccc124d97b">
+  <link rel="stylesheet" href="/core.css?v=515a50e378"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
   <link rel="stylesheet" href="/dashboard.css?v=14">
 </head>
 <body class="dash-body">
@@ -123,6 +123,12 @@
           <h3 class="dash-h3">Which pages turn visitors into followers</h3>
           <div id="lp-body"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-hint">Counts taps on links to other sites (Twitch, Discord, Ko-fi and so on). Only a number per link per day is kept, nothing about who tapped.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="cf-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Business cards</p><h2 id="cf-h">Card scans</h2></div>
+            <label class="sr-only" for="cf-days">Time range</label><select id="cf-days" class="dash-small-select"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last year</option></select></div>
+          <div id="cf-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">Scans are visits to the page your card&rsquo;s QR opens (/card/). Everything after that is counted once per phone, for 30 days after the scan. Only counts are kept, nothing about who scanned.</p>
         </section>
         <section class="dash-card dash-card-stats" aria-labelledby="stats-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Private</p><h2 id="stats-h">Site stats</h2></div><button type="button" class="dash-btn dash-small" data-refresh="stats">Refresh</button></div>
@@ -235,7 +241,7 @@
           <div class="dash-pick" id="content-pick" role="group" aria-label="What to edit">
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="bounties" aria-pressed="true">Bounties</button><button type="button" data-content="pinned">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="collabs">Past collabs</button></div></div>
-            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work page</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
           </div>
           <p class="dash-note" id="content-note"></p>
@@ -907,6 +913,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=67" defer></script>
+  <script src="/dashboard.js?v=68" defer></script>
 </body>
 </html>

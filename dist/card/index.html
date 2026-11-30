@@ -49,7 +49,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=37fe57038f"><link rel="stylesheet" href="/css/card.css?v=05e4c934fc">
+  <link rel="stylesheet" href="/core.css?v=515a50e378"><link rel="stylesheet" href="/css/card.css?v=af356ddeb8">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Card", "item": "https://www.denizen-dismeigh.com/card/"}]}</script>
 </head>
@@ -159,11 +159,15 @@
         <div class="section-kicker"><span>Thanks for grabbing my card</span></div>
         <h1 class="split-title">What brings you here?</h1>
         <nav class="card-hub-links" aria-label="Where to go">
-          <a class="card-hub-link" href="/"><b>Just checking me out</b><span>Streams, clips, the crew and everything else</span></a>
-          <a class="card-hub-link" href="/work/"><b>Hire me</b><span>Websites and Discord servers</span></a>
-          <a class="card-hub-link" href="/voice/"><b>Voice acting</b><span>Roles, commissions and what I&rsquo;m voicing now</span></a>
-          <a class="card-hub-link" href="/press/"><b>Sponsors &amp; collabs</b><span>Press kit, stats and the collab form</span></a>
+          <a class="card-hub-link" href="/" data-card="home"><b>Just checking me out</b><span>Streams, clips, the crew and everything else</span></a>
+          <a class="card-hub-link" href="/work/" data-card="work"><b>Hire me</b><span>Websites and Discord servers</span></a>
+          <a class="card-hub-link" href="/voice/" data-card="voice"><b>Voice acting</b><span>Roles, commissions and what I&rsquo;m voicing now</span></a>
+          <a class="card-hub-link" href="/press/" data-card="press"><b>Sponsors &amp; collabs</b><span>Sponsorship packages, press kit and the collab form</span></a>
         </nav>
+        <a class="card-hub-save" href="/card/dismeigh.vcf" data-card="save">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a7 7 0 0 1 11.3-5.5"/><path d="M19 14v7M15.5 17.5h7"/></svg>
+          <span><b>Save my contact</b><small>Adds Dismeigh to your phone&rsquo;s contacts: email, Discord, Twitch and the site</small></span>
+        </a>
         <p class="card-hub-more">Or find me on <a href="https://www.twitch.tv/dismeigh" target="_blank" rel="noopener noreferrer">Twitch</a> &middot; Discord: <b>denizen_dismeigh</b> &middot; <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
       </section>
     </main>
@@ -197,6 +201,6 @@
 
   }
   </script>
-  <script src="/app.js?v=83" defer></script>
+  <script src="/app.js?v=84" defer></script>
 </body>
 </html>

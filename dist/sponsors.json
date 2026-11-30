@@ -1,0 +1,23 @@
+{
+  "note": "Sponsorship packages on the press kit page. Edit from the dashboard (Content tab, Sponsorships); once saved there, this file is only the fallback. An empty price shows as “Ask for rates”.",
+  "sponsors": [
+    {
+      "name": "Shoutout",
+      "price": "",
+      "summary": "Your brand, game or product mentioned live, with a link for chat.",
+      "points": "A shoutout read live during a stream\nYour link in chat while it’s live\nA post in my Discord server’s announcements"
+    },
+    {
+      "name": "Sponsored segment",
+      "price": "",
+      "summary": "A dedicated part of the stream built around what you make.",
+      "points": "A 15–30 minute segment playing, trying or showing your product\nYour link pinned in chat and in my Twitch panels for the stream\nA short clip of the segment you can share\nStream numbers afterward (viewers and chat)"
+    },
+    {
+      "name": "Monthly partner",
+      "price": "",
+      "summary": "Ongoing presence across my streams for a month.",
+      "points": "Your logo on my stream overlay for the month\nYour link in my Twitch panels and on my press kit\nOne sponsored segment during the month\nA recap at the end with the month’s stream numbers"
+    }
+  ]
+}

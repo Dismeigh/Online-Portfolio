@@ -1057,6 +1057,7 @@ if (!window.__dismeighErrors) {
           const r = await fetch('/api/notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sub: sub.toJSON(), topics: topics() }) });
           if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || '');
           try { localStorage.setItem('dm-golive', '1'); } catch {}
+          window.dmCard?.('alerts');
           set(true); note.textContent = 'You’re on the list. See you on stream!';
         }
       } catch (e) { note.textContent = e.message || 'Couldn’t set that up. Try again in a bit.'; }

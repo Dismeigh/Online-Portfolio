@@ -958,6 +958,8 @@ html.search-open{ overflow: hidden; }
 .tip-loading{ position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #333; font-weight: 600; }
 .tip-alt{ margin: 0.6rem 1rem 1rem; font-size: 0.9rem; text-align: center; }
 .tip-alt a{ color: var(--paper-dim); }
+.rates{ margin-top: 2.6rem; }
+.rates > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .commission-sep{ font-style: normal; color: var(--paper-dim); }
 .rate-status{ margin: 0 0 0 0.5rem; padding: 0.1rem 0.6rem; font-size: 0.8rem; vertical-align: 0.1em; letter-spacing: 0; text-transform: none; }
 .rate-status[hidden]{ display: none; }
@@ -1005,6 +1007,9 @@ html.search-open{ overflow: hidden; }
 .split-main .press-collab .press-collab-fine, .split-main .press-collab .press-collab-how{ color: #4a3e35; }
 .split-main .map-secret .map-secret-kicker{ color: var(--red); }
 .split-main .press-collab .press-collab-tag{ color: var(--paper); }
+.split-main .press-sponsor .press-sponsor-lede{ margin: 0 0 1rem; color: #3a2f28; }
+.split-main .sp-tier .sp-price{ margin: 0; font-family: var(--display); font-size: 1.2rem; color: #9e3326; }
+.split-main .sp-tier .sp-sum{ margin: 0; font-weight: 600; color: var(--ink); }
 @keyframes recBurst{ 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(540deg); } }
 .split-main .sh-clue{ margin: 0; color: var(--paper); }
 .sh-card.is-found .sh-num, .split-main .sh-card.is-found .sh-clue, .sh-card.is-found .sh-name{ color: var(--ink); }

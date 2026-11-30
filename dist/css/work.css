@@ -63,8 +63,6 @@
 .side-quest-card h3, .side-quest-card p{ color: var(--ink) !important; }
 .card-tag{ margin-bottom: 0.3rem; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
 .side-quest-card .card-tag{ color: var(--ink); }
-.rates{ margin-top: 2.6rem; }
-.rates > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .rates-intro{ margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
 .rate-groups{ display: grid; gap: 1.6rem; }
 @media (min-width: 900px){.rate-groups{ grid-template-columns: 1fr 1fr; align-items: start; }}

@@ -1,0 +1,62 @@
+name: Screenshot checks
+
+# Takes phone and desktop screenshots of the main pages on the local test server and compares them with the last
+# accepted ones (scripts/screens.py). If something moved, the run fails and the "screens" download on the run's page
+# has the new pictures plus diff pictures with the changed spots marked in red.
+# Changed the design on purpose? Actions tab -> Screenshot checks -> Run workflow -> tick "update" to accept the new look.
+# The accepted pictures are kept in GitHub's Actions cache (not in the repo), so they don't bloat the code history.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Accept the current look as the new normal
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens
+  cancel-in-progress: false
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the screenshot browser
+        run: |
+          pip install playwright==1.63.0 pillow
+          python -m playwright install --with-deps chromium
+      - name: Get the last accepted screenshots
+        uses: actions/cache/restore@v4
+        with:
+          path: tests/screens
+          key: screens-${{ github.run_id }}
+          restore-keys: screens-
+      - name: Compare
+        run: python3 scripts/screens.py ${{ inputs.update && '--update' || '' }}
+      - name: Upload what changed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: screens-out/
+          retention-days: 14
+      - name: Keep these as the accepted screenshots
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: tests/screens
+          key: screens-${{ github.run_id }}-${{ github.run_attempt }}

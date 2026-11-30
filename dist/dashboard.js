@@ -308,7 +308,7 @@
     if (status === 200) $('miss-body').innerHTML = drawMisses(data.misses || []); else b.disabled = false;
   });
   loaders.overview = async () => {
-    loadToday(); loadClicks(); loadFb();
+    loadToday(); loadClicks(); loadCard(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
     const { data: s } = await api('stats');
     const max = Math.max(1, ...s.daily.map(d => d.n));
@@ -401,6 +401,10 @@
     faq: { note: 'Questions and answers on the Work page, in this order.', fields: [
       F('q', 'Question', 'text', { max: 140, required: true }), F('a', 'Answer', 'textarea', { max: 600, required: true }),
     ] },
+    sponsors: { note: 'Sponsorship packages on the press kit page (up to 4). Leave the price empty to show \u201cAsk for rates\u201d. Brands tap a package to send you a request, which lands with your collab requests in the Clients tab.', fields: [
+      F('name', 'Package name', 'text', { max: 60, required: true }), F('price', 'Price (e.g. $75, from $200, $300/month)', 'text', { max: 30 }),
+      F('summary', 'One-line description', 'text', { max: 160 }), F('points', 'What\u2019s included (one per line)', 'textarea', { max: 960 }),
+    ] },
     pricing: { note: 'Rates on the Work page. What\u2019s included: one point per line.', fields: [
       F('group', 'Section', 'select', { options: [['discord', 'Discord'], ['web', 'Websites']] }), F('name', 'Service', 'text', { max: 60, required: true }),
       F('price', 'Price (e.g. from $50, $25/month)', 'text', { max: 30 }), F('summary', 'One-line description', 'text', { max: 160 }),
@@ -419,7 +423,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'bounties', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');
@@ -1606,6 +1610,21 @@
     $('lc-body').innerHTML = list.length ? `<ul class="dash-bars dash-bars-wide">${list.map(x => `<li><span>${esc(x.name)}</span><span class="dash-bar"><i style="width:${Math.round(x.n / top * 100)}%"></i></span><b>${x.n}</b></li>`).join('')}</ul>` : '<p class="dash-note">No taps counted yet in this range.</p>';
   }
   $('lc-days').addEventListener('change', loadClicks);
+  // Business card funnel: scans, which path they picked, what they did after
+  async function loadCard() {
+    const { status, data: d } = await api(`card?days=${$('cf-days').value}`);
+    if (status !== 200) { $('cf-body').innerHTML = '<p class="dash-note">Couldn\u2019t load the card numbers.</p>'; return; }
+    if (!d.scans && ![...d.picks, ...d.actions].some(x => x.n)) { $('cf-body').innerHTML = '<p class="dash-note">No scans yet in this range. Once your cards are out, every scan shows up here.</p>'; return; }
+    const pct = n => d.scans ? ` <small>(${Math.round(n / d.scans * 100)}%)</small>` : '';
+    const bars = list => { const top = Math.max(1, ...list.map(x => x.n)); return `<ul class="dash-bars dash-bars-wide">${list.map(x => `<li><span>${esc(x.name)}</span><span class="dash-bar"><i style="width:${Math.round(x.n / top * 100)}%"></i></span><b>${x.n}</b></li>`).join('')}</ul>`; };
+    const won = d.actions.filter(x => ['quote', 'collab', 'sponsor'].includes(x.key)).reduce((a, x) => a + x.n, 0);
+    $('cf-body').innerHTML = `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-k">Scans</span><b>${d.scans}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Saved your contact</span><b>${d.picks.find(x => x.key === 'save').n}${pct(d.picks.find(x => x.key === 'save').n)}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Requests sent</span><b>${won}${pct(won)}</b></div></div>
+      <h3 class="dash-h3">Where they went</h3>${bars(d.picks.filter(x => x.key !== 'save'))}
+      <h3 class="dash-h3">What they did after</h3>${bars(d.actions)}`;
+  }
+  $('cf-days').addEventListener('change', loadCard);
   // ---------- Weekly goals ----------
   let wg = null;
   function drawGoals(d) {

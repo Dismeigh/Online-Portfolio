@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=37fe57038f"><link rel="stylesheet" href="/css/work.css?v=49c4746cbd">
+  <link rel="stylesheet" href="/core.css?v=515a50e378"><link rel="stylesheet" href="/css/work.css?v=9f013cd9db">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -399,7 +399,7 @@
             name: v('q-name'), contact: v('q-contact'), service: v('q-service'), budget: v('q-budget'), timeline: v('q-timeline'), links: v('q-links'), message: v('q-message'), website: v('q-website'), elapsed: Date.now() - opened, ref: (() => { try { return sessionStorage.getItem('dm-ref') || ''; } catch { return ''; } })() }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) { msg.textContent = d.error || 'That didn\u2019t send. Try again, or email me.'; if (d.field) document.getElementById(d.field)?.focus(); }
-          else { form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus(); }
+          else { window.dmCard?.('quote'); form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus(); }
         } catch { msg.textContent = 'That didn\u2019t send. Check your connection, or email me.'; }
         btn.disabled = false;
       });
@@ -432,6 +432,6 @@
     document.getElementById('reviews').hidden = false;
   }).catch(() => {});
   </script>
-  <script src="/app.js?v=83" defer></script>
+  <script src="/app.js?v=84" defer></script>
 </body>
 </html>

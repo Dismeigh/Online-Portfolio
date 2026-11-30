@@ -543,6 +543,26 @@ if (!window.__dismeighErrors) {
     });
   })();
 
+  // Business card funnel (lib/cardfunnel.js): the card's QR opens /card/. This browser remembers the scan for 30 days
+  // (localStorage "dm-card": the time and which things it already counted), so what a card scanner does next (the path
+  // they pick, saving the contact, a quote or collab request, alerts, Twitch or Discord) adds 1 to a daily count, once
+  // per phone. Nothing about the visitor is sent.
+  {
+    const KEY = 'dm-card', TTL = 30 * 86400000;
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+    if (!st || typeof st.t !== 'number' || !Array.isArray(st.done) || Date.now() - st.t > TTL) { st = null; try { localStorage.removeItem(KEY); } catch {} }
+    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+    if (location.pathname === '/card/') { st = st ? { ...st, t: Date.now() } : { t: Date.now(), done: [] }; keep(); }
+    window.dmCard = e => {
+      if (!st || st.done.includes(e)) return;
+      st.done.push(String(e).slice(0, 20)); keep();
+      const body = JSON.stringify({ e });
+      try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/card', new Blob([body], { type: 'application/json' })))) fetch('/api/card', { method: 'POST', body, keepalive: true }).catch(() => {}); } catch {}
+    };
+    document.addEventListener('click', e => { const a = e.target.closest?.('[data-card]'); if (a) window.dmCard(a.dataset.card); }, { capture: true, passive: true });
+  }
+
   // Link tap counts for the dashboard: only which kind of outside link (Twitch, Discord, Ko-fi...) and which page of this
   // site it was on, nothing about who tapped
   if (!/^\/(dashboard|overlay|booth)/.test(location.pathname)) {
@@ -552,6 +572,7 @@ if (!window.__dismeighErrors) {
       if (/^mailto:/i.test(a.href)) h = 'email';
       else if (/^webcal:/i.test(a.href)) h = 'calendar';
       else { try { const u = new URL(a.href); if (u.origin === location.origin || !/^https?:$/.test(u.protocol)) return; h = u.hostname; } catch { return; } }
+      if (/(^|\.)twitch\.tv$/i.test(h)) window.dmCard?.('twitch'); else if (/(^|\.)discord\.(gg|com)$/i.test(h)) window.dmCard?.('discord');
       const body = JSON.stringify({ h, p: location.pathname });
       try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/click', new Blob([body], { type: 'application/json' })))) fetch('/api/click', { method: 'POST', body, keepalive: true }).catch(() => {}); } catch {}
     }, { capture: true, passive: true });
@@ -1124,7 +1145,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
           qs.delete('src'); history.replaceState(history.state, '', location.pathname + (qs.toString() ? `?${qs}` : '') + location.hash);
         } else if (!sessionStorage.getItem('dm-src')) {
           const ref = document.referrer ? new URL(document.referrer).hostname : '';
-          if (ref !== location.hostname) { r = ref || 'direct'; sessionStorage.setItem('dm-src', '1'); }
+          if (ref !== location.hostname) { r = ref || (location.pathname === '/card/' ? 'qr-card' : 'direct'); sessionStorage.setItem('dm-src', '1'); }
         }
       } catch {}
       const body = JSON.stringify(r ? { p: location.pathname, r } : { p: location.pathname });

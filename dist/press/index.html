@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=37fe57038f"><link rel="stylesheet" href="/css/press.css?v=e466178194">
+  <link rel="stylesheet" href="/core.css?v=515a50e378"><link rel="stylesheet" href="/css/press.css?v=b2d5835406">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Press Kit", "item": "https://www.denizen-dismeigh.com/press/"}]}</script>
 </head>
@@ -185,6 +185,26 @@
           </details>
         </div>
 
+        <div class="press-collab press-sponsor" id="press-sponsor" hidden>
+          <p class="press-collab-tag">Sponsorships</p>
+          <p class="press-sponsor-lede">Want your brand, game or product on stream? Pick a package to start the conversation. Every package can be adjusted to fit.</p>
+          <div class="sp-tiers" id="sp-tiers"></div>
+          <details class="press-collab-form-wrap" id="sp-wrap">
+            <summary>Ask about a sponsorship</summary>
+            <form id="sp-form" class="press-collab-form" novalidate>
+              <label for="sp-package">Package</label><select id="sp-package"><option value="">Not sure yet</option></select>
+              <label for="sp-name">Your name and brand</label><input id="sp-name" maxlength="60" autocomplete="organization" required>
+              <label for="sp-contact">Email or Discord username</label><input id="sp-contact" maxlength="120" required>
+              <label for="sp-link">Your website or product page <span>(optional)</span></label><input id="sp-link" type="url" maxlength="300" placeholder="https://...">
+              <label for="sp-message">What you have in mind</label><textarea id="sp-message" rows="4" maxlength="1000" required placeholder="The product, your timing and anything you need on stream"></textarea>
+              <label class="log-trap" aria-hidden="true">Website <input id="sp-website" tabindex="-1" autocomplete="off"></label>
+              <button type="submit" class="wp-dl press-collab-send" id="sp-send">Send request</button>
+              <p class="press-collab-msg" id="sp-msg" role="alert"></p>
+              <p class="press-collab-fine">Only Dismeigh sees this. Requests are deleted after 120 days.</p>
+            </form>
+          </details>
+        </div>
+
         <div id="press-past" hidden>
           <h2 class="press-h">Past collabs</h2>
           <ul class="press-past" id="press-past-list"></ul>
@@ -303,7 +323,40 @@
           body: JSON.stringify({ name: v('cr-name'), contact: v('cr-contact'), kind: v('cr-kind'), link: v('cr-link'), message: v('cr-message'), night: v('cr-night'), website: v('cr-website'), elapsed: Date.now() - opened }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) { msg.textContent = d.error || 'Couldn\u2019t send that. Try again.'; if (d.field) document.getElementById(d.field)?.focus(); }
-        else { msg.textContent = 'Sent! I\u2019ll get back to you soon.'; e.target.reset(); }
+        else { msg.textContent = 'Sent! I\u2019ll get back to you soon.'; e.target.reset(); window.dmCard?.('collab'); }
+      } catch { msg.textContent = 'Couldn\u2019t send that. Check your connection.'; }
+      btn.disabled = false;
+    });
+
+    // Sponsorship packages (edited in the dashboard: Content, Sponsor packages). Tapping one opens the request form with it picked.
+    fetch('/api/content/sponsors').then(r => r.ok ? r.json() : null).then(d => {
+      const list = (d && d.sponsors) || []; if (!list.length) return;
+      const box = document.getElementById('sp-tiers'), sel = document.getElementById('sp-package');
+      list.forEach(p => {
+        const card = document.createElement('article'); card.className = 'sp-tier';
+        const h = document.createElement('h3'); h.textContent = p.name;
+        const price = document.createElement('p'); price.className = 'sp-price'; price.textContent = p.price || 'Ask for rates';
+        card.append(h, price);
+        if (p.summary) { const s = document.createElement('p'); s.className = 'sp-sum'; s.textContent = p.summary; card.append(s); }
+        if (p.points) { const ul = document.createElement('ul'); p.points.split('\n').forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.append(li); }); card.append(ul); }
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'sp-ask'; b.textContent = 'Ask about this'; b.setAttribute('aria-label', `Ask about the ${p.name} package`);
+        b.addEventListener('click', () => { sel.value = p.name; const w = document.getElementById('sp-wrap'); w.open = true; w.scrollIntoView({ behavior: 'smooth', block: 'start' }); document.getElementById('sp-name').focus({ preventScroll: true }); });
+        card.append(b); box.append(card);
+        const o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.append(o);
+      });
+      document.getElementById('press-sponsor').hidden = false;
+    }).catch(() => {});
+    const spOpened = Date.now();
+    document.getElementById('sp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = id => document.getElementById(id).value, msg = document.getElementById('sp-msg'), btn = document.getElementById('sp-send');
+      msg.textContent = ''; btn.disabled = true;
+      try {
+        const r = await fetch('/api/collab', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'Sponsorship', package: v('sp-package'), name: v('sp-name'), contact: v('sp-contact'), link: v('sp-link'), message: v('sp-message'), website: v('sp-website'), elapsed: Date.now() - spOpened }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { msg.textContent = d.error || 'Couldn\u2019t send that. Try again.'; if (d.field) document.getElementById(d.field.replace(/^cr-/, 'sp-'))?.focus(); }
+        else { msg.textContent = 'Sent! I\u2019ll get back to you soon.'; e.target.reset(); window.dmCard?.('sponsor'); }
       } catch { msg.textContent = 'Couldn\u2019t send that. Check your connection.'; }
       btn.disabled = false;
     });
@@ -318,6 +371,6 @@
 
   }
   </script>
-  <script src="/app.js?v=83" defer></script>
+  <script src="/app.js?v=84" defer></script>
 </body>
 </html>

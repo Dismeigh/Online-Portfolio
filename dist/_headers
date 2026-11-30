@@ -37,6 +37,10 @@
   Cache-Control: public, max-age=604800
 /banner-800.webp
   Cache-Control: public, max-age=604800
+/card/dismeigh.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Content-Disposition: inline; filename="Dismeigh.vcf"
+  Cache-Control: public, max-age=86400
 /avatar-280.jpg
   Cache-Control: public, max-age=604800
 /avatar-420.jpg

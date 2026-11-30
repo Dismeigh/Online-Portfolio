@@ -3388,6 +3388,18 @@ html:has(.dash-body) { background: var(--ink); }
 .split-main .press-collab .press-collab-fine, .split-main .press-collab .press-collab-how { color: #4a3e35; }
 .split-main .map-secret .map-secret-kicker { color: var(--red); }
 .split-main .press-collab .press-collab-tag { color: var(--paper); }
+.press-sponsor { margin-top: 2rem; box-shadow: 8px 8px 0 var(--mustard); }
+.press-sponsor .press-collab-tag { background: var(--red); }
+.split-main .press-sponsor .press-sponsor-lede { margin: 0 0 1rem; color: #3a2f28; }
+.sp-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.9rem; }
+.sp-tier { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem 1rem; background: #fffaf0; border: 3px solid var(--ink); }
+.sp-tier h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); }
+.split-main .sp-tier .sp-price { margin: 0; font-family: var(--display); font-size: 1.2rem; color: #9e3326; }
+.split-main .sp-tier .sp-sum { margin: 0; font-weight: 600; color: var(--ink); }
+.sp-tier ul { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; color: #3a2f28; font-size: 0.95rem; }
+.sp-tier li + li { margin-top: 0.2rem; }
+.sp-ask { align-self: flex-start; margin-top: auto; min-height: 44px; padding: 0.45rem 1rem; background: var(--ink); color: var(--mustard); border: 2px solid var(--ink); font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.sp-ask:hover, .sp-ask:focus-visible { background: var(--red); border-color: var(--red); color: var(--paper); }
 
 /* Schedule: add one stream to your calendar */
 .show-add { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.25rem; font-size: 0.8rem; }
@@ -4019,5 +4031,11 @@ html[data-welcome] .tour-offer { display: none !important; }
 .card-hub-link b { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.45rem; letter-spacing: 0.02em; }
 .card-hub-link span { color: var(--paper-dim); }
 .card-hub-link:hover, .card-hub-link:focus-visible { border-color: var(--mustard); transform: translate(-2px, -2px); box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.4); }
+.card-hub-save { display: flex; align-items: center; gap: 0.9rem; margin: 0 0 1.4rem; padding: 0.95rem 1.2rem; min-height: 44px; background: var(--mustard); color: var(--ink); border: 2px solid var(--ink); text-align: left; text-decoration: none; box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35); }
+.card-hub-save svg { flex: none; }
+.card-hub-save span { display: grid; gap: 0.15rem; }
+.card-hub-save b { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.3rem; letter-spacing: 0.02em; }
+.card-hub-save small { font-size: 0.85rem; color: var(--ink-2); }
+.card-hub-save:hover, .card-hub-save:focus-visible { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.4); color: var(--ink); }
 .card-hub-more { color: var(--paper-dim); font-size: 0.95rem; }
 .card-hub-more a { color: var(--mustard); }

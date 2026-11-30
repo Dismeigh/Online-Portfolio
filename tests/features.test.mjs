@@ -134,3 +134,39 @@ test('real-world speed: counted per page, odd values and private pages ignored',
   assert.equal(d.pages[0].visits, 4);
   assert.equal(d.pages[0].lcp.p75, 2000); assert.equal(d.pages[0].lcp.grade, 'good');
 });
+
+test('business card: contact file, funnel counts only known things, scans come from /card/ visits', async () => {
+  const v = S.visitor();
+  const vcf = await v.get('/card/dismeigh.vcf');
+  assert.equal(vcf.status, 200); assert.match(vcf.headers.get('content-type'), /text\/vcard/);
+  assert.match(vcf.text, /^BEGIN:VCARD\r\n/); assert.match(vcf.text, /EMAIL;TYPE=INTERNET,WORK:denizen\.dismeigh@gmail\.com/); assert.match(vcf.text, /END:VCARD\r\n$/);
+  await v.post('/api/hit', { p: '/card/', r: 'qr-card' });
+  await v.post('/api/hit', { p: '/card/' });
+  for (const e of ['work', 'save', 'quote', 'quote', 'bogus', '<script>', 'twitch']) await v.post('/api/card', { e });
+  const r = await v.post('/api/card', 'not json'); assert.equal(r.status, 204);
+  const other = await fetch(S.url + '/api/card', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: '{"e":"work"}' });
+  assert.equal(other.status, 204);
+  const d = (await A.get('/api/admin/card?days=30')).json;
+  assert.equal(d.scans, 2);
+  const n = (list, k) => list.find(x => x.key === k).n;
+  assert.equal(n(d.picks, 'work'), 1); assert.equal(n(d.picks, 'save'), 1); assert.equal(n(d.picks, 'home'), 0);
+  assert.equal(n(d.actions, 'quote'), 2); assert.equal(n(d.actions, 'twitch'), 1);
+  assert.ok(!JSON.stringify(d).includes('bogus'));
+  assert.ok([401, 403].includes((await v.get('/api/admin/card')).status));
+});
+
+test('sponsorships: packages are editable, requests work while collabs are closed', async () => {
+  const v = S.visitor();
+  const def = (await v.get('/api/content/sponsors')).json.sponsors;
+  assert.equal(def.length, 3); assert.equal(def[0].price, '');
+  await A.post('/api/admin/content', { key: 'sponsors', data: [{ name: 'Shoutout <b>', price: '$75', points: 'one\ntwo' }, { name: '' }, ...Array(6).fill({ name: 'x' })] });
+  const saved = (await v.get('/api/content/sponsors')).json.sponsors;
+  assert.equal(saved.length, 3); assert.equal(saved[0].name, 'Shoutout b'); assert.equal(saved[0].price, '$75');
+  const closed = await v.post('/api/collab', { kind: 'Some collab', name: 'Brand Co', contact: 'a@b.co', message: 'Let us do a thing together', elapsed: 5000 });
+  assert.equal(closed.status, 400);
+  const ok = await v.post('/api/collab', { kind: 'Sponsorship', package: 'Shoutout b', name: 'Brand Co', contact: 'a@b.co', message: 'We make energy drinks', night: '2099-01-01', elapsed: 5000 });
+  assert.equal(ok.status, 200, ok.text);
+  const list = (await A.get('/api/admin/collab')).json;
+  const row = list.collabs.find(x => x.name === 'Brand Co');
+  assert.equal(row.kind, 'Sponsorship: Shoutout b'); assert.equal(row.night, '');
+});
