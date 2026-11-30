@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=144">
-  <link rel="stylesheet" href="/dashboard.css?v=11">
+  <link rel="stylesheet" href="/dashboard.css?v=12">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -815,6 +815,12 @@
       </div>
 
       <div data-panel="security" hidden>
+        <section class="dash-card" aria-labelledby="ks-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">If something gets abused or breaks</p><h2 id="ks-h">Pause switches</h2></div><span class="dash-chip" id="ks-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ks-chip-text">All on</span></span></div>
+          <p class="dash-note">Flip one to pause that feature right away for everyone. Visitors get a friendly &ldquo;paused for a bit&rdquo; message; nothing is deleted. Flip it back when things calm down. Reporting Ship&rsquo;s Log entries and turning off alerts always keep working.</p>
+          <div class="dash-kill" id="ks-list"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="ks-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="dv-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Phones and computers that have logged in</p><h2 id="dv-h">Your devices</h2></div><button type="button" class="dash-btn dash-small dash-danger" id="dv-out">Sign out everywhere</button></div>
           <p class="dash-note">A login from a device that isn&rsquo;t on this list pings your phone (Alerts tab, failed logins switch). Sign out everywhere logs out every other device at once; you stay in here.</p>
@@ -875,6 +881,7 @@
               <label><input type="checkbox" value="jobs" checked> <span>Client jobs, payments, expenses &amp; auditions <small>(only adds missing ones)</small></span></label>
               <label><input type="checkbox" value="streams" checked> <span>Stream schedule, stream stats and pre-stream checklist <small>(only adds missing streams)</small></span></label>
               <label><input type="checkbox" value="ask" checked> <span>Answered questions <small>(only adds missing ones)</small></span></label>
+              <label><input type="checkbox" value="extras" checked> <span>Newer settings: debut page, quiet hours, weekly goals, go-live alert settings, death counter runs, game nights and Hall of Fame, pause switches <small>(only adds missing game nights)</small></span></label>
             </fieldset>
             <div class="dash-actions"><button type="submit" class="dash-btn dash-danger">Restore</button><button type="button" class="dash-btn" id="bk-before">Download pre-restore copy</button></div>
             <p class="dash-msg" id="bk-msg" role="status"></p>
@@ -884,6 +891,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=63" defer></script>
+  <script src="/dashboard.js?v=64" defer></script>
 </body>
 </html>

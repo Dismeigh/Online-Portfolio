@@ -3,11 +3,13 @@ import { guard, json, sameOrigin, visitorKey } from '../../lib/arcade.js';
 import { askTables, publicAnswers, submitQuestion } from '../../lib/ask.js';
 import { alert } from '../../lib/push.js';
 import { feedCat } from '../../lib/shipcat.js';
+import { pausedResponse } from '../../lib/kill.js';
 export const onRequestGet = guard(async ({ env }) => {
   await askTables(env.ARCADE);
   return Response.json({ answers: await publicAnswers(env.ARCADE) }, { headers: { 'Cache-Control': 'public, max-age=60' } });
 });
 export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
+  { const stop = await pausedResponse(env, 'ask'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
   await askTables(env.ARCADE);

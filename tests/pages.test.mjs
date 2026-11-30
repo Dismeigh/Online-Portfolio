@@ -1,0 +1,48 @@
+// Every public page loads, links to files that exist, and hidden pages stay hidden.
+import { test, after, before } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { site } from './helpers.mjs';
+let S, v;
+before(async () => { S = await site(); v = S.visitor(); });
+after(() => S.close());
+const DIST = path.resolve('dist');
+const PAGES = fs.readdirSync(DIST, { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(path.join(DIST, d.name, 'index.html'))).map(d => `/${d.name}/`);
+const HIDDEN = ['/gear/', '/debut/', '/dashboard/'];
+
+test('home page loads', async () => { const r = await v.get('/'); assert.equal(r.status, 200); assert.match(r.text, /<title>/); });
+for (const p of ['/', ...PAGES]) {
+  test(`${p}: every local file it points to exists`, () => {
+    const html = fs.readFileSync(path.join(DIST, p === '/' ? 'index.html' : p.slice(1) + 'index.html'), 'utf8');
+    const refs = [...html.matchAll(/(?:src|href)="(\/[^"#?]*)(?:\?[^"]*)?"/g)].map(m => m[1]).filter(u => !u.startsWith('//') && !/^\/(api|q)\//.test(u));
+    const missing = refs.filter(u => { const f = path.join(DIST, decodeURIComponent(u)); return !(fs.existsSync(f) && (fs.statSync(f).isFile() || fs.existsSync(path.join(f, 'index.html')))) && !HIDDEN.includes(u); });
+    assert.deepEqual([...new Set(missing)], []);
+  });
+}
+for (const p of PAGES.filter(p => !HIDDEN.includes(p) && !['/status/', '/agree/', '/invoice/'].includes(p))) {
+  test(`${p} returns 200`, async () => assert.equal((await v.get(p)).status, 200));
+}
+test('Gear and debut pages are hidden (404) until switched on', async () => {
+  assert.equal((await v.get('/gear/')).status, 404);
+  assert.equal((await v.get('/debut/')).status, 404);
+  assert.equal((await v.get('/debut/?preview=1')).status, 200);
+});
+test('old /new/ link redirects to the notice board', async () => {
+  const r = await v.get('/new/'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/map\/#new$/);
+});
+test('version numbers match: every page asks for the same styles.css and app.js version', () => {
+  const seen = { css: new Set(), app: new Set() };
+  for (const p of ['/', ...PAGES]) {
+    const html = fs.readFileSync(path.join(DIST, p === '/' ? 'index.html' : p.slice(1) + 'index.html'), 'utf8');
+    for (const m of html.matchAll(/\/styles\.css\?v=(\d+)/g)) seen.css.add(m[1]);
+    for (const m of html.matchAll(/\/app\.js\?v=(\d+)/g)) seen.app.add(m[1]);
+  }
+  assert.ok(seen.css.size <= 1, `styles.css versions: ${[...seen.css]}`);
+  assert.ok(seen.app.size <= 1, `app.js versions: ${[...seen.app]}`);
+});
+test('the service worker precaches files that exist', () => {
+  const sw = fs.readFileSync(path.join(DIST, 'sw.js'), 'utf8');
+  const list = JSON.parse(sw.match(/PRECACHE = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+  for (const u of list) assert.ok(fs.existsSync(path.join(DIST, u.split('?')[0])), u);
+});

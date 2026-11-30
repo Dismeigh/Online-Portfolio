@@ -4,11 +4,16 @@
 import { maintenanceState, isPage, shopPage } from '../lib/maintenance.js';
 import { gearOn } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
+import { migrate, skipSchema } from '../lib/schema.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
 const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, check: gearOn }, debut: { at: 0, on: false, test: /^\/debut(\/|\/index\.html)?$/, check: debutOn } };
 export async function onRequest(ctx) {
   const { request, env, next } = ctx;
   const path = new URL(request.url).pathname;
+  // Database schema: bring it up to date once (lib/schema.js), then skip per-feature schema checks for this request
+  if (env.ARCADE) {
+    try { await migrate(env.ARCADE); env.ARCADE = skipSchema(env.ARCADE); } catch {}  // if it fails, features still create their own tables
+  }
   // What's new moved onto the Ship map page
   if (/^\/new(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/#new', request.url).toString(), 301);
   if (!['GET', 'HEAD'].includes(request.method) || !env.ARCADE || !isPage(path)) return next();

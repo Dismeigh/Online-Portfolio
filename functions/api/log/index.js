@@ -3,6 +3,7 @@ import { cleanName, cleanMessage, LOG_NAME_MAX } from '../../../lib/guestbook.js
 import { feedByLog } from '../../../lib/shipcat.js';
 import { checkWave } from '../../../lib/logshield.js';
 import { alert } from '../../../lib/push.js';
+import { pausedResponse } from '../../../lib/kill.js';
 
 let ready = false;
 export async function ensureTable(db) {
@@ -54,6 +55,7 @@ export const onRequestGet = guard(async ({ env, request }) => {
 
 // POST /api/log { name, message, stamp, elapsed, website } -> { ok, entries }
 export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
+  { const stop = await pausedResponse(env, 'log'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   const db = env.ARCADE; await ensureTable(db);
   let body; try { body = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }

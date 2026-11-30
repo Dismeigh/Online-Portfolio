@@ -2,7 +2,9 @@
 // visitor key (not the IP) remembers who already reacted. Returns { ok, reactions }.
 import { guard, json, sameOrigin, visitorKey } from '../../../lib/arcade.js';
 import { ensureTable, REACTIONS } from './index.js';
+import { pausedResponse } from '../../../lib/kill.js';
 export const onRequestPost = guard(async ({ request, env }) => {
+  { const stop = await pausedResponse(env, 'reactions'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   const db = env.ARCADE; await ensureTable(db);
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }

@@ -1,0 +1,125 @@
+// The visitor-facing features and their safety rules: Ship's Log (report, shield, pause), Ask (votes, share links),
+// game nights (names stay private, waitlist), the debut page (no spoilers), alerts, link-tap counting, logins.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { site } from './helpers.mjs';
+let S, A;
+before(async () => { S = await site(); A = await S.admin(); });
+after(() => S.close());
+const sign = (v, name, message) => v.post('/api/log', { name, message, elapsed: 5000 });
+
+test('dashboard endpoints refuse anyone not signed in', async () => {
+  const v = S.visitor();
+  for (const p of ['/api/admin/log', '/api/admin/ask', '/api/admin/gamenights', '/api/admin/debut', '/api/admin/kill', '/api/admin/goals', '/api/admin/push', '/api/admin/backup']) {
+    const r = await v.get(p); assert.ok([401, 403].includes(r.status), `${p} answered ${r.status}`);
+  }
+});
+test('wrong password is refused', async () => {
+  const r = await S.visitor(240).post('/api/admin/login', { password: 'nope' }); assert.equal(r.status, 401);
+});
+test('posting from another website is refused (no Origin = 403)', async () => {
+  const r = await fetch(S.url + '/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'X', message: 'hello there', elapsed: 5000 }) });
+  assert.equal(r.status, 403);
+});
+test('database schema is brought up to date once', async () => {
+  await S.visitor().get('/api/site');
+  const v = await S.db.prepare("SELECT value FROM site_settings WHERE key = 'schema:version'").first();
+  const { SCHEMA_VERSION } = await import('../lib/schema.js');
+  assert.equal(Number(v.value), SCHEMA_VERSION);
+});
+
+test("Ship's Log: two reports hide an entry, restore brings it back for good", async () => {
+  const poster = S.visitor();
+  assert.equal((await sign(poster, 'Vicious', 'this is a perfectly mean message')).status, 200);
+  const id = (await poster.get('/api/log')).json.entries.find(e => e.name === 'Vicious').id;
+  const r1 = S.visitor(), r2 = S.visitor();
+  assert.equal((await r1.post('/api/log/report', { id })).json.hidden, false);
+  assert.equal((await r1.post('/api/log/report', { id })).json.hidden, false, 'the same person reporting twice only counts once');
+  assert.equal((await r2.post('/api/log/report', { id })).json.hidden, true);
+  assert.ok(!(await poster.get('/api/log')).json.entries.some(e => e.id === id));
+  await A.post('/api/admin/log', { id, action: 'restore' });
+  await S.visitor().post('/api/log/report', { id }); await S.visitor().post('/api/log/report', { id });
+  assert.ok((await poster.get('/api/log')).json.entries.some(e => e.id === id), 'restored entries can\'t be hidden by reports again');
+});
+test("Ship's Log: a burst of posters raises the shield and holds new entries", async () => {
+  let held = 0;
+  for (let i = 0; i < 8; i++) { const r = await sign(S.visitor(), `Wave${i}`, `wave message number ${i}`); if (r.json?.held) held++; }
+  assert.ok(held >= 2, `held ${held}`);
+  const pub = (await S.visitor().get('/api/log')).json.entries.map(e => e.name);
+  assert.ok(!pub.includes('Wave7'), 'held entries are not public');
+  await A.post('/api/admin/log', { action: 'approveAll' });
+  assert.ok((await S.visitor().get('/api/log')).json.entries.some(e => e.name === 'Wave7'));
+  await A.post('/api/admin/log', { action: 'shieldOff' });
+});
+test('pause switch stops Ship\'s Log posting and comes back', async () => {
+  await A.post('/api/admin/kill', { log: true });
+  const r = await sign(S.visitor(), 'Paused', 'should not go through');
+  assert.equal(r.status, 503); assert.match(r.json.error, /paused/i);
+  await A.post('/api/admin/kill', {});
+  const { killSwitches } = await import('../lib/kill.js'); await killSwitches(S.db, true);
+  assert.equal((await sign(S.visitor(), 'Back', 'posting works again')).status, 200);
+});
+
+test('Ask: questions stay private until answered; Me too only on ones put up for votes', async () => {
+  const v = S.visitor();
+  assert.equal((await v.post('/api/ask', { q: 'What is the next mod on the ST?', name: 'Faye', elapsed: 5000 })).status, 200);
+  assert.equal((await v.get('/api/ask')).json.answers.length, 0);
+  const q = (await A.get('/api/admin/ask')).json.questions.find(x => x.q.includes('next mod'));
+  assert.equal((await v.post('/api/askvote', { id: q.id })).status, 400, 'not up for votes yet');
+  await A.post('/api/admin/ask', { id: q.id, action: 'vote' });
+  assert.equal((await v.get('/api/askvote')).json.up.length, 1);
+  await v.post('/api/askvote', { id: q.id }); await S.visitor().post('/api/askvote', { id: q.id });
+  assert.equal((await v.get('/api/askvote')).json.up[0].votes, 2);
+  await A.post('/api/admin/ask', { id: q.id, action: 'answer', answer: 'Coilovers!' });
+  const a = (await v.get('/api/ask')).json.answers[0];
+  assert.equal(a.votes, 2);
+  assert.equal((await S.db.prepare('SELECT COUNT(*) AS n FROM ask_votes WHERE q = ?').bind(q.id).first()).n, 0, 'vote records are deleted once answered');
+  const share = await v.get(`/q/${q.id}`); assert.equal(share.status, 200); assert.match(share.text, /og:title" content="Q: What is the next mod/);
+  assert.equal((await v.get('/q/99999')).status, 404);
+});
+
+test('game nights: names never public, waitlist moves up when a spot opens', async () => {
+  await A.post('/api/admin/gamenights', { action: 'save', game: 'REPO', at: Date.now() + 86400000, slots: 1, ping: false });
+  const id = (await A.get('/api/admin/gamenights')).json.nights[0].id;
+  const a = S.visitor(), b = S.visitor();
+  assert.equal((await a.post('/api/gamenights', { id, name: 'Jet', elapsed: 5000 })).status, 200);
+  assert.equal((await b.post('/api/gamenights', { id, name: 'Ed', elapsed: 5000 })).json.waitlist, true);
+  const pub = await b.get('/api/gamenights');
+  assert.ok(!pub.text.includes('Jet') && !pub.text.includes('"Ed"'), 'public data has no names');
+  assert.equal(pub.json.nights[0].waitPlace, 1);
+  await a.del('/api/gamenights', { id });
+  assert.equal((await b.get('/api/gamenights')).json.nights[0].mine, true);
+  assert.equal((await a.post('/api/gamenights', { id, name: 'discord.gg/spam', elapsed: 5000 })).status, 400, 'links blocked');
+});
+
+test('debut page: nothing is given away before the reveal', async () => {
+  await A.post('/api/admin/debut', { on: true, at: Date.now() + 5 * 86400000, image: '/avatar-420.jpg', credits: [{ role: 'Art', name: 'Secret Artist', url: 'https://example.com' }], vod: 'https://www.twitch.tv/videos/1' });
+  const pre = await S.visitor().get('/api/debut');
+  assert.ok(!pre.text.includes('avatar-420') && !pre.text.includes('Secret Artist') && !pre.text.includes('videos/1'));
+  await A.post('/api/admin/debut', { on: true, at: Date.now() + 5 * 86400000, revealNow: true, image: '/avatar-420.jpg', credits: [{ role: 'Art', name: 'Secret Artist', url: 'javascript:alert(1)' }] });
+  const post = (await S.visitor().get('/api/debut')).json.debut;
+  assert.equal(post.image, '/avatar-420.jpg'); assert.equal(post.credits[0].url, '', 'only https links are kept');
+  await A.post('/api/admin/debut', { on: false });
+});
+
+test('alerts: viewers pick topics; big news is limited to once a week', async () => {
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test1', keys: { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' } };
+  assert.deepEqual((await S.visitor().post('/api/notify', { sub, topics: ['news', 'evil'] })).json.topics, ['live', 'news']);
+  assert.equal((await A.post('/api/admin/golive', { action: 'news', message: 'Debut Saturday!', url: '/debut/' })).status, 200);
+  assert.equal((await A.post('/api/admin/golive', { action: 'news', message: 'Again' })).status, 400);
+});
+
+test('link taps: counted with the page, junk paths dropped', async () => {
+  const v = S.visitor();
+  await v.post('/api/click', { h: 'www.twitch.tv', p: '/garage/' });
+  await v.post('/api/click', { h: 'twitch.tv', p: '/../etc/passwd' });
+  const pages = (await A.get('/api/admin/clicks?days=7')).json.pages;
+  assert.deepEqual(pages.map(p => p.page), ['/garage/']);
+});
+
+test('quiet hours hold alerts and the snooze can be ended', async () => {
+  await A.post('/api/admin/push', { action: 'snooze', hours: 1 });
+  assert.ok((await A.get('/api/admin/push')).json.quiet.snooze > Date.now());
+  await A.post('/api/admin/push', { action: 'snooze', hours: 0 });
+  assert.equal((await A.get('/api/admin/push')).json.quiet.snooze, 0);
+});

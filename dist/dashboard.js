@@ -1595,7 +1595,7 @@
     loadGoals();
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
-    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log')]);
+    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg, ks] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log'), get('kill')]);
     const items = [], next = sched.next;
     const todayKey = todayET(), nextDay = next ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) : '';
     if (next) items.push({ tab: 'streams', icon: next.live ? '🔴' : '📺', text: next.live ? `Live now: <b>${esc(next.title)}</b>` : `${nextDay === todayKey ? 'Streaming today' : 'Next stream'}: <b>${esc(next.title)}</b>, ${esc(etWhen(next.start))} ET` });
@@ -1603,6 +1603,8 @@
     if (nextDay === todayKey && !next.live && ckd.items) { const d = ckd.done.length, t = ckd.items.length; items.push({ tab: 'streams', icon: d === t ? '✅' : '☐', text: d === t ? 'Pre-stream checklist done. Ready to go live.' : `Pre-stream checklist: <b>${d} of ${t}</b> done` }); }
     const gnSoon = (gn.nights || []).filter(n => n.at > Date.now() && n.at < Date.now() + 36 * 3600000).sort((a, b) => a.at - b.at)[0];
     if (gnSoon) items.push({ tab: 'streams', icon: '🎮', text: `Game night: <b>${esc(gnSoon.game)}</b> ${esc(new Date(gnSoon.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}, ${gnSoon.signups.length} of ${gnSoon.slots} spots taken` });
+    const pausedNow = Object.values(ks.switches || {}).filter(x => x.on).map(x => x.label);
+    if (pausedNow.length) items.unshift({ tab: 'security', icon: '\u23f8\ufe0f', text: `Still paused: <b>${esc(pausedNow.join(', '))}</b>. Turn it back on when things calm down.` });
     const heldLog = (lg.entries || []).filter(e => e.held).length;
     if (heldLog) items.push({ tab: 'guestbook', icon: '\ud83d\udee1\ufe0f', text: `<b>${heldLog}</b> Ship\u2019s Log entr${heldLog === 1 ? 'y is' : 'ies are'} waiting for your OK (troll-wave shield)` });
     const flagged = (lg.entries || []).filter(e => e.reports && e.hidden && !e.held).length;
@@ -1844,7 +1846,21 @@
   });
 
   // ---------- Login history ----------
+  // ---------- Pause switches ----------
+  function drawKill(sw) {
+    const paused = Object.values(sw).filter(x => x.on).length;
+    $('ks-chip').className = `dash-chip ${paused ? 'dash-chip-warn' : 'dash-chip-ok'}`; $('ks-chip-text').textContent = paused ? `${paused} paused` : 'All on';
+    $('ks-list').innerHTML = Object.entries(sw).map(([k, x]) => `<label class="dash-kill-row${x.on ? ' is-paused' : ''}"><input type="checkbox" data-kill="${k}" ${x.on ? 'checked' : ''}> <span>${esc(x.label)}</span><b>${x.on ? 'Paused' : 'On'}</b></label>`).join('');
+  }
+  const loadKill = async () => { const r = await api('kill'); if (r.status === 200) drawKill(r.data.switches); };
+  $('ks-list').addEventListener('change', async () => {
+    const body = Object.fromEntries([...document.querySelectorAll('[data-kill]')].map(i => [i.dataset.kill, i.checked]));
+    const r = await api('kill', body);
+    if (r.status !== 200) return flash($('ks-msg'), 'Couldn\u2019t save. Try again.');
+    drawKill(r.data.switches); flash($('ks-msg'), 'Saved. It takes effect within about 15 seconds.');
+  });
   loaders.security = async () => {
+    loadKill();
     loadBackup(); loadDevices(); loadAbk();
     const { data } = await api('history');
     const bad = ev => /wrong|blocked/i.test(ev);

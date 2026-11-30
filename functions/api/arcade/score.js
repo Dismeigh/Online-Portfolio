@@ -1,9 +1,11 @@
 import { guard, json, sameOrigin, visitorKey, cleanName, checkScore, checkReaction, boards, tuning } from '../../../lib/arcade.js';
 import { feedCat } from '../../../lib/shipcat.js';
+import { pausedResponse } from '../../../lib/kill.js';
 
 // POST /api/arcade/score { run, name, score, seconds } -> { ok, boards }
 // The game comes from the run ticket, so a score can't be posted to the wrong board.
 export const onRequestPost = guard(async ({ request, env }) => {
+  { const stop = await pausedResponse(env, 'arcade'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   let body;
   try { body = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }

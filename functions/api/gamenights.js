@@ -2,12 +2,14 @@
 import { guard, json, sameOrigin, visitorKey } from '../../lib/arcade.js';
 import { nightTables, publicNights, claimSpot, dropSpot, hallOfFame } from '../../lib/gamenights.js';
 import { alert } from '../../lib/push.js';
+import { pausedResponse } from '../../lib/kill.js';
 const fresh = (d, s = 200) => { const r = json(d, s); r.headers.set('Cache-Control', 'no-store'); return r; };
 export const onRequestGet = guard(async ({ request, env }) => {
   await nightTables(env.ARCADE);
   return fresh({ nights: await publicNights(env.ARCADE, await visitorKey(request, env)), hall: await hallOfFame(env.ARCADE) });
 });
 export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
+  { const stop = await pausedResponse(env, 'gamenights'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   await nightTables(env.ARCADE);
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }

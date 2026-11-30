@@ -2,5 +2,14 @@
   "name": "dismeigh-site",
   "private": true,
   "type": "module",
-  "dependencies": { "ical.js": "2.2.1" }
+  "dependencies": {
+    "ical.js": "2.2.1"
+  },
+  "scripts": {
+    "test": "node --test --test-timeout=60000 tests/*.test.mjs",
+    "dev": "node scripts/devserver.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
 }

@@ -399,3 +399,11 @@
 .dash-goal-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.7rem; }
 .dash-goal-bars li.is-done b { color: #7fd18b; }
 .dash-goal-streak { margin: 0.6rem 0 0; }
+/* Pause switches */
+.dash-kill { display: grid; gap: 0.4rem; }
+.dash-kill-row { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; padding: 0.3rem 0.7rem; border: 1px solid var(--line); cursor: pointer; }
+.dash-kill-row input { width: 20px; height: 20px; }
+.dash-kill-row span { flex: 1; }
+.dash-kill-row b { font-size: 0.85rem; color: #7fd18b; }
+.dash-kill-row.is-paused { border-color: #e06a4e; background: rgba(224, 106, 78, 0.08); }
+.dash-kill-row.is-paused b { color: #ff8c6e; }
