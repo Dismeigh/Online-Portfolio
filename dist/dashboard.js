@@ -1859,6 +1859,7 @@
     const hidden = (() => { try { return JSON.parse(localStorage.getItem('dm-nudges-hidden') || '{}'); } catch { return {}; } })();
     for (const n of nudges) if (!(hidden[n.key] > now)) items.push({ ...n, stale: true });
     if (items.length === 1 && next) items.push({ tab: '', icon: '✨', text: 'Nothing else needs you right now.' });
+    catGreeting({ next, todayKey, inbox: ibx?.count || 0, dueSoon, waiting, newReq });
     $('td-list').innerHTML = items.map(i => `<li${i.stale ? ' class="td-stale"' : ''}>${i.tab ? `<button type="button" data-td="${i.tab}">` : '<span>'}<span aria-hidden="true">${i.icon}</span> <span>${i.text}</span>${i.tab ? '</button>' : '</span>'}${i.stale ? `<button type="button" class="td-hide" data-hide="${esc(i.key)}" aria-label="Hide this for 30 days" title="Hide for 30 days">&times;</button>` : ''}</li>`).join('');
   }
   $('td-list').addEventListener('click', e => {
@@ -1867,6 +1868,41 @@
   });
   $('td-list').addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (b) { openTab(b.dataset.td); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
   $('td-refresh').addEventListener('click', loadToday);
+  // The ship's cat says hi: today's diary page and a pep talk that fits the day. "Shoo" hides it until tomorrow.
+  const CAT_SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
+  const CAT_COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', R: '#d23a2f', W: '#f4efe4', Y: '#e3a92b', P: '#ec7fa0' };
+  const PEP = [
+    'Small streams grow one regular at a time. Keep showing up.', 'Drink some water. I’ll watch the chat.', 'You built this whole ship yourself. That’s not nothing.',
+    'Rest counts as work too. Ask any cat.', 'Every big streamer started with an empty chat. You’re in good company.', 'The people who show up for you chose to. That’s a real crew.',
+    'One clip, one post, one stream at a time. That’s how ships get built.', 'You don’t have to do everything today. Pick one thing. I’ll nap meanwhile.',
+  ];
+  async function catGreeting({ next, todayKey, inbox, dueSoon, waiting, newReq }) {
+    const box = $('td-cat'); let hide = ''; try { hide = localStorage.getItem('dm-dash-cat') || ''; } catch {}
+    if (hide === todayKey) { box.hidden = true; return; }
+    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+    const dow = new Date(`${todayKey}T12:00:00Z`).getUTCDay(), streamToday = next && new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) === todayKey;
+    const seed = [...todayKey].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 3);
+    const pep = next?.live ? 'You’re live! I’ll be under the desk. Go get ’em.'
+      : hour < 5 ? 'It’s late, captain. The ship will still be here tomorrow. Get some sleep.'
+      : streamToday ? 'Stream day! Checklist, water, snacks. I’ll guard the warm spot until you’re back.'
+      : dueSoon ? `${dueSoon === 1 ? 'A client job is' : `${dueSoon} client jobs are`} due soon. You’ve got this. I believe in you (and in snacks).`
+      : newReq ? `Someone wants to hire you! ${newReq === 1 ? 'A new quote request is' : `${newReq} quote requests are`} waiting. That’s worth a happy dance.`
+      : inbox >= 5 ? `${inbox} things in the inbox. Do one, then pet a cat. Repeat.`
+      : waiting ? 'Viewers asked you questions. They like hearing from you. So do I, mostly.'
+      : dow === 1 ? 'New week. Fresh start. I already took my first nap of it.'
+      : dow === 5 ? 'It’s Friday. Even cats take the weekend seriously.'
+      : PEP[seed % PEP.length];
+    const [mm, dd] = todayKey.slice(5).split('-').map(Number);
+    const hat = mm === 12 && dd === 1 && Number(todayKey.slice(0, 4)) > 2026 ? ['..Y..', '..P..', '.PYP.', 'PYPYP'] : mm === 12 ? ['....W', '..RR.', '.RRR.', 'WWWWW'] : null;
+    let r = ''; CAT_SIT.forEach((row, y) => [...row].forEach((c, x) => { if (CAT_COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${CAT_COL[c]}"/>`; }));
+    if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (CAT_COL[c]) r += `<rect x="${9 + x}" y="${y - 3}" width="1.02" height="1.02" fill="${CAT_COL[c]}"/>`; }));
+    const diary = await fetch('/api/cat').then(x => (x.ok ? x.json() : null)).catch(() => null);
+    box.innerHTML = `<svg viewBox="0 ${hat ? -3 : 0} 16 ${hat ? 16 : 13}" width="56" height="${hat ? 56 : 46}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>
+      <div><p class="dash-cat-say"><b>The ship’s cat:</b> ${esc(pep)}</p>${diary?.today?.text ? `<p class="dash-cat-diary">Diary, day ${esc(diary.today.n)}: ${esc(diary.today.text)}</p>` : ''}
+      <button type="button" class="dash-cat-shoo">Shoo (back tomorrow)</button></div>`;
+    box.hidden = false;
+    box.querySelector('.dash-cat-shoo').addEventListener('click', () => { try { localStorage.setItem('dm-dash-cat', todayKey); } catch {} box.hidden = true; });
+  }
   // Income
   let incomeMonths = [];
   async function loadIncome() {

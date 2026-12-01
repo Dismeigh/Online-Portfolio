@@ -54,3 +54,12 @@ test('an unknown page gets the 404 page with the cat', async () => {
   let r; try { r = await v.get('/no-such-page/'); } catch (e) { throw new Error('fetch: ' + (e.cause?.code || e.cause?.message || e.message)); }
   assert.equal(r.status, 404); assert.match(r.text, /knocked this page off the desk/);
 });
+test('app shortcuts point at real pages and icons', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
+  assert.ok(m.shortcuts.length >= 4);
+  for (const s of m.shortcuts) {
+    const page = s.url.split(/[?#]/)[0];
+    assert.ok(fs.existsSync(path.join(DIST, page === '/' ? 'index.html' : page.slice(1) + 'index.html')), s.url);
+    for (const i of s.icons) assert.ok(fs.existsSync(path.join(DIST, i.src.slice(1))), i.src);
+  }
+});

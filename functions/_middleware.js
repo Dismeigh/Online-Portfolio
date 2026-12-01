@@ -70,7 +70,7 @@ export async function onRequest(ctx) {
 // previews, hidden pages, maintenance mode and anything that sets a cookie never are. Browsers keep their usual rules.
 const EDGE_SECONDS = 60;
 const EDGE_SKIP = /^\/(dashboard|overlay|status|invoice|agree|sponsor|proposal|api|go|built)(\/|$)/;
-const TRACKING = /^(src|ref|utm_[a-z]+|fbclid|gclid|igshid|si)$/i;
+const TRACKING = /^(src|source|ref|utm_[a-z]+|fbclid|gclid|igshid|si)$/i;
 export function edgeKeyFor(request) {
   if (request.method !== 'GET' || typeof caches === 'undefined') return null;
   const url = new URL(request.url);

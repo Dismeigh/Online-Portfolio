@@ -426,11 +426,39 @@ if (!window.__dismeighErrors) {
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
       const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet the cat';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
+      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask the cat a question';
+      ask.addEventListener('click', askForm);
       const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold the cat to pet it.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide the cat)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, tip]), dl, hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
+    }
+    // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
+    // the same answer all day (the cat is consistent, if nothing else).
+    const ANSWERS = [
+      'Yes. Now feed me.', 'Purr. That’s a yes.', 'The cat slow-blinks at you. Definitely yes.', 'Signs point to yes. Also to the snack drawer.', 'Yes, but only if you scratch behind my ears first.',
+      'No. (The cat knocks your question off the table.)', 'The cat turns around and walks away. That’s a no.', 'Absolutely not.', 'Hiss. No.', 'My sources (the warm spot on the PC) say no.',
+      'Ask again after my nap.', 'The cat is busy staring at a wall. Try again later.', 'Unclear. The red dot got in the way.', 'Maybe. Depends on the fish situation.', 'The cat yawned. Read into that however you want.',
+    ];
+    function askForm() {
+      clearTimeout(say.t); bub.replaceChildren();
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Ask the ship’s cat';
+      const f = document.createElement('form'); f.className = 'cat-ask';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = 'A yes-or-no question…'; inp.setAttribute('aria-label', 'Your question for the cat'); inp.autocomplete = 'off';
+      const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Ask';
+      const out = document.createElement('p'); out.className = 'cat-answer'; out.setAttribute('role', 'status');
+      f.append(inp, go);
+      f.addEventListener('submit', e => {
+        e.preventDefault(); const q = inp.value.trim().toLowerCase().replace(/[^a-z0-9 ]/g, '');
+        if (q.length < 3) { out.textContent = 'The cat waits. That wasn’t really a question.'; return; }
+        const seed = [...`${q}|${todayKey}`].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
+        out.textContent = '…'; go.disabled = true;
+        setTimeout(() => { out.textContent = ANSWERS[seed % ANSWERS.length]; go.disabled = false; inp.select(); window.dismeighBuzz?.(12); if (!still && !live()) { pose = 'tail'; draw(); setTimeout(() => { pose = 'sit'; draw(); }, 400); } }, 700);
+      });
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'cat-hide'; back.textContent = 'Back';
+      back.addEventListener('click', () => say());
+      bub.append(h, f, out, back); bub.hidden = false; inp.focus();
     }
     function puff(text) {
       const p = document.createElement('span'); p.className = 'cat-puff'; p.textContent = text; p.setAttribute('aria-hidden', 'true');

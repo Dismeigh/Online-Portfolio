@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=31ee7ab13c"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
-  <link rel="stylesheet" href="/dashboard.css?v=25">
+  <link rel="stylesheet" href="/core.css?v=cf65f015d8"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
+  <link rel="stylesheet" href="/dashboard.css?v=26">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -89,6 +89,7 @@
       <div data-panel="overview">
       <section class="dash-card dash-today" aria-labelledby="td-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="td-date">Today</p><h2 id="td-h">Today</h2></div><button type="button" class="dash-btn dash-small" id="td-refresh">Refresh</button></div>
+        <div class="dash-cat" id="td-cat" hidden></div>
         <ul class="dash-today-list" id="td-list"><li class="dash-note">Loading&hellip;</li></ul>
       </section>
       <section class="dash-card dash-inbox" aria-labelledby="ib-h">
@@ -997,6 +998,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=83" defer></script>
+  <script src="/dashboard.js?v=84" defer></script>
 </body>
 </html>

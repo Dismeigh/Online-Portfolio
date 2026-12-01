@@ -8,12 +8,88 @@
   "background_color": "#14110f",
   "theme_color": "#14110f",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "This week's streams", "url": "/#schedule" },
-    { "name": "Channel lore", "url": "/lore/" }
+    {
+      "name": "Watch live",
+      "short_name": "Live",
+      "description": "Watch the stream (or see when it's next)",
+      "url": "/?source=app#live",
+      "icons": [
+        {
+          "src": "/assets/shortcuts/live.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "This week's streams",
+      "short_name": "Schedule",
+      "description": "The stream schedule",
+      "url": "/?source=app#schedule",
+      "icons": [
+        {
+          "src": "/assets/shortcuts/schedule.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Sign the Ship's Log",
+      "short_name": "Ship's Log",
+      "description": "The guestbook",
+      "url": "/log/?source=app",
+      "icons": [
+        {
+          "src": "/assets/shortcuts/log.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Play Bounty Run",
+      "short_name": "Arcade",
+      "description": "The ship's arcade",
+      "url": "/arcade/?source=app",
+      "icons": [
+        {
+          "src": "/assets/shortcuts/arcade.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "The cat's diary",
+      "short_name": "Cat diary",
+      "description": "Today's page from the ship's cat",
+      "url": "/cat/?source=app",
+      "icons": [
+        {
+          "src": "/assets/shortcuts/cat.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
