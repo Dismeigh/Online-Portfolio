@@ -158,7 +158,7 @@
       <section id="cat" class="content-section diary-section sweep">
         <div class="section-kicker"><span>Side B</span> Found under the console</div>
         <h1 class="split-title">The cat&rsquo;s diary</h1>
-        <p class="wp-lede">The ship&rsquo;s cat keeps a diary: one page a day about life on board, written in its own words. Newest page first. You can find the cat on the footer of any page, and sometimes peeking out from behind things.</p>
+        <p class="wp-lede">The ship&rsquo;s cat keeps a diary: one page a day about life on board, written in its own words. On stream nights, it writes about those too. Newest page first. You can find the cat on the footer of any page, and sometimes peeking out from behind things.</p>
         <div class="diary-today" id="diary-today" hidden><p class="diary-day" id="diary-today-day"></p><p class="diary-text" id="diary-today-text"></p></div>
         <ol class="diary-list" id="diary-list"></ol>
         <p class="log-empty" id="diary-empty">Loading&hellip;</p>
@@ -195,12 +195,12 @@
       const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
       const when = k => new Date(`${k}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
       if (d && d.today) {
-        document.getElementById('diary-today-day').textContent = `Day ${d.today.n} \u00b7 today, ${when(d.today.day)}`;
+        document.getElementById('diary-today-day').textContent = `Day ${d.today.n} \u00b7 today, ${when(d.today.day)}${d.today.stream ? ' \u00b7 stream day' : ''}`;
         document.getElementById('diary-today-text').textContent = d.today.text;
         document.getElementById('diary-today').hidden = false;
       }
       const list = ((d && d.entries) || []).filter(e => e.day !== d?.today?.day);
-      document.getElementById('diary-list').replaceChildren(...list.map(e => { const li = el('li', 'diary-entry'); li.append(el('p', 'diary-day', `Day ${e.n} \u00b7 ${when(e.day)}`), el('p', 'diary-text', e.text)); return li; }));
+      document.getElementById('diary-list').replaceChildren(...list.map(e => { const li = el('li', 'diary-entry'); li.append(el('p', 'diary-day', `Day ${e.n} \u00b7 ${when(e.day)}${e.stream ? ' \u00b7 stream day' : ''}`), el('p', 'diary-text', e.text)); return li; }));
       document.getElementById('diary-empty').textContent = list.length ? '' : (d?.today ? 'That\u2019s the first page. Come back tomorrow for the next one.' : 'The diary starts soon.');
     }).catch(() => { document.getElementById('diary-empty').textContent = 'The cat is hiding its diary right now. Try again later.'; });
 

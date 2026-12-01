@@ -573,3 +573,22 @@ test('ship’s cat: diary is made from the date, starts Dec 1 2026, no feeding l
   const r = await S.visitor().get('/api/cat?diary=1'); assert.equal(r.status, 200); assert.ok(Array.isArray(r.json.entries));
   assert.equal((await S.visitor().post('/api/cat', {})).status >= 400, true);
 });
+
+test('ship’s cat writes about real stream days (logged streams and going live)', async () => {
+  const { catDiary, markLiveDay, streamDays, diaryPage } = await import('../lib/shipcat.js');
+  const st = { '2026-12-03': { minutes: 200, follows: 0, subs: 0 }, '2026-12-05': { minutes: 90, follows: 0, subs: 2 } };
+  const d = catDiary(Date.parse('2026-12-06T17:00:00Z'), 60, st), page = day => d.entries.find(e => e.day === day);
+  assert.ok(page('2026-12-03').stream); assert.ok(!page('2026-12-04').stream);
+  assert.match(page('2026-12-05').text, /2 people subscribed|live|stream/i);
+  assert.notEqual(page('2026-12-03').text, diaryPage('2026-12-03'));
+  assert.equal(catDiary(Date.parse('2026-12-06T17:00:00Z'), 60, st).entries[3].text, page('2026-12-03').text);   // stable
+  // Logged in the dashboard + going live both count
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  assert.ok(!(await streamDays(S.db))[today]);
+  await markLiveDay(S.db); await markLiveDay(S.db);
+  assert.deepEqual((await streamDays(S.db))[today], { minutes: 0, follows: 0, subs: 0 });
+  await A.post('/api/admin/streamstats', { action: 'save', day: today, title: 'Test stream', minutes: 120, peak: 7, follows: 3 });
+  assert.equal((await streamDays(S.db))[today].follows, 3);
+  const r = (await S.visitor().get('/api/cat?diary=1')).json;
+  assert.ok(r.today.stream); assert.match(r.today.text, /crew member|live|stream|chat/i);
+});
