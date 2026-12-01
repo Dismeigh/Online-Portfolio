@@ -450,7 +450,7 @@ if (!window.__dismeighErrors) {
       const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s Pluto’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pageLines && !live() && Math.random() < 0.4 ? pick(pageLines) : pick(LINES[mood]));
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
-      const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read Pluto\u2019s diary';
+      const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read his diary and meet the real Pluto';
       const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet Pluto';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
       const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask Pluto a question';
