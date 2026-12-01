@@ -21,16 +21,17 @@
   const render = (list, entries, emptyEl, emptyText, limit) => {
     const rows = entries.slice(0, limit);
     list.replaceChildren(...rows.map(e => {
-      const li = document.createElement('li'); li.className = `log-entry${e.pinned ? ' is-pinned' : ''}`;
+      const li = document.createElement('li'); li.className = `log-entry${e.pinned ? ' is-pinned' : ''}${e.cat ? ' is-cat' : ''}`;
       const head = document.createElement('p'); head.className = 'log-entry-head';
       const name = document.createElement('strong'); name.textContent = e.name;
-      if (STAMPS[e.stamp]) { const st = document.createElement('span'); st.className = 'log-stamp'; st.textContent = STAMPS[e.stamp][0]; st.title = STAMPS[e.stamp][1]; st.setAttribute('aria-hidden', 'true'); name.prepend(st); }
+      if (e.cat) { const st = document.createElement('span'); st.className = 'log-stamp'; st.textContent = '\u{1F43E}'; st.title = 'Paw print'; st.setAttribute('aria-hidden', 'true'); name.prepend(st); }
+      else if (STAMPS[e.stamp]) { const st = document.createElement('span'); st.className = 'log-stamp'; st.textContent = STAMPS[e.stamp][0]; st.title = STAMPS[e.stamp][1]; st.setAttribute('aria-hidden', 'true'); name.prepend(st); }
       const when = document.createElement('time'); when.dateTime = e.at; when.textContent = fmt(e.at);
       if (e.pinned) { const tag = document.createElement('span'); tag.className = 'log-pin'; tag.textContent = 'Pinned'; head.append(name, tag); }
       else head.append(name, when);
       const msg = document.createElement('p'); msg.className = 'log-entry-msg'; msg.textContent = e.message;
       li.append(head, msg, reactBar(e));
-      if (!e.pinned) li.append(reportBtn(e, li));
+      if (!e.pinned && !e.cat) li.append(reportBtn(e, li));
       return li;
     }));
     emptyEl.textContent = emptyText; emptyEl.hidden = rows.length > 0;

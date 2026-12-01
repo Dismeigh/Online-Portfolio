@@ -1,4 +1,4 @@
-import { guard, json, sameOrigin, visitorKey } from '../../../lib/arcade.js';
+import { guard, json, sameOrigin, visitorKey, weekStart } from '../../../lib/arcade.js';
 import { cleanName, cleanMessage, LOG_NAME_MAX } from '../../../lib/guestbook.js';
 import { checkWave } from '../../../lib/logshield.js';
 import { alert } from '../../../lib/push.js';
@@ -27,14 +27,50 @@ const cutoff = () => Date.now() - KEEP_DAYS * 86400000;
 export const REACTIONS = ['fire', 'lol', 'rocket', 'cowboy'];
 export const latest = async db => {
   const rows = (await db.prepare(
-    'SELECT id, name, message, created_at, pinned, stamp FROM guestbook WHERE hidden = 0 AND (pinned = 1 OR created_at > ?) ORDER BY pinned DESC, created_at DESC LIMIT 50').bind(cutoff()).all()).results;
+    'SELECT id, name, message, created_at, pinned, stamp, ip FROM guestbook WHERE hidden = 0 AND (pinned = 1 OR created_at > ?) ORDER BY pinned DESC, created_at DESC LIMIT 50').bind(cutoff()).all()).results;
   const counts = {};
   if (rows.length) {
     const r = await db.prepare(`SELECT entry_id, kind, n FROM log_reactions WHERE entry_id IN (${rows.map(() => '?').join(',')})`).bind(...rows.map(x => x.id)).all();
     for (const x of r.results) (counts[x.entry_id] ||= {})[x.kind] = x.n;
   }
-  return rows.map(r => ({ id: r.id, name: r.name, message: r.message, at: new Date(r.created_at).toISOString(), pinned: !!r.pinned, stamp: STAMPS.includes(r.stamp) ? r.stamp : '', reactions: counts[r.id] || {} }));
+  return rows.map(r => ({ id: r.id, name: r.name, message: r.message, at: new Date(r.created_at).toISOString(), pinned: !!r.pinned, stamp: STAMPS.includes(r.stamp) ? r.stamp : '', reactions: counts[r.id] || {}, ...(r.ip === CAT_IP ? { cat: true } : {}) }));
 };
+
+// The ship's cat signs the log once a week (a real entry, so people can react to it; Dismeigh can hide it like any other).
+// Its lines are dealt like a deck, one per week, so they don't repeat for a while. Nobody else can sign as the cat.
+export const CAT_NAME = 'The ship\u2019s cat', CAT_IP = 'ship-cat';
+const CAT_LINES = [
+  'Paw print. The cat walked across the guestbook. It would like more visitors, please.',
+  'The cat sat on the keyboard and this came out: hjkkkkkkkk. We think it means hi.',
+  'Reminder from the cat: the warm spot on top of the PC is reserved. Thank you for your cooperation.',
+  'The cat has inspected every visitor this week. You may stay.',
+  'Meow. (Translation: whoever left the box out, thank you. It is my box now.)',
+  'Red dots caught this week: zero. Next week for sure.',
+  'The cat read every message in this log. It didn’t understand any of them, but it liked the vibes.',
+  'Weekly report: ship still floating, captain still loud, snacks still not shared.',
+  'The cat says: drink some water, take a break, and pet a cat if you can find one.',
+  'Spotted: you, reading this. The cat sees all. Have a good week.',
+  'This week the cat napped in four new spots. One of them was the laundry. Sorry.',
+  'Thank you to everyone who petted the cat this week. Purrrr.',
+  'The cat would like it known that it was NOT the one who knocked the controller off the desk. (It was.)',
+  'If the stream gets loud, the cat is under the couch. Say hi anyway.',
+];
+const catLineFor = week => {
+  const n = CAT_LINES.length, cycle = Math.floor(week / n), order = [...CAT_LINES.keys()];
+  let h = 2166136261 + cycle; const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return CAT_LINES[order[week % n]];
+};
+export async function catSignsLog(db, now = Date.now()) {
+  try {
+    const start = weekStart(now), week = Math.round((start - Date.UTC(2026, 10, 30, 5)) / (7 * 86400000));
+    if (week < 0) return;
+    // One per week, even if two people load the page at the same moment
+    const lock = await db.prepare("INSERT OR IGNORE INTO site_settings (key, value) VALUES (?, '1')").bind(`log:cat:${week}`).run();
+    if (!lock.meta?.changes) return;
+    await db.prepare("INSERT INTO guestbook (name, message, ip, created_at, stamp, bday, hidden, held) VALUES (?, ?, ?, ?, '', 0, 0, 0)").bind(CAT_NAME, catLineFor(week), CAT_IP, now).run();
+  } catch {}
+}
 
 // Birthday wall: entries signed on April 12 (Eastern time) are kept forever and shown on /birthday/, grouped by year
 const bdayYear = (now = Date.now()) => { const d = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now); return d.slice(5) === '04-12' ? Number(d.slice(0, 4)) : 0; };
@@ -49,6 +85,7 @@ export const birthdayWall = async db => {
 export const onRequestGet = guard(async ({ env, request }) => {
   await ensureTable(env.ARCADE);
   if (new URL(request.url).searchParams.get('birthday')) return json(await birthdayWall(env.ARCADE));
+  await catSignsLog(env.ARCADE);
   return json({ entries: await latest(env.ARCADE), birthday: bdayYear() > 0 });
 });
 
@@ -62,6 +99,7 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   if (body?.website) return json({ ok: true, entries: await latest(db) });
   if (!(Number(body?.elapsed) >= 3000)) return json({ error: 'Take a second, then try again.' }, 400);
   const n = cleanName(body?.name, LOG_NAME_MAX); if (n.error) return json({ error: n.error, field: 'name' }, 400);
+  if (/^(the\s*)?ships?['’\s]*s?\s*cat$/i.test(n.name.trim())) return json({ error: 'That name belongs to the ship’s cat. Pick another!', field: 'name' }, 400);
   const m = cleanMessage(body?.message); if (m.error) return json({ error: m.error, field: 'message' }, 400);
   const ip = await visitorKey(request, env); const now = Date.now();
   const recent = await db.prepare('SELECT COUNT(*) AS day, MAX(created_at) AS last FROM guestbook WHERE ip = ? AND created_at > ?').bind(ip, now - 86400000).first();

@@ -650,3 +650,13 @@ test('giveaways: one entry each, fair draw anyone can check, winner masked in pu
   assert.ok([401, 403].includes((await S.visitor().get('/api/admin/giveaways')).status));
   assert.equal((await S.visitor().get('/giveaway/')).status, 200);
 });
+
+test('the ship’s cat signs the Ship’s Log once a week, and nobody else can sign as it', async () => {
+  const v = S.visitor();
+  const a = (await v.get('/api/log')).json.entries.filter(e => e.cat);
+  const b = (await v.get('/api/log')).json.entries.filter(e => e.cat);
+  assert.equal(a.length, 1); assert.equal(b.length, 1); assert.equal(a[0].name, 'The ship’s cat'); assert.ok(a[0].message.length > 10);
+  assert.ok(!('ip' in a[0]));
+  const r = await S.visitor(90).post('/api/log', { name: "The Ships Cat", message: 'I am totally the cat.', elapsed: 5000 });
+  assert.equal(r.status, 400); assert.match(r.json.error, /belongs to the ship’s cat/);
+});

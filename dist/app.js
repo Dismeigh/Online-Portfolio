@@ -364,6 +364,12 @@ if (!window.__dismeighErrors) {
       sit: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
       walkA: ['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o'],
       walkB: ['............o.o.', '............ooo.', '...........ooeoo', '.o.........oooop', '.oooooooooooooo.', '..osossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '...oo.......oo..', '...o.o.....o.o..'],
+      // Idle moments: tail flick, yawn, grooming a paw, a big stretch
+      tail: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', 'o.......oooopoo.', 'o........ooooo..', '.o..ooooooooo...', '.ooossosssoo....', '..ooosossooooo..', '..oooooooowooo..', '..oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
+      yawn: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........oooopoo.', '.........oppoo..', '....oooooooooo..', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
+      groomA: ['................', '.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........oooopoo.', '....ooooooooooo.', '...oossossooooo.', '..ooosossooo.o..', 'o.oooooooowo....', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
+      groomB: ['................', '.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........ooooppo.', '....oooooooooop.', '...oossossooooo.', '..ooosossooo.o..', 'o.oooooooowo....', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
+      stretch: ['................', '................', '................', '................', 'o...............', 'o.o.............', '.ooso........o.o', '.oososo......ooo', '..ooosooo...ooeo', '..oooooooooooooo', '...oooooooooooop', '...oo.oo.ooooooo', '...oo.oo..oooooo'],
       swat: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo.p', '....ooooooooo.oo', '...oossosssooooo', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
       sleep: ['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...'],
     };
@@ -377,12 +383,13 @@ if (!window.__dismeighErrors) {
     const HATS = { holiday: decHat === 'none' ? null : DEC_HATS[decHat] || DEC_HATS.santa, spooky: ['...K.', '..KK.', '.KOK.', 'KKKKK'], thanksgiving: ['.NNN.', '.NYN.', 'NNNNN'],
       valentines: ['P...P', 'PP.PP', '.PPP.', '..P..'], stpatricks: ['.GGG.', '.GGG.', '.YYY.', 'GGGGG'], easter: ['W...W', 'W...W', 'P...P'],
       birthday: party, anniversary: party, newyear: party, july4: flag, veterans: flag, memorial: flag, presidents: flag };
-    const HAT_X = { sit: 9, swat: 9, walkA: 11, walkB: 11, sleep: 9 };
+    const HAT_X = { sit: 9, swat: 9, walkA: 11, walkB: 11, sleep: 9, tail: 9, yawn: 9, groomA: 9, groomB: 9, stretch: 11 };
+    const HAT_Y = { groomA: 1, groomB: 1, stretch: 6 };   // poses where the head sits lower
     const svg = name => {
       const rows = SPRITES[name], w = 16, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
       rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       const top = hat ? hat.length - 1 : 0;
-      if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
+      if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top + (HAT_Y[name] || 0)}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
       return `<svg viewBox="0 ${-top} ${w} ${h + top}" width="${w * 3}" height="${(h + top) * 3}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
     };
     // The cat came aboard Dec 1, 2026: every Dec 1 after that is its birthday (party hat all day)
@@ -430,7 +437,15 @@ if (!window.__dismeighErrors) {
       wrap.append(p); setTimeout(() => p.remove(), 1600);
     }
     // Petting: press and hold the cat (or use the button in its bubble). It purrs, wiggles and drops hearts.
-    let petting = false, petTimer = 0, petHearts = 0, justPetted = false, swatting = false;
+    let petting = false, petTimer = 0, petHearts = 0, justPetted = false, swatting = false, idling = false;
+    // An idle moment while it sits: [pose, ms] frames, then back to sitting (sleepy cats yawn and stretch more)
+    const IDLES = { tail: [['tail', 260], ['sit', 200], ['tail', 260], ['sit', 1]], yawn: [['yawn', 1100], ['sit', 1]], groom: [['groomA', 230], ['groomB', 230], ['groomA', 230], ['groomB', 230], ['groomA', 230], ['groomB', 230], ['sit', 1]], stretch: [['stretch', 1500], ['sit', 1]] };
+    function idle() {
+      const pool = st.mood === 'sleepy' ? ['yawn', 'yawn', 'stretch', 'groom', 'tail'] : ['tail', 'tail', 'groom', 'yawn', 'stretch'];
+      const seq = IDLES[pool[Math.floor(Math.random() * pool.length)]];
+      idling = true; let t = 0;
+      seq.forEach(([p, ms], i) => { setTimeout(() => { if (petting || swatting || live()) { idling = false; return; } pose = p; draw(); if (i === seq.length - 1) idling = false; }, t); t += ms; });
+    }
     function startPet() {
       if (petting || live()) return;
       petting = true; walking = false; pose = 'sit'; draw(); wrap.classList.add('is-petting');
@@ -455,7 +470,7 @@ if (!window.__dismeighErrors) {
     // Behavior loop: nap while live, otherwise wander along the footer now and then (more when it's playful)
     function tick() {
       if (live()) { pose = 'sleep'; walking = false; draw(); return; }
-      if (petting || swatting) return;
+      if (petting || swatting || idling) return;
       if (walking) {
         frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * (st.mood === 'playful' ? 1.6 : st.mood === 'sleepy' ? 0.7 : 1.1);
         if (pos > 86 || pos < 4) { dir = -dir; pos = Math.max(4, Math.min(86, pos)); }
@@ -463,6 +478,7 @@ if (!window.__dismeighErrors) {
       } else {
         pose = 'sit';
         const chance = { playful: 0.08, happy: 0.05, curious: 0.05, sleepy: 0.015 }[st.mood] ?? 0.04;
+        if (!still && Math.random() < 0.009) { idle(); return; }
         if (!still && Math.random() < chance) { walking = true; if (Math.random() < 0.4) dir = -dir; }
       }
       draw();

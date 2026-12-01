@@ -1,77 +1,128 @@
-"""Draws the December countdown's picture (dist/advent/scene.svg): a snowy night with the ship flying over a little
-village. Like a real advent calendar, the picture is printed across the doors. Run: python3 scripts/make-advent-scene.py"""
+"""Draws the December countdown's picture (dist/advent/scene.svg): pixel art of the ship's cat on Christmas Eve, sitting
+in its gift box by the fireplace, with the tree, stockings and the ship flying past the window. Like a real advent
+calendar, the picture is printed across the doors. Same pixel style as the footer cat. Run: python3 scripts/make-advent-scene.py"""
 import os, random
-W, H = 500, 800
+W, H = 100, 160                      # pixels (the board is 5 x 8 doors)
 r = random.Random(1225)
-out = []
-add = out.append
-add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" preserveAspectRatio="xMidYMid slice">')
-add('<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1430"/><stop offset="0.55" stop-color="#1d2b5c"/><stop offset="1" stop-color="#43497e"/></linearGradient>'
-    '<radialGradient id="moon" cx="0.4" cy="0.4"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#f1dca0"/></radialGradient>'
-    '<radialGradient id="glow" cx="0.5" cy="0.5"><stop offset="0" stop-color="#ffd98a" stop-opacity="0.55"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>'
-    '<linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7ff"/><stop offset="1" stop-color="#c9d4ee"/></linearGradient></defs>')
-add(f'<rect width="{W}" height="{H}" fill="url(#sky)"/>')
-# stars
-for _ in range(140):
-    x, y, s = r.uniform(0, W), r.uniform(0, 520), r.choice([0.6, 0.8, 1, 1.3, 1.8])
-    add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{s}" fill="#fff8e0" opacity="{r.uniform(0.5, 1):.2f}"/>')
-for x, y in [(70, 60), (230, 40), (440, 260), (300, 200), (40, 330)]:  # twinkly cross stars
-    add(f'<path d="M{x} {y-7}L{x+1.5} {y-1.5}L{x+7} {y}L{x+1.5} {y+1.5}L{x} {y+7}L{x-1.5} {y+1.5}L{x-7} {y}L{x-1.5} {y-1.5}Z" fill="#fff6cf"/>')
-# moon
-add('<circle cx="395" cy="120" r="90" fill="url(#glow)"/><circle cx="395" cy="120" r="48" fill="url(#moon)"/>'
-    '<circle cx="380" cy="108" r="8" fill="#e8cf8c" opacity="0.6"/><circle cx="410" cy="136" r="5" fill="#e8cf8c" opacity="0.6"/><circle cx="404" cy="100" r="3.5" fill="#e8cf8c" opacity="0.6"/>')
-# the ship, flying left to right with a trail
-add('<g transform="translate(150 220) rotate(-12)">'
-    '<path d="M-150 6 C-100 2 -60 2 -30 4" stroke="#ffd98a" stroke-width="3" stroke-dasharray="2 7" fill="none" opacity="0.8"/>'
-    '<path d="M-28 0 L-44 -10 L-40 0 L-44 10 Z" fill="#ff9a3d"/><path d="M-30 0 L-38 -5 L-36 0 L-38 5 Z" fill="#ffe08a"/>'
-    '<path d="M-30 -9 L30 -9 C48 -9 58 -4 62 0 C58 4 48 9 30 9 L-30 9 Z" fill="#d23a2f"/>'
-    '<path d="M-6 -9 L-20 -26 L4 -9 Z M-6 9 L-20 26 L4 9 Z" fill="#a52a22"/>'
-    '<path d="M30 -9 C44 -9 54 -5 58 0 L30 0 Z" fill="#9fd4ff" opacity="0.9"/>'
-    '<circle cx="8" cy="0" r="3" fill="#ffe08a"/><circle cx="-6" cy="0" r="3" fill="#ffe08a"/><circle cx="-20" cy="0" r="3" fill="#ffe08a"/></g>')
-# far hills
-add('<path d="M0 560 C70 520 140 535 200 548 C270 520 350 515 420 540 C460 530 485 535 500 540 L500 800 L0 800 Z" fill="#8f9cc8"/>')
-add('<path d="M0 600 C90 570 170 580 250 595 C330 575 420 570 500 590 L500 800 L0 800 Z" fill="#c3cde8"/>')
-def pine(x, y, s, c='#1f5a3a'):
-    add(f'<path d="M{x} {y-60*s} L{x+22*s} {y-20*s} L{x+12*s} {y-20*s} L{x+28*s} {y} L{x-28*s} {y} L{x-12*s} {y-20*s} L{x-22*s} {y-20*s} Z" fill="{c}"/>'
-        f'<path d="M{x} {y-60*s} L{x+9*s} {y-44*s} L{x-9*s} {y-44*s} Z" fill="#f4f7ff"/><path d="M{x-12*s} {y-20*s} L{x+12*s} {y-20*s} L{x+6*s} {y-14*s} L{x-6*s} {y-14*s} Z" fill="#f4f7ff" opacity="0.8"/>'
-        f'<rect x="{x-3*s}" y="{y}" width="{6*s}" height="{8*s}" fill="#4a3424"/>')
-for x, y, s in [(30, 600, 0.9), (95, 588, 0.7), (470, 598, 0.95), (420, 590, 0.6), (250, 600, 0.55), (300, 596, 0.6)]:
-    pine(x, y, s, '#2a5a46')
-def house(x, y, w, h, wall, roof_h=34, door=True, wreath=False, cat=False):
-    add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{wall}"/>')
-    add(f'<path d="M{x-8} {y} L{x+w/2} {y-roof_h} L{x+w+8} {y} Z" fill="#5a3a2c"/><path d="M{x-10} {y+2} L{x+w/2} {y-roof_h-4} L{x+w+10} {y+2} L{x+w+4} {y+6} L{x+w/2} {y-roof_h+4} L{x-4} {y+6} Z" fill="#f4f7ff"/>')
-    add(f'<rect x="{x+w*0.7}" y="{y-roof_h+4}" width="9" height="18" fill="#7a4a36"/><rect x="{x+w*0.7-2}" y="{y-roof_h+2}" width="13" height="5" fill="#f4f7ff"/>')
-    wy = y + 14
-    for wx in ([x + 10, x + w - 30] if w > 70 else [x + w/2 - 10]):
-        add(f'<rect x="{wx-4}" y="{wy-4}" width="28" height="28" fill="url(#glow)"/><rect x="{wx}" y="{wy}" width="20" height="20" fill="#ffd36b"/><path d="M{wx+10} {wy}V{wy+20}M{wx} {wy+10}H{wx+20}" stroke="{wall}" stroke-width="2.5"/>')
-    if cat:  # the ship's cat, sitting in the left window
-        cx, cy = x + 12, wy + 9
-        add(f'<path d="M{cx} {cy+11} h12 v-6 l-2 -4 v-3 l-2 2 h-4 l-2 -2 v3 l-2 4 Z" fill="#3b2316"/>')
-    if door:
-        add(f'<rect x="{x+w/2-9}" y="{y+h-26}" width="18" height="26" fill="#6e3b2a"/><circle cx="{x+w/2+5}" cy="{y+h-13}" r="1.6" fill="#ffd36b"/>')
-    if wreath:
-        add(f'<circle cx="{x+w/2}" cy="{y+h-34}" r="7" fill="none" stroke="#2f7d3b" stroke-width="4"/><circle cx="{x+w/2}" cy="{y+h-28}" r="2" fill="#d23a2f"/>')
-    add(f'<path d="M{x-4} {y+h} h{w+8} v6 h-{w+8} Z" fill="#f4f7ff"/>')
-# lights strung between houses
-def lights(x1, y1, x2, y2):
-    add(f'<path d="M{x1} {y1} Q{(x1+x2)/2} {max(y1,y2)+18} {x2} {y2}" stroke="#2b2b2b" stroke-width="1.2" fill="none"/>')
-    cols = ['#ff5a4f', '#ffd36b', '#6fd0ff', '#7be08a', '#ff8ad0']
-    for i in range(1, 8):
-        t = i / 8; xx = (1-t)**2*x1 + 2*(1-t)*t*(x1+x2)/2 + t*t*x2; yy = (1-t)**2*y1 + 2*(1-t)*t*(max(y1,y2)+18) + t*t*y2
-        add(f'<circle cx="{xx:.1f}" cy="{yy+3:.1f}" r="3" fill="{cols[i % 5]}"/>')
-house(40, 640, 90, 74, '#b8432f', wreath=True)
-house(175, 620, 120, 92, '#7a4a8a', cat=True)
-house(345, 645, 100, 70, '#2f6f6a', wreath=True)
-lights(130, 650, 175, 640); lights(295, 640, 345, 652)
-# foreground snow and a snowman
-add('<path d="M0 710 C100 690 220 705 300 712 C380 700 450 696 500 704 L500 800 L0 800 Z" fill="url(#snow)"/>')
-add('<circle cx="460" cy="748" r="20" fill="#f4f7ff"/><circle cx="460" cy="718" r="14" fill="#f4f7ff"/><circle cx="455" cy="715" r="1.6" fill="#222"/><circle cx="465" cy="715" r="1.6" fill="#222"/>'
-    '<path d="M460 719 l9 3 l-9 1 Z" fill="#ff8a2c"/><path d="M447 728 h26 v4 h-26 Z" fill="#d23a2f"/><path d="M447 704 h26 v4 h-26 Z M451 690 h18 v14 h-18 Z" fill="#222"/>')
-pine(20, 780, 1.1); pine(110, 790, 0.8)
-# falling snow
-for _ in range(90):
-    add(f'<circle cx="{r.uniform(0, W):.1f}" cy="{r.uniform(0, H):.1f}" r="{r.choice([1, 1.4, 2, 2.6])}" fill="#ffffff" opacity="{r.uniform(0.45, 0.9):.2f}"/>')
-add('</svg>')
+G = [[None] * W for _ in range(H)]
+def px(x, y, c):
+    if 0 <= x < W and 0 <= y < H and c: G[y][x] = c
+def rect(x, y, w, h, c):
+    for yy in range(y, y + h):
+        for xx in range(x, x + w): px(xx, yy, c)
+def sprite(rows, x0, y0, pal, scale=1):
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in pal:
+                rect(x0 + x * scale, y0 + y * scale, scale, scale, pal[ch])
+
+# ---- Room ----
+rect(0, 0, W, H, '#3a2338')                                      # wallpaper
+for x in range(0, W, 6): rect(x, 0, 1, 112, '#432a41')           # stripes
+for y in range(8, 112, 12):
+    for x in range(3, W, 6): px(x, y, '#5b3b56')                 # little dots
+rect(0, 112, W, 4, '#6e4523'); rect(0, 116, W, 2, '#8a5a32')     # chair rail
+rect(0, 118, W, 18, '#4a2d22')                                   # wainscot
+for x in range(0, W, 10): rect(x, 119, 1, 16, '#3c241b')
+rect(0, 136, W, 24, '#7a4a2c')                                   # floor boards
+for y in (141, 147, 153): rect(0, y, W, 1, '#5e3820')
+for x, y in ((14, 136), (40, 141), (66, 136), (88, 147), (25, 147), (58, 153)): rect(x, y, 1, 6, '#5e3820')
+
+# ---- Window with the night sky and the ship ----
+wx, wy, ww, wh = 8, 14, 42, 40
+rect(wx - 3, wy - 3, ww + 6, wh + 6, '#6e4523')
+rect(wx, wy, ww, wh, '#13204a')
+for _ in range(26): px(wx + r.randrange(ww), wy + r.randrange(wh - 8), r.choice(['#fff8e0', '#cfd8ff', '#ffe8a0']))
+rect(wx, wy + wh - 7, ww, 7, '#dfe7ff'); rect(wx, wy + wh - 8, ww, 1, '#ffffff')    # snow outside
+for _ in range(18): px(wx + r.randrange(ww), wy + r.randrange(wh - 8), '#ffffff')  # falling snow
+SHIP = ['....RRRR....', '..RRRRRRRRB.', 'YRRwRwRwRRRB', '..RRRRRRRRB.', '....RRRR....']
+sprite(SHIP, wx + 9, wy + 12, {'R': '#d23a2f', 'B': '#9fd4ff', 'w': '#ffe08a', 'Y': '#ffb03d'})
+for i in range(6): px(wx + 2 + i, wy + 14, '#ffd98a' if i % 2 else None)
+rect(wx + ww // 2 - 1, wy, 2, wh, '#6e4523'); rect(wx, wy + wh // 2 - 1, ww, 2, '#6e4523')   # window frame cross
+rect(wx - 4, wy + wh + 3, ww + 8, 3, '#8a5a32')                                         # sill
+rect(wx - 5, wy - 6, 8, wh + 12, '#a02a26'); rect(wx + ww - 3, wy - 6, 8, wh + 12, '#a02a26')  # curtains
+for y in range(wy - 6, wy + wh + 6, 3): px(wx - 2, y, '#7a1d1b'); px(wx + ww + 1, y, '#7a1d1b')
+
+# ---- Garland with lights along the top ----
+for x in range(W):
+    y = 4 + int(2.2 * abs(((x % 25) - 12.5) / 12.5) * -1 + 2)
+    px(x, y, '#2f7d3b'); px(x, y + 1, '#23683a')
+    if x % 5 == 2: px(x, y + 2, ['#ff5a4f', '#ffd36b', '#6fd0ff', '#7be08a', '#ff8ad0'][(x // 5) % 5])
+
+# ---- Fireplace (right) with stockings ----
+fx, fy = 58, 72
+rect(fx - 4, fy - 4, 46, 4, '#8a5a32'); rect(fx - 4, fy - 5, 46, 1, '#a87444')   # mantel
+rect(fx, fy, 38, 40, '#8f3a2a')                                                  # bricks
+for yy in range(fy, fy + 40, 4):
+    rect(fx, yy, 38, 1, '#6e2a20')
+    for xx in range(fx + (0 if (yy // 4) % 2 else 4), fx + 38, 8): rect(xx, yy, 1, 4, '#6e2a20')
+rect(fx + 8, fy + 14, 22, 26, '#1a0e0a')                                         # firebox
+FIRE = ['.....y.....', '....yoy....', '...yooy..y.', '..yoORoy.yo', '.yoORRRoyoy', 'yoORRRRROoy', 'oORRRRRRROo', 'BBBBBBBBBBB']
+sprite(FIRE, fx + 8, fy + 31, {'y': '#ffe08a', 'o': '#ffb03d', 'O': '#ff8a2c', 'R': '#d23a2f', 'B': '#4a2d22'}, 2)
+rect(fx + 8, fy + 14, 22, 1, '#2a1610')
+# candles and a pixel clock on the mantel
+for cx in (fx + 2, fx + 33):
+    rect(cx, fy - 11, 2, 7, '#efe6d2'); px(cx, fy - 12, '#ffd36b'); px(cx + 1, fy - 13, '#ffb03d')
+# stockings (the little one with a paw print is the cat's)
+def stocking(x, y, c, paw=False, small=False):
+    h = 10 if small else 14
+    rect(x, y, 6, 3, '#f4efe4'); rect(x, y + 3, 6, h, c); rect(x - 3, y + h, 9, 4, c); rect(x - 3, y + h + 4, 7, 1, c)
+    if paw: px(x + 2, y + 7, '#f4efe4'); px(x + 4, y + 7, '#f4efe4'); rect(x + 2, y + 9, 3, 2, '#f4efe4')
+stocking(fx + 4, fy, '#d23a2f'); stocking(fx + 16, fy, '#2f7d3b'); stocking(fx + 29, fy, '#3a64c8', paw=True, small=True)
+
+# ---- Christmas tree (left) ----
+tx, ty = 18, 64
+for i in range(44):
+    half = 2 + int(i * 0.42) + (2 if i % 11 > 7 else 0)
+    rect(tx - half, ty + i, half * 2 + 1, 1, '#2f7d3b' if (i // 4) % 2 else '#3a9a50')
+rect(tx - 2, ty + 44, 5, 6, '#6e4523')
+sprite(['..Y..', '.YYY.', 'YYYYY', '.Y.Y.'], tx - 2, ty - 5, {'Y': '#ffd36b'})
+for _ in range(22):
+    i = r.randrange(4, 42); half = 2 + int(i * 0.42)
+    px(tx + r.randrange(-half, half + 1), ty + i, r.choice(['#d23a2f', '#ffd36b', '#6fd0ff', '#ec7fa0', '#efe6d2']))
+for i in range(6, 42, 7):                                                         # tinsel
+    half = 2 + int(i * 0.42)
+    for k in range(-half, half + 1, 2): px(tx + k, ty + i + (k // 2) % 2, '#e3a92b')
+
+# ---- Rug ----
+rect(14, 140, 72, 14, '#8f1f1a'); rect(16, 142, 68, 10, '#b73b2c')
+for x in range(18, 84, 4): px(x, 147, '#e3a92b')
+for x in range(14, 86, 2): px(x, 154, '#e3a92b')
+
+# ---- Presents ----
+def present(x, y, w, h, c, ribbon):
+    rect(x, y, w, h, c); rect(x + w // 2 - 1, y, 2, h, ribbon); rect(x, y + h // 3, w, 2, ribbon)
+    px(x + w // 2 - 2, y - 1, ribbon); px(x + w // 2 + 1, y - 1, ribbon); px(x + w // 2 - 3, y - 2, ribbon); px(x + w // 2 + 2, y - 2, ribbon)
+present(3, 124, 12, 12, '#3a64c8', '#ffd36b'); present(15, 128, 9, 8, '#ec7fa0', '#efe6d2'); present(26, 130, 8, 6, '#7b4bb7', '#ffd36b')
+
+# ---- The ship's cat, sitting in its gift box, wearing a Santa hat ----
+CAT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...',
+       '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..']
+HAT = ['....W', '..RR.', '.RRR.', 'WWWWW']
+S = 3; cx, cy = 25, 100
+sprite(HAT, cx + 9 * S, cy - 3 * S, {'R': '#d23a2f', 'W': '#f4efe4'}, S)
+sprite(CAT, cx, cy, {'o': '#c9772f', 's': '#8f4f1d', 'e': '#14110f', 'p': '#e58a9b', 'w': '#efe6d2'}, S)
+# the box it sits in (front panel covers the cat's legs), lid leaning beside it
+bx, by = cx + 1, cy + 10 * S
+rect(bx, by, 46, 18, '#2f9a4a'); rect(bx, by, 46, 2, '#3fb35c'); rect(bx + 20, by, 5, 18, '#e3a92b'); rect(bx, by + 6, 46, 4, '#e3a92b')
+rect(bx + 48, by + 4, 14, 14, '#2f9a4a'); rect(bx + 53, by + 4, 4, 14, '#e3a92b')
+sprite(['YY.YY', 'YYYYY', '.YYY.'], bx + 19, by - 3, {'Y': '#ffd36b'})
+# a tag with a paw print
+rect(bx + 34, by + 11, 7, 5, '#efe6d2'); px(bx + 36, by + 12, '#8f4f1d'); px(bx + 38, by + 12, '#8f4f1d'); rect(bx + 36, by + 14, 3, 1, '#8f4f1d')
+# a ball of yarn
+sprite(['.rrr.', 'rRrRr', 'rrRrr', '.rrr.'], 88, 131, {'r': '#ec7fa0', 'R': '#c95a7a'})
+for i in range(8): px(80 + i, 135 - (i % 3 == 0), '#ec7fa0')
+
+# ---- Output: runs of same-colored pixels as rects ----
+out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W * 5}" height="{H * 5}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges">']
+for y in range(H):
+    x = 0
+    while x < W:
+        c = G[y][x]; x2 = x
+        while x2 < W and G[y][x2] == c: x2 += 1
+        if c: out.append(f'<rect x="{x}" y="{y}" width="{x2 - x}" height="1" fill="{c}"/>')
+        x = x2
+out.append('</svg>')
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'advent', 'scene.svg')
 open(path, 'w').write(''.join(out))
 print('wrote', path, len(''.join(out)), 'bytes')
