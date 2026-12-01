@@ -39,10 +39,14 @@ POSES={
  'cat_hype': grid(SIT,[(EXCL,3,0)]), 'cat_huh': grid(SIT,[(QUES,0,0)]), 'cat_gg': grid(SIT,[(GG,-2,-6)]), 'cat_box': grid(SIT[:9],[(BOX,0,8)]),
  'cat_party': grid(SIT,[(PARTY,9,-3)]), 'cat_santa': grid(SIT,[(SANTA,9,-3)]), 'cat_love': grid(SIT,[(HEART,1,0)]),
 }
+# Every emoji uses the same pixel size (set by the widest pose), so Pluto is the same size in all of them, and he
+# stands on the same floor line (bottom-aligned), like on the site
 def render(pts,w,h,size,pad):
-    scale=max(1,int((size-2*pad)/max(w,h)))
+    big=max(max(W,H) for _,W,H in POSES.values())
+    scale=max(1,int((size-2*pad)/big))
     img=Image.new('RGBA',(size,size),(0,0,0,0))
-    ox=(size-w*scale)//2; oy=(size-h*scale)//2
+    floor=size-pad-(size-2*pad-max(H for _,_,H in POSES.values())*scale)//2
+    ox=(size-w*scale)//2; oy=max(pad,floor-h*scale)
     px=img.load()
     for (x,y),c in pts.items():
         r,g,b=int(c[1:3],16),int(c[3:5],16),int(c[5:7],16)
