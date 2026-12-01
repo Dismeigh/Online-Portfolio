@@ -35,7 +35,12 @@ MASK = [
 FROZEN = datetime.datetime(2026, 9, 9, 15, 0, tzinfo=datetime.timezone.utc)  # a plain Wednesday: no holiday look
 # Same "random" numbers on every run (random quotes, confetti, the cat)
 # Messages whose wording depends on how a request went (and so can change a page's height): fixed to one wording
-STEADY = {'#board-msg': 'No scores yet. Be the first on the board.'}
+STEADY = {'#board-msg': 'No scores yet. Be the first on the board.',
+          # The footer quote is random and can be one or two lines; the cat's wandering also uses random numbers,
+          # so which quote shows depends on timing. One fixed short line keeps every page the same height.
+          '.footer-quote': 'A steady one-line quote.'}
+# The footer cat's height changes with its pose (sitting, walking, napping): give it one fixed box
+STEADY_CSS = '.ship-cat { height: 39px !important; overflow: hidden !important; }'
 SEEDED = 'let s=1234567;Math.random=()=>((s=(s*16807)%2147483647)/2147483647);'
 LIMIT = 0.004       # more than 0.4% of the pixels changed = something moved
 NOISE = 48          # per-channel difference that counts as a change (ignores tiny anti-aliasing shifts)
@@ -78,6 +83,7 @@ def shoot(browser, url, size):
     try: page.wait_for_function(r'() => !/Loading\u2026|Loading\.\.\./.test(document.body.innerText)', timeout=8000)
     except Exception: pass
     page.evaluate('s => { for (const [sel, t] of Object.entries(s)) document.querySelectorAll(sel).forEach(e => { e.textContent = t; e.hidden = false; }); }', STEADY)
+    page.add_style_tag(content=STEADY_CSS)
     page.evaluate('() => { document.activeElement?.blur?.(); scrollTo(0, 0); }'); page.wait_for_timeout(300)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
