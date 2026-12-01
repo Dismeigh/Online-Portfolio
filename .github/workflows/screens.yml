@@ -3,7 +3,8 @@ name: Screenshot checks
 # Takes phone and desktop screenshots of the main pages on the local test server and compares them with the last
 # accepted ones (scripts/screens.py). If something moved, the run fails and the "screens" download on the run's page
 # has the new pictures plus diff pictures with the changed spots marked in red.
-# Changed the design on purpose? Actions tab -> Screenshot checks -> Run workflow -> tick "update" to accept the new look.
+# Changed the design on purpose? Put [new look] in the commit message, or: Actions tab -> Screenshot checks -> Run workflow ->
+# tick "update" to accept the new look.
 # The accepted pictures are kept in GitHub's Actions cache (not in the repo), so they don't bloat the code history.
 on:
   push:
@@ -46,7 +47,7 @@ jobs:
           key: screens-${{ github.run_id }}
           restore-keys: screens-
       - name: Compare
-        run: python3 scripts/screens.py ${{ inputs.update && '--update' || '' }}
+        run: python3 scripts/screens.py ${{ (inputs.update || contains(github.event.head_commit.message, '[new look]')) && '--update' || '' }}
       - name: Upload what changed
         if: failure()
         uses: actions/upload-artifact@v4

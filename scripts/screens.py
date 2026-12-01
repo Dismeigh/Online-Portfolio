@@ -11,7 +11,7 @@ than a little, it fails and writes the new picture plus a "diff" picture (change
 
 Things that change on their own (the clock, live status, schedule, counters, random quotes, the ship's cat, videos)
 are frozen or blacked out so they don't cause false alarms. GitHub runs this on every push (.github/workflows/screens.yml);
-after an intended design change, run that workflow with "update" ticked to accept the new look.
+after an intended design change, put [new look] in the commit message (or run that workflow with "update" ticked).
 Needs: pip install playwright pillow && python3 -m playwright install chromium
 """
 import os, sys, json, socket, subprocess, time, datetime

@@ -1008,6 +1008,7 @@ html.search-open{ overflow: hidden; }
 .split-main .map-secret .map-secret-kicker{ color: var(--red); }
 .split-main .press-collab .press-collab-tag{ color: var(--paper); }
 .split-main .press-sponsor .press-sponsor-lede{ margin: 0 0 1rem; color: #3a2f28; }
+.split-main .press-sponsor .press-sponsor-trade{ margin: 1rem 0 0; padding: 0.6rem 0.8rem; border: 2px dashed var(--ink); font-weight: 600; color: var(--ink); }
 .split-main .sp-tier .sp-price{ margin: 0; font-family: var(--display); font-size: 1.2rem; color: #9e3326; }
 .split-main .sp-tier .sp-sum{ margin: 0; font-weight: 600; color: var(--ink); }
 @keyframes recBurst{ 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); } 100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(540deg); } }

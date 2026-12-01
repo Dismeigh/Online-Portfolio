@@ -3388,9 +3388,10 @@ html:has(.dash-body) { background: var(--ink); }
 .split-main .press-collab .press-collab-fine, .split-main .press-collab .press-collab-how { color: #4a3e35; }
 .split-main .map-secret .map-secret-kicker { color: var(--red); }
 .split-main .press-collab .press-collab-tag { color: var(--paper); }
-.press-sponsor { margin-top: 2rem; box-shadow: 8px 8px 0 var(--mustard); }
+.press-sponsor { margin: 2rem 0 2.2rem; box-shadow: 8px 8px 0 var(--mustard); }
 .press-sponsor .press-collab-tag { background: var(--red); }
 .split-main .press-sponsor .press-sponsor-lede { margin: 0 0 1rem; color: #3a2f28; }
+.split-main .press-sponsor .press-sponsor-trade { margin: 1rem 0 0; padding: 0.6rem 0.8rem; border: 2px dashed var(--ink); font-weight: 600; color: var(--ink); }
 .sp-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.9rem; }
 .sp-tier { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem 1rem; background: #fffaf0; border: 3px solid var(--ink); }
 .sp-tier h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.35rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); }

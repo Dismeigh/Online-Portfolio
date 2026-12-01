@@ -35,7 +35,7 @@
 .press-collab-form .press-collab-send:hover, .press-collab-form .press-collab-send:focus-visible{ background: var(--red); color: var(--paper); border-color: var(--red); }
 .press-collab-msg{ margin: 0.3rem 0 0; font-weight: 700; color: #9e3326; }
 .press-collab-fine{ margin: 0; font-size: 0.8rem; color: #5a4c41; }
-.press-sponsor{ margin-top: 2rem; box-shadow: 8px 8px 0 var(--mustard); }
+.press-sponsor{ margin: 2rem 0 2.2rem; box-shadow: 8px 8px 0 var(--mustard); }
 .press-sponsor .press-collab-tag{ background: var(--red); }
 .sp-tiers{ display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.9rem; }
 .sp-tier{ display: flex; flex-direction: column; gap: 0.35rem; padding: 0.9rem 1rem 1rem; background: #fffaf0; border: 3px solid var(--ink); }
