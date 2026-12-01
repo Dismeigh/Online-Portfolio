@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=f5d13a21da"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
-  <link rel="stylesheet" href="/dashboard.css?v=21">
+  <link rel="stylesheet" href="/core.css?v=e579588863"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
+  <link rel="stylesheet" href="/dashboard.css?v=22">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -89,6 +89,12 @@
       <section class="dash-card dash-today" aria-labelledby="td-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="td-date">Today</p><h2 id="td-h">Today</h2></div><button type="button" class="dash-btn dash-small" id="td-refresh">Refresh</button></div>
         <ul class="dash-today-list" id="td-list"><li class="dash-note">Loading&hellip;</li></ul>
+      </section>
+      <section class="dash-card dash-inbox" aria-labelledby="ib-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Everything people sent you</p><h2 id="ib-h">Inbox <span class="dash-count" id="ib-count" hidden></span></h2></div><button type="button" class="dash-btn dash-small" id="ib-refresh">Refresh</button></div>
+        <p class="dash-msg" id="ib-msg" role="status"></p>
+        <div id="ib-body"><p class="dash-note">Loading&hellip;</p></div>
+        <p class="dash-hint">Quote, collab and sponsorship requests, client change rounds, uploads and answers, reviews to approve, Ask questions, viewer suggestions and site feedback, newest first. Done and Snooze only tidy this list; handling something on its own card takes it off too.</p>
       </section>
       <section class="dash-card dash-goals" aria-labelledby="wg-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="wg-week">This week</p><h2 id="wg-h">Weekly goals</h2></div><button type="button" class="dash-btn dash-small" id="wg-edit">Set goals</button></div>
@@ -815,6 +821,12 @@
           <div id="er-body"></div>
           <p class="dash-hint">When a page breaks for someone, the site notes what failed, the file and line, the page and the browser type. Nothing about the person is kept. Same errors are counted together. You get one phone alert for a new error (at most one every 3 hours). Mark it fixed once you've dealt with it; if it happens again, it comes back.</p>
         </section>
+        <section class="dash-card" aria-labelledby="cs-h2">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Security rules</p><h2 id="cs-h2">Blocked on the site</h2></div><button type="button" class="dash-btn dash-small" id="csp-refresh">Refresh</button></div>
+          <p class="dash-msg" id="csp-msg" role="status"></p>
+          <div id="csp-body"></div>
+          <p class="dash-hint">The site only lets each page run its own scripts and a short list of embeds. If something it needs gets blocked, a feature can quietly stop working, so browsers report each block here (page and what was blocked; nothing about the visitor). Browser add-ons cause blocks too; those are filtered out. You get one phone alert for a new one, at most every 3 hours. If something shows up, share it when you ask for a fix.</p>
+        </section>
       </div>
 
       <div data-panel="help" hidden>
@@ -947,6 +959,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=75" defer></script>
+  <script src="/dashboard.js?v=76" defer></script>
 </body>
 </html>

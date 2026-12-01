@@ -75,7 +75,13 @@ if (!window.__dismeighErrors) {
       if (!('PerformanceObserver' in window) || /^\/(dashboard|overlay)\//.test(location.pathname)) return;
       const v = { lcp: null, cls: 0, inp: null };
       const watch = (type, fn) => { try { new PerformanceObserver(l => l.getEntries().forEach(fn)).observe({ type, buffered: true, ...(type === 'event' ? { durationThreshold: 40 } : {}) }); } catch {} };
-      watch('largest-contentful-paint', e => { v.lcp = Math.round(e.renderTime || e.startTime); });
+      // Pages opened in a background tab (or prerendered) report a load time that counts the time nobody was looking:
+      // only count paints from before the page was first hidden, measured from when it was actually shown
+      let hiddenAt = document.visibilityState === 'hidden' ? 0 : Infinity;
+      try { for (const e of performance.getEntriesByType('visibility-state')) if (e.name === 'hidden') hiddenAt = Math.min(hiddenAt, e.startTime); } catch {}
+      addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hiddenAt = Math.min(hiddenAt, performance.now()); }, { capture: true });
+      const shownAt = (performance.getEntriesByType('navigation')[0] || {}).activationStart || 0;
+      watch('largest-contentful-paint', e => { const t = e.renderTime || e.startTime; if (t < hiddenAt) v.lcp = Math.max(0, Math.round(t - shownAt)); });
       // Layout jumps: biggest burst (shifts less than 1 s apart, within 5 s), ignoring ones right after a tap or key
       let burst = 0, first = 0, last = 0;
       watch('layout-shift', e => { if (e.hadRecentInput) return; if (e.startTime - last > 1000 || e.startTime - first > 5000) { burst = 0; first = e.startTime; } burst += e.value; last = e.startTime; v.cls = Math.max(v.cls, burst); });
@@ -84,7 +90,7 @@ if (!window.__dismeighErrors) {
       const send = () => {
         if (sent) return; sent = true;
         const nav = performance.getEntriesByType('navigation')[0];
-        const body = JSON.stringify({ p: location.pathname, d: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 'phone' : 'computer', lcp: v.lcp, cls: Math.round(v.cls * 1000) / 1000, inp: v.inp, ttfb: nav ? Math.round(nav.responseStart) : null });
+        const body = JSON.stringify({ p: location.pathname, d: matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 'phone' : 'computer', lcp: v.lcp, cls: Math.round(v.cls * 1000) / 1000, inp: v.inp, ttfb: nav ? Math.max(0, Math.round(nav.responseStart - (nav.activationStart || 0))) : null });
         try { navigator.sendBeacon && navigator.sendBeacon('/api/vitals', new Blob([body], { type: 'application/json' })); } catch {}
       };
       addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') send(); });
@@ -1153,6 +1159,14 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     }
   } catch {}
 
+  // Remember whether a banner showed, so the next visit can hold its space (see the head script and styles.css)
+  const bannerSettle = () => {
+    const on = !!document.querySelector('.site-nav > .site-banner:not([hidden])');
+    try { on ? localStorage.setItem('dm-banner-on', '1') : localStorage.removeItem('dm-banner-on'); } catch {}
+    if (!on) delete document.documentElement.dataset.banner;
+  };
+  addEventListener('load', () => setTimeout(bannerSettle, 1500));
+  document.addEventListener('click', e => { if (e.target.closest?.('.site-banner button')) setTimeout(bannerSettle, 0); });
   fetch('/api/site').then(r => (r.ok ? r.json() : null)).then(s => {
     if (!s) return;
     // Holiday look: cache it so the next page load applies it right away (see the head script), and apply it now

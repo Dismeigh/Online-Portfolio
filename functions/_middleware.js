@@ -2,7 +2,7 @@
 // (404) until they're switched on in the dashboard. /gear/?preview=1 always loads the page shell; the list itself then comes from the
 // signed-in admin API, so only Dismeigh sees anything in a preview.
 import { maintenanceState, isPage, shopPage } from '../lib/maintenance.js';
-import { gearOn } from '../lib/content.js';
+import { gearOn, readContent } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
 import { migrate, skipSchema } from '../lib/schema.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
@@ -22,6 +22,7 @@ export async function cspFor(html, path) {
     "default-src 'self'", `script-src 'self' ${SCRIPTS.join(' ')} ${[...new Set(hashes)].join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
     "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${CONNECT.join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/dashboard(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
+    'report-uri /api/csp', 'report-to csp',
   ].join('; ');
 }
 async function withCSP(res, path) {
@@ -31,6 +32,7 @@ async function withCSP(res, path) {
     if (Date.now() - outageAt < 60000 && !/^\/dashboard(\/|$)/.test(path)) html = html.replace(/(<body[^>]*>)/i, `$1${OUTAGE_NOTE}`);
     const out = new Response(html, res);
     out.headers.set('Content-Security-Policy', await cspFor(html, path));
+    out.headers.set('Reporting-Endpoints', 'csp="/api/csp"');  // where browsers send blocked-script reports
     out.headers.set('X-Content-Type-Options', 'nosniff');
     out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     // Private-link pages (client status, invoice, agreement, sponsor report): never indexed, cached or leaked in a Referer
@@ -39,9 +41,24 @@ async function withCSP(res, path) {
     return out;
   } catch { return res; }
 }
+// Ship map: the newest 3 notice-board posts are written into the page as it's served, so the map below doesn't jump
+// down when they load (the page's script then fills in the rest, the same way)
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function withNotices(res, ctx, path) {
+  if (!/^\/map\/(index\.html)?$/.test(path) || res.status !== 200 || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+  try {
+    const list = ((await readContent(ctx.env, 'updates', new URL(ctx.request.url).origin)).updates || []).slice(0, 3);
+    if (!list.length) return res;
+    const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
+    const items = list.map(u => `<li class="new-item"><time class="new-date" datetime="${escHtml(u.date)}">${escHtml(day(u.date))}</time><h3 class="new-title">${escHtml(u.title)}</h3>${u.text ? `<p class="new-text">${escHtml(u.text)}</p>` : ''}${/^(https:\/\/|\/(?!\/))/.test(u.link || '') ? `<a class="new-link" href="${escHtml(u.link)}"${u.link.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : ''}>Check it out</a>` : ''}</li>`).join('');
+    const html = (await res.text()).replace('<ol class="new-list" id="new-list"></ol>', `<ol class="new-list" id="new-list">${items}</ol>`).replace('<p class="log-empty" id="new-empty">Loading&hellip;</p>', '<p class="log-empty" id="new-empty"></p>');
+    return new Response(html, res);
+  } catch { return res; }
+}
 export async function onRequest(ctx) {
-  const res = await route(ctx);
-  return withCSP(res, new URL(ctx.request.url).pathname);
+  const path = new URL(ctx.request.url).pathname;
+  const res = await withNotices(await route(ctx), ctx, path);
+  return withCSP(res, path);
 }
 // ---------- Outage mode ----------
 // Public data the site shows (schedule, content, answers, Ship's Log...) is the same for everyone, so a recent good

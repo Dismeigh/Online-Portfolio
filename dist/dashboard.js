@@ -308,7 +308,7 @@
     if (status === 200) $('miss-body').innerHTML = drawMisses(data.misses || []); else b.disabled = false;
   });
   loaders.overview = async () => {
-    loadToday(); loadClicks(); loadCard(); loadFb();
+    loadToday(); loadInbox(); loadClicks(); loadCard(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
     const { data: s } = await api('stats');
     const max = Math.max(1, ...s.daily.map(d => d.n));
@@ -751,6 +751,47 @@
     $('er-body').innerHTML = (open.length ? `<ul class="dash-list">${open.map(row).join('')}</ul>` : '<p class="dash-note">No open errors. Everything&rsquo;s running smooth.</p>')
       + (done.length ? `<details class="dc-past"><summary>Fixed (${done.length})</summary><ul class="dash-list">${done.map(row).join('')}</ul><button type="button" class="dash-btn dash-small" data-er="clearFixed">Clear fixed</button></details>` : '');
   }
+  // Blocked by the security rules (CSP reports)
+  let cspRows = [];
+  function drawCsp() {
+    $('csp-body').innerHTML = cspRows.length ? `<ul class="dash-list">${cspRows.map(r => `<li class="dash-row"><div class="dash-row-main"><b>${esc(r.page)}</b> <span class="dash-meta">blocked ${esc(r.blocked === 'inline' ? 'an inline script' : r.blocked)} (${esc(r.directive)})</span>
+      <div class="dash-meta">${r.n}\u00d7 \u00b7 first ${esc(when(r.first))} \u00b7 last ${esc(when(r.last))}${r.sample ? ` \u00b7 starts: <code>${esc(r.sample)}</code>` : ''}</div></div>
+      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-csp="delete" data-sig="${esc(r.sig)}">Dismiss</button></div></li>`).join('')}</ul><button type="button" class="dash-btn dash-small" data-csp="clear">Clear all</button>`
+      : '<p class="dash-note">Nothing blocked. Every page is running what it should.</p>';
+  }
+  const loadCsp = async () => { const { status, data } = await api('csp'); if (status === 200) { cspRows = data.reports || []; drawCsp(); } };
+  $('csp-refresh').addEventListener('click', loadCsp);
+  $('csp-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-csp]'); if (!b) return;
+    if (b.dataset.csp === 'clear' && !confirm('Clear all of these?')) return;
+    const { status, data } = await api('csp', { action: b.dataset.csp, sig: b.dataset.sig || '' });
+    if (status === 200) { cspRows = data.reports || []; drawCsp(); }
+  });
+  // ---------- One inbox ----------
+  const IB_ICON = { 'Quote request': '\ud83d\udcbc', 'Collab request': '\ud83e\udd1d', 'Sponsorship request': '\ud83e\udd1d', 'Change request': '\u270f\ufe0f', 'File upload': '\ud83d\udcce', 'Intake answers': '\ud83d\udcdd',
+    'Review to approve': '\u2b50', 'Ask the Captain': '\u2753', 'Clip suggestion': '\ud83c\udfac', 'Quote suggestion': '\ud83d\udcac', 'Site feedback': '\ud83d\udee0\ufe0f' };
+  let ib = { items: [], snoozed: [] };
+  const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+  function drawInbox() {
+    const row = (it, snoozed) => `<li class="dash-row dash-ib-row"><div class="dash-row-main"><span class="dash-ib-kind"><span aria-hidden="true">${IB_ICON[it.kind] || '\u2709\ufe0f'}</span> ${esc(it.kind)}</span> <span class="dash-meta">${esc(ago(it.at))}${snoozed ? ` \u00b7 snoozed until ${esc(when(it.until))}` : ''}</span>
+      <b>${esc(it.title)}</b>${it.text ? `<p>${esc(it.text)}</p>` : ''}</div>
+      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small dash-primary" data-ib="open" data-key="${esc(it.key)}">Open</button>
+      ${snoozed ? `<button type="button" class="dash-btn dash-small" data-ib="undo" data-key="${esc(it.key)}">Unsnooze</button>` : `<button type="button" class="dash-btn dash-small" data-ib="done" data-key="${esc(it.key)}">Done</button>
+      <button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="20" data-key="${esc(it.key)}">Tomorrow</button><button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="168" data-key="${esc(it.key)}">Next week</button>`}</div></li>`;
+    $('ib-count').textContent = ib.items.length; $('ib-count').hidden = !ib.items.length;
+    $('ib-body').innerHTML = (ib.items.length ? `<ul class="dash-list">${ib.items.slice(0, 40).map(it => row(it, false)).join('')}</ul>` : '<p class="dash-note">Inbox zero. Nothing waiting on you.</p>')
+      + (ib.snoozed.length ? `<details class="dc-past"><summary>Snoozed (${ib.snoozed.length})</summary><ul class="dash-list">${ib.snoozed.map(it => row(it, true)).join('')}</ul></details>` : '');
+  }
+  const loadInbox = async () => { const { status, data } = await api('inbox'); if (status === 200) { ib = data; drawInbox(); } };
+  $('ib-refresh').addEventListener('click', loadInbox);
+  $('ib-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-ib]'); if (!b) return;
+    const it = [...ib.items, ...ib.snoozed].find(x => x.key === b.dataset.key); if (!it) return;
+    if (b.dataset.ib === 'open') { location.hash = it.focus ? `${it.tab}:${it.focus}` : it.tab; if (!it.focus) { openTab(it.tab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
+    const { status, data } = await api('inbox', { key: it.key, action: b.dataset.ib, hours: Number(b.dataset.hours) || 0 });
+    if (status !== 200) return flash($('ib-msg'), data.error || 'Couldn\u2019t do that.');
+    ib = data; drawInbox(); flash($('ib-msg'), { done: 'Done.', snooze: 'Snoozed.', undo: 'Back in the inbox.' }[b.dataset.ib]);
+  });
   const loadErrs = async () => { const { status, data } = await api('errors'); if (status === 200) { errs = data.errors || []; drawErrs(); } };
   $('er-refresh').addEventListener('click', loadErrs);
   $('er-body').addEventListener('click', async e => {
@@ -797,7 +838,7 @@
   $('rv-days').addEventListener('change', loadVitals); $('rv-dev').addEventListener('change', loadVitals);
   loaders.site = async () => {
     loadDebut(); loadVitals();
-    loadErrs();
+    loadErrs(); loadCsp();
     const { data } = await api('site');
     const b = data.banner;
     $('b-text').value = b?.text || ''; $('b-link').value = b?.link || ''; $('b-until').value = toLocal(b?.until);
@@ -1711,8 +1752,9 @@
     loadGoals();
     $('td-date').textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     const get = p => api(p).then(r => r.data).catch(() => ({}));
-    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg, ks] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log'), get('kill')]);
+    const [sched, ckd, ask, cl, co, fbk, sug, rvw, gn, stl, lg, ks, ibx] = await Promise.all([fetch('/api/schedule', { cache: 'no-store' }).then(r => r.json()).catch(() => ({})), get('checklist'), get('ask'), get('clients'), get('collab'), get('feedback'), get('suggest'), get('reviews'), get('gamenights'), get('stale'), get('log'), get('kill'), get('inbox')]);
     const items = [], next = sched.next;
+    if (ibx?.count) items.push({ tab: 'overview', icon: '\ud83d\udce5', text: `Inbox: <b>${ibx.count}</b> waiting on you (just below)` });
     const todayKey = todayET(), nextDay = next ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(next.start)) : '';
     if (next) items.push({ tab: 'streams', icon: next.live ? '🔴' : '📺', text: next.live ? `Live now: <b>${esc(next.title)}</b>` : `${nextDay === todayKey ? 'Streaming today' : 'Next stream'}: <b>${esc(next.title)}</b>, ${esc(etWhen(next.start))} ET` });
     else items.push({ tab: 'streams', icon: '📺', text: 'No streams on the schedule. Add some in the Streams tab.' });

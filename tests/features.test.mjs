@@ -403,3 +403,47 @@ test('case studies: made from a job, private until published, pictures only', as
   const img = await S.visitor().get(`/api/caseimg?id=${c.id}`); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
   assert.ok([401, 403].includes((await S.visitor().post('/api/admin/cases', { action: 'publish', id: c.id, on: false })).status));
 });
+
+test('inbox: gathers what people sent; done and snooze only hide it here', async () => {
+  const v = S.visitor();
+  await v.post('/api/quote', { name: 'Inbox Tester', contact: 'i@t.co', service: 'One-page website', message: 'I need a site for my shop', elapsed: 5000 });
+  let ib = (await A.get('/api/admin/inbox')).json;
+  const it = ib.items.find(x => x.kind === 'Quote request' && x.title.startsWith('Inbox Tester'));
+  assert.ok(it); assert.equal(it.tab, 'clients'); assert.match(it.focus, /^rq-\d+$/);
+  assert.ok(ib.items.every((x, i, a) => i === 0 || a[i - 1].at >= x.at), 'newest first');
+  ib = (await A.post('/api/admin/inbox', { key: it.key, action: 'snooze', hours: 20 })).json;
+  assert.ok(!ib.items.some(x => x.key === it.key)); assert.ok(ib.snoozed.some(x => x.key === it.key));
+  ib = (await A.post('/api/admin/inbox', { key: it.key, action: 'undo' })).json; assert.ok(ib.items.some(x => x.key === it.key));
+  ib = (await A.post('/api/admin/inbox', { key: it.key, action: 'done' })).json; assert.ok(!ib.items.some(x => x.key === it.key) && !ib.snoozed.some(x => x.key === it.key));
+  assert.equal((await A.post('/api/admin/inbox', { key: "x'; DROP TABLE jobs;--", action: 'done' })).status, 400);
+  assert.ok([401, 403].includes((await v.get('/api/admin/inbox')).status));
+});
+
+test('blocked-script reports: grouped, extension noise ignored, other sites ignored', async () => {
+  const send = body => fetch(`${S.url}/api/csp`, { method: 'POST', headers: { 'Content-Type': 'application/csp-report' }, body: JSON.stringify(body) });
+  const host = new URL(S.url).hostname;
+  const rep = (blocked, page = '/garage/', dir = 'script-src-elem') => ({ 'csp-report': { 'document-uri': `http://${host}${page}?secret=1`, 'blocked-uri': blocked, 'effective-directive': dir, 'script-sample': 'console.log(1)' } });
+  assert.equal((await send(rep('inline'))).status, 204);
+  await send(rep('inline'));
+  await send(rep('chrome-extension://abc/x.js'));
+  await send({ 'csp-report': { 'document-uri': 'https://evil.example/', 'blocked-uri': 'inline', 'effective-directive': 'script-src' } });
+  await fetch(`${S.url}/api/csp`, { method: 'POST', headers: { 'Content-Type': 'application/reports+json' }, body: JSON.stringify([{ type: 'csp-violation', body: { documentURL: `http://${host}/work/`, blockedURL: 'https://tracker.example/t.js?id=9', effectiveDirective: 'script-src-elem' } }]) });
+  const d = (await A.get('/api/admin/csp')).json.reports;
+  const inl = d.find(r => r.page === '/garage/' && r.blocked === 'inline');
+  assert.equal(inl.n, 2); assert.equal(inl.sample, 'console.log(1)');
+  assert.ok(d.some(r => r.page === '/work/' && r.blocked === 'https://tracker.example'), 'outside links keep only the site');
+  assert.ok(!d.some(r => /extension|evil|secret|id=9/.test(JSON.stringify(r))));
+  const page = await S.visitor().get('/work/');
+  assert.match(page.headers.get('content-security-policy'), /report-uri \/api\/csp/);
+  await A.post('/api/admin/csp', { action: 'clear' });
+  assert.equal((await A.get('/api/admin/csp')).json.reports.length, 0);
+});
+
+test('ship map: newest notices are in the page as served (no jump), safely escaped', async () => {
+  await A.post('/api/admin/content', { key: 'updates', data: [{ date: '2026-11-30', title: 'Fresh <b>paint</b> & polish', text: 'New "stuff"', link: '/garage/' }, { date: '2026-11-01', title: 'Older one' }] });
+  const html = (await S.visitor().get('/map/')).text;
+  assert.match(html, /<ol class="new-list" id="new-list"><li class="new-item">/);
+  assert.ok(html.includes('Fresh b paint') || html.includes('Fresh &lt;b&gt;paint&lt;/b&gt; &amp; polish'));
+  assert.ok(!html.includes('<b>paint</b>'));
+  assert.match(html, /<a class="new-link" href="\/garage\/">/);
+});
