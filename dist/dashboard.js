@@ -1338,7 +1338,7 @@
     const t = String(raw || '').replace(/ /g, ' ');
     const num = v => { const m = String(v).replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*([kKmM]?)$/); if (!m) return null; return Math.round(Number(m[1]) * (m[2].toLowerCase() === 'k' ? 1e3 : m[2].toLowerCase() === 'm' ? 1e6 : 1) * 10) / 10; };
     const N = '(\\d[\\d,]*(?:\\.\\d+)?\\s*[kKmM]?)';
-    const L = { avg: 'average viewers|avg\\.? viewers|average ccv', peak: 'peak viewers|max(?:imum)? viewers|peak ccv', follows: 'new followers|followers gained|follows gained|new follows', chatters: 'unique chatters|chatters', views: 'live views' };
+    const L = { avg: 'average viewers|avg\\.? viewers|average ccv', peak: 'peak viewers|max(?:imum)? viewers|peak ccv', follows: 'new followers|followers gained|follows gained|new follows', subs: 'new subscribers|new subscriptions|new subs|subscribers gained|subs gained|subscriptions', chatters: 'unique chatters|chatters', views: 'live views' };
     const fwd = {}, back = {};
     for (const [k, l] of Object.entries(L)) {
       const f = t.match(new RegExp(`(?:${l})\\s*:?[ \\t]*\\n?[ \\t]*${N}(?![\\d%])`, 'i')); if (f) fwd[k] = num(f[1]);
@@ -1355,12 +1355,13 @@
     const sum = (list, k) => list.reduce((s, r) => s + (r[k] || 0), 0), avgOf = (list, k) => { const v = list.filter(r => r[k] != null); return v.length ? sum(v, k) / v.length : null; };
     const cur = rows.filter(r => inRange(r, 30, 0)), prev = rows.filter(r => inRange(r, 60, 30));
     const delta = (a, b) => (a == null || b == null || !b ? '' : ` <span class="${a >= b ? 'is-up' : 'is-down'}">${a >= b ? '▲' : '▼'} ${Math.abs(Math.round((a - b) / b * 100))}%</span>`);
-    const a1 = avgOf(cur, 'avg'), a0 = avgOf(prev, 'avg'), f1 = sum(cur, 'follows'), f0 = sum(prev, 'follows'), p1 = Math.max(0, ...cur.map(r => r.peak || 0));
+    const a1 = avgOf(cur, 'avg'), a0 = avgOf(prev, 'avg'), f1 = sum(cur, 'follows'), f0 = sum(prev, 'follows'), s1 = sum(cur, 'subs'), s0 = sum(prev, 'subs'), sAll = sum(rows, 'subs'), p1 = Math.max(0, ...cur.map(r => r.peak || 0));
     $('ss-sum').innerHTML = rows.length ? `<div class="dash-stats dash-ss-stats">
       <div class="dash-stat"><span class="dash-stat-k">Streams, 30 days</span><b>${cur.length}</b></div>
       <div class="dash-stat"><span class="dash-stat-k">Avg viewers</span><b>${a1 == null ? '–' : a1.toFixed(1)}${delta(a1, a0)}</b></div>
       <div class="dash-stat"><span class="dash-stat-k">New followers</span><b>+${f1}${delta(f1, f0)}</b></div>
-      <div class="dash-stat"><span class="dash-stat-k">Best peak</span><b>${p1}</b></div></div><p class="dash-hint">Compared with the 30 days before.</p>` : '<p class="dash-note">No streams logged yet. After a stream, tap &ldquo;Log a stream&rdquo; and paste Twitch&rsquo;s summary email.</p>';
+      <div class="dash-stat"><span class="dash-stat-k">New subs</span><b>+${s1}${delta(s1, s0)}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Best peak</span><b>${p1}</b></div></div><p class="dash-hint">Compared with the 30 days before.${sAll ? ` ${sAll} sub${sAll === 1 ? '' : 's'} logged in all.` : ''}</p>` : '<p class="dash-note">No streams logged yet. After a stream, tap &ldquo;Log a stream&rdquo; and paste Twitch&rsquo;s summary email.</p>';
     // Chart: average and peak viewers for the last 20 logged streams
     const pts = rows.filter(r => r.avg != null || r.peak != null).slice(0, 20).reverse();
     if (pts.length >= 2) {
@@ -1382,25 +1383,27 @@
         <details class="dash-job-more"><summary>By day and start time</summary><h4 class="dash-h4">By day</h4>${bars(B.days, 'streams')}${B.hours.length ? `<h4 class="dash-h4">By start time <span class="dash-meta">(from your stream schedule)</span></h4>${bars(B.hours, 'streams that were on the schedule')}` : '<p class="dash-hint">Start times come from the Streams schedule. Streams that weren\u2019t on it only count by day.</p>'}</details>
         <p class="dash-hint">Small numbers swing a lot, so treat this as a hint, not a rule. It gets better the more you log.</p>`;
     }
-    $('ss-list').innerHTML = rows.length ? `<div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Date</th><th scope="col">Avg</th><th scope="col">Peak</th><th scope="col">Follows</th><th scope="col">Chatters</th><th scope="col">Length</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${rows.slice(0, 30).map(r => `<tr><th scope="row">${esc(r.day)}${r.title ? `<small class="dash-meta"> ${esc(r.title)}</small>` : ''}${r.note ? `<br><small class="dash-meta">${esc(r.note)}</small>` : ''}</th><td>${ssNum(r.avg)}</td><td>${ssNum(r.peak)}</td><td>${r.follows == null ? '' : `+${r.follows}`}</td><td>${ssNum(r.chatters)}</td><td>${esc(lenText(r.minutes))}</td>
+    $('ss-list').innerHTML = rows.length ? `<div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Date</th><th scope="col">Avg</th><th scope="col">Peak</th><th scope="col">Follows</th><th scope="col">Subs</th><th scope="col">Chatters</th><th scope="col">Length</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${rows.slice(0, 30).map(r => `<tr><th scope="row">${esc(r.day)}${r.title ? `<small class="dash-meta"> ${esc(r.title)}</small>` : ''}${r.note ? `<br><small class="dash-meta">${esc(r.note)}</small>` : ''}</th><td>${ssNum(r.avg)}</td><td>${ssNum(r.peak)}</td><td>${r.follows == null ? '' : `+${r.follows}`}</td><td>${r.subs == null ? '' : `+${r.subs}`}</td><td>${ssNum(r.chatters)}</td><td>${esc(lenText(r.minutes))}</td>
         <td><button type="button" class="dash-btn dash-small" data-ss-edit="${r.id}">Edit</button> <button type="button" class="dash-btn dash-small dash-danger" data-ss-del="${r.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '';
   }
   const ssFill = (r = {}) => {
     $('ss-day').value = r.day || todayET(); $('ss-title').value = r.title || ''; $('ss-note').value = r.note || ''; $('ss-paste').value = ''; $('ss-read-msg').textContent = '';
-    for (const k of ['avg', 'peak', 'follows', 'chatters', 'views']) $(`ss-${k}`).value = ssNum(r[k]);
+    for (const k of ['avg', 'peak', 'follows', 'subs', 'chatters', 'views']) $(`ss-${k}`).value = ssNum(r[k]);
     $('ss-len').value = lenText(r.minutes);
   };
   // New records: celebrate, and offer a one-tap site banner
-  const REC = { peak: ['Best peak ever', v => `${v} viewers at once`], avg: ['Best average ever', v => `${v} average viewers`], follows: ['Most new followers in one stream', v => `+${v} followers`] };
+  const REC = { peak: ['Best peak ever', v => `${v} viewers at once`], avg: ['Best average ever', v => `${v} average viewers`], follows: ['Most new followers in one stream', v => `+${v} followers`], subs: ['Most new subs in one stream', v => `+${v} subs`],
+    firstsub: ['First subscriber ever', v => v === 1 ? 'your very first sub' : `your first ${v} subs`] };
   function showRecords(list, day) {
     const box = $('ss-record');
     if (!list.length) { box.hidden = true; return; }
     const top = list[0], line = REC[top.kind][1](top.value);
-    const recent = day >= plusDays(todayET(), -3), banner = `New record: ${line} ${recent ? 'last stream' : `on ${new Date(day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}! Thanks, crew.`;
+    const recent = day >= plusDays(todayET(), -3), when = recent ? 'last stream' : `on ${new Date(day + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+    const banner = top.kind === 'firstsub' ? `We got our first ${top.value === 1 ? 'subscriber' : 'subscribers'} ${when}! Thank you for believing in the crew.` : `New record: ${line} ${when}! Thanks, crew.`;
     box.innerHTML = `<div class="dash-record-burst" aria-hidden="true">${'<i></i>'.repeat(14)}</div>
-      <p class="dash-record-kicker">New record${list.length > 1 ? 's' : ''}!</p>
-      <ul>${list.map(r => `<li><b>${esc(REC[r.kind][0])}:</b> ${esc(REC[r.kind][1](r.value))} <span class="dash-meta">(was ${esc(String(r.before))})</span></li>`).join('')}</ul>
+      <p class="dash-record-kicker">${top.kind === 'firstsub' ? 'Your first sub!' : `New record${list.length > 1 ? 's' : ''}!`}</p>
+      <ul>${list.map(r => `<li><b>${esc(REC[r.kind][0])}:</b> ${esc(REC[r.kind][1](r.value))}${r.kind === 'firstsub' ? '' : ` <span class="dash-meta">(was ${esc(String(r.before))})</span>`}</li>`).join('')}</ul>
       <p class="dash-hint">Show it off? This puts a banner on every page for 2 days:</p><p class="dash-record-banner">&ldquo;${esc(banner)}&rdquo;</p>
       <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="rec-banner">Put it on the site</button><button type="button" class="dash-btn" id="rec-close">Not now</button></div>`;
     box.hidden = false; box.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -1414,8 +1417,8 @@
   $('ss-new').addEventListener('click', () => { ssEdit = 0; ssFill(); $('ss-form').hidden = false; $('ss-paste').focus(); });
   $('ss-cancel').addEventListener('click', () => { $('ss-form').hidden = true; });
   $('ss-read').addEventListener('click', () => {
-    const got = readTwitch($('ss-paste').value), names = { avg: 'average viewers', peak: 'peak viewers', follows: 'new followers', chatters: 'unique chatters', views: 'live views', minutes: 'length' };
-    for (const k of ['avg', 'peak', 'follows', 'chatters', 'views']) if (got[k] != null) $(`ss-${k}`).value = got[k];
+    const got = readTwitch($('ss-paste').value), names = { avg: 'average viewers', peak: 'peak viewers', follows: 'new followers', subs: 'new subs', chatters: 'unique chatters', views: 'live views', minutes: 'length' };
+    for (const k of ['avg', 'peak', 'follows', 'subs', 'chatters', 'views']) if (got[k] != null) $(`ss-${k}`).value = got[k];
     if (got.minutes != null) $('ss-len').value = lenText(got.minutes);
     const found = Object.keys(got).filter(k => got[k] != null).map(k => names[k]);
     $('ss-read-msg').textContent = found.length ? `Found ${found.join(', ')}. Double-check them before saving.` : 'Couldn’t spot any numbers. Type them in below instead.';
@@ -1423,7 +1426,7 @@
   $('ss-form').addEventListener('submit', async e => {
     e.preventDefault();
     const { status, data } = await api('streamstats', { action: 'save', id: ssEdit, day: $('ss-day').value, title: $('ss-title').value, note: $('ss-note').value, minutes: lenParse($('ss-len').value),
-      ...Object.fromEntries(['avg', 'peak', 'follows', 'chatters', 'views'].map(k => [k, $(`ss-${k}`).value.trim()])) });
+      ...Object.fromEntries(['avg', 'peak', 'follows', 'subs', 'chatters', 'views'].map(k => [k, $(`ss-${k}`).value.trim()])) });
     if (status !== 200) return flash($('ss-msg'), data.error || 'Couldn’t save.');
     ssRows = data.stats || []; ssBest = data.best || null; drawStats(); $('ss-form').hidden = true; flash($('ss-msg'), 'Logged.');
     showRecords(data.records || [], $('ss-day').value);

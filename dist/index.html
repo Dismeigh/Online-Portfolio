@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=ac748883e8"><link rel="stylesheet" href="/css/home.css?v=596266b405">
+  <link rel="stylesheet" href="/core.css?v=f41d126ae4"><link rel="stylesheet" href="/css/home.css?v=596266b405">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -178,7 +178,15 @@
       const intro = document.getElementById('title-intro');
       let seen = false;
       try { seen = sessionStorage.getItem('dismeigh-intro') === '1'; sessionStorage.setItem('dismeigh-intro', '1'); } catch {}
-      if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) { intro.hidden = false; intro.dataset.playing = '1'; }
+      if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        intro.hidden = false; intro.dataset.playing = '1'; intro.dataset.wait = '1';
+        // Start the animation once the page has settled (scripts run, title font loaded), at most 1.5 s from now
+        let started = false;
+        const go = () => { if (started) return; started = true; requestAnimationFrame(() => requestAnimationFrame(() => { delete intro.dataset.wait; })); };
+        setTimeout(go, 1500);
+        const ready = new Promise(r => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r()));
+        Promise.all([ready, document.fonts ? document.fonts.load('400 1em Anton').catch(() => {}) : null]).then(go);
+      }
     })();
   </script>
   <div class="onair-bar" id="onair-bar" role="status" hidden>

@@ -170,3 +170,18 @@ test('sponsorships: packages are editable, requests work while collabs are close
   const row = list.collabs.find(x => x.name === 'Brand Co');
   assert.equal(row.kind, 'Sponsorship: Shoutout b'); assert.equal(row.night, '');
 });
+
+test('stream stats: subscribers are logged, the first sub and sub records are celebrated once', async () => {
+  const save = b => A.post('/api/admin/streamstats', { action: 'save', ...b });
+  let r = await save({ day: '2026-11-01', avg: 5, follows: 2 });
+  assert.equal(r.status, 200); assert.deepEqual(r.json.records.filter(x => /sub/.test(x.kind)), []);
+  r = await save({ day: '2026-11-30', avg: 6, subs: 1 });
+  assert.deepEqual(r.json.records.map(x => x.kind), ['firstsub', 'avg']);
+  const row = r.json.stats.find(x => x.day === '2026-11-30'); assert.equal(row.subs, 1);
+  r = await save({ id: row.id, day: '2026-11-30', avg: 6, subs: 1, note: 'typo fix' });
+  assert.deepEqual(r.json.records, []);
+  r = await save({ day: '2026-12-02', avg: 4, subs: 3 });
+  assert.deepEqual(r.json.records.map(x => x.kind), ['subs']); assert.equal(r.json.records[0].before, 1);
+  r = await save({ day: '2026-12-03', subs: -4 });
+  assert.equal(r.status, 400);
+});

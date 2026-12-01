@@ -752,6 +752,9 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
   animation: introOut 0.5s cubic-bezier(.7, 0, .3, 1) 2.7s forwards;
 }
 .title-intro[hidden] { display: none; }
+/* Held on its first frame until the page has settled (see the script after it in index.html), so a busy page load
+   can't eat the start of the animation */
+.title-intro[data-wait], .title-intro[data-wait] * { animation-play-state: paused !important; }
 .title-intro .slab { position: absolute; }
 .title-intro .slab-a { left: -10vw; right: 30vw; top: 22%; height: 26%; background: var(--mustard); transform: rotate(-3deg) translateX(-110%); animation: slabIn 0.45s cubic-bezier(.2, .8, .2, 1) 0.05s forwards; }
 .title-intro .slab-b { left: 45vw; right: -10vw; bottom: 20%; height: 18%; background: var(--red); transform: rotate(2deg) translateX(110%); animation: slabIn 0.45s cubic-bezier(.2, .8, .2, 1) 0.2s forwards; }
@@ -767,6 +770,13 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
 
 @media (max-width: 700px) {
   .case-card { grid-template-columns: 1fr; transform: none; }
+  /* Phones: slabs above and below the words, so "Now showing" sits on the dark background */
+  .title-intro .slab-a { top: 18%; height: 17%; }
+  .title-intro .slab-b { bottom: 21%; height: 12%; }
+}
+/* Bigger screens: hold the title card a little longer before it wipes away */
+@media (min-width: 701px) {
+  .title-intro { animation-delay: 3.5s; }
 }
 @media (prefers-reduced-motion: reduce) {
   .title-intro { display: none !important; }

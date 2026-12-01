@@ -305,8 +305,10 @@
 .dash-ss-chart svg { display: block; width: 100%; height: auto; margin-top: 0.8rem; }
 .dash-focus { outline: 3px solid var(--mustard); outline-offset: 3px; }
 .dash-ss-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.dash-ss-stats .dash-stat:first-child { grid-column: span 2; }
 @media (min-width: 760px) {
-  .dash-ss-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .dash-ss-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dash-ss-stats .dash-stat:first-child { grid-column: auto; }
 }
 .dash-h4 { margin: 0.9rem 0 0.4rem; font-size: 0.95rem; color: var(--paper); }
 .dash-best-tip { margin: 0.2rem 0 0.4rem; font-size: 1.05rem; color: var(--paper); }
