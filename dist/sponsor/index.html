@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sponsorship report | Dismeigh</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=f41d126ae4"><link rel="stylesheet" href="/css/sponsor.css?v=6cb769eafd">
+</head>
+<body class="client-page sponsor-page">
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <main class="client-wrap">
+    <p class="client-brand"><a href="/press/">Dismeigh</a></p>
+    <section class="client-card" id="card" aria-live="polite">
+      <p class="client-kicker">Sponsorship report</p>
+      <h1 class="client-title" id="title">Loading&hellip;</h1>
+      <p class="client-sub" id="sub"></p>
+      <div id="body" hidden>
+        <div class="sr-stats" id="stats"></div>
+        <h2 class="client-h2">Your link</h2>
+        <p class="sr-link"><span id="link"></span> <button type="button" class="sr-copy" id="copy">Copy</button></p>
+        <p class="sr-hint">Used in chat, on stream panels and on Dismeigh&rsquo;s site. Taps are counted per day; &ldquo;people&rdquo; counts each person once a day. Link-preview robots aren&rsquo;t counted.</p>
+        <div id="taps"></div>
+        <div id="segments"></div>
+        <h2 class="client-h2">Streams during the deal</h2>
+        <div id="streams"></div>
+        <p class="sr-hint">Numbers come from Twitch&rsquo;s stream summaries. Viewer hours = average viewers &times; hours live.</p>
+      </div>
+      <p class="client-updated" id="updated"></p>
+    </section>
+    <p class="client-foot">Questions? <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a>. This page is private: only people with this link can see it.</p>
+  </main>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const t = new URLSearchParams(location.search).get('t') || '';
+    history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(t));
+    const day = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const short = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    const num = v => v == null ? '–' : Number(v).toLocaleString('en-US');
+    const len = m => !m ? '–' : `${Math.floor(m / 60) ? `${Math.floor(m / 60)}h ` : ''}${m % 60 ? `${m % 60}m` : ''}`.trim();
+    fetch('/api/sponsor?t=' + encodeURIComponent(t), { cache: 'no-store' }).then(r => r.json()).then(d => {
+      if (d.error) { $('title').textContent = 'Link not active'; $('sub').textContent = d.error; return; }
+      $('title').textContent = d.name;
+      $('sub').textContent = `${d.package ? d.package + ' · ' : ''}${day(d.start)} to ${day(d.end)}${d.finished ? ' (finished)' : d.started ? ' (running now)' : ' (starts soon)'}`;
+      const T = d.totals, stat = (k, v) => `<div class="sr-stat"><span>${k}</span><b>${v}</b></div>`;
+      $('stats').innerHTML = stat('Streams', num(T.streams)) + stat('Hours live', num(T.hours)) + stat('Avg viewers', num(T.avgViewers)) + stat('Viewer hours', num(T.viewerHours))
+        + stat('Peak viewers', num(T.peak)) + stat('New followers', T.follows == null ? '–' : '+' + num(T.follows)) + stat('Link taps', num(T.taps)) + stat('People who tapped', num(T.people));
+      $('link').textContent = d.link;
+      $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(d.link); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Select and copy'; } setTimeout(() => { $('copy').textContent = 'Copy'; }, 1800); });
+      if (d.taps.length) {
+        const top = Math.max(1, ...d.taps.map(x => x.n));
+        $('taps').innerHTML = `<ul class="sr-bars" aria-label="Link taps per day">${d.taps.slice(-31).map(x => `<li><span>${esc(short(x.day))}</span><span class="sr-bar"><i style="width:${Math.round(x.n / top * 100)}%"></i></span><b>${x.n}</b></li>`).join('')}</ul>`;
+      } else $('taps').innerHTML = '<p class="sr-hint">No taps yet.</p>';
+      if (d.segments.length) $('segments').innerHTML = `<h2 class="client-h2">Your segments</h2><ul class="sr-segs">${d.segments.map(s => `<li>${esc(short(s.day))}${s.logged ? '' : ' <small>(stats coming soon)</small>'}</li>`).join('')}</ul>`;
+      $('streams').innerHTML = d.streams.length ? `<div class="sr-table-wrap"><table class="sr-table"><thead><tr><th scope="col">Day</th><th scope="col">Length</th><th scope="col">Avg</th><th scope="col">Peak</th></tr></thead>
+        <tbody>${d.streams.map(s => `<tr${s.segment ? ' class="is-seg"' : ''}><th scope="row">${esc(short(s.day))}${s.segment ? ' <small>your segment</small>' : ''}</th><td>${esc(len(s.minutes))}</td><td>${num(s.avg)}</td><td>${num(s.peak)}</td></tr>`).join('')}</tbody></table></div>`
+        : `<p class="sr-hint">${d.started ? 'No streams logged in this deal yet.' : 'The deal hasn’t started yet.'}</p>`;
+      $('updated').textContent = `Updated ${new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}. Refresh any time for the latest.`;
+      $('body').hidden = false;
+    }).catch(() => { $('title').textContent = 'Couldn’t load'; $('sub').textContent = 'Check your connection and refresh.'; });
+  })();
+  </script>
+</body>
+</html>

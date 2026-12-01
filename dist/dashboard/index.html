@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=f41d126ae4"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
-  <link rel="stylesheet" href="/dashboard.css?v=15">
+  <link rel="stylesheet" href="/dashboard.css?v=16">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -373,6 +373,23 @@
           <p class="dash-msg" id="cr-msg" role="status"></p>
           <div id="cr-body"></div>
           <p class="dash-hint">The form only shows while &ldquo;Open to collabs&rdquo; is on (Collabs card, below). Requests delete themselves after 120 days.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="sd-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Tracked links and private reports</p><h2 id="sd-h">Sponsor deals</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="sd-new">New deal</button></div>
+          <form id="sd-form" class="dash-job-form" hidden>
+            <div class="dash-two"><div><label for="sd-name">Sponsor</label><input id="sd-name" maxlength="60" required></div><div><label for="sd-package">Package <span>(optional)</span></label><input id="sd-package" maxlength="60" list="sd-packages"><datalist id="sd-packages"></datalist></div></div>
+            <div class="dash-two"><div><label for="sd-start">Starts</label><input id="sd-start" type="date" required></div><div><label for="sd-end">Ends</label><input id="sd-end" type="date" required></div></div>
+            <label for="sd-link">Their link <span>(where your tracked link sends people, https://...)</span></label><input id="sd-link" type="url" maxlength="400" required>
+            <label for="sd-code">Short link name <span>(optional: denizen-dismeigh.com/go/<b id="sd-code-show">name</b>)</span></label><input id="sd-code" maxlength="30" autocapitalize="off" spellcheck="false">
+            <label for="sd-seg">Segment days <span>(the streams with their segment)</span></label>
+            <div class="dash-sd-seg"><input id="sd-seg" type="date"><button type="button" class="dash-btn dash-small" id="sd-seg-add">Add day</button></div>
+            <ul class="dash-sd-chips" id="sd-segs"></ul>
+            <label for="sd-note">Private note <span>(only you see this)</span></label><input id="sd-note" maxlength="300">
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save deal</button><button type="button" class="dash-btn" id="sd-cancel">Cancel</button></div>
+          </form>
+          <p class="dash-msg" id="sd-msg" role="status"></p>
+          <div id="sd-body"></div>
+          <p class="dash-hint">Use the tracked link (/go/...) everywhere you mention the sponsor: chat commands, Twitch panels, your site. The report link is private: send it to the sponsor and they can check their numbers any time. Report numbers come from your Stream stats log, so keep logging streams.</p>
         </section>
         <section class="dash-card" aria-labelledby="rv-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From finished jobs</p><h2 id="rv-h">Client reviews</h2></div></div>
@@ -914,6 +931,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=69" defer></script>
+  <script src="/dashboard.js?v=70" defer></script>
 </body>
 </html>

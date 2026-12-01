@@ -1,0 +1,34 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.client-brand{ margin: 0 0 1rem; font-family: var(--display); font-size: 1.3rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.client-brand a{ color: var(--mustard); text-decoration: none; }
+.client-card{ padding: 1.4rem 1.3rem; background: var(--ink-2, #1d1916); border: 3px solid var(--paper); border-left: 10px solid var(--mustard); box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.5); }
+.client-kicker{ margin: 0; font-family: var(--typed); color: var(--mustard); }
+.client-title{ margin: 0.2rem 0 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 8vw, 3rem); line-height: 1; text-transform: uppercase; color: var(--paper); overflow-wrap: anywhere; }
+.client-sub{ margin: 0.3rem 0 1.2rem; color: var(--paper-dim); }
+.client-updated{ margin: 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.client-h2{ margin: 0.6rem 0 0.5rem; font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; color: var(--paper); }
+.client-doc .client-kicker{ font-size: 0.85rem; }
+.sr-stats{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin: 0 0 1rem; }
+@media (min-width: 600px){.sr-stats{ grid-template-columns: repeat(4, minmax(0, 1fr)); }}
+.sr-stat{ padding: 0.6rem 0.7rem; background: rgba(0, 0, 0, 0.3); border-top: 3px solid var(--mustard); }
+.sr-stat span{ display: block; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.sr-stat b{ font-family: var(--display); font-weight: 400; font-size: 1.6rem; color: var(--paper); }
+.sr-link{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 0 0 0.3rem; font-weight: 700; color: var(--mustard); word-break: break-all; }
+.sr-copy{ min-height: 44px; padding: 0.3rem 0.9rem; background: none; border: 2px solid var(--paper); color: var(--paper); font-family: var(--display); letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.sr-copy:hover, .sr-copy:focus-visible{ background: var(--paper); color: var(--ink); }
+.sr-hint{ margin: 0 0 0.8rem; font-size: 0.88rem; color: var(--paper-dim); }
+.sr-bars{ list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.35rem; }
+.sr-bars li{ display: grid; grid-template-columns: 6.5rem 1fr 2.5rem; gap: 0.6rem; align-items: center; font-size: 0.9rem; color: var(--paper); }
+.sr-bar{ height: 0.7rem; background: rgba(0, 0, 0, 0.35); }
+.sr-bar i{ display: block; height: 100%; background: var(--mustard); }
+.sr-bars b{ text-align: right; }
+.sr-segs{ margin: 0 0 1rem; padding-left: 1.2rem; color: var(--paper); }
+.sr-segs small{ color: var(--paper-dim); }
+.sr-table-wrap{ overflow-x: auto; margin: 0 0 0.6rem; }
+.sr-table{ width: 100%; border-collapse: collapse; font-size: 0.92rem; color: var(--paper); }
+.sr-table th, .sr-table td{ padding: 0.45rem 0.5rem; border-bottom: 1px solid rgba(239, 230, 210, 0.2); text-align: right; }
+.sr-table th:first-child{ text-align: left; font-weight: 600; }
+.sr-table td{ white-space: nowrap; }
+.sr-table thead th{ font-family: var(--typed); font-weight: 400; color: var(--paper-dim); }
+.sr-table tr.is-seg th, .sr-table tr.is-seg td{ background: rgba(227, 169, 43, 0.12); }
+.sr-table small{ color: var(--mustard); font-weight: 400; }

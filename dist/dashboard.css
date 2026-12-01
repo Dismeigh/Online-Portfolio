@@ -425,3 +425,9 @@
 .dash-pk-list { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
 .dash-pk-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.8rem; border: 1px solid var(--line); }
 .dash-pk-list li > span:first-child { display: grid; }
+.dash-sd-seg { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.dash-sd-seg input { flex: 1 1 10rem; }
+.dash-sd-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.6rem; padding: 0; }
+.dash-sd-chips li { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border: 2px solid var(--mustard); color: var(--paper); font-size: 0.9rem; }
+.dash-sd-x { min-width: 36px; min-height: 36px; background: none; border: 0; color: var(--paper); font-size: 1.2rem; cursor: pointer; }
+.dash-sd-x:hover, .dash-sd-x:focus-visible { color: var(--mustard); }

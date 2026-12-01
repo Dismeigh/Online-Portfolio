@@ -1775,6 +1775,60 @@
           <button type="button" class="dash-btn dash-small dash-danger" data-cr="delete" data-id="${c.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No collab requests yet.</p>';
   }
   const loadCollabs = async () => { collabs = (await api('collab')).data.collabs || []; drawCollabs(); };
+  // ---------- Sponsor deals: tracked /go/ links and private reports ----------
+  let deals = [], sdEdit = 0, sdSegs = [];
+  const sdToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const sdDay = d => new Date(d + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  const sdGo = d => `${location.origin}/go/${d.code}`, sdReport = d => `${location.origin}/sponsor/?t=${d.token}`;
+  const drawSegs = () => { $('sd-segs').innerHTML = sdSegs.map(s => `<li><span>${esc(sdDay(s))}</span><button type="button" class="dash-sd-x" data-seg-x="${esc(s)}" aria-label="Remove ${esc(sdDay(s))}">&times;</button></li>`).join(''); };
+  function drawDeals() {
+    const today = sdToday();
+    $('sd-body').innerHTML = deals.length ? `<ul class="dash-list">${deals.map(d => {
+      const state = d.end < today ? 'Finished' : d.start > today ? 'Starts ' + sdDay(d.start) : 'Running';
+      return `<li class="dash-row"><div class="dash-row-main"><b>${esc(d.name)}</b>${d.package ? ` <span class="dash-meta">${esc(d.package)}</span>` : ''}
+        <div class="dash-meta">${esc(sdDay(d.start))} to ${esc(sdDay(d.end))} \u00b7 ${esc(state)} \u00b7 ${d.taps} tap${d.taps === 1 ? '' : 's'} (${d.people} ${d.people === 1 ? 'person' : 'people'})${d.segments.length ? ` \u00b7 ${d.segments.length} segment${d.segments.length === 1 ? '' : 's'}` : ''}</div>
+        <div class="dash-meta">Tracked link: <b>/go/${esc(d.code)}</b>${d.token ? '' : ' \u00b7 report link turned off'}${d.note ? `<br>${esc(d.note)}` : ''}</div></div>
+        <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-sd="go" data-id="${d.id}">Copy tracked link</button>
+          ${d.token ? `<button type="button" class="dash-btn dash-small" data-sd="report" data-id="${d.id}">Copy report link</button><a class="dash-btn dash-small" href="/sponsor/?t=${encodeURIComponent(d.token)}" target="_blank" rel="noopener noreferrer">Open report</a>` : ''}
+          <button type="button" class="dash-btn dash-small" data-sd="edit" data-id="${d.id}">Edit</button>
+          <button type="button" class="dash-btn dash-small" data-sd="newlink" data-id="${d.id}">${d.token ? 'New report link' : 'Turn report link on'}</button>
+          ${d.token ? `<button type="button" class="dash-btn dash-small" data-sd="nolink" data-id="${d.id}">Turn report link off</button>` : ''}
+          <button type="button" class="dash-btn dash-small dash-danger" data-sd="delete" data-id="${d.id}">Delete</button></div></li>`;
+    }).join('')}</ul>` : '<p class="dash-note">No sponsor deals yet. When a brand says yes, add the deal here to get their tracked link and report.</p>';
+  }
+  const loadDeals = async () => {
+    deals = (await api('sponsors')).data.deals || []; drawDeals();
+    fetch('/api/content/sponsors').then(r => r.json()).then(d => { $('sd-packages').innerHTML = (d.sponsors || []).map(p => `<option value="${esc(p.name)}"></option>`).join(''); }).catch(() => {});
+  };
+  const sdFill = (d = {}) => {
+    $('sd-name').value = d.name || ''; $('sd-package').value = d.package || ''; $('sd-start').value = d.start || sdToday(); $('sd-end').value = d.end || '';
+    $('sd-link').value = d.link || ''; $('sd-code').value = d.code || ''; $('sd-note').value = d.note || ''; $('sd-seg').value = '';
+    sdSegs = [...(d.segments || [])]; drawSegs(); $('sd-code-show').textContent = d.code || 'name';
+  };
+  $('sd-new').addEventListener('click', () => { sdEdit = 0; sdFill(); $('sd-form').hidden = false; $('sd-name').focus(); });
+  $('sd-cancel').addEventListener('click', () => { $('sd-form').hidden = true; });
+  $('sd-code').addEventListener('input', () => { $('sd-code-show').textContent = $('sd-code').value.trim().toLowerCase() || 'name'; });
+  $('sd-seg-add').addEventListener('click', () => { const v = $('sd-seg').value; if (v && !sdSegs.includes(v)) { sdSegs.push(v); sdSegs.sort(); drawSegs(); } $('sd-seg').value = ''; });
+  $('sd-segs').addEventListener('click', e => { const x = e.target.closest('[data-seg-x]'); if (x) { sdSegs = sdSegs.filter(s => s !== x.dataset.segX); drawSegs(); } });
+  $('sd-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { status, data } = await api('sponsors', { action: 'save', id: sdEdit, name: $('sd-name').value, package: $('sd-package').value, start: $('sd-start').value, end: $('sd-end').value,
+      link: $('sd-link').value, code: $('sd-code').value, segments: sdSegs, note: $('sd-note').value });
+    if (status !== 200) return flash($('sd-msg'), data.error || 'Couldn\u2019t save.');
+    deals = data.deals || []; drawDeals(); $('sd-form').hidden = true; flash($('sd-msg'), sdEdit ? 'Saved.' : 'Deal added. Copy the tracked link for your chat command and panels.');
+  });
+  $('sd-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sd]'); if (!b) return;
+    const d = deals.find(x => x.id === Number(b.dataset.id)); if (!d) return;
+    const act = b.dataset.sd;
+    if (act === 'go' || act === 'report') { const url = act === 'go' ? sdGo(d) : sdReport(d); try { await navigator.clipboard.writeText(url); flash($('sd-msg'), act === 'go' ? 'Tracked link copied.' : `Report link copied. Send it to ${d.name}.`); } catch { prompt('Copy this link:', url); } return; }
+    if (act === 'edit') { sdEdit = d.id; sdFill(d); $('sd-form').hidden = false; return $('sd-name').focus(); }
+    if (act === 'newlink' && d.token && !confirm('Make a new report link? The old one stops working.')) return;
+    if (act === 'delete' && !confirm(`Delete the ${d.name} deal? Its tracked link stops working and its tap counts are deleted.`)) return;
+    const { status, data } = await api('sponsors', { action: act, id: d.id });
+    if (status !== 200) return flash($('sd-msg'), data.error || 'Couldn\u2019t do that.');
+    deals = data.deals || []; drawDeals();
+  });
   $('cr-body').addEventListener('click', async e => {
     const b = e.target.closest('[data-cr]'); if (!b) return;
     if (b.dataset.cr === 'delete' && !confirm('Delete this collab request?')) return;
@@ -1800,7 +1854,7 @@
     if (status !== 200) return flash($('rv-msg'), data.error || 'Couldn\u2019t save.');
     reviews = data.reviews || []; drawReviews(); flash($('rv-msg'), b.dataset.rv === 'approve' ? 'Approved. It\u2019s on the Work page now.' : 'Saved.', true);
   });
-  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadIncome(); loadCollabs(); loadReviews(); loaders.site(); };   // site: commissions + collab settings live on this tab
+  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadIncome(); loadCollabs(); loadDeals(); loadReviews(); loaders.site(); };   // site: commissions + collab settings live on this tab
   const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); return data; };
   $('rq-refresh').addEventListener('click', loaders.clients);
   document.querySelectorAll('#rq-filter [data-rq]').forEach(b => b.addEventListener('click', () => { rqView = b.dataset.rq; document.querySelectorAll('#rq-filter [data-rq]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRequests(); }));

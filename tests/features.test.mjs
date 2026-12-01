@@ -185,3 +185,41 @@ test('stream stats: subscribers are logged, the first sub and sub records are ce
   r = await save({ day: '2026-12-03', subs: -4 });
   assert.equal(r.status, 400);
 });
+
+test('sponsor deals: tracked link counts people once a day, skips robots, report is private and correct', async () => {
+  const save = b => A.post('/api/admin/sponsors', { action: 'save', ...b });
+  assert.equal((await save({ name: 'Acme', start: '2026-12-01', end: '2026-12-31', link: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await save({ name: 'Acme', start: '2026-12-01', end: '2026-12-31', link: 'https://www.denizen-dismeigh.com/x' })).status, 400);
+  assert.equal((await save({ name: 'Acme', start: '2026-12-31', end: '2026-12-01', link: 'https://acme.example' })).status, 400);
+  await A.post('/api/admin/streamstats', { action: 'save', day: '2026-11-15', avg: 6, peak: 9, minutes: 120 });
+  let r = await save({ name: 'Acme Energy!', package: 'Shoutout', start: '2026-11-01', end: '2099-01-01', link: 'https://acme.example/?ref=dm', segments: ['2026-11-15', 'nope'] });
+  assert.equal(r.status, 200, r.text);
+  const deal = r.json.deals.find(d => d.name === 'Acme Energy!');
+  assert.equal(deal.code, 'acme-energy'); assert.deepEqual(deal.segments, ['2026-11-15']); assert.ok(deal.token.length >= 20);
+  assert.equal((await save({ name: 'Other', start: '2026-11-01', end: '2026-11-02', link: 'https://o.example', code: 'acme-energy' })).status, 400);
+  // Taps: same person twice = 1 person; a link-preview robot isn't counted
+  const a = S.visitor(), b = S.visitor();
+  const go = await a.get('/go/acme-energy');
+  assert.equal(go.status, 302); assert.equal(go.headers.get('location'), 'https://acme.example/?ref=dm');
+  await a.get('/go/acme-energy'); await b.get('/go/acme-energy');
+  await a.get('/go/acme-energy', { 'User-Agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' });
+  assert.equal((await a.get('/go/nope-not-real')).headers.get('location'), '/');
+  // Report: only with the right link
+  assert.equal((await a.get('/api/sponsor?t=wrong')).status, 404);
+  const rep = await a.get(`/api/sponsor?t=${deal.token}`);
+  assert.equal(rep.status, 200); assert.equal(rep.headers.get('cache-control'), 'no-store');
+  assert.equal(rep.json.totals.taps, 3); assert.equal(rep.json.totals.people, 2);
+  assert.ok(rep.json.totals.streams >= 1); assert.ok(rep.json.streams.some(s => s.segment && s.day === '2026-11-15'));
+  assert.equal(rep.json.link, 'https://www.denizen-dismeigh.com/go/acme-energy');
+  assert.ok(!('note' in rep.json) && !('token' in rep.json));
+  // A new report link kills the old one; turning it off kills it too
+  r = await A.post('/api/admin/sponsors', { action: 'newlink', id: deal.id });
+  assert.equal((await a.get(`/api/sponsor?t=${deal.token}`)).status, 404);
+  const tok2 = r.json.deals.find(d => d.id === deal.id).token;
+  assert.equal((await a.get(`/api/sponsor?t=${tok2}`)).status, 200);
+  await A.post('/api/admin/sponsors', { action: 'nolink', id: deal.id });
+  assert.equal((await a.get(`/api/sponsor?t=${tok2}`)).status, 404);
+  assert.ok([401, 403].includes((await a.get('/api/admin/sponsors')).status));
+  const page = await a.get('/sponsor/?t=x');
+  assert.equal(page.headers.get('referrer-policy'), 'no-referrer'); assert.match(page.headers.get('x-robots-tag'), /noindex/);
+});

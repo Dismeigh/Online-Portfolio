@@ -50,6 +50,7 @@ test('a backup restores the newer settings into an empty site', async () => {
   const id = (await A.get('/api/admin/gamenights')).json.nights[0].id;
   await A.post('/api/admin/gamenights', { action: 'champ', id, winner: 'Ed', moment: 'Survived on 1 HP' });
   await A.post('/api/admin/kill', { arcade: true });
+  await A.post('/api/admin/sponsors', { action: 'save', name: 'Bluebird', start: '2026-12-01', end: '2026-12-31', link: 'https://bluebird.example', segments: ['2026-12-05'] });
   const backup = (await A.get('/api/admin/backup')).json;
   assert.ok(backup.extras, 'backup has the newer settings');
 
@@ -64,6 +65,8 @@ test('a backup restores the newer settings into an empty site', async () => {
     const nights = (await F.get('/api/admin/gamenights')).json;
     assert.equal(nights.nights[0].game, 'Phasmophobia'); assert.equal(nights.nights[0].champ?.winner, 'Ed');
     assert.equal((await F.get('/api/admin/kill')).json.switches.arcade.on, true);
+    const deal = (await F.get('/api/admin/sponsors')).json.deals[0];
+    assert.equal(deal.code, 'bluebird'); assert.equal(deal.end, '2026-12-31'); assert.deepEqual(deal.segments, ['2026-12-05']);
   } finally { await fresh.close(); }
 });
 
