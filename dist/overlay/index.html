@@ -163,21 +163,21 @@
     function cat() {
       const SPR = {
         sit: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
-        walkA: ['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w'],
-        walkB: ['............o.o.', '............opo.', '...........ooeoo', '.o.........oowwp', '.ooooooooooooww.', '..ododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '...oo.......ww..', '...w.w.....w.w..'],
+        walkA: ['...............o...o..', 'o.............opo.opo.', 'o.............ooooooo.', 'o............oooooeoow', '.o...........oooooowwp', '..oooooooooooooooooww.', '..ooddooddoooooww.....', '..oooddooooooowww.....', '...ooooooooooowww.....', '...oooooowwwwwww......', '..oo.oo......ww.ww....', '..oo..oo....ww...ww...', '..ww...ww...ww....ww..'],
+        walkB: ['...............o...o..', 'o.............opo.opo.', 'o.............ooooooo.', 'o............oooooeoow', '.o...........oooooowwp', '..oooooooooooooooooww.', '..ooddooddoooooww.....', '..oooddooooooowww.....', '...ooooooooooowww.....', '...oooooowwwwwww......', '...ooo.......www......', '...oo.o......ww.w.....', '...ww.ww.....ww.ww....'],
         sleep: ['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.'],
         swat: ['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........'],
         swatReady: ['.........o...o.......', '........opo.opo......', '........ooooooo......', '.......oooooeoow.....', '.......oooooowwp.....', '........oooooww......', '....ooooooooowwo.....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.ww......'],
         tail: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', 'o......oowwpwwoo', 'o.......owwwwwo.', '.o..oooooowwwo..', '.oooddooddwwwo..', '..oooddooowwwoo.', '..oooooooowwwwo.', '..oooooooowwwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
         groomA: ['.........o...o...', '........opo.opo..', '........ooowooo..', '.......oo-owo-oow', '.......oowwpwwoww', '........owwpwwww.', '....ooooooowwwww.', '...ooddooddwwwo..', '..oooddooowwwoo..', 'o.ooooooooowwwo..', 'o.ooooooooowwwo..', '.oooooooooowwwo..', '..ww.ww...ww.....'],
         groomB: ['.........o...o...', '........opo.opo..', '........ooowooo..', '.......oo-owo-oo.', '.......oowwpwwoow', '........owwwwwoww', '....ooooooowwwww.', '...ooddooddwwwo..', '..oooddooowwwoo..', 'o.ooooooooowwwo..', 'o.ooooooooowwwo..', '.oooooooooowwwo..', '..ww.ww...ww.....'],
-        stretch: ['o..................', 'o..................', '.o.................', '.oooo..............', 'oooddoo............', 'oooooooo..o...o....', '.ooooooooopo.opo...', '.oooooooooooowoo...', '..oo.oooooeowoeo...', '..oo..ooooowpwwo...', '..oo...ooowwwwo....', '..ww...wwwwwwwwwwww'],
+        stretch: ['o.....................', 'o.....................', '.o.oooo...............', '..oddoooo.............', '..ooddooooo...........', '..ooooooooooo..o...o..', '...oooooooooooopo.opo.', '...oooooooooooooooooo.', '...oo.ooooooooooooeoow', '...oo...oooowoooooowwp', '...oo.oo......oooooww.', '...oo.oo..wwwwwwwwwwww', '...ww.ww..wwwwwwwwwwww'],
         yawn: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......oo-owo-oo', '.......oowwpwwoo', '........owpppwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
       };
       const COL = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', '-': '#3f434b' };
       const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
       const bday = day.slice(5) === '12-01' && Number(day.slice(0, 4)) > 2026, HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], HC = { Y: '#e3a92b', P: '#ec7fa0' };
-      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 10, swat: 9, swatReady: 9, yawn: 9, tail: 9, groomA: 9, groomB: 9, stretch: 10 }, HAT_Y = { stretch: 5 };
+      const S = 6, HAT_X = { sit: 9, walkA: 15, walkB: 15, sleep: 10, swat: 9, swatReady: 9, yawn: 9, tail: 9, groomA: 9, groomB: 9, stretch: 15 }, HAT_Y = { stretch: 5 };
       const svg = name => {
         const rows = SPR[name], top = bday ? HAT.length - 1 : 0; let r = '';
         rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
@@ -191,7 +191,7 @@
       stage.append(say, walker); document.body.append(stage);
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       let x = 40, dir = 1, mode = 'sit', frame = 0, until = Date.now() + 4000, pose = '';
-      const W = () => innerWidth - 16 * S - 20;
+      const W = () => innerWidth - 22 * S - 20;
       const draw = p => { if (p !== pose) { walker.innerHTML = svg(p); pose = p; } walker.style.transform = `translateX(${Math.round(x)}px)`; walker.classList.toggle('left', dir < 0); };
       // His day: he wanders, sits, flicks his tail, grooms and stretches on his own, and takes a nap now and then
       // (every 12 to 25 minutes, for 1 to 2 minutes), like a real cat. Chat only nudges him: see "Chat mood" below.

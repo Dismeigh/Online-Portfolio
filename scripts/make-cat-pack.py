@@ -5,7 +5,7 @@ from PIL import Image
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'cat', 'pack')
 COL={'o':'#7a808c','d':'#6b707c','w':'#f3f1ec','p':'#eaa2a8','e':'#141416','s':'#cfccc4','-':'#3f434b','R':'#d23a2f','W':'#f4efe4','Y':'#e3a92b','P':'#ec7fa0','h':'#e0465a','k':'#14110f','z':'#efe6d2'}
 SIT=['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.']
-WALK=['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w']
+WALK=['...............o...o..', 'o.............opo.opo.', 'o.............ooooooo.', 'o............oooooeoow', '.o...........oooooowwp', '..oooooooooooooooooww.', '..ooddooddoooooww.....', '..oooddooooooowww.....', '...ooooooooooowww.....', '...oooooowwwwwww......', '..oo.oo......ww.ww....', '..oo..oo....ww...ww...', '..ww...ww...ww....ww..']
 SLEEP=['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.']
 SWAT=['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........']
 PEEK=['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.']
