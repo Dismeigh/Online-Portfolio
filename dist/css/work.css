@@ -132,6 +132,7 @@
 .work-voice-quote{ color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
 @media (max-width: 560px){.work-voice{ grid-template-columns: 1fr; gap: 0.6rem; }.work-voice-mic{ width: 44px; height: 44px; }}
 #case-more{ display: grid; gap: 1.6rem; margin-top: 1.6rem; }
+#case-more:empty{ display: none; }
 .case-card.is-text{ grid-template-columns: 1fr; }
 .case-review{ margin: 0.6rem 0; padding: 0.5rem 0.8rem; border-left: 4px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
 .case-review p{ margin: 0; font-style: italic; }

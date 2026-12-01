@@ -75,14 +75,16 @@ def shoot(browser, url, size):
     except Exception: pass
     page.wait_for_timeout(1500)
     # Anything still saying "Loading..." (like the arcade scoreboard) gets up to 8 s more to fill in
-    try: page.wait_for_function('() => !/Loading\u2026|Loading\.\.\./.test(document.body.innerText)', timeout=8000)
+    try: page.wait_for_function(r'() => !/Loading\u2026|Loading\.\.\./.test(document.body.innerText)', timeout=8000)
     except Exception: pass
     page.evaluate('s => { for (const [sel, t] of Object.entries(s)) document.querySelectorAll(sel).forEach(e => { e.textContent = t; e.hidden = false; }); }', STEADY)
     page.evaluate('() => { document.activeElement?.blur?.(); scrollTo(0, 0); }'); page.wait_for_timeout(300)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
+    # Heights of the main parts, so a "size changed" report can say which part grew or shrank
+    layout = page.evaluate('() => Object.fromEntries([...document.querySelectorAll("main [id], main section, footer")].slice(0, 120).map((e, i) => [(e.id ? "#" + e.id : e.tagName.toLowerCase() + ":" + i), Math.round(e.getBoundingClientRect().height)]))')
     ctx.close()
-    return png
+    return png, layout
 
 def compare(old_path, new_png, name):
     import io
@@ -112,11 +114,16 @@ def main():
                 if only and only not in name: continue
                 for size in SIZES:
                     key = f'{name}-{size}'; base = os.path.join(BASE, key + '.png')
-                    png = shoot(browser, url + path, size)
+                    png, layout = shoot(browser, url + path, size)
+                    lay = base[:-4] + '.json'
                     if update or not os.path.exists(base):
-                        open(base, 'wb').write(png); made.append(key); continue
+                        open(base, 'wb').write(png); json.dump(layout, open(lay, 'w')); made.append(key); continue
                     why, new, marked = compare(base, png, key)
                     if why:
+                        if why.startswith('size') and os.path.exists(lay):
+                            old = json.load(open(lay))
+                            moved = [f'{k} {old.get(k)}->{v}' for k, v in layout.items() if old.get(k) != v][:8]
+                            if moved: why += ' (' + ', '.join(moved) + ')'
                         problems.append(f'{key}: {why}')
                         new.save(os.path.join(OUT, key + '-new.png'))
                         if marked: marked.save(os.path.join(OUT, key + '-diff.png'))
