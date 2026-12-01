@@ -19,6 +19,8 @@
 .verdict-pips i{ width: 1.1rem; height: 0.7rem; background: #3a322b; transform: skewX(-18deg); }
 .verdict-label{ font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); }
 .verdict-take{ margin: 0.6rem 0 0; color: var(--paper); }
+.pluto-stamp{ display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0.15rem 0.55rem 0.15rem 0.4rem; border: 2px solid #9aa1ae; color: #e6e8ee; background: #3b3f48; font-family: var(--typed); font-size: 0.8rem; transform: rotate(-2deg); }
+.pluto-stamp svg{ flex: none; color: #eaa2a8; }
 .backlog-cols{ display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; }
 .backlog-col{ padding: 0.9rem 1rem 1rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--teal); }
 .backlog-col.is-next{ border-top-color: var(--mustard); }

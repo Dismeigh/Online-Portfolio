@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/cat.css?v=440a1e038a">
+  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/cat.css?v=7ff6b17ee9">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Cat’s Diary", "item": "https://www.denizen-dismeigh.com/cat/"}]}</script>
 </head>
@@ -162,6 +162,11 @@
         <div class="diary-today" id="diary-today" hidden><p class="diary-day" id="diary-today-day"></p><p class="diary-text" id="diary-today-text"></p></div>
         <ol class="diary-list" id="diary-list"></ol>
         <p class="log-empty" id="diary-empty">Loading&hellip;</p>
+        <section class="pluto-photos" id="photos" aria-labelledby="photos-h" hidden>
+          <h2 id="photos-h">The real Pluto</h2>
+          <p>Pixel Pluto is drawn from a real cat with the same gray and white coat. Here he is in person.</p>
+          <ul class="pluto-photo-list" id="pluto-photo-list"></ul>
+        </section>
         <section class="cat-pack" aria-labelledby="pack-h">
           <h2 id="pack-h">Take Pluto with you</h2>
           <p>Pluto, the ship&rsquo;s cat, as emoji and stickers for your Discord server. Tap one to save it, or grab the whole pack. Free to use in your own server and posts.</p>
@@ -234,6 +239,23 @@
       }
       const list = ((d && d.entries) || []).filter(e => e.day !== d?.today?.day);
       document.getElementById('diary-list').replaceChildren(...list.map(e => { const li = el('li', 'diary-entry'); li.append(el('p', 'diary-day', `Day ${e.n} \u00b7 ${when(e.day)}${e.birthday ? ' \u00b7 birthday' : e.stream ? ' \u00b7 stream day' : ''}`), el('p', 'diary-text', e.text)); const dd = doodle(e.doodle); if (dd) { li.classList.add('has-doodle'); li.append(dd); } return li; }));
+      // Pluto's photo corner: pixel Pluto first, then the real one
+      const photos = (d && Array.isArray(d.photos) ? d.photos : []).filter(p => p && /^\/(cat\/photos\/[\w-]+\.webp|api\/plutophoto\?id=\d+)$/.test(p.src));
+      if (photos.length) {
+        const ns = 'http://www.w3.org/2000/svg', px = document.createElementNS(ns, 'svg'), SIT = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'];
+        const C = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416' };
+        px.setAttribute('viewBox', '-2 -2 20 17'); px.setAttribute('shape-rendering', 'crispEdges'); px.setAttribute('role', 'img'); px.setAttribute('aria-label', 'Pixel Pluto, sitting');
+        SIT.forEach((row, y) => [...row].forEach((c, x) => { if (!C[c]) return; const r = document.createElementNS(ns, 'rect'); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1.02); r.setAttribute('height', 1.02); r.setAttribute('fill', C[c]); px.append(r); }));
+        const first = el('li', 'pluto-photo is-pixel'), fig = el('figure'); fig.append(px, el('figcaption', '', 'Pixel Pluto, on duty on every page')); first.append(fig);
+        const cards = photos.map(p => {
+          const li = el('li', 'pluto-photo'), f = el('figure'), a = el('a'), img = new Image();
+          a.href = p.src; a.target = '_blank'; a.rel = 'noopener';
+          img.src = p.src; img.width = Number(p.w) || 800; img.height = Number(p.h) || 800; img.loading = 'lazy'; img.decoding = 'async'; img.alt = p.caption ? `Photo: ${p.caption}` : 'Photo of Pluto';
+          a.append(img); f.append(a); if (p.caption) f.append(el('figcaption', '', p.caption)); li.append(f); return li;
+        });
+        document.getElementById('pluto-photo-list').replaceChildren(first, ...cards);
+        document.getElementById('photos').hidden = false;
+      }
       document.getElementById('diary-empty').textContent = list.length ? '' : (d?.today ? 'That\u2019s the first page. Come back tomorrow for the next one.' : 'The diary starts soon.');
     }).catch(() => { document.getElementById('diary-empty').textContent = 'Pluto is hiding his diary right now. Try again later.'; });
 

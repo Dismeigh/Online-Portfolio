@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
-  <link rel="stylesheet" href="/dashboard.css?v=26">
+  <link rel="stylesheet" href="/dashboard.css?v=27">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -253,7 +253,7 @@
         <section class="dash-card dash-card-content" aria-labelledby="content-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Edit the site</p><h2 id="content-h">Content</h2></div></div>
           <div class="dash-pick" id="content-pick" role="group" aria-label="What to edit">
-            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="bounties" aria-pressed="true">Bounties</button><button type="button" data-content="pinned">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="bounties" aria-pressed="true">Bounties</button><button type="button" data-content="pinned">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button><button type="button" data-content="approved">Pluto approved</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button><button type="button" data-content="casting">Voice casting sheet</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
@@ -808,6 +808,17 @@
             <p class="dash-msg" id="look-msg" role="status"></p>
           </form>
         </section>
+        <section class="dash-card" aria-labelledby="pp-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">On Pluto&rsquo;s diary page</p><h2 id="pp-h">Pluto&rsquo;s photo corner</h2></div></div>
+          <p class="dash-note">Real photos of Pluto, shown next to pixel Pluto on <a class="dash-link" href="/cat/#photos" target="_blank" rel="noopener">/cat/</a>. Photos are shrunk and re-saved here before they upload, which removes hidden photo data like location. Up to 12. Pick ones without your address, people or anything private in them.</p>
+          <form id="pp-form">
+            <label for="pp-file">Photo</label><input id="pp-file" type="file" accept="image/*">
+            <label for="pp-cap">Caption <span>(optional)</span></label><input id="pp-cap" maxlength="80" placeholder="Pluto, on the job">
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Add photo</button></div>
+            <p class="dash-msg" id="pp-msg" role="status"></p>
+          </form>
+          <ul class="dash-pp-list" id="pp-list"></ul>
+        </section>
         <section class="dash-card" aria-labelledby="db-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">VTuber in progress</p><h2 id="db-h">Debut page</h2></div><span class="dash-chip" id="db-chip"><span class="dash-dot" aria-hidden="true"></span><span id="db-chip-text">Hidden</span></span></div>
           <p class="dash-note">A countdown page at /debut/ with a &ldquo;signal&rdquo; teaser that gets clearer as the day gets closer. At the debut time it flips to your model, credits and VOD. Until then, the model, credits and VOD stay on the server, so nobody can spoil it by peeking at the page code.</p>
@@ -998,6 +1009,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=85" defer></script>
+  <script src="/dashboard.js?v=86" defer></script>
 </body>
 </html>

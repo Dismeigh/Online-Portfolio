@@ -948,6 +948,21 @@ if (!window.__dismeighErrors) {
   })();
   
 
+  // Pluto approved: his paw stamp (and what he thinks) next to "Now playing" while a stamped clip is up
+  (() => {
+    const stamp = document.getElementById('clip-pluto'), count = document.getElementById('clip-count'), panels = [...document.querySelectorAll('.clip-panel')];
+    if (!stamp || !count || !panels.length) return;
+    let picks = [];
+    const paw = '<svg viewBox="0 0 8 7" width="16" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h2v2H1zM5 0h2v2H5zM0 2h2v2H0zM6 2h2v2H6zM2 3h4v4H2z"/></svg>';
+    const draw = () => {
+      const n = Math.max(0, panels.findIndex(p => p.classList.contains('is-active'))) + 1, p = picks.find(x => x.clip === n);
+      stamp.hidden = !p; if (!p) return;
+      stamp.innerHTML = `${paw}<b>Pluto approved</b>`; if (p.note) { const q = document.createElement('span'); q.className = 'pluto-note'; q.textContent = `\u201c${p.note}\u201d`; stamp.append(q); }
+    };
+    new MutationObserver(draw).observe(count, { childList: true, characterData: true, subtree: true });
+    fetch('/api/content/approved').then(r => (r.ok ? r.json() : null)).then(d => { picks = (d?.approved || []).filter(x => x && Number.isInteger(x.clip)); draw(); }).catch(() => {});
+  })();
+
   // Clip of the Month: vote for the clip that's showing; last month's winner gets a badge
   (() => {
     const box = document.getElementById('clip-vote'), btn = document.getElementById('clip-vote-btn'), msg = document.getElementById('clip-vote-msg'), badge = document.getElementById('clip-winner');

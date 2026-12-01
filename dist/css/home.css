@@ -755,6 +755,10 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .clip-vote-btn:hover, .clip-vote-btn:focus-visible{ background: var(--mustard); color: var(--ink); }
 .clip-vote-btn[aria-pressed="true"]{ background: var(--mustard); color: var(--ink); }
 .clip-vote-msg{ font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+.pluto-stamp{ display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0.15rem 0.55rem 0.15rem 0.4rem; border: 2px solid #9aa1ae; color: #e6e8ee; background: #3b3f48; font-family: var(--typed); font-size: 0.8rem; transform: rotate(-2deg); }
+.pluto-stamp svg{ flex: none; color: #eaa2a8; }
+.clip-pluto{ margin: 0 0 0 0.6rem; flex-wrap: wrap; }
+.clip-pluto .pluto-note{ font-style: italic; opacity: 0.9; }
 .clip-winner{ margin-left: 0.6rem; padding: 0.15rem 0.55rem; background: var(--red); color: var(--paper); font-family: var(--typed); font-size: 0.8rem; }
 .show-add{ flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.25rem; font-size: 0.8rem; }
 .show-add a, .show-add button{ display: inline-flex; align-items: center; min-height: 1.75rem; padding: 0; background: none; border: 0; color: var(--mustard); font: inherit; font-family: var(--typed); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

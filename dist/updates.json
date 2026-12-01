@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-01",
+      "title": "The real Pluto",
+      "text": "Pluto's diary page now has photos of the real cat next to pixel Pluto. He also writes about what was played on stream nights, and his paw stamp marks the clips and games he approves of.",
+      "link": "/cat/#photos"
+    },
+    {
+      "date": "2026-12-01",
       "title": "Meet Pluto",
       "text": "The ship's cat has a name now: Pluto, a gray and white cat based on Dismeigh's real one. He got a fresh look too, and still signs the Ship's Log every week.",
       "link": "/cat/"

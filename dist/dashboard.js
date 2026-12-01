@@ -360,7 +360,7 @@
     ] },
     verdicts: { note: 'Dismeigh’s Verdicts on the Shelf page.', fields: [
       F('game', 'Game', 'text', { max: 60, required: true }), F('score', 'Score', 'select', { options: [[5, '5 · Masterpiece'], [4, '4 · Solid'], [3, '3 · Decent'], [2, '2 · Rough ride'], [1, '1 · Uninstalled']] }),
-      F('take', 'Hot take', 'text', { max: 160 }),
+      F('take', 'Hot take', 'text', { max: 160 }), F('pluto', 'Pluto approved?', 'select', { options: [['', 'No'], ['true', 'Yes: paw stamp on it']] }),
     ] },
     crew: { note: 'The Crew. Live status, game and profile picture come from Twitch automatically.', fields: [
       F('name', 'Name (as shown)', 'text', { max: 30, required: true }), F('twitch', 'Twitch username', 'text', { max: 25, required: true }), F('note', 'About them', 'textarea', { max: 200 }),
@@ -377,6 +377,10 @@
     meets: { note: 'Car meets on the Garage page. Past ones hide themselves the day after. Use the meet\u2019s public spot or city, never your home.', fields: [
       F('name', 'Meet', 'text', { max: 80, required: true }), F('date', 'Date', 'date', { required: true }), F('time', 'Time (like 18:30, optional)', 'text', { max: 5 }),
       F('place', 'Where (venue or city)', 'text', { max: 80 }), F('link', 'Event link (https://..., optional)', 'text', { max: 300 }), F('note', 'Note (optional)', 'text', { max: 160 }),
+    ] },
+    approved: { note: 'Pluto\u2019s paw stamp on clips in the home page carousel. Pick a clip and, if you like, what Pluto thinks of it. It shows next to \u201cNow playing\u201d while that clip is up. Games get theirs in Verdicts.', fields: [
+      F('clip', 'Clip', 'select', { options: [['1', 'Clip 1'], ['2', 'Clip 2'], ['3', 'Clip 3'], ['4', 'Clip 4'], ['5', 'Clip 5'], ['6', 'Clip 6'], ['7', 'Clip 7'], ['8', 'Clip 8']] }),
+      F('note', 'What Pluto thinks (optional)', 'text', { max: 100 }),
     ] },
     newyear: { note: 'Your goals for the channel next year, shown on the New Year\u2019s Eve countdown page (/newyear/). Up to 12, in the order you want them.', fields: [
       F('goal', 'Goal', 'text', { max: 120, required: true }),
@@ -437,7 +441,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'bounties', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');
@@ -859,8 +863,53 @@
       <tbody>${d.pages.map(p => `<tr><th scope="row">${esc(pname(p.page))}</th><td>${p.visits}</td>${rvCell('lcp', p.lcp)}${rvCell('cls', p.cls)}${rvCell('inp', p.inp)}${rvCell('ttfb', p.ttfb)}</tr>`).join('')}</tbody></table></div>`;
   }
   $('rv-days').addEventListener('change', loadVitals); $('rv-dev').addEventListener('change', loadVitals);
+  // ---------- Pluto's photo corner ----------
+  const drawPluto = d => {
+    const list = d.photos || [];
+    $('pp-form').querySelector('button').disabled = !d.uploads;
+    if (!d.uploads) $('pp-msg').textContent = 'Photo uploads need the file storage (R2) switched on. The starter photos still show.';
+    $('pp-list').innerHTML = list.map((p, i) => `<li class="dash-pp${p.hidden ? ' is-hidden' : ''}"><img src="${esc(p.src)}" alt="" width="96" height="${Math.round(96 * (p.h || 1) / (p.w || 1))}" loading="lazy">
+      <div class="dash-pp-main">${p.starter ? `<p class="dash-meta">Starter photo${p.hidden ? ' · hidden' : ''}</p><p>${esc(p.caption)}</p>` : `<label class="dash-sr" for="pp-c-${esc(p.id)}">Caption</label><input id="pp-c-${esc(p.id)}" data-ppcap="${esc(p.id)}" maxlength="80" value="${esc(p.caption)}" placeholder="Caption (optional)">`}
+      <div class="dash-row-actions">${p.starter ? `<button type="button" class="dash-btn dash-small" data-pp="${esc(p.id)}" data-ppa="${p.hidden ? 'show' : 'hide'}">${p.hidden ? 'Show' : 'Hide'}</button>`
+        : `<button type="button" class="dash-btn dash-small" data-pp="${esc(p.id)}" data-ppa="up" ${i === 0 ? 'disabled' : ''}>Up</button><button type="button" class="dash-btn dash-small" data-pp="${esc(p.id)}" data-ppa="down" ${list[i + 1]?.starter || i === list.length - 1 ? 'disabled' : ''}>Down</button><button type="button" class="dash-btn dash-small dash-danger" data-pp="${esc(p.id)}" data-ppa="remove">Remove</button>`}</div></div></li>`).join('');
+  };
+  const loadPluto = () => api('plutophotos').then(r => drawPluto(r.data)).catch(() => {});
+  // Shrink to at most 1600px and re-save in the browser: the new file has no hidden photo data (EXIF, location)
+  const cleanPhoto = file => new Promise((ok, no) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(url);
+      cv.toBlob(b => (b && b.type === 'image/webp' ? ok({ b, w, h }) : cv.toBlob(j => (j ? ok({ b: j, w, h }) : no()), 'image/jpeg', 0.85)), 'image/webp', 0.82);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); no(); }; img.src = url;
+  });
+  $('pp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = $('pp-file').files[0]; if (!f) { flash($('pp-msg'), 'Pick a photo first.'); return; }
+    $('pp-msg').textContent = 'Cleaning and uploading…';
+    try {
+      const { b, w, h } = await cleanPhoto(f);
+      const r = await fetch(`/api/admin/plutophotos?w=${w}&h=${h}&caption=${encodeURIComponent($('pp-cap').value.trim())}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b, credentials: 'same-origin' });
+      if (r.status === 401) { location.reload(); return; }
+      const d = await r.json().catch(() => ({}));
+      if (d.error) { $('pp-msg').textContent = d.error; return; }
+      $('pp-form').reset(); flash($('pp-msg'), 'Added. It’s on the diary page now.'); drawPluto(d);
+    } catch { $('pp-msg').textContent = 'Couldn’t read that photo. Try a JPG or PNG.'; }
+  });
+  $('pp-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-ppa]'); if (!b) return;
+    if (b.dataset.ppa === 'remove' && !confirm('Remove this photo from the site? This can’t be undone.')) return;
+    const { data } = await api('plutophotos', { id: b.dataset.pp, action: b.dataset.ppa });
+    if (data.error) flash($('pp-msg'), data.error); else drawPluto(data);
+  });
+  $('pp-list').addEventListener('change', async e => {
+    const i = e.target.closest('[data-ppcap]'); if (!i) return;
+    const { data } = await api('plutophotos', { id: i.dataset.ppcap, action: 'caption', caption: i.value });
+    flash($('pp-msg'), data.error || 'Caption saved.');
+  });
   loaders.site = async () => {
-    loadDebut(); loadVitals();
+    loadDebut(); loadVitals(); loadPluto();
     loadErrs(); loadCsp(); loadTrash();
     const { data } = await api('site');
     const b = data.banner;

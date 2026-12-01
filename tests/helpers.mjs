@@ -37,7 +37,9 @@ export async function site() {
       cookie = f.headers.getSetCookie().map(c => c.split(';')[0]).filter(c => !c.endsWith('=')).join('; ');
       if (f.status !== 200 || !cookie) throw new Error('Login failed: ' + f.status + ' ' + await f.text());
     }
-    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }) };
+    // raw: send bytes (like a picture) instead of JSON
+    const raw = async (p, body, type) => { const r = await fetch(s.url + p, { method: 'POST', headers: { Origin: s.url, 'x-fake-ip': '203.0.113.250', 'Content-Type': type, Cookie: cookie }, body }); const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch {} return { status: r.status, json }; };
+    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }), raw };
   };
   return { ...s, visitor, admin };
 }

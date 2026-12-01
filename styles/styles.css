@@ -3396,6 +3396,11 @@ html:has(.dash-body) { background: var(--ink); }
 .clip-vote-btn:hover, .clip-vote-btn:focus-visible { background: var(--mustard); color: var(--ink); }
 .clip-vote-btn[aria-pressed="true"] { background: var(--mustard); color: var(--ink); }
 .clip-vote-msg { font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+/* Pluto approved: his paw stamp on clips and game verdicts */
+.pluto-stamp { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.5rem 0 0; padding: 0.15rem 0.55rem 0.15rem 0.4rem; border: 2px solid #9aa1ae; color: #e6e8ee; background: #3b3f48; font-family: var(--typed); font-size: 0.8rem; transform: rotate(-2deg); }
+.pluto-stamp svg { flex: none; color: #eaa2a8; }
+.clip-pluto { margin: 0 0 0 0.6rem; flex-wrap: wrap; }
+.clip-pluto .pluto-note { font-style: italic; opacity: 0.9; }
 .clip-winner { margin-left: 0.6rem; padding: 0.15rem 0.55rem; background: var(--red); color: var(--paper); font-family: var(--typed); font-size: 0.8rem; }
 
 /* Press kit: open to collabs */
@@ -3854,6 +3859,18 @@ html:has(.dash-body) { background: var(--ink); }
 .split-main .ny-tip { margin-top: 1.4rem; font-size: 0.88rem; color: var(--paper-dim); }
 
 /* The cat's diary */
+/* Pluto's photo corner: pixel Pluto next to the real one */
+.pluto-photos { max-width: 52rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
+.pluto-photos h2 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.pluto-photos > p { color: var(--paper); }
+.pluto-photo-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.9rem; margin: 1rem 0 0; padding: 0; list-style: none; align-items: start; }
+.pluto-photo figure { margin: 0; padding: 0.5rem 0.5rem 0.6rem; background: var(--paper); color: var(--ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45); }
+.pluto-photo:nth-child(odd) figure { transform: rotate(-1.2deg); }
+.pluto-photo:nth-child(even) figure { transform: rotate(1deg); }
+.pluto-photo img, .pluto-photo svg { display: block; width: 100%; height: auto; }
+.pluto-photo.is-pixel svg { aspect-ratio: 1; background: #2a2420; }
+.pluto-photo figcaption { margin-top: 0.45rem; font-family: var(--typed); font-size: 0.88rem; text-align: center; }
+.pluto-photo a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 .cat-pack { max-width: 40rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
 .cat-pack h2 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .cat-pack p { color: var(--paper); }

@@ -14,7 +14,8 @@
        /overlay/?w=tips    Ko-fi tip alerts        (suggested 800 x 260, see-through until a tip lands)
        /overlay/?w=deaths  Death counter           (suggested 420 x 200, hidden when no run is going)
        /overlay/?w=cat     Pluto (ship's cat)      (suggested 1920 x 340 along the bottom; reads today's diary page when
-                           the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands)
+                           the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands;
+                           wakes up when chat gets busy, swats when it bursts, dozes when it's quiet (&chat=off to stop; only counts messages))
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -57,7 +58,7 @@
     .cat-stage { position: fixed; inset: 0; pointer-events: none; }
     .cat-walker { position: absolute; bottom: 8px; left: 0; transition: none; }
     .cat-walker svg { display: block; }
-    .cat-walker.left svg { transform: scaleX(-1); }
+    .cat-walker.left svg { transform: scaleX(-1); transform-origin: 48px 50%; }  /* flip around the body so wider poses don't jump */
     .cat-walker.hop { animation: catHop 0.5s ease-out 3; }
     @keyframes catHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-34px); } }
     .cat-say { position: absolute; bottom: 104px; max-width: 640px; padding: 12px 16px 14px; background: rgba(20, 17, 15, 0.94); border: 3px solid var(--paper); border-left: 10px solid var(--mustard);
@@ -164,16 +165,19 @@
         walkA: ['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w'],
         walkB: ['............o.o.', '............opo.', '...........ooeoo', '.o.........oowwp', '.ooooooooooooww.', '..ododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '...oo.......ww..', '...w.w.....w.w..'],
         sleep: ['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.'],
+        swat: ['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........'],
+        swatReady: ['.........o...o.......', '........opo.opo......', '........ooooooo......', '.......oooooeoow.....', '.......oooooowwp.....', '........oooooww......', '....ooooooooowwo.....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.ww......'],
+        yawn: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......oo-owo-oo', '.......oowwpwwoo', '........owpppwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
       };
       const COL = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', '-': '#3f434b' };
       const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
       const bday = day.slice(5) === '12-01' && Number(day.slice(0, 4)) > 2026, HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], HC = { Y: '#e3a92b', P: '#ec7fa0' };
-      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 10 };
+      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 10, swat: 9, swatReady: 9, yawn: 9 };
       const svg = name => {
         const rows = SPR[name], top = bday ? HAT.length - 1 : 0; let r = '';
         rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
         if (bday) HAT.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
-        return `<svg viewBox="0 ${-top} 16 ${rows.length + top}" width="${16 * S}" height="${(rows.length + top) * S}" shape-rendering="crispEdges">${r}</svg>`;
+        const w = rows[0].length; return `<svg viewBox="0 ${-top} ${w} ${rows.length + top}" width="${w * S}" height="${(rows.length + top) * S}" shape-rendering="crispEdges">${r}</svg>`;
       };
       box.remove();
       const stage = document.createElement('div'); stage.className = 'cat-stage';
@@ -186,9 +190,11 @@
       const draw = p => { if (p !== pose) { walker.innerHTML = svg(p); pose = p; } walker.style.transform = `translateX(${Math.round(x)}px)`; walker.classList.toggle('left', dir < 0); };
       function tick() {
         const now = Date.now();
-        if (now > until) {  // pick what to do next: mostly walk or sit, sometimes a long nap
-          const r = Math.random();
-          mode = still ? 'sit' : r < 0.45 ? 'walk' : r < 0.8 ? 'sit' : 'sleep';
+        if (busy > now) return;  // in the middle of a swat
+        if (now > until) {  // pick what to do next: mostly walk or sit, sometimes a long nap. Chat changes his mood (see below)
+          const r = Math.random(), lvl = chatLevel();
+          mode = still ? 'sit' : lvl === 'quiet' ? (r < 0.15 ? 'walk' : r < 0.45 ? 'sit' : 'sleep') : lvl === 'busy' ? (r < 0.6 ? 'walk' : 'sit') : r < 0.45 ? 'walk' : r < 0.8 ? 'sit' : 'sleep';
+          if (mode === 'sit' && lvl === 'quiet' && Math.random() < 0.3) { draw('yawn'); busy = now + 900; until = now + 900; mode = 'sleep'; return; }
           until = now + (mode === 'sleep' ? 60000 + Math.random() * 120000 : mode === 'walk' ? 4000 + Math.random() * 8000 : 5000 + Math.random() * 15000);
           if (mode === 'walk' && Math.random() < 0.5) dir = -dir;
         }
@@ -199,6 +205,32 @@
         } else draw(mode);
         say.style.left = `${Math.max(12, Math.min(innerWidth - 670, x - 40))}px`;
       }
+      // Chat mood: reads Dismeigh's Twitch chat anonymously (read-only, no account) and only counts how many messages
+      // arrive. Nothing is read, kept or sent. Busy chat wakes him up; a burst of messages makes him swat at it; a quiet
+      // chat for a few minutes lets him doze off. &chat=off turns this off.
+      const stamps = []; let busy = 0, lastBurst = 0;
+      const chatLevel = () => { const now = Date.now(); while (stamps.length && stamps[0] < now - 60000) stamps.shift(); return !chatOn ? 'normal' : stamps.length >= 6 ? 'busy' : stamps.length === 0 && now - (stamps.last || started) > 180000 ? 'quiet' : 'normal'; };
+      const started = Date.now(), chatOn = q.get('chat') !== 'off' && 'WebSocket' in window;
+      function swatAtChat() {
+        const now = Date.now(); if (still || busy > now || now - lastBurst < 20000) return;
+        lastBurst = now; mode = 'sit'; until = now + 4000;
+        ['swatReady', 'swat', 'swatReady', 'swat', 'swatReady', 'swat', 'sit'].forEach((p, i) => setTimeout(() => draw(p), i * 200));
+        busy = now + 1400;
+      }
+      function onMessage() {
+        const now = Date.now(); stamps.push(now); stamps.last = now; while (stamps.length > 200) stamps.shift();
+        if (mode === 'sleep' && stamps.filter(t => t > now - 20000).length >= 3) { mode = 'sit'; until = now + 8000; draw('sit'); }  // chat woke him up
+        if (stamps.filter(t => t > now - 10000).length >= 6) swatAtChat();
+      }
+      let wait = 5000;
+      function connect() {
+        if (!chatOn) return;
+        let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
+        ws.onopen = () => { wait = 5000; ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else if (/^(@\S+ )?:\S+ PRIVMSG #dismeigh /.test(line)) onMessage(); } };
+        ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
+      }
+      connect();
       draw('sit'); setInterval(tick, 120);
       // Today's diary page in a speech box for 20 seconds
       async function read() {

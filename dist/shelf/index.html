@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/shelf.css?v=4716e0e4b0">
+  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/shelf.css?v=831b019af8">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Dismeigh's Shelf", "item": "https://www.denizen-dismeigh.com/shelf/"}]}</script>
 </head>
@@ -298,6 +298,7 @@
             <span class="verdict-label" aria-hidden="true">${n}/5 &middot; ${LABELS[n]}</span>
           </p>
           ${v.take ? `<p class="verdict-take">${esc(v.take)}</p>` : ''}
+          ${v.pluto === true ? '<p class="pluto-stamp" title="Pluto, the ship\u2019s cat, approves of this one"><svg viewBox="0 0 8 7" width="18" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M1 0h2v2H1zM5 0h2v2H5zM0 2h2v2H0zM6 2h2v2H6zM2 3h4v4H2z"/></svg>Pluto approved</p>' : ''}
         </article>`;
       }).join('');
       document.getElementById('verdicts').hidden = false;

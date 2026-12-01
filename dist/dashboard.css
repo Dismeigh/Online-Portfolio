@@ -473,3 +473,12 @@
 .dash-cat p { margin: 0 0 0.3rem; color: var(--ink); }
 .dash-cat-diary { font-family: var(--typed); font-size: 0.85rem; color: #5a4c41 !important; }
 .dash-cat-shoo { min-height: 2rem; padding: 0; background: none; border: 0; color: #9e3326; font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
+
+/* Pluto's photo corner */
+.dash-pp-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+.dash-pp { display: flex; gap: 0.8rem; align-items: flex-start; }
+.dash-pp img { flex: none; width: 96px; height: auto; border: 2px solid var(--line, #3a322b); }
+.dash-pp.is-hidden img { opacity: 0.4; }
+.dash-pp-main { flex: 1; min-width: 0; display: grid; gap: 0.35rem; }
+.dash-pp-main p { margin: 0; }
+.dash-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

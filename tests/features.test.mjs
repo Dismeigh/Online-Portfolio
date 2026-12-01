@@ -662,3 +662,45 @@ test('the ship’s cat signs the Ship’s Log once a week, and nobody else can s
   const r2 = await S.visitor(91).post('/api/log', { name: 'Pluto', message: 'Meow, I am the real one.', elapsed: 5000 });
   assert.equal(r2.status, 400);
 });
+
+test('Pluto’s photo corner: starters show, cleaned uploads only, photos served safely', async () => {
+  const { sniff } = await import('../lib/plutophotos.js');
+  const fs = await import('node:fs');
+  const webp = new Uint8Array(fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url)));
+  assert.deepEqual(sniff(webp), { type: 'image/webp', exif: false });
+  // A JPG with an EXIF block (where phones keep location) is refused
+  const exifJpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, ...Buffer.from('Exif\0\0'), 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xda, 0, 2]);
+  assert.equal(sniff(exifJpg).exif, true);
+  const d = (await S.visitor().get('/api/cat?diary=1')).json;
+  assert.ok(d.photos.length >= 2 && d.photos.every(p => /^\/cat\/photos\//.test(p.src)));
+  assert.equal((await fetch(S.url + '/api/admin/plutophotos', { method: 'POST', headers: { Origin: S.url, 'Content-Type': 'image/webp' }, body: webp })).status, 401);
+  const bad = await A.raw('/api/admin/plutophotos?w=200&h=200', exifJpg, 'image/jpeg');
+  assert.equal(bad.status, 400); assert.match(bad.json.error, /hidden photo data/);
+  const notPic = await A.raw('/api/admin/plutophotos?w=200&h=200', new TextEncoder().encode('<script>alert(1)</script>'), 'image/png');
+  assert.equal(notPic.status, 400);
+  const ok = await A.raw('/api/admin/plutophotos?w=1000&h=940&caption=' + encodeURIComponent('Pluto <b>on duty</b>'), webp, 'image/webp');
+  assert.equal(ok.status, 200);
+  const up = ok.json.photos.find(p => !p.starter); assert.ok(up); assert.ok(!/[<>]/.test(up.caption));
+  const img = await fetch(S.url + up.src); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/webp'); assert.equal(img.headers.get('x-content-type-options'), 'nosniff');
+  // Hide a starter, then it's gone from the public list
+  await A.post('/api/admin/plutophotos', { id: 's2', action: 'hide' });
+  const pub = (await S.visitor().get('/api/cat?diary=1')).json.photos;
+  assert.ok(!pub.some(p => p.id === 's2')); assert.ok(pub.some(p => p.id === up.id));
+  await A.post('/api/admin/plutophotos', { id: up.id, action: 'remove' });
+  assert.equal((await fetch(S.url + up.src)).status, 404);
+});
+
+test('Pluto approved: paw stamps on clips and game verdicts are cleaned', async () => {
+  const { CONTENT } = await import('../lib/content.js');
+  const clean = CONTENT.approved[1];
+  assert.deepEqual(clean([{ clip: '3', note: 'Good <b>chaos</b>' }, { clip: 3, note: 'dupe' }, { clip: 9 }, { clip: 'x' }]), [{ clip: 3, note: 'Good b chaos /b' }]);
+  const v = CONTENT.verdicts[1]([{ game: 'R.E.P.O.', score: 5, pluto: 'true' }, { game: 'Other', score: 3, pluto: 'yes please' }]);
+  assert.equal(v[0].pluto, true); assert.ok(!('pluto' in v[1]));
+});
+
+test('Pluto writes stream recaps from the games and titles Twitch gave', async () => {
+  const { catDiary } = await import('../lib/shipcat.js');
+  const d = catDiary(Date.parse('2026-12-03T17:00:00Z'), 5, { '2026-12-02': { minutes: 90, follows: 0, subs: 0, games: ['Phasmophobia'], title: 'Ghost hunting https://evil.example <img>' } });
+  const page = d.entries.find(e => e.day === '2026-12-02');
+  assert.match(page.text, /Phasmophobia/); assert.ok(!/https?:|evil\.example|<img>/.test(page.text)); assert.equal(page.doodle, 'stream');
+});
