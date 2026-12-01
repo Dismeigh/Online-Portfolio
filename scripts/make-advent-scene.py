@@ -126,3 +126,9 @@ out.append('</svg>')
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'advent', 'scene.svg')
 open(path, 'w').write(''.join(out))
 print('wrote', path, len(''.join(out)), 'bytes')
+
+# Point the stylesheet at the new picture (?v=<fingerprint>), so browsers and the offline cache don't keep the old one
+import hashlib, re as _re
+_css=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'styles', 'styles.css')
+_v=hashlib.sha1(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'advent', 'scene.svg'),'rb').read()).hexdigest()[:8]
+_t=open(_css,encoding='utf-8').read(); open(_css,'w',encoding='utf-8').write(_re.sub(r'/advent/scene\.svg(\?v=\w+)?', f'/advent/scene.svg?v={_v}', _t))

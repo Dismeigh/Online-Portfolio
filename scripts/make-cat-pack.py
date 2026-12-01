@@ -62,3 +62,11 @@ with zipfile.ZipFile(f'{OUT}/ship-cat-pack.zip','w',zipfile.ZIP_DEFLATED) as z:
         for name in POSES: z.write(f'{OUT}/{d}/{name}.png', f'ship-cat-pack/{d}/{name}.png')
     z.writestr('ship-cat-pack/README.txt', 'Pluto, the ship\'s cat, from denizen-dismeigh.com\n\nemoji/   128 x 128, for Discord emoji (Server Settings > Emoji > Upload Emoji)\nsticker/ 320 x 320, for Discord stickers (Server Settings > Stickers > Upload Sticker)\n\nFree to use in your own server and posts. Please don\'t sell them.\n')
 print(sorted(os.listdir(f'{OUT}/emoji')), os.path.getsize(f'{OUT}/ship-cat-pack.zip'))
+
+# Point the diary page at the new files (?v=<fingerprint>), so browsers and the offline cache don't keep showing old ones
+import hashlib, re
+page=os.path.join(OUT,'..','index.html'); html=open(page,encoding='utf-8').read()
+fp=lambda f: hashlib.sha1(open(f,'rb').read()).hexdigest()[:8]
+html=re.sub(r'/cat/pack/(emoji|sticker)/([\w-]+)\.png(\?v=\w+)?', lambda m: f'/cat/pack/{m[1]}/{m[2]}.png?v={fp(f"{OUT}/{m[1]}/{m[2]}.png")}', html)
+html=re.sub(r'/cat/pack/ship-cat-pack\.zip(\?v=\w+)?', lambda m: f'/cat/pack/ship-cat-pack.zip?v={fp(f"{OUT}/ship-cat-pack.zip")}', html)
+open(page,'w',encoding='utf-8').write(html)
