@@ -415,12 +415,39 @@ if (!window.__dismeighErrors) {
       nap: ['Napping while the captain’s live. Shh.', 'Curled up asleep. The stream’s on, so it’s off duty.'],
     };
     const pick = a => a[Math.floor(Math.random() * a.length)];
+    // Things the cat says about the page you're on
+    const PAGE_LINES = {
+      '/': ['Home sweet ship.', 'The schedule’s up there. I don’t read it. I just show up.', 'Welcome aboard. Mind the tail.'],
+      '/garage/': ['I like sitting on the warm hood after a drive.', 'The car is loud. I respect it from a safe distance.', 'I’ve left paw prints on that car. Several times.'],
+      '/arcade/': ['I’m better at this than you. Probably.', 'My high score is one very long nap.', 'Go on, beat the master score. I’ll watch.'],
+      '/work/': ['The captain builds websites. I supervise from the keyboard.', 'I would hire the captain. I can’t afford it. I’m a cat.'],
+      '/voice/': ['The captain does lots of voices. I do one: meow.', 'Shh. If the light’s on, the voice booth is recording.'],
+      '/lore/': ['Some of this lore is about me. Not nearly enough of it.', 'I was there for most of these. I was asleep for the rest.'],
+      '/crew/': ['I’ve met everyone here. I approve of most of them.', 'Say hi to the crew. They’re good people. They pet me.'],
+      '/log/': ['I sign this every week. You should too.', 'I read every message in here. Mostly for the snacks talk.'],
+      '/ask/': ['Ask the captain anything. Or ask me, I’m right here.', 'My answers are better. Just saying.'],
+      '/cat/': ['Hey, that’s my diary. Fine, you can read it.', 'Every word in there is true. Most of them.'],
+      '/shelf/': ['I’ve knocked most of these games off the shelf at least once.', 'My verdict on every game: needs more cat.'],
+      '/map/': ['I know every room on this ship. Especially the warm ones.', 'The best room isn’t on the map. It’s under the console.'],
+      '/secrets/': ['I know where all the secrets are. I’m not telling.', 'Hint: look where a cat would look.'],
+      '/advent/': ['Did you open today’s door yet? I already peeked.', 'I’m on the calendar. Front and center, as it should be.'],
+      '/checkup/': ['The captain checks servers. I check for snacks.'],
+      '/giveaway/': ['If I win, I just want the box it comes in.'],
+      '/newyear/': ['Fireworks. I’ll be under the bed if you need me.'],
+      '/press/': ['Press kit? I’d like to be on the cover.'],
+      '/rewind/': ['A whole year on the ship. I was here for the best parts.'],
+      '/wallpapers/': ['None of these have me on them. Rude.'],
+      '/guide/': ['New here? Welcome aboard. Snacks are in the galley. Don’t tell the captain.'],
+      '/birthday/': ['Cake! For me? No? Fine.'],
+      '/card/': ['You found the captain’s card. Good eye. Mine are better.'],
+    };
+    const pageLines = PAGE_LINES[location.pathname.replace(/index\.html$/, '')] || null;
     function say(extra = '') {
       const mood = live() ? 'nap' : st.mood;
       bub.replaceChildren();
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
       const yrs = Number(etDay.slice(0, 4)) - 2026;
-      const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s the cat’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pick(LINES[mood]));
+      const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s the cat’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pageLines && !live() && Math.random() < 0.4 ? pick(pageLines) : pick(LINES[mood]));
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
@@ -428,10 +455,12 @@ if (!window.__dismeighErrors) {
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
       const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask the cat a question';
       ask.addEventListener('click', askForm);
+      const rec = document.createElement('button'); rec.type = 'button'; rec.className = 'cat-ask-btn'; rec.textContent = 'What does the cat recommend?';
+      rec.addEventListener('click', recommend);
       const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold the cat to pet it.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide the cat)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, tip]), dl, hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
@@ -459,6 +488,40 @@ if (!window.__dismeighErrors) {
       const back = document.createElement('button'); back.type = 'button'; back.className = 'cat-hide'; back.textContent = 'Back';
       back.addEventListener('click', () => say());
       bub.append(h, f, out, back); bub.hidden = false; inp.focus();
+    }
+    // The cat recommends: one random thing from around the ship (a lore bit, a game verdict, a crew member or a room)
+    let recPool = null, lastRec = '';
+    async function recommend() {
+      clearTimeout(say.t); bub.replaceChildren();
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The cat recommends';
+      const out = document.createElement('div'); out.className = 'cat-rec'; out.textContent = 'Sniffing around…';
+      const again = document.createElement('button'); again.type = 'button'; again.className = 'cat-ask-btn'; again.textContent = 'Something else';
+      again.addEventListener('click', recommend);
+      const back = document.createElement('button'); back.type = 'button'; back.className = 'cat-hide'; back.textContent = 'Back';
+      back.addEventListener('click', () => say());
+      bub.append(h, out, again, back); bub.hidden = false;
+      if (!recPool) {
+        const get = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+        const [lore, verdicts, crew] = await Promise.all([get('/api/content/lore'), get('/api/content/verdicts'), get('/api/content/crew')]);
+        recPool = [
+          ...(lore?.entries || []).filter(e => e.term).map(e => ({ title: e.term, note: `A bit from the channel lore${e.game ? ` (${e.game})` : ''}. I was there. Probably napping.`, href: `/lore/?q=${encodeURIComponent(e.term)}`, go: 'Read the lore' })),
+          ...(verdicts?.verdicts || []).filter(v => v.game && v.score >= 4).map(v => ({ title: `${v.game} ${'★'.repeat(v.score)}`, note: v.take ? `The captain says: “${v.take}”` : 'One of the captain’s favorites.', href: '/shelf/', go: 'See the Shelf' })),
+          ...(crew?.crew || []).filter(c => c.name).map(c => ({ title: c.name, note: 'Part of the crew. Go say hi and drop a follow.', href: '/crew/', go: 'Meet the crew' })),
+          { title: 'Bounty Run', note: 'The ship’s arcade game. My best score is a nap.', href: '/arcade/', go: 'Play' },
+          { title: 'The Garage', note: 'The captain’s car. I like the warm hood.', href: '/garage/', go: 'Visit the Garage' },
+          { title: 'Secret hints', note: 'There are secrets hidden all over the ship. I know where they are.', href: '/secrets/', go: 'Start hunting' },
+          { title: 'The Ship map', note: 'Every room on the ship. Some you might have missed.', href: '/map/', go: 'Open the map' },
+          { title: 'Ask the Captain', note: 'Ask the captain anything. They actually answer.', href: '/ask/', go: 'Ask something' },
+          { title: 'My emoji pack', note: 'Me, as Discord emoji and stickers. Obviously the best thing on the site.', href: '/cat/#pack-h', go: 'Get the pack' },
+        ];
+      }
+      const choices = recPool.filter(x => x.title !== lastRec && x.href.split('?')[0] !== location.pathname);
+      const r = choices[Math.floor(Math.random() * choices.length)] || recPool[0]; lastRec = r.title;
+      out.replaceChildren();
+      const t = document.createElement('b'); t.textContent = r.title;
+      const n = document.createElement('p'); n.textContent = r.note;
+      const a = document.createElement('a'); a.href = r.href; a.className = 'cat-diary-link'; a.textContent = `${r.go} \u2192`;
+      out.append(t, n, a); window.dismeighBuzz?.(10);
     }
     function puff(text) {
       const p = document.createElement('span'); p.className = 'cat-puff'; p.textContent = text; p.setAttribute('aria-hidden', 'true');
@@ -529,6 +592,13 @@ if (!window.__dismeighErrors) {
       };
       addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive: true });
     }
+    // Now and then the cat pipes up about the page you're reading (about 1 in 3 visits, once, after a little while)
+    if (pageLines && Math.random() < 0.33) setTimeout(() => {
+      if (!bub.hidden || live() || petting || document.hidden || !wrap.isConnected) return;
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+      const l = document.createElement('p'); l.textContent = pick(pageLines);
+      bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 6000);
+    }, 15000 + Math.random() * 20000);
     if (!still) setInterval(() => { if (!document.hidden) tick(); }, 220);
     addEventListener('dismeigh:live', tick);
 

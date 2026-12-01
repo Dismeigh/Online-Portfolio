@@ -3691,6 +3691,9 @@ html:has(.dash-body) { background: var(--ink); }
 .cat-ask { display: flex; gap: 0.3rem; margin: 0.2rem 0 0.4rem; }
 .cat-ask input { flex: 1; min-width: 0; min-height: 2.4rem; padding: 0.3rem 0.5rem; border: 2px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 16px; }
 .cat-ask button { min-height: 2.4rem; padding: 0 0.7rem; border: 2px solid var(--ink); background: var(--mustard); color: var(--ink); font-family: var(--display); font-size: 1rem; text-transform: uppercase; cursor: pointer; }
+.cat-rec { margin: 0.2rem 0 0.5rem; }
+.cat-rec b { font-family: var(--display); font-weight: 400; font-size: 1.15rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); }
+.ship-cat .cat-bubble .cat-rec p { margin: 0.2rem 0; font-size: 0.9rem; }
 .ship-cat .cat-bubble .cat-answer { min-height: 1.3em; font-family: var(--typed); font-weight: 700; }
 .ship-cat .cat-bubble .cat-tip { font-size: 0.78rem; color: #5a4c41; }
 .cat-callback { margin-top: 0.6rem; }
