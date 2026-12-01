@@ -12,6 +12,7 @@ const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, 
 // Outside content is limited to the services the site actually embeds or calls.
 const FRAMES = ['https://player.twitch.tv', 'https://clips.twitch.tv', 'https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://open.spotify.com', 'https://w.soundcloud.com', 'https://ko-fi.com'];
 const CONNECT = ['https://decapi.me', 'https://discord.com', 'https://cloudflareinsights.com'];
+const CHECKUP_CONNECT = ['https://www.googleapis.com'];  // only on /checkup/: the free website check-up (Google PageSpeed)
 const SCRIPTS = ['https://static.cloudflareinsights.com'];  // Cloudflare's own visitor counter, if it's switched on
 const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/gi;
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -20,7 +21,7 @@ export async function cspFor(html, path) {
   for (const m of html.matchAll(INLINE)) if (m[1].trim()) hashes.push(`'sha256-${b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])))}'`);
   return [
     "default-src 'self'", `script-src 'self' ${SCRIPTS.join(' ')} ${[...new Set(hashes)].join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
-    "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${CONNECT.join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
+    "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${[...CONNECT, ...(/^\/checkup(\/|$)/.test(path) ? CHECKUP_CONNECT : [])].join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/dashboard(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
     'report-uri /api/csp', 'report-to csp',
   ].join('; ');

@@ -67,6 +67,8 @@ html:has(.dash-body){ background: var(--ink); }
 .rp-tile b span{ font: inherit; }
 .builder{ margin-top: 2.6rem; max-width: 52rem; }
 .builder > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.ck-msg{ min-height: 1.3em; margin: 0.8rem 0 0; font-weight: 600; color: var(--mustard); }
+.ck-msg:empty{ display: none; }
 .ask-h{ margin: 0.5rem 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--mustard); }
 .ss-axis{ stroke: var(--line); stroke-width: 2; }
 .ss-avg{ fill: none; stroke: var(--mustard); stroke-width: 3; }

@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Free Check-ups | Dismeigh</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta
+    name="description"
+    content="Free Discord server and website check-ups from Denizen Technologies: paste a link, get a score and the top fixes in plain words."
+  >
+  <meta name="author" content="Dismeigh">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/checkup/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dismeigh">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/checkup/">
+  <meta property="og:title" content="Free Check-ups | Dismeigh">
+  <meta
+    property="og:description"
+    content="Free Discord server and website check-ups from Denizen Technologies: paste a link, get a score and the top fixes in plain words."
+  >
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share/work.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Free Check-ups | Dismeigh">
+  <meta property="og:site_name" content="Dismeigh">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Free Check-ups | Dismeigh">
+  <meta
+    name="twitter:description"
+    content="Free Discord server and website check-ups from Denizen Technologies: paste a link, get a score and the top fixes in plain words."
+  >
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share/work.jpg">
+  <meta name="twitter:image:alt" content="Free Check-ups | Dismeigh">
+
+  <!-- Dark UI hints for iOS / Discord / Chrome -->
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+
+  <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=18cd9a97c2"><link rel="stylesheet" href="/css/checkup.css?v=d13b3918cf">
+  <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Free check-ups", "item": "https://www.denizen-dismeigh.com/checkup/"}]}</script>
+</head>
+
+<body class="page-split page-checkup">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <script>
+    // A banner showed last visit: keep its space ready so the page doesn't jump when it appears (see app.js)
+    try { if (localStorage.getItem('dm-banner-on')) document.documentElement.dataset.banner = ''; } catch {}
+    // Seasonal and holiday looks, by Eastern date. Preview any with ?season=<key> (or ?season=off).
+    // Keys: newyear, mlk, valentines, presidents, stpatricks, easter, mothers, memorial, fathers,
+    // juneteenth, july4, labor, spooky (October), veterans, thanksgiving, holiday (December), birthday, anniversary
+    (() => {
+      const now = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+      const Y = now.year, M = now.month, D = now.day;
+      const dow = (m, d) => new Date(Date.UTC(Y, m - 1, d)).getUTCDay();
+      const nth = (m, weekday, n) => { const first = (7 + weekday - dow(m, 1)) % 7 + 1; return first + (n - 1) * 7; };
+      const last = (m, weekday) => { const days = new Date(Date.UTC(Y, m, 0)).getUTCDate(); return days - (7 + dow(m, days) - weekday) % 7; };
+      // Easter (Anonymous Gregorian algorithm)
+      const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterM = Math.floor((h + l - 7 * m + 114) / 31), easterD = ((h + l - 7 * m + 114) % 31) + 1;
+      const dayNum = (mm, dd) => Date.UTC(Y, mm - 1, dd) / 86400000;
+      const today = dayNum(M, D);
+      const within = (mm, dd, before = 0, after = 0) => today >= dayNum(mm, dd) - before && today <= dayNum(mm, dd) + after;
+      const thanksgiving = nth(11, 4, 4);
+
+      // Personal days. Fill these in as 'MM-DD' (birthday) and 'YYYY-MM-DD' (first stream); they beat holidays.
+      const BIRTHDAY = '04-12';
+      const STREAM_START = '2021-06-10';
+      const mmdd = `${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+      let season = '';
+      if (STREAM_START && STREAM_START.slice(5) === mmdd && Y > Number(STREAM_START.slice(0, 4))) {
+        season = 'anniversary';
+        document.documentElement.dataset.streamYears = String(Y - Number(STREAM_START.slice(0, 4)));
+      } else if (BIRTHDAY && BIRTHDAY === mmdd) season = 'birthday';
+      else if ((M === 12 && D === 31) || (M === 1 && D <= 2)) season = 'newyear';
+      else if (M === 1 && D === nth(1, 1, 3)) season = 'mlk';
+      else if (M === 2 && (D === 13 || D === 14)) season = 'valentines';
+      else if (M === 2 && D === nth(2, 1, 3)) season = 'presidents';
+      else if (M === 3 && D === 17) season = 'stpatricks';
+      else if (within(easterM, easterD, 2, 0)) season = 'easter';
+      else if (M === 5 && D === nth(5, 0, 2)) season = 'mothers';
+      else if (M === 5 && D === last(5, 1)) season = 'memorial';
+      else if (M === 6 && D === nth(6, 0, 3)) season = 'fathers';
+      else if (M === 6 && D === 19) season = 'juneteenth';
+      else if (M === 7 && (D === 3 || D === 4)) season = 'july4';
+      else if (M === 9 && D === nth(9, 1, 1)) season = 'labor';
+      else if (M === 10) season = 'spooky';
+      else if (M === 11 && D === 11) season = 'veterans';
+      else if (M === 11 && D >= thanksgiving - 1 && D <= thanksgiving + 3) season = 'thanksgiving';
+      else if (M === 12) season = 'holiday';
+      // Holiday look forced on/off from the dashboard (cached here by app.js from /api/site)
+      try { const lk = JSON.parse(localStorage.getItem('dm-look') || 'null'); if (lk && lk.mode && (!lk.until || Date.now() < lk.until)) season = lk.mode === 'off' ? '' : lk.mode; } catch {}
+      try {
+        const override = new URLSearchParams(location.search).get('season');
+        if (override) season = override === 'off' ? '' : override;
+      } catch {}
+      if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      if (season) document.documentElement.dataset.season = season;
+
+      // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+      let late = hour >= 0 && hour < 5;
+      try {
+        const lp = new URLSearchParams(location.search).get('latenight');
+        if (lp !== null) late = lp === '1';
+      } catch {}
+      if (late) document.documentElement.dataset.latenight = '';
+    })();
+  </script>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <nav class="site-nav has-menu" aria-label="Primary navigation">
+      <a href="/" class="nav-brand">Dismeigh</a>
+      <a href="/#live">Live</a>
+      <a href="/#schedule">Schedule</a>
+      <a href="/#bounties">Bounties</a>
+      <a href="/#highlights">Clips</a>
+      <a href="/garage/">Garage</a>
+      <a href="/work/">Work</a>
+      <a href="/voice/">Voice</a>
+      <a href="/lore/">Lore</a>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
+    </nav>
+    <div class="nav-menu" id="nav-menu" hidden>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/guide/">New Viewer Guide</a>
+      <a href="/map/">Ship map</a>
+      <a href="/secrets/">Secret hints</a>
+      <a href="/crew/">The Crew</a>
+      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+      <a href="/wallpapers/">Wallpapers</a>
+      <a href="/log/">Ship&rsquo;s Log</a>
+      <a href="/ask/">Ask the Captain</a>
+      <a href="/rewind/">Dismeigh Rewind</a>
+      <a href="/install/" data-install>Get the app</a>
+    </div>
+
+
+    <main id="main-content" class="split-main" tabindex="-1">
+      <section class="content-section checkup" aria-labelledby="ck-title">
+        <div class="section-kicker"><span>Denizen Technologies</span> Free tools</div>
+        <h1 class="split-title" id="ck-title">Free Check-ups</h1>
+        <p class="ck-lede">Paste a link and get a score with the top fixes, in plain words. It&rsquo;s free, takes seconds, and nothing you check is kept.</p>
+
+        <div class="builder-tabs ck-tabs" role="tablist" aria-label="What to check">
+          <button type="button" role="tab" id="ct-discord" aria-controls="cp-discord" aria-selected="true" data-ct="discord">Discord server</button>
+          <button type="button" role="tab" id="ct-web" aria-controls="cp-web" aria-selected="false" data-ct="web" tabindex="-1">Website</button>
+        </div>
+
+        <div class="builder-panel ck-panel" id="cp-discord" role="tabpanel" aria-labelledby="ct-discord">
+          <form class="ck-form" id="ck-discord-form" novalidate>
+            <label class="ck-label" for="ck-invite">Your server&rsquo;s invite link</label>
+            <div class="ck-row">
+              <input id="ck-invite" name="invite" maxlength="120" inputmode="url" autocomplete="off" spellcheck="false" placeholder="discord.gg/yourserver" required>
+              <button type="submit" class="game-start ck-go">Check it</button>
+            </div>
+            <p class="ck-hint">Reads the same public info anyone with your invite can see: name, member and online counts, and the server&rsquo;s settings. Nothing private, and no bot joins.</p>
+          </form>
+          <p class="ck-msg" id="ck-discord-msg" role="status" aria-live="polite"></p>
+          <div class="ck-result" id="ck-discord-out" hidden tabindex="-1"></div>
+        </div>
+
+        <div class="builder-panel ck-panel" id="cp-web" role="tabpanel" aria-labelledby="ct-web" hidden>
+          <form class="ck-form" id="ck-web-form" novalidate>
+            <label class="ck-label" for="ck-url">Website address</label>
+            <div class="ck-row">
+              <input id="ck-url" name="url" maxlength="300" inputmode="url" autocomplete="url" spellcheck="false" placeholder="yourbusiness.com" required>
+              <button type="submit" class="game-start ck-go">Check it</button>
+            </div>
+            <p class="ck-hint">Runs Google&rsquo;s free PageSpeed test, the way your site loads on a phone. It takes about 20 to 40 seconds.</p>
+          </form>
+          <p class="ck-msg" id="ck-web-msg" role="status" aria-live="polite"></p>
+          <div class="ck-result" id="ck-web-out" hidden tabindex="-1"></div>
+        </div>
+
+        <p class="ck-foot">Want the full picture? <a href="/work/#quote">Get a free quote</a> or see my <a href="/work/#rates">rates</a>.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-signoff">See you next session.</p>
+      <p class="footer-latenight">The crew’s asleep. Keep it down.</p>
+      <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+      <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+      <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+      <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </div>
+
+  <script>
+  {
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const count = e => { try { fetch('/api/checkup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e }), keepalive: true }); } catch {} };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Tabs
+    const tabs = [...document.querySelectorAll('[data-ct]')];
+    const pick = (name, focus) => tabs.forEach(t => {
+      const on = t.dataset.ct === name; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $(`cp-${t.dataset.ct}`).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => { pick(t.dataset.ct); history.replaceState(null, '', `#${t.dataset.ct}`); });
+      t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); pick(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.ct, true); } });
+    });
+    if (location.hash === '#web') pick('web');
+
+    // Shared result card: a score dial, what's good, the top fixes, and a button to ask me about it
+    const grade = s => s >= 85 ? ['Shipshape', 'good'] : s >= 60 ? ['Solid, with a few fixes', 'ok'] : ['Needs some work', 'bad'];
+    function card(out, { title, sub, score, chips = [], good = [], fixes = [], kind, summary }) {
+      const [word, cls] = grade(score);
+      out.innerHTML = `<div class="ck-head"><div class="ck-dial ck-${cls}" style="--s:${score}" role="img" aria-label="Score ${score} out of 100"><b>${score}</b><small>/100</small></div>
+        <div class="ck-name"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<p class="ck-word ck-${cls}">${word}</p></div></div>
+        ${chips.length ? `<ul class="ck-chips">${chips.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}
+        ${fixes.length ? `<h3>Top fixes</h3><ol class="ck-fixes">${fixes.slice(0, 3).map(f => `<li><b>${esc(f.title)}</b><span>${esc(f.tip)}</span></li>`).join('')}</ol>` : '<p class="ck-allgood">Nothing big to fix. Nice work.</p>'}
+        ${fixes.length > 3 ? `<details class="ck-more"><summary>${fixes.length - 3} more to look at</summary><ul>${fixes.slice(3).map(f => `<li><b>${esc(f.title)}</b> ${esc(f.tip)}</li>`).join('')}</ul></details>` : ''}
+        ${good.length ? `<details class="ck-more"><summary>What&rsquo;s already good (${good.length})</summary><ul>${good.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>` : ''}
+        <div class="ck-cta"><p>${kind === 'discord' ? 'Want it set up right? I build and tune Discord servers: roles, onboarding, safety and bots.' : 'Want these fixed? I build fast, phone-friendly sites and can tune the one you have.'}</p>
+          <button type="button" class="social-btn ck-ask">${kind === 'discord' ? 'Ask me to fix it' : 'Ask me about my site'}</button></div>
+        <p class="ck-note">${kind === 'discord' ? 'Based on public invite info. Some settings (like AutoMod and role setup) can only be seen from inside the server.' : 'Scores come from Google Lighthouse on a simulated phone, and can move a few points between runs.'}</p>`;
+      out.hidden = false;
+      out.querySelector('.ck-ask').addEventListener('click', () => {
+        try { sessionStorage.setItem('dm-checkup', JSON.stringify({ kind, ...summary(), at: Date.now() })); } catch {}
+        location.href = '/work/?from=checkup#quote';
+      });
+      out.focus({ preventScroll: true }); out.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    // ---------- Discord server ----------
+    // Discord answers this public request from browsers (it blocks Cloudflare's servers), so it runs right here.
+    const inviteCode = raw => {
+      const s = String(raw || '').trim();
+      const m = s.match(/^(?:https?:\/\/)?(?:www\.)?(?:discord(?:app)?\.com\/invite|discord\.gg)\/([A-Za-z0-9-]{2,32})\/?(?:[?#].*)?$/i) || s.match(/^([A-Za-z0-9-]{2,32})$/);
+      return m ? m[1] : '';
+    };
+    const plural = (n, w) => `${Number(n).toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
+    function discordReport(inv) {
+      const g = inv.guild || {}, f = new Set(g.features || []), members = inv.approximate_member_count || 0, online = inv.approximate_presence_count || 0;
+      const checks = [], add = (pts, ok, good, title, tip, part = null) => checks.push({ pts, got: part ?? (ok ? pts : 0), ok: part != null ? part >= pts : ok, good, title, tip });
+      add(10, !inv.expires_at, 'Your invite link never expires', 'Make a link that never expires',
+        `This one expires${inv.expires_at ? ' ' + new Date(inv.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''}. Old posts, bios and your site will point at a dead link. Server settings, Invites: set "Expire after" to Never.`);
+      add(15, (g.verification_level || 0) >= 1, 'Members need a verified account to chat', 'Turn on a verification level',
+        'Anyone can chat the second they join, which is how spam bots and raids get in. Server settings, Safety Setup: Low (verified email) or Medium is a good start.');
+      add(15, f.has('COMMUNITY'), 'Community features are on', 'Turn on Community',
+        'It unlocks rules screening, a welcome screen, onboarding, announcement channels and Server Insights, the best free tools for growing a server.');
+      add(15, f.has('GUILD_ONBOARDING') || f.has('WELCOME_SCREEN_ENABLED'), 'New members get a welcome screen or onboarding', 'Add onboarding for new members',
+        'Let people pick their interests and roles when they join, so they land in channels they care about instead of a wall of everything.');
+      add(10, f.has('MEMBER_VERIFICATION_GATE_ENABLED'), 'Members agree to the rules before chatting', 'Ask members to accept the rules',
+        'Rules screening makes everyone read and accept the rules before they can talk. It sets the tone and makes moderation easier.');
+      const ch = inv.channel?.name || '';
+      add(10, /welcome|rules|start|info|hello|lobby|read|landing|gate|entry/i.test(ch), `Your invite lands in #${ch}`, 'Land new people in a welcome channel',
+        `Your invite drops people into ${ch ? '#' + ch : 'a channel'} with no context. Point it at a welcome or start-here channel that says what the server is and where to go.`);
+      add(5, !!g.icon, 'The server has its own icon', 'Add a server icon', 'Servers with the default letter icon look unfinished in invites and the server list.');
+      add(5, !!g.description || !f.has('COMMUNITY'), 'The server has a description', 'Write a server description', 'One line about what the server is shows up on invites and in Server Discovery.');
+      // How lively it is right now (small servers get more leeway)
+      const ratio = members ? online / members : 0, target = members < 50 ? 0.25 : 0.12;
+      const livePts = members ? Math.round(15 * Math.min(1, ratio / target)) : 0;
+      add(15, null, `${Math.round(ratio * 100)}% of members are online right now`, 'Give people a reason to show up',
+        `${Math.round(ratio * 100)}% of members are online right now. Regular events, a pinned schedule, and a channel people actually post in (screenshots, wins, pets) bring folks back.`, livePts);
+      const score = Math.max(0, Math.min(100, checks.reduce((n, c) => n + c.got, 0)));
+      const fixes = checks.filter(c => !c.ok).sort((a, b) => (b.pts - b.got) - (a.pts - a.got)).map(c => ({ title: c.title, tip: c.tip }));
+      const good = checks.filter(c => c.ok).map(c => c.good);
+      const made = g.id ? new Date(Number(BigInt(g.id) >> 22n) + 1420070400000) : null;
+      const chips = [`<b>${esc(plural(members, 'member'))}</b>`, `<b>${esc(Number(online).toLocaleString('en-US'))}</b> online`];
+      if (g.premium_subscription_count) chips.push(`<b>${esc(plural(g.premium_subscription_count, 'boost'))}</b>`);
+      if (made && made.getFullYear() > 2014) chips.push(`Opened ${esc(made.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))}`);
+      if (g.vanity_url_code) chips.push(`discord.gg/${esc(g.vanity_url_code)}`);
+      return { score, fixes, good, chips, title: g.name || 'Your server', sub: g.description ? String(g.description).slice(0, 160) : '',
+        summary: () => ({ name: g.name || '', link: `https://discord.gg/${inv.code}`, score, fixes: fixes.slice(0, 3).map(x => x.title) }) };
+    }
+    $('ck-discord-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('ck-discord-msg'), out = $('ck-discord-out'), btn = e.target.querySelector('button'), code = inviteCode($('ck-invite').value);
+      if (!code) { msg.textContent = 'Paste an invite link, like discord.gg/yourserver.'; $('ck-invite').focus(); return; }
+      btn.disabled = true; msg.textContent = 'Checking…'; out.hidden = true;
+      try {
+        const r = await fetch(`https://discord.com/api/v10/invites/${encodeURIComponent(code)}?with_counts=true`);
+        if (r.status === 404) msg.textContent = 'That invite doesn’t work. It may have expired or been deleted. Try a fresh one.';
+        else if (r.status === 429) msg.textContent = 'Discord says slow down. Try again in a minute.';
+        else if (!r.ok) msg.textContent = 'Discord didn’t answer. Try again in a bit.';
+        else {
+          const inv = await r.json();
+          if (!inv.guild) msg.textContent = 'That invite is for a group chat, not a server.';
+          else { msg.textContent = ''; const rep = discordReport(inv); card(out, { ...rep, kind: 'discord' }); count('discord'); }
+        }
+      } catch { msg.textContent = 'Couldn’t reach Discord. Check your connection and try again.'; }
+      btn.disabled = false;
+    });
+
+    // ---------- Website ----------
+    // Google's free PageSpeed test, called from this browser. If Google says "busy", the site asks Google for you.
+    const target = raw => {
+      let s = String(raw || '').trim(); if (!s) return '';
+      if (!/^https?:\/\//i.test(s)) s = 'https://' + s;
+      try { const u = new URL(s); return /\.[a-z]{2,}$/i.test(u.hostname) && !/^[\d.]+$/.test(u.hostname) ? u.toString() : ''; } catch { return ''; }
+    };
+    const CATS = [['performance', 'Speed'], ['accessibility', 'Easy for everyone'], ['seo', 'Findable on Google'], ['best-practices', 'Built right']];
+    const TIPS = {
+      'largest-contentful-paint': ['The main thing on the page shows up slowly', 'Shrink the big top image or video, serve it in WebP or AVIF, and load it first.'],
+      'total-blocking-time': ['The page freezes while it loads', 'Heavy scripts (chat widgets, trackers, page builders) tie up the phone. Remove unused ones and load the rest later.'],
+      'cumulative-layout-shift': ['Things jump around while it loads', 'Give images, ads and embeds a set size so text doesn’t move when they appear.'],
+      'first-contentful-paint': ['The screen stays blank too long', 'Cut what loads before anything shows: big fonts, stylesheets and scripts in the page head.'],
+      'render-blocking-resources': ['Files are holding the page back', 'Some stylesheets and scripts must finish before anything shows. Inline the important bits and defer the rest.'],
+      'modern-image-formats': ['Images are heavier than they need to be', 'Save photos as WebP or AVIF. They look the same and load much faster.'],
+      'uses-responsive-images': ['Phones download desktop-size images', 'Serve smaller versions of images to small screens.'],
+      'unused-javascript': ['Lots of code that never runs', 'Remove plugins and scripts the page doesn’t use.'],
+      'server-response-time': ['The server is slow to answer', 'Better hosting or page caching gets the first byte out faster.'],
+      'redirects': ['Visitors bounce through redirects', 'Link straight to the final address so phones don’t make extra trips.'],
+      'viewport': ['It isn’t set up for phones', 'The page is missing the mobile viewport tag, so phones show a tiny desktop version.'],
+      'document-title': ['The page has no title', 'Add a clear title. It’s the headline people see on Google and in browser tabs.'],
+      'meta-description': ['No description for Google', 'Add a one-sentence description. Google often shows it under your link.'],
+      'is-crawlable': ['Google is told not to list this page', 'The page blocks search engines. Remove the “noindex” setting if you want to be found.'],
+      'http-status-code': ['The page returns an error code', 'Search engines may skip a page that answers with an error.'],
+      'image-alt': ['Images are missing descriptions', 'Add alt text so screen readers (and Google Images) know what each picture shows.'],
+      'color-contrast': ['Some text is hard to read', 'Raise the contrast between text and background, especially light grey on white.'],
+      'link-text': ['Links say “click here”', 'Use link text that says where it goes, like “See our menu”.'],
+      'crawlable-anchors': ['Some links can’t be followed', 'Use real links (with an address) so Google can find your other pages.'],
+      'button-name': ['Buttons with no name', 'Icon-only buttons need a label so screen readers can say what they do.'],
+      'label': ['Form fields with no label', 'Every form box needs a label so people know what to type.'],
+      'html-has-lang': ['The page doesn’t say its language', 'Set the page language so browsers and screen readers read it correctly.'],
+      'errors-in-console': ['The page has errors behind the scenes', 'Something on the page is broken in the code. It may not show, but it can stop features working.'],
+      'font-display': ['Text hides while fonts load', 'Let text show in a backup font while the custom one loads.'],
+    };
+    const ORDER = Object.keys(TIPS);
+    function webReport(lh, url) {
+      const cats = CATS.map(([k, name]) => [name, Math.round((lh.categories?.[k]?.score ?? 0) * 100), k]).filter(c => lh.categories?.[c[2]]);
+      const score = Math.round(cats.reduce((n, c) => n + c[1] * (c[2] === 'performance' ? 2 : 1), 0) / Math.max(1, cats.reduce((n, c) => n + (c[2] === 'performance' ? 2 : 1), 0)));
+      const A = lh.audits || {}, fixes = [], good = [];
+      for (const k of ORDER) {
+        const a = A[k]; if (!a || a.score == null) continue;
+        if (a.score < 0.9) fixes.push({ title: TIPS[k][0] + (a.displayValue && /paint|blocking|shift|response/.test(k) ? ` (${a.displayValue})` : ''), tip: TIPS[k][1], w: (1 - a.score) * (/paint|blocking|shift/.test(k) ? 2 : 1) });
+      }
+      fixes.sort((a, b) => b.w - a.w);
+      // Keep the top 3 varied: at most 2 speed items, so a quick win (description, alt text, contrast) makes the list
+      const speedy = f => f.w > 0 && /shows up|freezes|jumps|blank|holding|heavier|desktop-size|never runs|slow to answer|redirects/.test(f.title);
+      const top = []; for (const f of fixes) { if (top.length < 3 && (!speedy(f) || top.filter(speedy).length < 2)) top.push(f); }
+      fixes.splice(0, fixes.length, ...top, ...fixes.filter(f => !top.includes(f)));
+      if ((A['viewport']?.score ?? 0) >= 0.9) good.push('Set up for phones');
+      if ((A['document-title']?.score ?? 0) >= 0.9 && (A['meta-description']?.score ?? 0) >= 0.9) good.push('Has a title and description for Google');
+      if ((A['largest-contentful-paint']?.score ?? 0) >= 0.9) good.push(`Main content shows fast (${A['largest-contentful-paint'].displayValue})`);
+      if ((A['cumulative-layout-shift']?.score ?? 0) >= 0.9) good.push('Nothing jumps around while loading');
+      if ((A['image-alt']?.score ?? 0) >= 0.9) good.push('Images have descriptions');
+      if ((A['color-contrast']?.score ?? 0) >= 0.9) good.push('Text is easy to read');
+      const host = (() => { try { return new URL(lh.finalUrl || url).hostname.replace(/^www\./, ''); } catch { return url; } })();
+      const chips = cats.map(([name, s]) => `<span class="ck-mini ck-${grade(s)[1]}">${s}</span> ${esc(name)}`);
+      if (A['largest-contentful-paint']?.displayValue) chips.push(`Loads in <b>${esc(A['largest-contentful-paint'].displayValue)}</b> on a phone`);
+      return { score, fixes, good, chips, title: host, sub: 'Tested as a phone on mobile data',
+        summary: () => ({ name: host, link: lh.finalUrl || url, score, fixes: fixes.slice(0, 3).map(x => x.title) }) };
+    }
+    let waitTimer = 0;
+    $('ck-web-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const msg = $('ck-web-msg'), out = $('ck-web-out'), btn = e.target.querySelector('button'), url = target($('ck-url').value);
+      if (!url) { msg.textContent = 'Type a website address, like yourbusiness.com.'; $('ck-url').focus(); return; }
+      btn.disabled = true; out.hidden = true;
+      const steps = ['Opening your site on a test phone…', 'Timing how fast it shows up…', 'Checking it for Google and screen readers…', 'Almost done…'];
+      let n = 0; msg.textContent = steps[0]; clearInterval(waitTimer); waitTimer = setInterval(() => { n = Math.min(n + 1, steps.length - 1); msg.textContent = steps[n]; }, 9000);
+      const done = t => { clearInterval(waitTimer); msg.textContent = t; btn.disabled = false; };
+      let lh = null, err = '';
+      try {
+        const api = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
+        api.searchParams.set('url', url); api.searchParams.set('strategy', 'mobile');
+        for (const c of ['PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO']) api.searchParams.append('category', c);
+        const r = await fetch(api);
+        if (r.ok) lh = (await r.json()).lighthouseResult;
+        else if (r.status === 400 || r.status === 500) err = 'Google couldn’t open that site. Check the address, and that the site is up.';
+      } catch {}
+      if (!lh && !err) {
+        try { const r = await fetch(`/api/checkup/web?url=${encodeURIComponent(url)}`); const d = await r.json().catch(() => ({})); if (r.ok) lh = d.lighthouseResult; else err = d.error || ''; } catch {}
+      }
+      if (!lh) return done(err || 'Google’s free test is busy right now. Try again in a minute.');
+      done(''); card(out, { ...webReport(lh, url), kind: 'web' }); count('web');
+    });
+  }
+  </script>
+  <script src="/app.js?v=85" defer></script>
+</body>
+</html>

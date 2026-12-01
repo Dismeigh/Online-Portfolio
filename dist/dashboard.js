@@ -308,7 +308,7 @@
     if (status === 200) $('miss-body').innerHTML = drawMisses(data.misses || []); else b.disabled = false;
   });
   loaders.overview = async () => {
-    loadToday(); loadInbox(); loadClicks(); loadCard(); loadFb();
+    loadToday(); loadInbox(); loadClicks(); loadCard(); loadCheckups(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
     const { data: s } = await api('stats');
     const max = Math.max(1, ...s.daily.map(d => d.n));
@@ -1742,6 +1742,17 @@
       <h3 class="dash-h3">What they did after</h3>${bars(d.actions)}`;
   }
   $('cf-days').addEventListener('change', loadCard);
+  // Free check-ups (/checkup/)
+  async function loadCheckups() {
+    const { status, data: d } = await api(`checkups?days=${$('ck-days').value}`);
+    if (status !== 200) { $('ck-body').innerHTML = '<p class="dash-note">Couldn\u2019t load the check-up numbers.</p>'; return; }
+    const n = k => d.counts.find(x => x.key === k)?.n || 0, runs = n('discord') + n('web'), won = n('discord_quote') + n('web_quote');
+    if (!runs && !won) { $('ck-body').innerHTML = '<p class="dash-note">No check-ups yet in this range. Share /checkup/ in your Discord, bios and DMs.</p>'; return; }
+    $('ck-body').innerHTML = `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-k">Discord check-ups</span><b>${n('discord')}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Website check-ups</span><b>${n('web')}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Became quote requests</span><b>${won}${runs ? ` <small>(${Math.round(won / runs * 100)}%)</small>` : ''}</b></div></div>`;
+  }
+  $('ck-days').addEventListener('change', loadCheckups);
   // ---------- Weekly goals ----------
   let wg = null;
   function drawGoals(d) {

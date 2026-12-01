@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=e579588863"><link rel="stylesheet" href="/css/work.css?v=f60b1fea8a">
+  <link rel="stylesheet" href="/core.css?v=18cd9a97c2"><link rel="stylesheet" href="/css/work.css?v=7645ab61f4">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -239,6 +239,11 @@
           <p class="rates-cta"><a class="social-btn" id="rates-quote" href="#quote">Get a free quote</a></p>
         </div>
 
+        <aside class="work-checkup" aria-label="Free check-ups">
+          <p><b>Not sure what you need?</b> Run a free check-up on your Discord server or website: a score and the top fixes in seconds.</p>
+          <a class="social-btn" href="/checkup/">Free check-up <span aria-hidden="true">&rarr;</span></a>
+        </aside>
+
         <div class="builder" id="builder">
           <h3>Build your project</h3>
           <p class="rates-intro">Tick what you want and get a ballpark price. It&rsquo;s an estimate: your free quote has the real number.</p>
@@ -295,7 +300,7 @@
       <nav class="footer-nav" aria-label="All pages">
         <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
       <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
@@ -381,6 +386,19 @@
       const form = document.getElementById('quote-form'), msg = document.getElementById('q-msg'), opened = Date.now();
       const params = new URLSearchParams(location.search), want = params.get('service');
       if (want === 'voice') document.getElementById('q-service').value = 'Voice acting';
+      // Came from a free check-up (/checkup/): fill in what it found; they can edit it before sending
+      let fromCheckup = '';
+      try {
+        const ck = JSON.parse(sessionStorage.getItem('dm-checkup') || 'null');
+        if (ck && Date.now() - ck.at < 3600000 && ['discord', 'web'].includes(ck.kind)) {
+          fromCheckup = ck.kind;
+          const svc0 = document.getElementById('q-service'); svc0.value = ck.kind === 'discord' ? 'Discord server setup' : 'Something else';
+          const clip = (s, n) => String(s ?? '').slice(0, n);
+          if (/^https:\/\//.test(ck.link || '')) document.getElementById('q-links').value = clip(ck.link, 300);
+          if (!document.getElementById('q-name').value && ck.kind === 'discord') document.getElementById('q-name').value = clip(ck.name, 60);
+          document.getElementById('q-message').value = `From the free ${ck.kind === 'discord' ? 'Discord' : 'website'} check-up: ${clip(ck.name, 80)} scored ${Number(ck.score) | 0}/100.${(ck.fixes || []).length ? `\nTop fixes:\n${ck.fixes.slice(0, 3).map(f => `- ${clip(f, 120)}`).join('\n')}` : ''}\n\nWhat I'd like help with: `;
+        }
+      } catch {}
       // Referral links (/work/?ref=CODE): remembered for this visit so the request shows who sent them
       try { const ref = (params.get('ref') || '').toUpperCase(); if (/^[A-Z2-9]{6}$/.test(ref)) sessionStorage.setItem('dm-ref', ref); } catch {}
       // Live "starting at" from the Rates cards
@@ -402,7 +420,7 @@
             name: v('q-name'), contact: v('q-contact'), service: v('q-service'), budget: v('q-budget'), timeline: v('q-timeline'), links: v('q-links'), message: v('q-message'), website: v('q-website'), elapsed: Date.now() - opened, ref: (() => { try { return sessionStorage.getItem('dm-ref') || ''; } catch { return ''; } })() }) });
           const d = await r.json().catch(() => ({}));
           if (!r.ok) { msg.textContent = d.error || 'That didn\u2019t send. Try again, or email me.'; if (d.field) document.getElementById(d.field)?.focus(); }
-          else { window.dmCard?.('quote'); form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus(); }
+          else { window.dmCard?.('quote'); if (fromCheckup) { try { fetch('/api/checkup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: fromCheckup + '_quote' }), keepalive: true }); sessionStorage.removeItem('dm-checkup'); } catch {} } form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus(); }
         } catch { msg.textContent = 'That didn\u2019t send. Check your connection, or email me.'; }
         btn.disabled = false;
       });

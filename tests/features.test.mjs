@@ -517,3 +517,28 @@ test('edge cache: public pages are kept about a minute, private and query pages 
     const r = await v.get(p); assert.equal(r.headers.get('x-edge-cache'), null, p);
   }
 });
+
+test('free check-ups: page loads, counts are anonymous, server fallback is safe', async () => {
+  const v = S.visitor();
+  const page = await v.get('/checkup/'); assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /connect-src[^;]*https:\/\/www\.googleapis\.com/);
+  assert.match(page.headers.get('content-security-policy'), /connect-src[^;]*https:\/\/discord\.com/);
+  const post = e => v.post('/api/checkup', { e });
+  assert.equal((await post('discord')).status, 204); await post('web'); await post('web_quote'); await post('nope');
+  const b = (await A.get('/api/admin/checkups?days=30')).json.counts;
+  const n = k => b.find(x => x.key === k).n;
+  assert.equal(n('discord'), 1); assert.equal(n('web'), 1); assert.equal(n('web_quote'), 1); assert.ok(!b.some(x => x.key === 'nope'));
+  assert.ok([401, 403].includes((await v.get('/api/admin/checkups')).status));
+  // Without a PageSpeed key the site never calls Google itself
+  const r = await v.get('/api/checkup/web?url=example.com'); assert.equal(r.status, 503); assert.equal(r.json.busy, true);
+  const { checkTarget, trimResult } = await import('../lib/checkups.js');
+  assert.equal(checkTarget('example.com'), 'https://example.com/');
+  for (const bad of ['localhost', 'http://127.0.0.1', 'http://10.0.0.1/x', 'ftp://example.com', 'https://user:pw@example.com', 'http://example.com:8080', 'printer.local', '', 'javascript:alert(1)'])
+    assert.equal(checkTarget(bad), null, bad);
+  const t = trimResult({ finalUrl: 'https://x.com/', categories: { seo: { score: 0.5, title: 'SEO', auditRefs: [1] } }, audits: { viewport: { score: 1, details: { huge: 1 } }, other: { score: 0 } } });
+  assert.deepEqual(t.lighthouseResult.categories, { seo: { score: 0.5 } }); assert.deepEqual(Object.keys(t.lighthouseResult.audits), ['viewport']);
+});
+
+test('only the check-up page may call Google', async () => {
+  assert.doesNotMatch((await S.visitor().get('/work/')).headers.get('content-security-policy'), /googleapis/);
+});

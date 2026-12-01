@@ -1,5 +1,5 @@
 {
- "core.css": "e579588863",
+ "core.css": "18cd9a97c2",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "73614aca75",
  "css/home.css": "596266b405",
@@ -11,6 +11,7 @@
  "css/event.css": "4cb5f86127",
  "css/ask.css": "b469aed025",
  "css/spotted-eb8b2f.css": "6d5451363e",
+ "css/checkup.css": "d13b3918cf",
  "css/birthday.css": "0c5ced8ca6",
  "css/install.css": "2a3073aac9",
  "css/debut.css": "66ad3ec28f",
@@ -24,7 +25,7 @@
  "css/secrets.css": "bade947797",
  "css/sponsor.css": "6cb769eafd",
  "css/rewind.css": "af6096b17c",
- "css/work.css": "f60b1fea8a",
+ "css/work.css": "7645ab61f4",
  "css/map.css": "b7c45b4cf4",
  "css/proposal.css": "2a11469e76",
  "css/casting.css": "bf6a37b636",
@@ -33,6 +34,6 @@
  "css/guide.css": "1adbc882e8",
  "css/arcade.css": "9f4c0886de",
  "css/privacy.css": "00312c54a0",
- "css/dashboard.css": "dc72685ea4",
+ "css/dashboard.css": "334731f58e",
  "css/wallpapers.css": "c747be7e80"
 }
