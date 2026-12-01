@@ -1,0 +1,15 @@
+{
+  "note": "The voice casting sheet (/casting/). Edit from the dashboard (Content tab, Voice casting sheet); once saved there, this file is only the fallback. Empty parts are left off the sheet.",
+  "casting": {
+    "headline": "Voice actor for animation, games and characters",
+    "about": "Streamer, VTuber in progress and voice actor. Currently voicing Sir Ian in the animated series Alvion. Open to new roles and commissions.",
+    "range": "",
+    "types": "",
+    "accents": "",
+    "credits": "Sir Ian | Alvion | Animated series",
+    "setup": "",
+    "turnaround": "",
+    "availability": "Open for roles and commissions",
+    "demo": ""
+  }
+}

@@ -401,6 +401,13 @@
     faq: { note: 'Questions and answers on the Work page, in this order.', fields: [
       F('q', 'Question', 'text', { max: 140, required: true }), F('a', 'Answer', 'textarea', { max: 600, required: true }),
     ] },
+    casting: { single: true, note: 'Your voice casting sheet (/casting/): a one-page voice r\u00e9sum\u00e9 casting directors can save as a PDF. Lists are one per line. Credits: Role | Project | Type (like \u201cSir Ian | Alvion | Animated series\u201d). Anything left empty is left off the sheet.', fields: [
+      F('headline', 'Headline (like \u201cVoice actor for animation and games\u201d)', 'text', { max: 80 }), F('about', 'Short intro (2 or 3 sentences)', 'textarea', { max: 500 }),
+      F('range', 'Your voice and range (like \u201cWarm baritone; gruff to youthful\u201d)', 'text', { max: 240 }), F('types', 'Character types (one per line, up to 10)', 'textarea', { max: 900 }),
+      F('accents', 'Accents and dialects (one per line, optional)', 'textarea', { max: 500 }), F('credits', 'Credits (Role | Project | Type, one per line)', 'textarea', { max: 1700 }),
+      F('setup', 'Home studio (mic, interface, booth, software; one per line)', 'textarea', { max: 800 }), F('turnaround', 'Turnaround (like \u201cAuditions within 24 hours\u201d)', 'text', { max: 120 }),
+      F('availability', 'Availability (like \u201cWeeknights and weekends\u201d)', 'text', { max: 120 }), F('demo', 'Demo reel link (https://..., when you have one)', 'text', { max: 300 }),
+    ] },
     sponsors: { note: 'Sponsorship packages on the press kit page (up to 4). Leave the price empty to show \u201cAsk for rates\u201d. Brands tap a package to send you a request, which lands with your collab requests in the Clients tab.', fields: [
       F('name', 'Package name', 'text', { max: 60, required: true }), F('price', 'Price (e.g. $75, from $200, $300/month)', 'text', { max: 30 }),
       F('summary', 'One-line description', 'text', { max: 160 }), F('points', 'What\u2019s included (one per line)', 'textarea', { max: 960 }),
@@ -423,7 +430,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'bounties', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');
@@ -440,7 +447,7 @@
     $('gear-switch').hidden = kind !== 'gear';
     if (s.single) {
       $('content-body').innerHTML = `<div class="dash-item">${s.fields.map(f => fieldHtml(f, items[0]?.[f.key], 0)).join('')}
-        <div class="dash-item-actions"><button type="button" class="dash-btn dash-small" data-act="clearpin">Clear the pin</button></div></div>`;
+        <div class="dash-item-actions"><button type="button" class="dash-btn dash-small" data-act="clearpin">${kind === 'pinned' ? 'Clear the pin' : 'Clear all of it'}</button></div></div>`;
       return;
     }
     $('content-body').innerHTML = `<button type="button" class="dash-btn dash-add" data-act="add">+ Add new (goes to the top)</button>
@@ -492,7 +499,8 @@
     // Read the pinned form directly (single item)
     if (SCHEMA[kind].single) {
       const it = {}; SCHEMA[kind].fields.forEach(f => { const el = $(`c-0-${f.key}`); if (el) it[f.key] = el.value.trim(); });
-      if (!items.length && !it.url) items = []; else items = it.url ? [it] : [];
+      // Keep it if anything was typed (the pinned clip and the track still need their link; the server checks)
+      items = SCHEMA[kind].fields.some(f => f.type !== 'select' && it[f.key]) ? [it] : [];
     }
     const missing = SCHEMA[kind].single ? [] : items.map((it, i) => SCHEMA[kind].fields.filter(f => f.required && !String(it[f.key] ?? '').trim()).length ? i + 1 : 0).filter(Boolean);
     if (missing.length) { $('content-msg').textContent = `Fill in the required boxes on #${missing.join(', #')}, or remove ${missing.length > 1 ? 'them' : 'it'}.`; return; }
@@ -1086,6 +1094,10 @@
       <textarea id="nd-${j.id}" rows="3" maxlength="1900" placeholder="Logo (PNG or SVG)&#10;Brand colors&#10;Text for the About page">${esc((j.needs || []).map(n => n.t).join('\n'))}</textarea>
       ${(j.needs || []).length ? `<ul class="dash-needs">${j.needs.map(n => `<li class="${n.done ? 'is-done' : ''}">${n.done ? '\u2713' : '\u25cb'} ${esc(n.t)}</li>`).join('')}</ul>` : ''}
       <button type="button" class="dash-btn dash-small" data-tool="needs" data-id="${j.id}">Save list</button>
+      <label for="rds-${j.id}">Rounds of changes included <span>(0 to 10; empty = don&rsquo;t track. Clients send each round from their page)</span></label>
+      <div class="dash-inline-row"><input id="rds-${j.id}" type="number" min="0" max="10" inputmode="numeric" value="${j.rounds ?? ''}"><button type="button" class="dash-btn dash-small" data-tool="rounds" data-id="${j.id}">Save</button></div>
+      ${(j.changes || []).length ? `<ol class="dash-changes">${j.changes.map((c, i) => `<li class="${c.done ? 'is-done' : ''}"><b>Round ${i + 1}${c.extra ? ' (extra: quote it)' : ''}</b> <span class="dash-meta">${esc(new Date(c.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))}</span><p>${esc(c.text)}</p>
+        <button type="button" class="dash-btn dash-small" data-tool="ch-done" data-id="${j.id}" data-i="${i}" data-done="${c.done ? '0' : '1'}">${c.done ? 'Mark not done' : 'Mark done'}</button></li>`).join('')}</ol>` : ''}
       <h4>Invoice</h4>
       <div class="dash-inv" id="inv-${j.id}">${(inv.items?.length ? inv.items : [{}]).map(invRow).join('')}</div>
       <button type="button" class="dash-btn dash-small" data-tool="inv-add" data-id="${j.id}">+ Add a line</button>
@@ -1895,6 +1907,7 @@
       'status-on': { action: 'jobShare', on: true }, 'status-off': { action: 'jobShare', on: false },
       note: { action: 'jobClientNote', note: $(`cn-${id}`)?.value },
       needs: { action: 'jobNeeds', needs: $(`nd-${id}`)?.value },
+      rounds: { action: 'jobRounds', rounds: $(`rds-${id}`)?.value }, 'ch-done': { action: 'changeDone', i: Number(t.dataset.i), done: t.dataset.done === '1' },
       'inv-off': { action: 'invoiceOff' }, 'inv-on': { action: 'invoiceNewLink' },
       'inv-save': { action: 'invoiceSave', invoice: {
         number: job.invoice?.number, issued: job.invoice?.issued, deposit: $(`idp-${id}`).value, status: $(`ist-${id}`).value,
@@ -1906,7 +1919,7 @@
     if (!body) return;
     const d = await clientAct({ id, ...body });
     if (d && (act === 'pay-add' || act === 'pay-del')) loadIncome();
-    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.' }[act] || 'Saved.');
+    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
   });
   $('jb-body').addEventListener('click', e => { if (e.target.closest('[data-inv-del]')) e.target.closest('.dash-inv-row').remove(); });
   $('jb-body').addEventListener('change', async e => {

@@ -431,3 +431,8 @@
 .dash-sd-chips li { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border: 2px solid var(--mustard); color: var(--paper); font-size: 0.9rem; }
 .dash-sd-x { min-width: 36px; min-height: 36px; background: none; border: 0; color: var(--paper); font-size: 1.2rem; cursor: pointer; }
 .dash-sd-x:hover, .dash-sd-x:focus-visible { color: var(--mustard); }
+.dash-inline-row { display: flex; gap: 0.5rem; align-items: center; } .dash-inline-row input { max-width: 7rem; }
+.dash-changes { margin: 0.6rem 0; padding-left: 0; list-style: none; display: grid; gap: 0.5rem; }
+.dash-changes li { padding: 0.6rem 0.7rem; border-left: 4px solid var(--mustard); background: rgba(0, 0, 0, 0.25); }
+.dash-changes li.is-done { border-left-color: #6fbf73; opacity: 0.8; }
+.dash-changes p { margin: 0.3rem 0 0.5rem; white-space: pre-wrap; }

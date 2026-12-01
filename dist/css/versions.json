@@ -1,5 +1,5 @@
 {
- "core.css": "f41d126ae4",
+ "core.css": "c0edbec0ef",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "73614aca75",
  "css/home.css": "596266b405",
@@ -26,8 +26,9 @@
  "css/rewind.css": "46539a950b",
  "css/work.css": "9f013cd9db",
  "css/map.css": "b7c45b4cf4",
+ "css/casting.css": "bf6a37b636",
  "css/cat.css": "2a7dc2666b",
- "css/status.css": "ebede4fade",
+ "css/status.css": "ce127526cb",
  "css/guide.css": "1adbc882e8",
  "css/arcade.css": "9f4c0886de",
  "css/privacy.css": "00312c54a0",

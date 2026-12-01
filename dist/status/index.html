@@ -10,7 +10,7 @@
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=f41d126ae4"><link rel="stylesheet" href="/css/status.css?v=ebede4fade">
+  <link rel="stylesheet" href="/core.css?v=c0edbec0ef"><link rel="stylesheet" href="/css/status.css?v=ce127526cb">
 </head>
 <body class="client-page">
   <div class="fixed-bg" aria-hidden="true"></div>
@@ -28,6 +28,18 @@
         <p class="client-needs-sub" id="needs-sub"></p>
         <ul class="client-needs-list" id="needs-list"></ul>
         <p class="client-needs-msg" id="needs-msg" role="status"></p>
+      </div>
+      <div class="client-changes" id="changes" hidden>
+        <h2 class="client-h2">Changes</h2>
+        <p class="client-needs-sub" id="ch-sub"></p>
+        <ol class="client-ch-list" id="ch-list"></ol>
+        <form id="ch-form" novalidate>
+          <label for="ch-text" id="ch-label">What would you like changed?</label>
+          <textarea id="ch-text" rows="4" maxlength="2000" placeholder="List everything for this round in one go, like: make the logo bigger, swap the order of the menu, fix the typo on the About page."></textarea>
+          <label class="ch-extra" id="ch-extra-wrap" hidden><input type="checkbox" id="ch-extra"> <span id="ch-extra-text"></span></label>
+          <button type="submit" class="social-btn" id="ch-send">Send changes</button>
+          <p class="client-review-msg" id="ch-msg" role="alert"></p>
+        </form>
       </div>
       <div class="client-docs" id="docs" hidden></div>
       <div class="client-review" id="review" hidden>
@@ -85,6 +97,32 @@
             if (r.ok) { drawNeeds(x.needs); $('needs-msg').textContent = cb.checked ? 'Got it. Dismeigh will see it\u2019s on the way.' : ''; }
             else { cb.checked = !cb.checked; cb.disabled = false; $('needs-msg').textContent = x.error || 'Couldn\u2019t save that. Try again.'; }
           } catch { cb.checked = !cb.checked; cb.disabled = false; $('needs-msg').textContent = 'Couldn\u2019t save that. Check your connection.'; }
+        });
+      }
+      // Rounds of changes: each request is one round; past the included rounds the client agrees to an extra one
+      const drawChanges = c => {
+        const left = Math.max(0, c.included - c.used), extra = c.used >= c.included;
+        $('ch-sub').textContent = `${c.included} round${c.included === 1 ? '' : 's'} of changes included. ${c.used ? `${c.used} used` : 'None used yet'}${left ? `, ${left} left.` : '.'} Put everything for one round in a single request.`;
+        $('ch-list').replaceChildren(...c.list.map(x => {
+          const li = document.createElement('li'), h = document.createElement('b'), p = document.createElement('p');
+          h.textContent = `Round ${x.n}${x.extra ? ' (extra)' : ''} \u00b7 ${new Date(x.at).toLocaleDateString([], { month: 'short', day: 'numeric' })} \u00b7 ${x.done ? 'Done' : 'In progress'}`;
+          p.textContent = x.text; li.append(h, p); if (x.done) li.className = 'is-done'; return li;
+        }));
+        $('ch-label').textContent = extra ? `Round ${c.used + 1}: what would you like changed?` : `Round ${c.used + 1} of ${c.included}: what would you like changed?`;
+        $('ch-extra-text').textContent = `Your plan includes ${c.included} round${c.included === 1 ? '' : 's'}, so this is an extra round. Dismeigh will quote it before starting.`;
+        $('ch-extra-wrap').hidden = !extra;
+      };
+      if (d.changes) {
+        let ch = d.changes; drawChanges(ch); $('changes').hidden = false;
+        $('ch-form').addEventListener('submit', async e => {
+          e.preventDefault(); $('ch-msg').textContent = ''; $('ch-msg').classList.remove('is-ok'); $('ch-send').disabled = true;
+          try {
+            const r = await fetch('/api/job', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ change: true, s: code, text: $('ch-text').value, extraOk: $('ch-extra').checked }) });
+            const x = await r.json();
+            if (r.ok) { ch = x.changes; drawChanges(ch); $('ch-text').value = ''; $('ch-extra').checked = false; $('ch-msg').textContent = 'Sent! Dismeigh has been notified.'; $('ch-msg').classList.add('is-ok'); }
+            else { $('ch-msg').textContent = x.error || 'Couldn\u2019t send that. Try again.'; if (x.needExtra) $('ch-extra-wrap').hidden = false; if (x.field) $(x.field)?.focus(); }
+          } catch { $('ch-msg').textContent = 'Couldn\u2019t send that. Check your connection.'; }
+          $('ch-send').disabled = false;
         });
       }
       const usd = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });

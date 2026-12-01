@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Dismeigh | Voice casting sheet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dismeigh's voice casting sheet: voice and range, character types, credits, home studio and contact. Save it as a PDF.">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/casting/">
+  <meta name="theme-color" content="#14110f">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=c0edbec0ef"><link rel="stylesheet" href="/css/casting.css?v=bf6a37b636">
+  <style>@page { size: letter; margin: 0.45in; } @media print { :root { color-scheme: light; } html, body { background: #fff !important; } }</style>
+</head>
+<body class="casting-page">
+  <div class="cs-tools no-print">
+    <a class="cs-back" href="/voice/">&larr; Voice work</a>
+    <button type="button" class="cs-print" id="cs-print">Save as PDF / print</button>
+  </div>
+  <main class="cs-sheet" id="main-content">
+    <header class="cs-head">
+      <img class="cs-avatar" src="/avatar-280.jpg?v=2" width="120" height="120" alt="Dismeigh&rsquo;s avatar">
+      <div class="cs-who">
+        <p class="cs-kicker">Voice casting sheet</p>
+        <h1 class="cs-name">Dismeigh</h1>
+        <p class="cs-headline" id="cs-headline"></p>
+      </div>
+      <div class="cs-qr" id="cs-qr" aria-hidden="true"></div>
+    </header>
+    <ul class="cs-contact">
+      <li><b>Email</b> <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></li>
+      <li><b>Web</b> <a href="https://www.denizen-dismeigh.com/voice/">denizen-dismeigh.com/voice</a></li>
+      <li><b>Live</b> <a href="https://www.twitch.tv/dismeigh">twitch.tv/dismeigh</a></li>
+      <li><b>Discord</b> denizen_dismeigh</li>
+    </ul>
+    <p class="cs-about" id="cs-about"></p>
+    <div class="cs-grid">
+      <section class="cs-block" id="cs-range-b" hidden><h2>Voice &amp; range</h2><p id="cs-range"></p></section>
+      <section class="cs-block" id="cs-types-b" hidden><h2>Character types</h2><ul class="cs-chips" id="cs-types"></ul></section>
+      <section class="cs-block" id="cs-accents-b" hidden><h2>Accents &amp; dialects</h2><ul class="cs-chips" id="cs-accents"></ul></section>
+      <section class="cs-block" id="cs-setup-b" hidden><h2>Home studio</h2><ul class="cs-list" id="cs-setup"></ul></section>
+    </div>
+    <section class="cs-block cs-credits" id="cs-credits-b" hidden>
+      <h2>Credits</h2>
+      <table class="cs-table"><thead><tr><th scope="col">Role</th><th scope="col">Project</th><th scope="col">Type</th></tr></thead><tbody id="cs-credits"></tbody></table>
+    </section>
+    <ul class="cs-facts" id="cs-facts" hidden></ul>
+    <p class="cs-demo" id="cs-demo-b" hidden><b>Demo reel:</b> <a id="cs-demo" href="#"></a></p>
+    <p class="cs-foot">Updated <span id="cs-updated"></span> &middot; Latest version: denizen-dismeigh.com/casting</p>
+  </main>
+  <script src="/qr.js" defer></script>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    $('cs-updated').textContent = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    $('cs-print').addEventListener('click', () => window.print());
+    const fill = c => {
+      if (!c) return;
+      if (c.headline) $('cs-headline').textContent = c.headline;
+      if (c.about) $('cs-about').textContent = c.about;
+      const lines = v => String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+      const chips = (id, v) => { const l = lines(v); if (!l.length) return; $(id).replaceChildren(...l.map(t => { const li = document.createElement('li'); li.textContent = t; return li; })); $(id + '-b').hidden = false; };
+      if (c.range) { $('cs-range').textContent = c.range; $('cs-range-b').hidden = false; }
+      chips('cs-types', c.types); chips('cs-accents', c.accents); chips('cs-setup', c.setup);
+      const credits = lines(c.credits);
+      if (credits.length) {
+        $('cs-credits').replaceChildren(...credits.map(l => { const tr = document.createElement('tr'); const [role, project, type] = l.split('|').map(s => s.trim()); [role, project, type].forEach((x, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; td.textContent = x || ''; tr.append(td); }); return tr; }));
+        $('cs-credits-b').hidden = false;
+      }
+      const facts = [['Turnaround', c.turnaround], ['Availability', c.availability]].filter(f => f[1]);
+      if (facts.length) { $('cs-facts').replaceChildren(...facts.map(([k, v]) => { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = k + ': '; li.append(b, v); return li; })); $('cs-facts').hidden = false; }
+      if (/^https:\/\//.test(c.demo || '')) { $('cs-demo').href = c.demo; $('cs-demo').textContent = c.demo.replace(/^https:\/\/(www\.)?/, ''); $('cs-demo').target = '_blank'; $('cs-demo').rel = 'noopener noreferrer'; $('cs-demo-b').hidden = false; }
+    };
+    fetch('/api/content/casting').then(r => r.ok ? r.json() : null).then(d => fill(d && d.casting)).catch(() => {});
+    // A QR code to the voice page, for printed copies
+    addEventListener('load', () => { if (window.dismeighQrSvg) $('cs-qr').innerHTML = window.dismeighQrSvg('https://www.denizen-dismeigh.com/voice/', 'M', 'QR code to denizen-dismeigh.com/voice'); });
+  })();
+  </script>
+</body>
+</html>

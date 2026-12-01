@@ -1,5 +1,5 @@
 // Public, private-link pages for clients: GET /api/job?s=<status code>, ?i=<invoice code> or ?a=<agreement code>. See lib/clients.js.
-import { clientTables, jobStatus, jobInvoice, jobAgreement, signAgreement, tickNeed } from '../../lib/clients.js';
+import { clientTables, jobStatus, jobInvoice, jobAgreement, signAgreement, tickNeed, submitChange } from '../../lib/clients.js';
 import { sameOrigin } from '../../lib/arcade.js';
 import { alert } from '../../lib/push.js';
 import { reviewTables, reviewState, submitReview } from '../../lib/reviews.js';
@@ -32,6 +32,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
         if (waitUntil) waitUntil(ping); else await ping;
       }
       return out({ ok: true, needs: r.needs });
+    }
+    // Change request from the status page (one round each)
+    if (b.change) {
+      const r = await submitChange(env.ARCADE, b);
+      if (r.error) return out(r, 400);
+      const a = r.alert, ping = alert(env, 'quote', { title: `${a.client} sent change requests`, body: a.extra ? `Round ${a.n}: an extra round (${a.rounds} included).` : `Round ${a.n} of ${a.rounds}.`, tab: 'clients', focus: `job-${a.id}` });
+      if (waitUntil) waitUntil(ping); else await ping;
+      return out({ ok: true, changes: r.changes });
     }
     // Review from the status page (once the job is done)
     if (b.review) {

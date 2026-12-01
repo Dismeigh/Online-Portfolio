@@ -1,0 +1,45 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--paper);
+  background: #6441a5;
+  color: #fff;
+  font: 800 0.9rem var(--body);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--ink-3);
+}
+.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
+.casting-page{ margin: 0; background: #2a2420; color: #14110f; font-family: var(--body); }
+.cs-tools{ display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: min(8.5in, calc(100% - 1.5rem)); margin: 1rem auto 0.8rem; }
+.cs-back{ color: var(--paper); font-weight: 600; }
+.cs-print{ min-height: 44px; padding: 0.4rem 1.1rem; background: var(--mustard); color: var(--ink); border: 2px solid var(--ink); font-family: var(--display); font-size: 1.05rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.cs-print:hover, .cs-print:focus-visible{ background: var(--paper); }
+.cs-sheet{ box-sizing: border-box; width: min(8.5in, calc(100% - 1.5rem)); min-height: 11in; margin: 0 auto 2rem; padding: 0.6in 0.65in; background: #fffaf0; box-shadow: 10px 10px 0 var(--mustard); }
+.cs-head{ display: grid; grid-template-columns: auto 1fr auto; gap: 1.1rem; align-items: center; padding-bottom: 0.9rem; border-bottom: 4px solid #14110f; }
+.cs-avatar{ width: 1.15in; height: 1.15in; object-fit: cover; border: 3px solid #14110f; box-shadow: 5px 5px 0 #b73b2c; }
+.cs-kicker{ margin: 0; font-family: var(--typed); color: #8a2e22; }
+.cs-name{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 3.2rem; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; color: #14110f; }
+.cs-headline{ margin: 0.2rem 0 0; font-weight: 600; font-size: 1.05rem; }
+.cs-qr{ width: 0.95in; }
+.cs-qr svg{ display: block; width: 100%; height: auto; }
+.cs-contact{ list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; margin: 0.8rem 0; padding: 0; font-size: 0.95rem; }
+.cs-contact b{ font-family: var(--typed); font-weight: 400; color: #5a4c41; margin-right: 0.3rem; }
+.cs-contact a, .cs-demo a{ color: #14110f; }
+.cs-about{ margin: 0 0 1rem; font-size: 1.05rem; line-height: 1.55; }
+.cs-grid{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1.6rem; }
+.cs-block h2{ margin: 0.9rem 0 0.4rem; padding-bottom: 0.2rem; border-bottom: 2px solid #b73b2c; font-family: var(--display); font-weight: 400; font-size: 1.25rem; letter-spacing: 0.04em; text-transform: uppercase; color: #14110f; }
+.cs-block p{ margin: 0; line-height: 1.5; }
+.cs-chips{ list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
+.cs-chips li{ padding: 0.15rem 0.6rem; border: 2px solid #14110f; font-weight: 600; font-size: 0.92rem; }
+.cs-list{ margin: 0; padding-left: 1.1rem; line-height: 1.5; }
+.cs-table{ width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+.cs-table th, .cs-table td{ padding: 0.4rem 0.5rem; border-bottom: 1px solid #c9bda6; text-align: left; }
+.cs-table thead th{ font-family: var(--typed); font-weight: 400; color: #5a4c41; border-bottom: 2px solid #14110f; }
+.cs-facts{ list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 1rem 0 0; padding: 0.6rem 0.8rem; background: #f1e6cf; }
+.cs-demo{ margin: 0.8rem 0 0; }
+.cs-foot{ margin: 1.4rem 0 0; font-family: var(--typed); font-size: 0.8rem; color: #5a4c41; }
+@media (max-width: 640px){.cs-sheet{ min-height: 0; padding: 1.2rem 1rem; box-shadow: 6px 6px 0 var(--mustard); }.cs-head{ grid-template-columns: auto 1fr; }.cs-qr{ display: none; }.cs-avatar{ width: 80px; height: 80px; }.cs-name{ font-size: 2.3rem; }.cs-grid{ grid-template-columns: 1fr; }}
+@media print{html:has(.casting-page), .casting-page{ background: #fff !important; }.no-print{ display: none !important; }.cs-sheet{ width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; background: #fff; }.cs-avatar{ box-shadow: none; }.cs-contact a, .cs-demo a{ text-decoration: none; }.cs-block, .cs-table tr{ break-inside: avoid; }}

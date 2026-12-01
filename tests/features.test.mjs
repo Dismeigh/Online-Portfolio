@@ -223,3 +223,41 @@ test('sponsor deals: tracked link counts people once a day, skips robots, report
   const page = await a.get('/sponsor/?t=x');
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer'); assert.match(page.headers.get('x-robots-tag'), /noindex/);
 });
+
+test('rounds of changes: clients send rounds from their page; extra rounds need their OK', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Bluebird Bakery', service: 'One-page website', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Bluebird Bakery');
+  await act({ action: 'jobShare', id: job.id, on: true });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const v = S.visitor(), s = job.token;
+  assert.equal((await v.get(`/api/job?s=${s}`)).json.changes, null);
+  assert.equal((await v.post('/api/job', { change: true, s, text: 'Make the logo bigger please' })).status, 400);
+  assert.equal((await act({ action: 'jobRounds', id: job.id, rounds: 11 })).status, 400);
+  await act({ action: 'jobRounds', id: job.id, rounds: 1 });
+  assert.equal((await v.post('/api/job', { change: true, s, text: 'short' })).status, 400);
+  let r = await v.post('/api/job', { change: true, s, text: 'Make the logo bigger and fix the typo on About' });
+  assert.equal(r.status, 200, r.text); assert.equal(r.json.changes.used, 1); assert.equal(r.json.changes.list[0].extra, false);
+  r = await v.post('/api/job', { change: true, s, text: 'One more thing: swap the menu order' });
+  assert.equal(r.status, 400); assert.match(r.json.error, /few minutes/);
+  // Past the included rounds (time-gate skipped by editing the stored time)
+  const list = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).changes;
+  await S.db.prepare('UPDATE jobs SET changes = ? WHERE id = ?').bind(JSON.stringify(list.map(c => ({ ...c, at: c.at - 3600000 }))), job.id).run();
+  r = await v.post('/api/job', { change: true, s, text: 'Swap the menu order please' });
+  assert.equal(r.status, 400); assert.equal(r.json.needExtra, true);
+  r = await v.post('/api/job', { change: true, s, text: 'Swap the menu order please', extraOk: true });
+  assert.equal(r.status, 200); assert.equal(r.json.changes.list[1].extra, true);
+  await act({ action: 'changeDone', id: job.id, i: 0, done: true });
+  assert.equal((await v.get(`/api/job?s=${s}`)).json.changes.list[0].done, true);
+  assert.equal((await v.post('/api/job', { change: true, s: 'x'.repeat(24), text: 'Hello there, change it' })).status, 400);
+});
+
+test('voice casting sheet: page and content work, empty parts stay off', async () => {
+  const v = S.visitor();
+  assert.equal((await v.get('/casting/')).status, 200);
+  const def = (await v.get('/api/content/casting')).json.casting;
+  assert.match(def.credits, /Sir Ian \| Alvion/);
+  await A.post('/api/admin/content', { key: 'casting', data: { headline: 'Voice actor <script>', types: 'Knight\nVillain\n\n', demo: 'javascript:alert(1)' } });
+  const c = (await v.get('/api/content/casting')).json.casting;
+  assert.equal(c.headline, 'Voice actor script'); assert.equal(c.types, 'Knight\nVillain'); assert.equal(c.demo, '');
+});
