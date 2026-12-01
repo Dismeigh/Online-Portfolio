@@ -13,7 +13,7 @@
        /overlay/?w=arcade  Weekly arcade top 5     (suggested 420 x 330)
        /overlay/?w=tips    Ko-fi tip alerts        (suggested 800 x 260, see-through until a tip lands)
        /overlay/?w=deaths  Death counter           (suggested 420 x 200, hidden when no run is going)
-       /overlay/?w=cat     The ship's cat          (suggested 1920 x 340 along the bottom; reads today's diary page when
+       /overlay/?w=cat     Pluto (ship's cat)      (suggested 1920 x 340 along the bottom; reads today's diary page when
                            the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands)
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
@@ -156,19 +156,19 @@
       lastDeaths = d.count;
     }
 
-    // The ship's cat: same pixel cat as the site footer (sprites copied from app.js). Walks, sits, naps;
+    // Pluto, the ship's cat: same pixel cat as the site footer (sprites copied from app.js). Walks, sits, naps;
     // reads today's diary page out loud (in a speech box) when the overlay starts and every so often after
     function cat() {
       const SPR = {
-        sit: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
-        walkA: ['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o'],
-        walkB: ['............o.o.', '............ooo.', '...........ooeoo', '.o.........oooop', '.oooooooooooooo.', '..osossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '...oo.......oo..', '...o.o.....o.o..'],
-        sleep: ['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...'],
+        sit: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
+        walkA: ['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w'],
+        walkB: ['............o.o.', '............opo.', '...........ooeoo', '.o.........oowwp', '.ooooooooooooww.', '..ododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '...oo.......ww..', '...w.w.....w.w..'],
+        sleep: ['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.'],
       };
-      const COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', '-': '#14110f' };
+      const COL = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', '-': '#3f434b' };
       const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
       const bday = day.slice(5) === '12-01' && Number(day.slice(0, 4)) > 2026, HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], HC = { Y: '#e3a92b', P: '#ec7fa0' };
-      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 9 };
+      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 10 };
       const svg = name => {
         const rows = SPR[name], top = bday ? HAT.length - 1 : 0; let r = '';
         rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
@@ -203,7 +203,7 @@
       // Today's diary page in a speech box for 20 seconds
       async function read() {
         const d = await get('/api/cat'); const t = d?.today; if (!t?.text) return;
-        say.innerHTML = `<b>${bday ? 'The cat&rsquo;s birthday!' : 'The ship&rsquo;s cat'} &middot; diary, day ${esc(t.n)}</b>${esc(t.text)}`;
+        say.innerHTML = `<b>${bday ? 'Pluto&rsquo;s birthday!' : 'Pluto, the ship&rsquo;s cat'} &middot; diary, day ${esc(t.n)}</b>${esc(t.text)}`;
         mode = 'sit'; until = Date.now() + 22000; draw('sit');  // wakes up to read
         say.classList.add('on'); setTimeout(() => say.classList.remove('on'), 20000);
       }

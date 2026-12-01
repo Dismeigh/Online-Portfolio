@@ -2,6 +2,12 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-01",
+      "title": "Meet Pluto",
+      "text": "The ship's cat has a name now: Pluto, a gray and white cat based on Dismeigh's real one. He got a fresh look too, and still signs the Ship's Log every week.",
+      "link": "/cat/"
+    },
+    {
       "date": "2026-11-24",
       "title": "The ship's cat",
       "text": "There's a cat living on the footer of every page. Tap it to see how it's doing and give it a treat. The whole crew feeds it: signing the log, arcade runs, Ko-fi tips and more all count.",

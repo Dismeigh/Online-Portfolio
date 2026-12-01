@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta
     name="description"
-    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for Pluto, the ship&rsquo;s cat."
   >
   <meta name="author" content="Dismeigh">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/advent/">
@@ -24,7 +24,7 @@
   <meta property="og:title" content="December Countdown | Dismeigh">
   <meta
     property="og:description"
-    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for Pluto, the ship&rsquo;s cat."
   >
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
   <meta name="twitter:title" content="December Countdown | Dismeigh">
   <meta
     name="twitter:description"
-    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for Pluto, the ship&rsquo;s cat."
   >
   <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:image:alt" content="December Countdown | Dismeigh">
@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=2f8900fa79"><link rel="stylesheet" href="/css/advent.css?v=4d15be9527">
+  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/advent.css?v=4d15be9527">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "December Countdown", "item": "https://www.denizen-dismeigh.com/advent/"}]}</script>
 </head>
@@ -158,14 +158,14 @@
       <section class="content-section advent" aria-labelledby="adv-title">
         <div class="section-kicker"><span>December on the ship</span> One door a day</div>
         <h1 class="split-title" id="adv-title">December Countdown</h1>
-        <p class="adv-lede">A new door opens every day from December 1 to 25. The ship&rsquo;s cat is counting down too, from its favorite gift box. Behind each door: a game, a quiz, a surprise for the cat, or something to switch on. Missed a day? Older doors stay open, so you can catch up.</p>
+        <p class="adv-lede">A new door opens every day from December 1 to 25. Pluto, the ship&rsquo;s cat, is counting down too, from his favorite gift box. Behind each door: a game, a quiz, a surprise for Pluto, or something to switch on. Missed a day? Older doors stay open, so you can catch up.</p>
 
         <p class="adv-status" id="adv-status" role="status"></p>
         <div class="adv-board" id="adv-board">
           <ol class="adv-grid" id="adv-grid" aria-label="Doors"></ol>
         </div>
         <p class="adv-count"><b id="adv-count">0</b> of 25 doors opened</p>
-        <p class="adv-foot">Everything here stays in your own browser: which doors you opened, your best snowball score and the cat&rsquo;s hat. Nothing is sent anywhere.</p>
+        <p class="adv-foot">Everything here stays in your own browser: which doors you opened, your best snowball score and Pluto&rsquo;s hat. Nothing is sent anywhere.</p>
       </section>
 
       <dialog class="adv-door" id="adv-door" aria-labelledby="adv-door-h">
@@ -217,13 +217,14 @@
     const shuffle = (list, seed) => { const r = rng(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
     // ---------- Pixel art ----------
-    const PAL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', R: '#d23a2f', W: '#f4efe4', G: '#2f9a4a', A: '#8a5a2b', B: '#3a64c8', Y: '#e3a92b', g: '#2f7d3b', d: '#1f5a2b', T: '#6e4523' };
-    const SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
+    const PAL = { R: '#d23a2f', W: '#f4efe4', G: '#2f9a4a', A: '#8a5a2b', B: '#3a64c8', Y: '#e3a92b', g: '#2f7d3b', d: '#1f5a2b', T: '#6e4523' };
+    const SIT = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'];
+    const CAT = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416' };  // Pluto's colors
     const HATS = { santa: ['....W', '..RR.', '.RRR.', 'WWWWW'], antlers: ['A...A', 'AA.AA', '.A.A.'], elf: ['....W', '...G.', '..GG.', '.GGG.', 'RRRRR'], beanie: ['..W..', '.BBB.', 'BBBBB', 'WWWWW'], none: null };
     const hatGet = () => { try { const h = localStorage.getItem('dm-cat-hat'); return HATS[h] !== undefined ? h : 'santa'; } catch { return 'santa'; } };
     const catSvg = (hatKey, px = 4) => {
       const hat = HATS[hatKey], top = hat ? hat.length - 1 : 0; let r = '';
-      SIT.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
+      SIT.forEach((row, y) => [...row].forEach((c, x) => { if (CAT[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${CAT[c]}"/>`; }));
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${9 + x}" y="${y - top}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
       return `<svg viewBox="0 ${-top} 16 ${SIT.length + top}" width="${16 * px}" height="${(SIT.length + top) * px}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
     };
@@ -232,9 +233,9 @@
     // Each door: day, title, and what's behind it
     const DOORS = [
       [1, 'All aboard for December', 'welcome'], [2, 'Channel lore pop quiz', 'quiz'], [3, 'Let it snow', 'snow'], [4, 'Crew shout-out', 'crew'],
-      [5, 'Name that game', 'quote'], [6, 'Dress the cat', 'hat'], [7, 'Sign the Ship’s Log', 'log'], [8, 'Arcade holiday challenge', 'arcade'],
-      [9, 'Where’s the cat?', 'hunt'], [10, 'A game the captain would gift you', 'verdict'], [11, 'Days in orbit', 'launch'], [12, 'Snowball catch', 'snowball'],
-      [13, 'Lore quiz, round two', 'quiz'], [14, 'The cat’s wish list', 'wish'], [15, 'Secret hunt check-in', 'secrets'], [16, 'Ask a holiday question', 'ask'],
+      [5, 'Name that game', 'quote'], [6, 'Dress Pluto', 'hat'], [7, 'Sign the Ship’s Log', 'log'], [8, 'Arcade holiday challenge', 'arcade'],
+      [9, 'Where’s Pluto?', 'hunt'], [10, 'A game the captain would gift you', 'verdict'], [11, 'Days in orbit', 'launch'], [12, 'Snowball catch', 'snowball'],
+      [13, 'Lore quiz, round two', 'quiz'], [14, 'Pluto’s wish list', 'wish'], [15, 'Secret hunt check-in', 'secrets'], [16, 'Ask a holiday question', 'ask'],
       [17, 'On deck for the break', 'backlog'], [18, 'Name that game, round two', 'quote'], [19, 'Never miss a holiday stream', 'alerts'], [20, 'Your year on the ship', 'rewind'],
       [21, 'Explore the whole ship', 'map'], [22, 'Snowball rematch', 'snowball'], [23, 'Decorating the ship', 'bonus'], [24, 'Make a holiday card', 'card'], [25, 'Merry Christmas', 'christmas'],
     ];
@@ -325,7 +326,7 @@
       welcome: async body => {
         const cat = await get('/api/cat');
         body.innerHTML = p('Welcome to the ship&rsquo;s December countdown! One door opens every day until Christmas. You just opened your first door.')
-          + `<div class="adv-cat">${catSvg(hatGet(), 5)}<div>${p('The ship&rsquo;s cat is helping out this month. Find it at the bottom of any page and <b>press and hold it to pet it</b>.')}${cat?.today?.text ? p(`<b>Today in its diary:</b> ${esc(cat.today.text)}`, 'adv-muted') : ''}</div></div>`
+          + `<div class="adv-cat">${catSvg(hatGet(), 5)}<div>${p('Pluto, the ship&rsquo;s cat, is helping out this month. Find him at the bottom of any page and <b>press and hold him to pet him</b>.')}${cat?.today?.text ? p(`<b>Today in his diary:</b> ${esc(cat.today.text)}`, 'adv-muted') : ''}</div></div>`
           + p('Come back tomorrow for door 2.', 'adv-muted');
       },
       quiz: async (body, d) => {
@@ -368,11 +369,11 @@
       hat: body => {
         const cur = hatGet();
         const names = { santa: 'Santa hat', antlers: 'Reindeer antlers', elf: 'Elf hat', beanie: 'Cozy beanie', none: 'No hat' };
-        body.innerHTML = p('The cat gets a new look for December. Pick its hat: it wears it on every page, all month long (just for you).')
-          + `<div class="adv-hats" role="radiogroup" aria-label="The cat's hat">${Object.keys(names).map(k => `<button type="button" role="radio" aria-checked="${k === cur}" data-hat="${k}">${catSvg(k, 4)}<span>${names[k]}</span></button>`).join('')}</div><p class="adv-q-msg" role="status"></p>`;
+        body.innerHTML = p('Pluto gets a new look for December. Pick his hat: he wears it on every page, all month long (just for you).')
+          + `<div class="adv-hats" role="radiogroup" aria-label="Pluto's hat">${Object.keys(names).map(k => `<button type="button" role="radio" aria-checked="${k === cur}" data-hat="${k}">${catSvg(k, 4)}<span>${names[k]}</span></button>`).join('')}</div><p class="adv-q-msg" role="status"></p>`;
         body.querySelectorAll('[data-hat]').forEach(b => b.addEventListener('click', () => {
           try { localStorage.setItem('dm-cat-hat', b.dataset.hat); } catch {} body.querySelectorAll('[data-hat]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-          body.querySelector('.adv-q-msg').textContent = b.dataset.hat === 'none' ? 'Hat off. The cat looks relieved.' : `Looking sharp. The cat now wears the ${names[b.dataset.hat].toLowerCase()} (it shows on the next page you open).`; buzz(15);
+          body.querySelector('.adv-q-msg').textContent = b.dataset.hat === 'none' ? 'Hat off. Pluto looks relieved.' : `Looking sharp. Pluto now wears the ${names[b.dataset.hat].toLowerCase()} (it shows on the next page you open).`; buzz(15);
         }));
       },
       log: async body => {
@@ -387,8 +388,8 @@
           + p(week.length >= 3 ? 'That gets you onto this week&rsquo;s top 3.' : 'Set the bar for everyone else this week.', 'adv-muted') + link('/arcade/', 'Play Bounty Run');
       },
       hunt: body => {
-        body.innerHTML = p('The cat snuck off to the Garage and is hiding behind something there. Head over and keep your eyes open: it only peeks out for a few seconds. Tap it before it ducks away!')
-          + p('Catching it counts toward the Cat spotter secret.', 'adv-muted') + link('/garage/?catpeek=1', 'Go to the Garage');
+        body.innerHTML = p('Pluto snuck off to the Garage and is hiding behind something there. Head over and keep your eyes open: he only peeks out for a few seconds. Tap him before he ducks away!')
+          + p('Catching him counts toward the Cat spotter secret.', 'adv-muted') + link('/garage/?catpeek=1', 'Go to the Garage');
       },
       verdict: async (body, d) => {
         const v = ((await get('/api/content/verdicts'))?.verdicts || []).filter(x => x.score >= 4);
@@ -398,13 +399,13 @@
       },
       launch: body => {
         const days = Math.floor((Date.UTC(Y, M - 1, D) - Date.UTC(2021, 5, 10)) / 86400000);
-        body.innerHTML = p('The ship first launched on June 10, 2021. Since then it&rsquo;s been through two new paint jobs, a lot of horror games, and one very loud cat.')
+        body.innerHTML = p('The ship first launched on June 10, 2021. Since then it&rsquo;s been through two new paint jobs, a lot of horror games, and one very loud cat named Pluto.')
           + `<div class="adv-card adv-big"><b>${days.toLocaleString('en-US')}</b><span>days in orbit</span></div>` + p('Thanks for being part of the trip.', 'adv-muted');
       },
       snowball: (body, d) => {
         const best = ls.get('dm-advent-snow-best', 0);
-        body.innerHTML = p(d === 22 ? `Rematch! Catch more snowballs than your best${best ? ` (<b>${best}</b>)` : ''}.` : 'Help the cat catch falling snowballs. Move with your finger, mouse or the arrow keys. You have 20 seconds.')
-          + `<div class="adv-game"><canvas width="320" height="300" tabindex="0" aria-label="Snowball catch game. Use left and right arrow keys to move the cat."></canvas><div class="adv-game-bar"><span>Caught: <b class="g-score">0</b></span><span>Time: <b class="g-time">20</b></span><span>Best: <b class="g-best">${best}</b></span></div><button type="button" class="game-start g-go">Start</button></div>`;
+        body.innerHTML = p(d === 22 ? `Rematch! Catch more snowballs than your best${best ? ` (<b>${best}</b>)` : ''}.` : 'Help Pluto catch falling snowballs. Move with your finger, mouse or the arrow keys. You have 20 seconds.')
+          + `<div class="adv-game"><canvas width="320" height="300" tabindex="0" aria-label="Snowball catch game. Use left and right arrow keys to move Pluto."></canvas><div class="adv-game-bar"><span>Caught: <b class="g-score">0</b></span><span>Time: <b class="g-time">20</b></span><span>Best: <b class="g-best">${best}</b></span></div><button type="button" class="game-start g-go">Start</button></div>`;
         const cv = body.querySelector('canvas'), x = cv.getContext('2d'), catImg = new Image();
         catImg.src = 'data:image/svg+xml,' + encodeURIComponent(catSvg(hatGet(), 3).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
         let catX = 140, balls = [], score = 0, left = 20, running = false, keys = {};
@@ -442,7 +443,7 @@
       wish: body => {
         body.innerHTML = p('Found taped to the fridge, in very messy handwriting:') + `<ol class="adv-wish">
           <li>A box. A big one. Bigger than last year&rsquo;s box.</li><li>The warm spot on top of the PC, forever, legally.</li><li>Fish (the real kind, not the screensaver kind).</li>
-          <li>For the red dot to finally hold still.</li><li>Fewer horror games. The captain screams and wakes me up.</li><li>One (1) sock to steal. Any sock.</li><li>More visitors to stare at.</li></ol>` + p('&mdash; the ship&rsquo;s cat', 'adv-muted');
+          <li>For the red dot to finally hold still.</li><li>Fewer horror games. The captain screams and wakes me up.</li><li>One (1) sock to steal. Any sock.</li><li>More visitors to stare at.</li></ol>` + p('&mdash; Pluto, the ship&rsquo;s cat', 'adv-muted');
       },
       secrets: body => {
         const found = ls.get('dismeigh-secrets', []), n = Array.isArray(found) ? found.filter(x => x !== 'license').length : 0, total = 14;
@@ -472,10 +473,10 @@
           + p(n >= total ? 'Every room. A true crew member.' : 'Visit them all for a little surprise.', 'adv-muted') + link('/map/', 'Open the Ship map');
       },
       bonus: body => {
-        body.innerHTML = p('A bonus page from the cat&rsquo;s diary:') + `<div class="adv-card adv-diary">${p('The captain decorated the ship today. There are lights on everything. I helped by sitting in the box the lights came in and refusing to move. I also tested every ornament to see if it falls off the tree. They all do. Science.')}${p('Then the captain plugged everything in and the whole ship glowed. I watched it from the couch for a long time. It was nice. I&rsquo;ll allow it.')}</div>`;
+        body.innerHTML = p('A bonus page from Pluto&rsquo;s diary:') + `<div class="adv-card adv-diary">${p('The captain decorated the ship today. There are lights on everything. I helped by sitting in the box the lights came in and refusing to move. I also tested every ornament to see if it falls off the tree. They all do. Science.')}${p('Then the captain plugged everything in and the whole ship glowed. I watched it from the couch for a long time. It was nice. I&rsquo;ll allow it.')}</div>`;
       },
       card: body => {
-        body.innerHTML = p('Make a holiday card with the ship&rsquo;s cat and send it to someone.') + `<div class="adv-form"><label>To <input class="c-to" maxlength="30" placeholder="Everyone in the server"></label><label>From <input class="c-from" maxlength="30" placeholder="Your name"></label>
+        body.innerHTML = p('Make a holiday card with Pluto, the ship&rsquo;s cat, and send it to someone.') + `<div class="adv-form"><label>To <input class="c-to" maxlength="30" placeholder="Everyone in the server"></label><label>From <input class="c-from" maxlength="30" placeholder="Your name"></label>
           <label>Message <select class="c-msg"><option>Happy holidays from the ship!</option><option>Merry Christmas, space cowboy.</option><option>Warm wishes and full fish bowls.</option><option>See you next session (and next year).</option></select></label></div>
           <canvas class="c-cv" width="1200" height="630" aria-label="Your holiday card"></canvas><button type="button" class="game-start c-save">Save the card</button>`;
         const cv = body.querySelector('.c-cv'), x = cv.getContext('2d'), img = new Image();
@@ -493,7 +494,7 @@
           x.fillStyle = '#efe6d2'; x.font = '78px Anton, Impact, sans-serif';
           const words = body.querySelector('.c-msg').value.toUpperCase().split(' '); let line = '', y = 260;
           for (const w of words) { if (x.measureText(line + w).width > 720) { x.fillText(line.trim(), 420, y); line = ''; y += 86; } line += w + ' '; } x.fillText(line.trim(), 420, y);
-          x.fillStyle = '#e3a92b'; x.font = '34px "Special Elite", monospace'; x.fillText(from ? `From ${from} and the ship's cat` : "From the ship's cat", 420, y + 70);
+          x.fillStyle = '#e3a92b'; x.font = '34px "Special Elite", monospace'; x.fillText(from ? `From ${from} and Pluto` : 'From Pluto, the ship’s cat', 420, y + 70);
           x.fillStyle = '#efe6d2'; x.font = '26px "Work Sans", sans-serif'; x.textAlign = 'right'; x.fillText('denizen-dismeigh.com', 1160, 600);
         };
         Promise.all(['78px Anton', '34px "Special Elite"'].map(f => document.fonts.load(f).catch(() => {}))).then(draw); img.onload = draw;
@@ -506,7 +507,7 @@
       },
       christmas: body => {
         const all = opened.length >= 25;
-        body.innerHTML = `<div class="adv-cat">${catSvg(hatGet() === 'none' ? 'santa' : hatGet(), 5)}<div>${p('<b>Merry Christmas from Dismeigh and the ship&rsquo;s cat!</b>')}${p('Thank you for hanging out on the ship this year: the streams, the chat, the Ship&rsquo;s Log messages, all of it. It means a lot.')}</div></div>`
+        body.innerHTML = `<div class="adv-cat">${catSvg(hatGet() === 'none' ? 'santa' : hatGet(), 5)}<div>${p('<b>Merry Christmas from Dismeigh and Pluto, the ship&rsquo;s cat!</b>')}${p('Thank you for hanging out on the ship this year: the streams, the chat, the Ship&rsquo;s Log messages, all of it. It means a lot.')}</div></div>`
           + (all ? p('<b>You opened every single door. Thank you for counting down with the ship!</b> See you on stream, and at the <a href="/newyear/">New Year&rsquo;s countdown</a>.', 'adv-result') : p(`You&rsquo;ve opened ${opened.length} of 25 doors. The ones you missed stay open through January 6. See you at the <a href="/newyear/">New Year&rsquo;s countdown</a>!`, 'adv-muted'));
       },
     };
@@ -516,6 +517,6 @@
     if (location.hash === '#door' && M === 12 && D <= 25) setTimeout(() => openDoor(D), 300);
   }
   </script>
-  <script src="/app.js?v=93" defer></script>
+  <script src="/app.js?v=94" defer></script>
 </body>
 </html>

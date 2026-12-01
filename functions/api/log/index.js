@@ -36,9 +36,9 @@ export const latest = async db => {
   return rows.map(r => ({ id: r.id, name: r.name, message: r.message, at: new Date(r.created_at).toISOString(), pinned: !!r.pinned, stamp: STAMPS.includes(r.stamp) ? r.stamp : '', reactions: counts[r.id] || {}, ...(r.ip === CAT_IP ? { cat: true } : {}) }));
 };
 
-// The ship's cat signs the log once a week (a real entry, so people can react to it; Dismeigh can hide it like any other).
+// Pluto, the ship's cat, signs the log once a week (a real entry, so people can react to it; Dismeigh can hide it like any other).
 // Its lines are dealt like a deck, one per week, so they don't repeat for a while. Nobody else can sign as the cat.
-export const CAT_NAME = 'The ship\u2019s cat', CAT_IP = 'ship-cat';
+export const CAT_NAME = 'Pluto, the ship\u2019s cat', CAT_IP = 'ship-cat';
 const CAT_LINES = [
   'Paw print. The cat walked across the guestbook. It would like more visitors, please.',
   'The cat sat on the keyboard and this came out: hjkkkkkkkk. We think it means hi.',
@@ -99,7 +99,7 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   if (body?.website) return json({ ok: true, entries: await latest(db) });
   if (!(Number(body?.elapsed) >= 3000)) return json({ error: 'Take a second, then try again.' }, 400);
   const n = cleanName(body?.name, LOG_NAME_MAX); if (n.error) return json({ error: n.error, field: 'name' }, 400);
-  if (/^(the\s*)?ships?['’\s]*s?\s*cat$/i.test(n.name.trim())) return json({ error: 'That name belongs to the ship’s cat. Pick another!', field: 'name' }, 400);
+  if (/^(the\s*)?ships?['’\s]*s?\s*cat$|^pluto\b/i.test(n.name.trim())) return json({ error: 'That name belongs to Pluto, the ship’s cat. Pick another!', field: 'name' }, 400);
   const m = cleanMessage(body?.message); if (m.error) return json({ error: m.error, field: 'message' }, 400);
   const ip = await visitorKey(request, env); const now = Date.now();
   const recent = await db.prepare('SELECT COUNT(*) AS day, MAX(created_at) AS last FROM guestbook WHERE ip = ? AND created_at > ?').bind(ip, now - 86400000).first();

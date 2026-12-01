@@ -347,7 +347,7 @@ if (!window.__dismeighErrors) {
   // Secret: visit between 3 and 4 in the morning (your own time)
   if (new Date().getHours() === 3) setTimeout(() => window.dismeighUnlock('nightowl'), 2000);
 
-  // The ship's cat: a little pixel cat that lives on the footer of every page. It wanders, naps while Dismeigh is live,
+  // Pluto, the ship's cat: a little pixel cat (gray and white, like Dismeigh's real cat) that lives on the footer of every page. It wanders, naps while Dismeigh is live,
   // peeks out from behind things now and then, and keeps a diary (one page a day, see /cat/).
   (() => {
     const foot = document.querySelector('.footer');
@@ -355,25 +355,25 @@ if (!window.__dismeighErrors) {
     let hidden = false; try { hidden = localStorage.getItem('dm-cat-hide') === '1'; } catch {}
     if (hidden) {
       const back = document.createElement('p'); back.className = 'cat-callback';
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Call the ship’s cat back';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Call Pluto back';
       b.addEventListener('click', () => { try { localStorage.removeItem('dm-cat-hide'); } catch {} location.reload(); });
       back.append(b); foot.append(back); return;
     }
-    // Sprites: o fur, s stripes, e eyes, p nose, w belly, - closed eyes
+    // Pluto, the ship’s cat (gray and white). o fur, d darker patches, w white, p nose and ears, e eyes, - closed eyes, s paw shading
     const SPRITES = {
-      sit: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
-      walkA: ['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o'],
-      walkB: ['............o.o.', '............ooo.', '...........ooeoo', '.o.........oooop', '.oooooooooooooo.', '..osossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '...oo.......oo..', '...o.o.....o.o..'],
-      // Idle moments: tail flick, yawn, grooming a paw, a big stretch
-      tail: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', 'o.......oooopoo.', 'o........ooooo..', '.o..ooooooooo...', '.ooossosssoo....', '..ooosossooooo..', '..oooooooowooo..', '..oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
-      yawn: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........oooopoo.', '.........oppoo..', '....oooooooooo..', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
-      groomA: ['................', '.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........oooopoo.', '....ooooooooooo.', '...oossossooooo.', '..ooosossooo.o..', 'o.oooooooowo....', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
-      groomB: ['................', '.........o...o..', '.........oo.oo..', '.........ooooo..', '........oo-oo-o.', '........ooooppo.', '....oooooooooop.', '...oossossooooo.', '..ooosossooo.o..', 'o.oooooooowo....', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
-      stretch: ['................', '................', '................', '................', 'o...............', 'o.o.............', '.ooso........o.o', '.oososo......ooo', '..ooosooo...ooeo', '..oooooooooooooo', '...oooooooooooop', '...oo.oo.ooooooo', '...oo.oo..oooooo'],
-      swat: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo.p', '....ooooooooo.oo', '...oossosssooooo', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
-      sleep: ['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...'],
+      sit: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
+      walkA: ['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w'],
+      walkB: ['............o.o.', '............opo.', '...........ooeoo', '.o.........oowwp', '.ooooooooooooww.', '..ododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '...oo.......ww..', '...w.w.....w.w..'],
+      tail: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', 'o......oowwpwwoo', 'o.......owwwwwo.', '.o..oooooowwwo..', '.oooddooddwwwo..', '..oooddooowwwoo.', '..oooooooowwwwo.', '..oooooooowwwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
+      yawn: ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......oo-owo-oo', '.......oowwpwwoo', '........owpppwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'],
+      groomA: ['.........o...o...', '........opo.opo..', '........ooowooo..', '.......oo-owo-oow', '.......oowwpwwoww', '........owwpwwww.', '....ooooooowwwww.', '...ooddooddwwwo..', '..oooddooowwwoo..', 'o.ooooooooowwwo..', 'o.ooooooooowwwo..', '.oooooooooowwwo..', '..ww.ww...ww.....'],
+      groomB: ['.........o...o...', '........opo.opo..', '........ooowooo..', '.......oo-owo-oo.', '.......oowwpwwoow', '........owwwwwoww', '....ooooooowwwww.', '...ooddooddwwwo..', '..oooddooowwwoo..', 'o.ooooooooowwwo..', 'o.ooooooooowwwo..', '.oooooooooowwwo..', '..ww.ww...ww.....'],
+      stretch: ['o..................', 'o..................', '.o.................', '.oooo..............', 'oooddoo............', 'oooooooo..o...o....', '.ooooooooopo.opo...', '.oooooooooooowoo...', '..oo.oooooeowoeo...', '..oo..ooooowpwwo...', '..oo...ooowwwwo....', '..ww...wwwwwwwwwwww'],
+      swat: ['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........'],
+      swatReady: ['.........o...o.......', '........opo.opo......', '........ooooooo......', '.......oooooeoow.....', '.......oooooowwp.....', '........oooooww......', '....ooooooooowwo.....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.ww......'],
+      sleep: ['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.'],
     };
-    const COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', '-': '#14110f' };
+    const COL = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', '-': '#3f434b' };
     // Outfits that match the site's holiday looks (R red, W white, K witch purple, O orange, G green, Y gold, P pink, B blue, N pilgrim gray)
     const HC = { R: '#d23a2f', W: '#f4efe4', K: '#7b4bb7', O: '#e08a2c', G: '#2f9a4a', Y: '#e3a92b', P: '#ec7fa0', B: '#3a64c8', N: '#7d7268', A: '#8a5a2b' };
     const party = ['..Y..', '..P..', '.PYP.', 'PYPYP'], flag = ['.BBB.', '.RWR.', '.BBB.', 'RRRRR'];
@@ -383,10 +383,10 @@ if (!window.__dismeighErrors) {
     const HATS = { holiday: decHat === 'none' ? null : DEC_HATS[decHat] || DEC_HATS.santa, spooky: ['...K.', '..KK.', '.KOK.', 'KKKKK'], thanksgiving: ['.NNN.', '.NYN.', 'NNNNN'],
       valentines: ['P...P', 'PP.PP', '.PPP.', '..P..'], stpatricks: ['.GGG.', '.GGG.', '.YYY.', 'GGGGG'], easter: ['W...W', 'W...W', 'P...P'],
       birthday: party, anniversary: party, newyear: party, july4: flag, veterans: flag, memorial: flag, presidents: flag };
-    const HAT_X = { sit: 9, swat: 9, walkA: 11, walkB: 11, sleep: 9, tail: 9, yawn: 9, groomA: 9, groomB: 9, stretch: 11 };
-    const HAT_Y = { groomA: 1, groomB: 1, stretch: 6 };   // poses where the head sits lower
+    const HAT_X = { sit: 9, swat: 9, swatReady: 9, walkA: 11, walkB: 11, sleep: 10, tail: 9, yawn: 9, groomA: 9, groomB: 9, stretch: 10 };
+    const HAT_Y = { stretch: 5 };   // poses where the head sits lower
     const svg = name => {
-      const rows = SPRITES[name], w = 16, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
+      const rows = SPRITES[name], w = rows[0].length, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
       rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       const top = hat ? hat.length - 1 : 0;
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top + (HAT_Y[name] || 0)}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
@@ -396,7 +396,7 @@ if (!window.__dismeighErrors) {
     const etDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     const catBday = () => etDay.slice(5) === '12-01' && Number(etDay.slice(0, 4)) > 2026;
     const wrap = document.createElement('div'); wrap.className = 'ship-cat';
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cat-btn'; btn.setAttribute('aria-label', 'The ship’s cat. Tap to check on it.');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cat-btn'; btn.setAttribute('aria-label', 'Pluto, the ship’s cat. Tap to check on him.');
     const bub = document.createElement('div'); bub.className = 'cat-bubble'; bub.hidden = true; bub.setAttribute('role', 'status');
     wrap.append(bub, btn); foot.prepend(wrap);
 
@@ -409,10 +409,10 @@ if (!window.__dismeighErrors) {
     const draw = () => { btn.innerHTML = svg(pose); wrap.style.setProperty('--x', `${pos}%`); wrap.classList.toggle('is-left', dir < 0); wrap.dataset.mood = live() ? 'nap' : st.mood; wrap.classList.toggle('is-far', pos > 50); };
     const LINES = {
       playful: ['Full of energy today. Watch your shoelaces.', 'Zooming up and down the deck. Nobody knows why.', 'Batting at your cursor. You’re it.'],
-      happy: ['Purring loudly. Life on the ship is good.', 'Tail up. It’s having a great day.', 'Blinking slowly at you. That means it likes you.'],
-      sleepy: ['Yawning. It’s been a long day of naps.', 'Half asleep, but it opened one eye for you.', 'Thinking about its next nap. Maybe this one.'],
+      happy: ['Purring loudly. Life on the ship is good.', 'Tail up. He’s having a great day.', 'Blinking slowly at you. That means he likes you.'],
+      sleepy: ['Yawning. It’s been a long day of naps.', 'Half asleep, but he opened one eye for you.', 'Thinking about his next nap. Maybe this one.'],
       curious: ['Sniffing everything you scroll past.', 'Staring at something you can’t see.', 'Wondering what’s in your pockets.'],
-      nap: ['Napping while the captain’s live. Shh.', 'Curled up asleep. The stream’s on, so it’s off duty.'],
+      nap: ['Napping while the captain’s live. Shh.', 'Curled up asleep. The stream’s on, so he’s off duty.'],
     };
     const pick = a => a[Math.floor(Math.random() * a.length)];
     // Things the cat says about the page you're on
@@ -445,20 +445,20 @@ if (!window.__dismeighErrors) {
     function say(extra = '') {
       const mood = live() ? 'nap' : st.mood;
       bub.replaceChildren();
-      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
       const yrs = Number(etDay.slice(0, 4)) - 2026;
-      const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s the cat’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pageLines && !live() && Math.random() < 0.4 ? pick(pageLines) : pick(LINES[mood]));
+      const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s Pluto’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pageLines && !live() && Math.random() < 0.4 ? pick(pageLines) : pick(LINES[mood]));
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
-      const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
-      const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet the cat';
+      const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read Pluto\u2019s diary';
+      const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet Pluto';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
-      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask the cat a question';
+      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask Pluto a question';
       ask.addEventListener('click', askForm);
-      const rec = document.createElement('button'); rec.type = 'button'; rec.className = 'cat-ask-btn'; rec.textContent = 'What does the cat recommend?';
+      const rec = document.createElement('button'); rec.type = 'button'; rec.className = 'cat-ask-btn'; rec.textContent = 'What does Pluto recommend?';
       rec.addEventListener('click', recommend);
-      const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold the cat to pet it.';
-      const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide the cat)';
+      const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold Pluto to pet him.';
+      const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide Pluto)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
       bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
@@ -466,21 +466,21 @@ if (!window.__dismeighErrors) {
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
     // the same answer all day (the cat is consistent, if nothing else).
     const ANSWERS = [
-      'Yes. Now feed me.', 'Purr. That’s a yes.', 'The cat slow-blinks at you. Definitely yes.', 'Signs point to yes. Also to the snack drawer.', 'Yes, but only if you scratch behind my ears first.',
-      'No. (The cat knocks your question off the table.)', 'The cat turns around and walks away. That’s a no.', 'Absolutely not.', 'Hiss. No.', 'My sources (the warm spot on the PC) say no.',
-      'Ask again after my nap.', 'The cat is busy staring at a wall. Try again later.', 'Unclear. The red dot got in the way.', 'Maybe. Depends on the fish situation.', 'The cat yawned. Read into that however you want.',
+      'Yes. Now feed me.', 'Purr. That’s a yes.', 'Pluto slow-blinks at you. Definitely yes.', 'Signs point to yes. Also to the snack drawer.', 'Yes, but only if you scratch behind my ears first.',
+      'No. (Pluto knocks your question off the table.)', 'Pluto turns around and walks away. That’s a no.', 'Absolutely not.', 'Hiss. No.', 'My sources (the warm spot on the PC) say no.',
+      'Ask again after my nap.', 'Pluto is busy staring at a wall. Try again later.', 'Unclear. The red dot got in the way.', 'Maybe. Depends on the fish situation.', 'Pluto yawned. Read into that however you want.',
     ];
     function askForm() {
       clearTimeout(say.t); bub.replaceChildren();
-      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Ask the ship’s cat';
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Ask Pluto';
       const f = document.createElement('form'); f.className = 'cat-ask';
-      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = 'A yes-or-no question…'; inp.setAttribute('aria-label', 'Your question for the cat'); inp.autocomplete = 'off';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 120; inp.placeholder = 'A yes-or-no question…'; inp.setAttribute('aria-label', 'Your question for Pluto'); inp.autocomplete = 'off';
       const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Ask';
       const out = document.createElement('p'); out.className = 'cat-answer'; out.setAttribute('role', 'status');
       f.append(inp, go);
       f.addEventListener('submit', e => {
         e.preventDefault(); const q = inp.value.trim().toLowerCase().replace(/[^a-z0-9 ]/g, '');
-        if (q.length < 3) { out.textContent = 'The cat waits. That wasn’t really a question.'; return; }
+        if (q.length < 3) { out.textContent = 'Pluto waits. That wasn’t really a question.'; return; }
         const seed = [...`${q}|${todayKey}`].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
         out.textContent = '…'; go.disabled = true;
         setTimeout(() => { out.textContent = ANSWERS[seed % ANSWERS.length]; go.disabled = false; inp.select(); window.dismeighBuzz?.(12); if (!still && !live()) { pose = 'tail'; draw(); setTimeout(() => { pose = 'sit'; draw(); }, 400); } }, 700);
@@ -493,7 +493,7 @@ if (!window.__dismeighErrors) {
     let recPool = null, lastRec = '';
     async function recommend() {
       clearTimeout(say.t); bub.replaceChildren();
-      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The cat recommends';
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto recommends';
       const out = document.createElement('div'); out.className = 'cat-rec'; out.textContent = 'Sniffing around…';
       const again = document.createElement('button'); again.type = 'button'; again.className = 'cat-ask-btn'; again.textContent = 'Something else';
       again.addEventListener('click', recommend);
@@ -546,7 +546,7 @@ if (!window.__dismeighErrors) {
     function stopPet(fromButton = false) {
       clearTimeout(petTimer); if (!petting) return;
       petting = false; clearInterval(petHearts); wrap.classList.remove('is-petting'); justPetted = !fromButton;
-      say(pick(['Purrrrr. It liked that.', 'It leaned right into it. You’re its favorite now.', 'Slow blink. That’s a cat thank-you.', 'Purring like a little engine.']));
+      say(pick(['Purrrrr. He liked that.', 'He leaned right into it. You’re his favorite now.', 'Slow blink. That’s a cat thank-you.', 'Purring like a little engine.']));
     }
     btn.addEventListener('pointerdown', e => { if (e.button > 0) return; clearTimeout(petTimer); petTimer = setTimeout(startPet, 450); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => btn.addEventListener(t, () => stopPet()));
@@ -586,7 +586,7 @@ if (!window.__dismeighErrors) {
         const now = Date.now(); if (!nearSince) nearSince = now;
         if (now - nearSince < 500 || now < rest) return;
         swatting = true; walking = false; dir = mx > cx ? 1 : -1;
-        const seq = ['swat', 'sit', 'swat', 'sit', 'swat', 'sit'];
+        const seq = ['swatReady', 'swat', 'swatReady', 'swat', 'swatReady', 'swat', 'swatReady', 'sit'];  // turns to look, then bats at it
         seq.forEach((p, i) => setTimeout(() => { pose = p; draw(); if (i === seq.length - 1) { swatting = false; rest = Date.now() + 5000; nearSince = 0; } }, i * 170));
         if (Math.random() < 0.3) puff('!');
       };
@@ -609,7 +609,7 @@ if (!window.__dismeighErrors) {
         stopPet(true); walking = false; pose = 'sit'; draw();
         if (!still) { wrap.classList.remove('is-celebrate'); void wrap.offsetWidth; wrap.classList.add('is-celebrate'); setTimeout(() => wrap.classList.remove('is-celebrate'), 1300); confetti(); }
         const lines = e.detail === 'catspotter' ? ['You caught me! Fine. That one’s yours.'] : ['You found a secret! I knew you would.', 'A secret! Don’t tell the captain I helped.', 'Ooh, nice find. I’ve been sitting on that one for ages.'];
-        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
         const l = document.createElement('p'); l.textContent = pick(lines);
         bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 6000);
       }, 900);  // after the secret's own pop-up has started
@@ -630,7 +630,7 @@ if (!window.__dismeighErrors) {
         st2.done = true; try { sessionStorage.setItem(KEY, JSON.stringify(st2)); } catch {} clearInterval(timer);
         walking = false; idling = true; pose = 'stretch'; draw();
         setTimeout(() => { pose = 'sit'; idling = false; draw(); }, 2200);
-        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
         const l = document.createElement('p'); l.textContent = pick(['You’ve been here a while. I’m stretching. You should too.', 'Stretch break! Roll your shoulders, blink a few times, drink some water. I’ll wait.', 'Twenty minutes on the ship. Time for a stretch and a sip of water. Cat’s orders.']);
         bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 9000);
       }, 10000);
@@ -638,7 +638,7 @@ if (!window.__dismeighErrors) {
     // Now and then the cat pipes up about the page you're reading (about 1 in 3 visits, once, after a little while)
     if (pageLines && Math.random() < 0.33) setTimeout(() => {
       if (!bub.hidden || live() || petting || document.hidden || !wrap.isConnected) return;
-      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+      const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
       const l = document.createElement('p'); l.textContent = pick(pageLines);
       bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 6000);
     }, 15000 + Math.random() * 20000);
@@ -647,7 +647,7 @@ if (!window.__dismeighErrors) {
 
     // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it 5 times for the
     // "Cat spotter" secret (counted only in this browser).
-    const PEEK = ['..o.....o...', '..oo...oo...', '..ooooooo...', '.ooeoooeoo..', '.oooopoooo..', '..ooooooo...', 'oo.......oo.'];
+    const PEEK = ['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.'];
     const peekSvg = () => {
       const hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
       PEEK.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
@@ -661,7 +661,7 @@ if (!window.__dismeighErrors) {
       if (!picks.length) return false;
       const t = picks[Math.floor(Math.random() * picks.length)], r = t.getBoundingClientRect();
       const b = document.createElement('button'); b.type = 'button'; b.className = 'cat-peek'; b.innerHTML = peekSvg();
-      b.setAttribute('aria-label', 'The ship’s cat is peeking out! Tap to catch it.');
+      b.setAttribute('aria-label', 'Pluto is peeking out! Tap to catch him.');
       b.style.left = `${Math.round(scrollX + r.left + 16 + Math.random() * Math.max(0, r.width - 80))}px`;
       b.style.top = `${Math.round(scrollY + r.top)}px`;
       document.body.append(b);
@@ -1067,7 +1067,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Ask the Captain', '/ask/', 'Page', 'Send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
-    ['The cat\u2019s diary', '/cat/', 'Page', 'What the ship\u2019s cat got up to each day.', 'cat kitty pet diary ship cat journal'],
+    ['Pluto\u2019s diary', '/cat/', 'Page', 'What Pluto, the ship\u2019s cat, got up to each day.', 'cat kitty pet diary ship cat journal pluto'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],
     ['Ship map', '/map/', 'Page', 'A deck plan of the ship: every room is a page.', 'map ship deck plan rooms directory sitemap navigate'],
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],

@@ -1,17 +1,17 @@
-"""Makes the ship's cat emoji and sticker pack (dist/cat/pack). Run: python3 scripts/make-cat-pack.py
+"""Makes the emoji and sticker pack of Pluto, the ship's cat and sticker pack (dist/cat/pack). Run: python3 scripts/make-cat-pack.py
 Same pixel sprites as the footer cat in dist/app.js."""
 import os, zipfile
 from PIL import Image
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dist', 'cat', 'pack')
-COL={'o':'#c9772f','s':'#8f4f1d','e':'#14110f','p':'#e58a9b','w':'#efe6d2','-':'#14110f','R':'#d23a2f','W':'#f4efe4','Y':'#e3a92b','P':'#ec7fa0','h':'#e0465a','k':'#14110f'}
-SIT=['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..']
-WALK=['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o']
-SLEEP=['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...']
-SWAT=['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo.p', '....ooooooooo.oo', '...oossosssooooo', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....']
-PEEK=['..o.....o...', '..oo...oo...', '..ooooooo...', '.ooeoooeoo..', '.oooopoooo..', '..ooooooo...', 'oo.......oo.']
+COL={'o':'#7a808c','d':'#6b707c','w':'#f3f1ec','p':'#eaa2a8','e':'#141416','s':'#cfccc4','-':'#3f434b','R':'#d23a2f','W':'#f4efe4','Y':'#e3a92b','P':'#ec7fa0','h':'#e0465a','k':'#14110f','z':'#efe6d2'}
+SIT=['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.']
+WALK=['............o.o.', '............opo.', '...........ooeoo', 'o..........oowwp', 'o.ooooooooooowww', '.oododdoddoowww.', '..ooooooooowww..', '..ooooooooowww..', '..o..o.....w..w.', '.w...w.....w...w']
+SLEEP=['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.']
+SWAT=['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........']
+PEEK=['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.']
 PARTY=['..Y..', '..P..', '.PYP.', 'PYPYP']; SANTA=['....W', '..RR.', '.RRR.', 'WWWWW']
 HEART=['.h.h.', 'hhhhh', 'hhhhh', '.hhh.', '..h..']
-ZZ=['www.', '..w.', '.w..', 'www.']
+ZZ=['zzz.', '..z.', '.z..', 'zzz.']
 def grid(rows, extras=()):
     # extras: list of (pattern, dx, dy); returns dict of (x,y)->color, normalised to start at 0,0
     pts={}

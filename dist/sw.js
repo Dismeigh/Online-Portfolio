@@ -1,7 +1,7 @@
 // Dismeigh site service worker: makes the site installable and gives it an offline page.
 // Pages are always fetched fresh when online; only static files are cached.
-const CACHE = 'dismeigh-v153';
-const PRECACHE = ['/offline.html', '/core.css?v=2f8900fa79', '/css/home.css?v=39e65824ef', '/css/offline.css?v=ca35cf67e5', '/app.js?v=93', '/home.js?v=8', '/bounty-run.js?v=39', '/fonts/anton.woff', '/fonts/work-sans.woff', '/fonts/special-elite.woff', '/favicon-32.png', '/icon-192.png', '/avatar-280.jpg?v=2', '/banner.webp'];
+const CACHE = 'dismeigh-v154';
+const PRECACHE = ['/offline.html', '/core.css?v=e9ad9e6d5b', '/css/home.css?v=39e65824ef', '/css/offline.css?v=ca35cf67e5', '/app.js?v=94', '/home.js?v=8', '/bounty-run.js?v=39', '/fonts/anton.woff', '/fonts/work-sans.woff', '/fonts/special-elite.woff', '/favicon-32.png', '/icon-192.png', '/avatar-280.jpg?v=2', '/banner.webp'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));

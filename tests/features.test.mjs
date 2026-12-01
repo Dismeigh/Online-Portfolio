@@ -655,8 +655,10 @@ test('the ship’s cat signs the Ship’s Log once a week, and nobody else can s
   const v = S.visitor();
   const a = (await v.get('/api/log')).json.entries.filter(e => e.cat);
   const b = (await v.get('/api/log')).json.entries.filter(e => e.cat);
-  assert.equal(a.length, 1); assert.equal(b.length, 1); assert.equal(a[0].name, 'The ship’s cat'); assert.ok(a[0].message.length > 10);
+  assert.equal(a.length, 1); assert.equal(b.length, 1); assert.equal(a[0].name, 'Pluto, the ship’s cat'); assert.ok(a[0].message.length > 10);
   assert.ok(!('ip' in a[0]));
   const r = await S.visitor(90).post('/api/log', { name: "The Ships Cat", message: 'I am totally the cat.', elapsed: 5000 });
-  assert.equal(r.status, 400); assert.match(r.json.error, /belongs to the ship’s cat/);
+  assert.equal(r.status, 400); assert.match(r.json.error, /belongs to Pluto, the ship’s cat/);
+  const r2 = await S.visitor(91).post('/api/log', { name: 'Pluto', message: 'Meow, I am the real one.', elapsed: 5000 });
+  assert.equal(r2.status, 400);
 });

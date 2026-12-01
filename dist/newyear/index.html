@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=2f8900fa79"><link rel="stylesheet" href="/css/newyear.css?v=fe93c94f55">
+  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/newyear.css?v=fe93c94f55">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "New Year’s Countdown", "item": "https://www.denizen-dismeigh.com/newyear/"}]}</script>
 </head>
@@ -203,9 +203,9 @@
     const target = Date.UTC(nextYear, 0, 1, 5, 0, 0);
     $('ny-next').textContent = String(nextYear);
 
-    // The ship's cat in its party hat
-    const SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
-    const HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], C = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', Y: '#e3a92b', P: '#ec7fa0' };
+    // Pluto, the ship's cat, in his party hat
+    const SIT = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'];
+    const HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], C = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', Y: '#e3a92b', P: '#ec7fa0' };
     let r = ''; SIT.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${C[c]}"/>`; }));
     HAT.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) r += `<rect x="${9 + x}" y="${y - 3}" width="1.02" height="1.02" fill="${C[c]}"/>`; }));
     $('ny-cat').innerHTML = `<svg viewBox="0 -3 16 16" shape-rendering="crispEdges">${r}</svg>`;
@@ -261,6 +261,6 @@
     }).catch(() => {});
   }
   </script>
-  <script src="/app.js?v=93" defer></script>
+  <script src="/app.js?v=94" defer></script>
 </body>
 </html>

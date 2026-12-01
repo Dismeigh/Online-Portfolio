@@ -79,13 +79,13 @@
       ]
     },
     {
-      "name": "The cat's diary",
-      "short_name": "Cat diary",
-      "description": "Today's page from the ship's cat",
+      "name": "Pluto's diary",
+      "short_name": "Pluto's diary",
+      "description": "Today's page from Pluto, the ship's cat",
       "url": "/cat/?source=app",
       "icons": [
         {
-          "src": "/assets/shortcuts/cat.png",
+          "src": "/assets/shortcuts/pluto.png",
           "sizes": "96x96",
           "type": "image/png"
         }

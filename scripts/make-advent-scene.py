@@ -1,5 +1,5 @@
-"""Draws the December countdown's picture (dist/advent/scene.svg): pixel art of the ship's cat on Christmas Eve, sitting
-in its gift box by the fireplace, with the tree, stockings and the ship flying past the window. Like a real advent
+"""Draws the December countdown's picture (dist/advent/scene.svg): pixel art of Pluto (the ship's cat) on Christmas Eve, sitting
+in his gift box by the fireplace, with the tree, stockings and the ship flying past the window. Like a real advent
 calendar, the picture is printed across the doors. Same pixel style as the footer cat. Run: python3 scripts/make-advent-scene.py"""
 import os, random
 W, H = 100, 160                      # pixels (the board is 5 x 8 doors)
@@ -95,20 +95,20 @@ def present(x, y, w, h, c, ribbon):
     px(x + w // 2 - 2, y - 1, ribbon); px(x + w // 2 + 1, y - 1, ribbon); px(x + w // 2 - 3, y - 2, ribbon); px(x + w // 2 + 2, y - 2, ribbon)
 present(3, 124, 12, 12, '#3a64c8', '#ffd36b'); present(15, 128, 9, 8, '#ec7fa0', '#efe6d2'); present(26, 130, 8, 6, '#7b4bb7', '#ffd36b')
 
-# ---- The ship's cat, sitting in its gift box, wearing a Santa hat ----
-CAT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...',
-       '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..']
+# ---- Pluto, the ship's cat, sitting in his gift box, wearing a Santa hat ----
+CAT = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.',
+       '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.']
 HAT = ['....W', '..RR.', '.RRR.', 'WWWWW']
 S = 3; cx, cy = 25, 100
 sprite(HAT, cx + 9 * S, cy - 3 * S, {'R': '#d23a2f', 'W': '#f4efe4'}, S)
-sprite(CAT, cx, cy, {'o': '#c9772f', 's': '#8f4f1d', 'e': '#14110f', 'p': '#e58a9b', 'w': '#efe6d2'}, S)
+sprite(CAT, cx, cy, {'o': '#7a808c', 'd': '#6b707c', 'w': '#f3f1ec', 'p': '#eaa2a8', 'e': '#141416'}, S)
 # the box it sits in (front panel covers the cat's legs), lid leaning beside it
 bx, by = cx + 1, cy + 10 * S
 rect(bx, by, 46, 18, '#2f9a4a'); rect(bx, by, 46, 2, '#3fb35c'); rect(bx + 20, by, 5, 18, '#e3a92b'); rect(bx, by + 6, 46, 4, '#e3a92b')
 rect(bx + 48, by + 4, 14, 14, '#2f9a4a'); rect(bx + 53, by + 4, 4, 14, '#e3a92b')
 sprite(['YY.YY', 'YYYYY', '.YYY.'], bx + 19, by - 3, {'Y': '#ffd36b'})
 # a tag with a paw print
-rect(bx + 34, by + 11, 7, 5, '#efe6d2'); px(bx + 36, by + 12, '#8f4f1d'); px(bx + 38, by + 12, '#8f4f1d'); rect(bx + 36, by + 14, 3, 1, '#8f4f1d')
+rect(bx + 34, by + 11, 7, 5, '#efe6d2'); px(bx + 36, by + 12, '#6b707c'); px(bx + 38, by + 12, '#6b707c'); rect(bx + 36, by + 14, 3, 1, '#6b707c')
 # a ball of yarn
 sprite(['.rrr.', 'rRrRr', 'rrRrr', '.rrr.'], 88, 131, {'r': '#ec7fa0', 'R': '#c95a7a'})
 for i in range(8): px(80 + i, 135 - (i % 3 == 0), '#ec7fa0')

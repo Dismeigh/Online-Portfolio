@@ -1868,9 +1868,9 @@
   });
   $('td-list').addEventListener('click', e => { const b = e.target.closest('[data-td]'); if (b) { openTab(b.dataset.td); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
   $('td-refresh').addEventListener('click', loadToday);
-  // The ship's cat says hi: today's diary page and a pep talk that fits the day. "Shoo" hides it until tomorrow.
-  const CAT_SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
-  const CAT_COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', R: '#d23a2f', W: '#f4efe4', Y: '#e3a92b', P: '#ec7fa0' };
+  // Pluto (the ship's cat) says hi: today's diary page and a pep talk that fits the day. "Shoo" hides it until tomorrow.
+  const CAT_SIT = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'];
+  const CAT_COL = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416', s: '#cfccc4', R: '#d23a2f', W: '#f4efe4', Y: '#e3a92b', P: '#ec7fa0' };
   const PEP = [
     'Small streams grow one regular at a time. Keep showing up.', 'Drink some water. I’ll watch the chat.', 'You built this whole ship yourself. That’s not nothing.',
     'Rest counts as work too. Ask any cat.', 'Every big streamer started with an empty chat. You’re in good company.', 'The people who show up for you chose to. That’s a real crew.',
@@ -1898,7 +1898,7 @@
     if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (CAT_COL[c]) r += `<rect x="${9 + x}" y="${y - 3}" width="1.02" height="1.02" fill="${CAT_COL[c]}"/>`; }));
     const diary = await fetch('/api/cat').then(x => (x.ok ? x.json() : null)).catch(() => null);
     box.innerHTML = `<svg viewBox="0 ${hat ? -3 : 0} 16 ${hat ? 16 : 13}" width="56" height="${hat ? 56 : 46}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>
-      <div><p class="dash-cat-say"><b>The ship’s cat:</b> ${esc(pep)}</p>${diary?.today?.text ? `<p class="dash-cat-diary">Diary, day ${esc(diary.today.n)}: ${esc(diary.today.text)}</p>` : ''}
+      <div><p class="dash-cat-say"><b>Pluto:</b> ${esc(pep)}</p>${diary?.today?.text ? `<p class="dash-cat-diary">Diary, day ${esc(diary.today.n)}: ${esc(diary.today.text)}</p>` : ''}
       <button type="button" class="dash-cat-shoo">Shoo (back tomorrow)</button></div>`;
     box.hidden = false;
     box.querySelector('.dash-cat-shoo').addEventListener('click', () => { try { localStorage.setItem('dm-dash-cat', todayKey); } catch {} box.hidden = true; });
