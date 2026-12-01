@@ -38,7 +38,9 @@ FROZEN = datetime.datetime(2026, 9, 9, 15, 0, tzinfo=datetime.timezone.utc)  # a
 STEADY = {'#board-msg': 'No scores yet. Be the first on the board.',
           # The footer quote is random and can be one or two lines; the cat's wandering also uses random numbers,
           # so which quote shows depends on timing. One fixed short line keeps every page the same height.
-          '.footer-quote': 'A steady one-line quote.'}
+          '.footer-quote': 'A steady one-line quote.',
+          # The cat signs the Ship's Log with a different line each week
+          '.log-entry.is-cat .log-entry-msg': 'A steady line from the ship\u2019s cat.'}
 # The footer cat's height changes with its pose (sitting, walking, napping): give it one fixed box
 STEADY_CSS = '.ship-cat { height: 39px !important; overflow: hidden !important; }'
 SEEDED = 'let s=1234567;Math.random=()=>((s=(s*16807)%2147483647)/2147483647);'
