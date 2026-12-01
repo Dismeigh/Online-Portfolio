@@ -34,6 +34,8 @@ MASK = [
 ]
 FROZEN = datetime.datetime(2026, 9, 9, 15, 0, tzinfo=datetime.timezone.utc)  # a plain Wednesday: no holiday look
 # Same "random" numbers on every run (random quotes, confetti, the cat)
+# Messages whose wording depends on how a request went (and so can change a page's height): fixed to one wording
+STEADY = {'#board-msg': 'No scores yet. Be the first on the board.'}
 SEEDED = 'let s=1234567;Math.random=()=>((s=(s*16807)%2147483647)/2147483647);'
 LIMIT = 0.004       # more than 0.4% of the pixels changed = something moved
 NOISE = 48          # per-channel difference that counts as a change (ignores tiny anti-aliasing shifts)
@@ -75,6 +77,7 @@ def shoot(browser, url, size):
     # Anything still saying "Loading..." (like the arcade scoreboard) gets up to 8 s more to fill in
     try: page.wait_for_function('() => !/Loading\u2026|Loading\.\.\./.test(document.body.innerText)', timeout=8000)
     except Exception: pass
+    page.evaluate('s => { for (const [sel, t] of Object.entries(s)) document.querySelectorAll(sel).forEach(e => { e.textContent = t; e.hidden = false; }); }', STEADY)
     page.evaluate('() => { document.activeElement?.blur?.(); scrollTo(0, 0); }'); page.wait_for_timeout(300)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
