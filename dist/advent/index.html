@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>December Countdown | Dismeigh</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta
+    name="description"
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+  >
+  <meta name="author" content="Dismeigh">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/advent/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dismeigh">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/advent/">
+  <meta property="og:title" content="December Countdown | Dismeigh">
+  <meta
+    property="og:description"
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+  >
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="December Countdown | Dismeigh">
+  <meta property="og:site_name" content="Dismeigh">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="December Countdown | Dismeigh">
+  <meta
+    name="twitter:description"
+    content="The ship&rsquo;s December countdown: a new door every day until Christmas, with games, quizzes, snow and surprises for the ship&rsquo;s cat."
+  >
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta name="twitter:image:alt" content="December Countdown | Dismeigh">
+
+  <!-- Dark UI hints for iOS / Discord / Chrome -->
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+
+  <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=5c772c8599"><link rel="stylesheet" href="/css/advent.css?v=e923808469">
+  <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "December Countdown", "item": "https://www.denizen-dismeigh.com/advent/"}]}</script>
+</head>
+
+<body class="page-split page-advent">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <script>
+    // A banner showed last visit: keep its space ready so the page doesn't jump when it appears (see app.js)
+    try { if (localStorage.getItem('dm-banner-on')) document.documentElement.dataset.banner = ''; } catch {}
+    // Seasonal and holiday looks, by Eastern date. Preview any with ?season=<key> (or ?season=off).
+    // Keys: newyear, mlk, valentines, presidents, stpatricks, easter, mothers, memorial, fathers,
+    // juneteenth, july4, labor, spooky (October), veterans, thanksgiving, holiday (December), birthday, anniversary
+    (() => {
+      const now = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+      const Y = now.year, M = now.month, D = now.day;
+      const dow = (m, d) => new Date(Date.UTC(Y, m - 1, d)).getUTCDay();
+      const nth = (m, weekday, n) => { const first = (7 + weekday - dow(m, 1)) % 7 + 1; return first + (n - 1) * 7; };
+      const last = (m, weekday) => { const days = new Date(Date.UTC(Y, m, 0)).getUTCDate(); return days - (7 + dow(m, days) - weekday) % 7; };
+      // Easter (Anonymous Gregorian algorithm)
+      const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterM = Math.floor((h + l - 7 * m + 114) / 31), easterD = ((h + l - 7 * m + 114) % 31) + 1;
+      const dayNum = (mm, dd) => Date.UTC(Y, mm - 1, dd) / 86400000;
+      const today = dayNum(M, D);
+      const within = (mm, dd, before = 0, after = 0) => today >= dayNum(mm, dd) - before && today <= dayNum(mm, dd) + after;
+      const thanksgiving = nth(11, 4, 4);
+
+      // Personal days. Fill these in as 'MM-DD' (birthday) and 'YYYY-MM-DD' (first stream); they beat holidays.
+      const BIRTHDAY = '04-12';
+      const STREAM_START = '2021-06-10';
+      const mmdd = `${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+      let season = '';
+      if (STREAM_START && STREAM_START.slice(5) === mmdd && Y > Number(STREAM_START.slice(0, 4))) {
+        season = 'anniversary';
+        document.documentElement.dataset.streamYears = String(Y - Number(STREAM_START.slice(0, 4)));
+      } else if (BIRTHDAY && BIRTHDAY === mmdd) season = 'birthday';
+      else if ((M === 12 && D === 31) || (M === 1 && D <= 2)) season = 'newyear';
+      else if (M === 1 && D === nth(1, 1, 3)) season = 'mlk';
+      else if (M === 2 && (D === 13 || D === 14)) season = 'valentines';
+      else if (M === 2 && D === nth(2, 1, 3)) season = 'presidents';
+      else if (M === 3 && D === 17) season = 'stpatricks';
+      else if (within(easterM, easterD, 2, 0)) season = 'easter';
+      else if (M === 5 && D === nth(5, 0, 2)) season = 'mothers';
+      else if (M === 5 && D === last(5, 1)) season = 'memorial';
+      else if (M === 6 && D === nth(6, 0, 3)) season = 'fathers';
+      else if (M === 6 && D === 19) season = 'juneteenth';
+      else if (M === 7 && (D === 3 || D === 4)) season = 'july4';
+      else if (M === 9 && D === nth(9, 1, 1)) season = 'labor';
+      else if (M === 10) season = 'spooky';
+      else if (M === 11 && D === 11) season = 'veterans';
+      else if (M === 11 && D >= thanksgiving - 1 && D <= thanksgiving + 3) season = 'thanksgiving';
+      else if (M === 12) season = 'holiday';
+      // Holiday look forced on/off from the dashboard (cached here by app.js from /api/site)
+      try { const lk = JSON.parse(localStorage.getItem('dm-look') || 'null'); if (lk && lk.mode && (!lk.until || Date.now() < lk.until)) season = lk.mode === 'off' ? '' : lk.mode; } catch {}
+      try {
+        const override = new URLSearchParams(location.search).get('season');
+        if (override) season = override === 'off' ? '' : override;
+      } catch {}
+      if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      if (season) document.documentElement.dataset.season = season;
+
+      // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+      let late = hour >= 0 && hour < 5;
+      try {
+        const lp = new URLSearchParams(location.search).get('latenight');
+        if (lp !== null) late = lp === '1';
+      } catch {}
+      if (late) document.documentElement.dataset.latenight = '';
+    })();
+  </script>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <nav class="site-nav has-menu" aria-label="Primary navigation">
+      <a href="/" class="nav-brand">Dismeigh</a>
+      <a href="/#live">Live</a>
+      <a href="/#schedule">Schedule</a>
+      <a href="/#bounties">Bounties</a>
+      <a href="/#highlights">Clips</a>
+      <a href="/garage/">Garage</a>
+      <a href="/work/">Work</a>
+      <a href="/voice/">Voice</a>
+      <a href="/lore/">Lore</a>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
+    </nav>
+    <div class="nav-menu" id="nav-menu" hidden>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/guide/">New Viewer Guide</a>
+      <a href="/map/">Ship map</a>
+      <a href="/secrets/">Secret hints</a>
+      <a href="/crew/">The Crew</a>
+      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+      <a href="/wallpapers/">Wallpapers</a>
+      <a href="/log/">Ship&rsquo;s Log</a>
+      <a href="/ask/">Ask the Captain</a>
+      <a href="/rewind/">Dismeigh Rewind</a>
+      <a href="/install/" data-install>Get the app</a>
+    </div>
+
+    <main id="main-content" class="split-main" tabindex="-1">
+      <section class="content-section advent" aria-labelledby="adv-title">
+        <div class="section-kicker"><span>December on the ship</span> One door a day</div>
+        <h1 class="split-title" id="adv-title">December Countdown</h1>
+        <p class="adv-lede">A new door opens every day from December 1 to 25. Behind each one: a game, a quiz, a surprise for the ship&rsquo;s cat, or something to switch on. Every door you open hangs an ornament on the tree. Missed a day? Older doors stay open, so you can catch up.</p>
+
+        <div class="adv-top">
+          <figure class="adv-tree" aria-labelledby="adv-tree-cap">
+            <svg viewBox="0 0 64 76" id="adv-tree-svg" role="img" aria-labelledby="adv-tree-t"><title id="adv-tree-t">The ship&rsquo;s tree</title></svg>
+            <figcaption id="adv-tree-cap"><b id="adv-count">0</b> of 25 ornaments hung</figcaption>
+          </figure>
+          <p class="adv-status" id="adv-status" role="status"></p>
+        </div>
+
+        <ol class="adv-grid" id="adv-grid" aria-label="Doors"></ol>
+        <p class="adv-foot">Everything here stays in your own browser: which doors you opened, your best snowball score and the cat&rsquo;s hat. Nothing is sent anywhere.</p>
+      </section>
+
+      <dialog class="adv-door" id="adv-door" aria-labelledby="adv-door-h">
+        <div class="adv-door-in">
+          <button type="button" class="adv-close" id="adv-close" aria-label="Close">&times;</button>
+          <p class="adv-door-day" id="adv-door-day"></p>
+          <h2 id="adv-door-h"></h2>
+          <div class="adv-note" id="adv-note" hidden></div>
+          <div class="adv-body" id="adv-body"></div>
+        </div>
+      </dialog>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-signoff">See you next session.</p>
+      <p class="footer-latenight">The crew’s asleep. Keep it down.</p>
+      <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+      <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+      <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+      <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </div>
+
+  <script>
+  {
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const get = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+    const buzz = p => window.dismeighBuzz?.(p);
+
+    // ---------- Which doors are open (Eastern time) ----------
+    const [Y, M, D] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()).split('-').map(Number);
+    const preview = new URLSearchParams(location.search).has('preview');
+    const year = M === 1 ? Y - 1 : Y;                       // January still belongs to last December's countdown
+    const upTo = preview ? 25 : M === 12 ? Math.min(D, 25) : M === 1 ? 25 : 0;
+    const KEY = `dm-advent-${year}`;
+    let opened = ls.get(KEY, []); if (!Array.isArray(opened)) opened = [];
+    const markOpen = d => { if (!opened.includes(d)) { opened.push(d); if (!preview) ls.set(KEY, opened); } drawTree(); drawGrid(); };
+
+    // Seeded random, so a door shows the same thing all day (and to everyone)
+    const rng = seed => { let h = 2166136261; for (const c of String(seed)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+    const shuffle = (list, seed) => { const r = rng(seed), a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+    // ---------- Pixel art ----------
+    const PAL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', R: '#d23a2f', W: '#f4efe4', G: '#2f9a4a', A: '#8a5a2b', B: '#3a64c8', Y: '#e3a92b', g: '#2f7d3b', d: '#1f5a2b', T: '#6e4523' };
+    const SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
+    const HATS = { santa: ['....W', '..RR.', '.RRR.', 'WWWWW'], antlers: ['A...A', 'AA.AA', '.A.A.'], elf: ['....W', '...G.', '..GG.', '.GGG.', 'RRRRR'], beanie: ['..W..', '.BBB.', 'BBBBB', 'WWWWW'], none: null };
+    const hatGet = () => { try { const h = localStorage.getItem('dm-cat-hat'); return HATS[h] !== undefined ? h : 'santa'; } catch { return 'santa'; } };
+    const catSvg = (hatKey, px = 4) => {
+      const hat = HATS[hatKey], top = hat ? hat.length - 1 : 0; let r = '';
+      SIT.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
+      if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (PAL[c]) r += `<rect x="${9 + x}" y="${y - top}" width="1.02" height="1.02" fill="${PAL[c]}"/>`; }));
+      return `<svg viewBox="0 ${-top} 16 ${SIT.length + top}" width="${16 * px}" height="${(SIT.length + top) * px}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+    };
+
+    // ---------- The doors ----------
+    // Each door: day, title, ornament color, and what's behind it
+    const ORN = ['#d23a2f', '#e3a92b', '#3a64c8', '#ec7fa0', '#efe6d2', '#7b4bb7', '#3f8f8c'];
+    const DOORS = [
+      [1, 'All aboard for December', 'welcome'], [2, 'Channel lore pop quiz', 'quiz'], [3, 'Let it snow', 'snow'], [4, 'Crew shout-out', 'crew'],
+      [5, 'Name that game', 'quote'], [6, 'Dress the cat', 'hat'], [7, 'Sign the Ship’s Log', 'log'], [8, 'Arcade holiday challenge', 'arcade'],
+      [9, 'Where’s the cat?', 'hunt'], [10, 'A game the captain would gift you', 'verdict'], [11, 'Days in orbit', 'launch'], [12, 'Snowball catch', 'snowball'],
+      [13, 'Lore quiz, round two', 'quiz'], [14, 'The cat’s wish list', 'wish'], [15, 'Secret hunt check-in', 'secrets'], [16, 'Ask a holiday question', 'ask'],
+      [17, 'On deck for the break', 'backlog'], [18, 'Name that game, round two', 'quote'], [19, 'Never miss a holiday stream', 'alerts'], [20, 'Your year on the ship', 'rewind'],
+      [21, 'Explore the whole ship', 'map'], [22, 'Snowball rematch', 'snowball'], [23, 'Decorating the ship', 'bonus'], [24, 'Make a holiday card', 'card'], [25, 'Merry Christmas', 'christmas'],
+    ];
+    const ORDER = [7, 18, 3, 24, 11, 1, 15, 9, 21, 5, 13, 25, 2, 17, 10, 22, 6, 14, 19, 4, 12, 20, 8, 23, 16];
+    const ornColor = d => ORN[(d * 3) % ORN.length];
+
+    // Notes Dismeigh pinned to doors in the dashboard (Content, December calendar)
+    let notes = [];
+    get('/api/content/advent').then(d => { notes = Array.isArray(d?.notes) ? d.notes : []; });
+
+    // ---------- Tree ----------
+    const SLOTS = [[32, 16], [28, 22], [36, 23], [24, 29], [33, 30], [40, 28], [21, 36], [29, 37], [37, 36], [44, 35], [18, 43], [26, 44], [34, 43], [42, 44], [48, 42],
+      [15, 50], [23, 51], [31, 50], [39, 51], [47, 50], [12, 57], [20, 58], [30, 58], [40, 57], [51, 57]];
+    function drawTree() {
+      const all = opened.length >= 25;
+      let s = `<polygon points="32,6 6,62 58,62" fill="#2f7d3b"/><polygon points="32,6 14,40 50,40" fill="#3a9a50"/><polygon points="32,6 22,26 42,26" fill="#4fae5c"/>`;
+      s += '<rect x="28" y="62" width="8" height="8" fill="#6e4523"/><rect x="18" y="70" width="28" height="4" fill="#4a3e35"/>';
+      s += `<polygon points="32,0 34,4 38,4 35,7 36,11 32,9 28,11 29,7 26,4 30,4" fill="${all ? '#ffd34d' : '#6b5f52'}" class="${all ? 'adv-star-lit' : ''}"/>`;
+      SLOTS.forEach(([x, y], i) => {
+        const d = i + 1, on = opened.includes(d);
+        s += on ? `<circle cx="${x}" cy="${y}" r="2.6" fill="${ornColor(d)}" class="adv-orn"/><circle cx="${x - 0.8}" cy="${y - 0.8}" r="0.7" fill="#fff" opacity="0.7"/>` : `<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="#1f5a2b" stroke-width="0.6" stroke-dasharray="1 1"/>`;
+      });
+      $('adv-tree-svg').innerHTML = '<title id="adv-tree-t">The ship’s tree</title>' + s;
+      $('adv-count').textContent = String(opened.length);
+      $('adv-tree-svg').closest('.adv-tree').classList.toggle('is-done', all);
+    }
+    // ---------- Grid ----------
+    function drawGrid() {
+      $('adv-grid').innerHTML = ORDER.map(d => {
+        const [, title] = DOORS[d - 1], ready = d <= upTo, isOpen = opened.includes(d), today = M === 12 && d === D && !preview;
+        const cls = ['adv-cell', ready ? (isOpen ? 'is-open' : 'is-ready') : 'is-locked', today ? 'is-today' : '', d === 25 ? 'is-big' : ''].join(' ');
+        const label = ready ? `December ${d}: ${title}${isOpen ? ' (opened)' : ''}` : `December ${d}: opens on December ${d}`;
+        return `<li class="${cls}"><button type="button" data-day="${d}" aria-label="${esc(label)}" style="--orn:${ornColor(d)}">
+          <span class="adv-num">${d}</span>${isOpen ? `<span class="adv-peek">${esc(title)}</span>` : ready ? '<span class="adv-ready">Open me</span>' : '<span class="adv-lock" aria-hidden="true">&#128274;</span>'}</button></li>`;
+      }).join('');
+    }
+    function status() {
+      const left = 25 - opened.filter(d => d <= upTo).length - (25 - upTo);
+      $('adv-status').textContent = upTo === 0 ? 'The countdown starts December 1. See you then!'
+        : M === 12 && D <= 25 && !preview ? (D === 25 ? 'Merry Christmas! Every door is open.' : `Today is door ${D}. ${left > 0 ? `${left} door${left === 1 ? '' : 's'} waiting for you.` : 'You’re all caught up. Come back tomorrow!'}`)
+        : 'Every door is open. Catch up on any you missed.';
+    }
+
+    // ---------- Opening a door ----------
+    const dlg = $('adv-door');
+    $('adv-close').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('close', () => { clearInterval(gameTimer); cancelAnimationFrame(gameRaf); });
+    $('adv-grid').addEventListener('click', e => {
+      const b = e.target.closest('[data-day]'); if (!b) return;
+      const d = Number(b.dataset.day);
+      if (d > upTo) { const n = M === 12 ? d - D : null; $('adv-status').textContent = n ? `Door ${d} opens in ${n} day${n === 1 ? '' : 's'}. No peeking!` : `Door ${d} opens on December ${d}.`; b.closest('li').classList.remove('adv-shake'); void b.offsetWidth; b.closest('li').classList.add('adv-shake'); buzz(20); return; }
+      openDoor(d, b);
+    });
+    function openDoor(d, from) {
+      const [, title, kind] = DOORS[d - 1], first = !opened.includes(d);
+      $('adv-door-day').textContent = `December ${d}`;
+      $('adv-door-h').textContent = title;
+      const n = notes.find(x => x.day === d);
+      $('adv-note').hidden = !n;
+      if (n) { $('adv-note').innerHTML = `<b>From the captain:</b> ${esc(n.text)}${n.link ? ` <a href="${esc(n.link)}"${/^https:/.test(n.link) ? ' target="_blank" rel="noopener noreferrer"' : ''}>Check it out</a>` : ''}`; }
+      const body = $('adv-body'); body.innerHTML = '<p class="adv-muted">Opening&hellip;</p>';
+      dlg.showModal(); dlg.querySelector('.adv-door-in').scrollTop = 0;
+      Promise.resolve(RENDER[kind](body, d)).catch(() => { body.innerHTML = '<p>Something stuck in this door. Try again in a bit.</p>'; });
+      if (first) { markOpen(d); status(); buzz([20, 40, 20]); }
+    }
+
+    // ---------- What's behind each door ----------
+    const p = (t, cls = '') => `<p${cls ? ` class="${cls}"` : ''}>${t}</p>`;
+    const link = (href, t) => `<a class="social-btn adv-go" href="${href}">${t}</a>`;
+    const SFW = q => !/\b(shit|fuck|damn|ass|bitch|tidd|tits?|thong|virgin|sex|dick|cock|pussy|hell|wood|suck|balls?|nut|naked|nude)\b/i.test(`${q.text} ${q.context || ''}`);
+    function multipleChoice(body, { question, options, answer, explain, done }) {
+      body.insertAdjacentHTML('beforeend', `<div class="adv-q">${p(question, 'adv-q-text')}<div class="adv-opts">${options.map(o => `<button type="button" class="adv-opt">${esc(o)}</button>`).join('')}</div><p class="adv-q-msg" role="status"></p></div>`);
+      const box = body.lastElementChild;
+      box.querySelectorAll('.adv-opt').forEach(b => b.addEventListener('click', () => {
+        const right = b.textContent === answer;
+        box.querySelectorAll('.adv-opt').forEach(x => { x.disabled = true; if (x.textContent === answer) x.classList.add('is-right'); });
+        if (!right) b.classList.add('is-wrong');
+        box.querySelector('.adv-q-msg').innerHTML = (right ? '<b>Nailed it.</b> ' : `<b>Not quite.</b> It was ${esc(answer)}. `) + (explain || '');
+        buzz(right ? [20, 30, 20] : 30); done?.(right);
+      }));
+    }
+    let gameTimer = 0, gameRaf = 0;
+    const RENDER = {
+      welcome: async body => {
+        const cat = await get('/api/cat');
+        body.innerHTML = p('Welcome to the ship&rsquo;s December countdown! One door opens every day until Christmas. You just hung your first ornament on the tree.')
+          + `<div class="adv-cat">${catSvg(hatGet(), 5)}<div>${p('The ship&rsquo;s cat is helping out this month. Find it at the bottom of any page and <b>press and hold it to pet it</b>.')}${cat?.today?.text ? p(`<b>Today in its diary:</b> ${esc(cat.today.text)}`, 'adv-muted') : ''}</div></div>`
+          + p('Come back tomorrow for door 2.', 'adv-muted');
+      },
+      quiz: async (body, d) => {
+        const lore = (await get('/api/content/lore'))?.entries?.filter(e => e.term && e.what) || [];
+        if (lore.length < 3) return RENDER.launch(body, d);
+        const qs = shuffle(lore, `quiz${year}:${d}`).slice(0, 3);
+        let score = 0, done = 0;
+        body.innerHTML = p('Three bits from the Channel Lore page. Which one is it?');
+        qs.forEach((e, i) => {
+          const wrong = shuffle(lore.filter(x => x.term !== e.term), `w${d}:${i}`).slice(0, 2).map(x => x.term);
+          multipleChoice(body, { question: `<b>${i + 1}.</b> &ldquo;${esc(e.what)}&rdquo;`, options: shuffle([e.term, ...wrong], `o${d}:${i}`), answer: e.term,
+            done: right => { score += right ? 1 : 0; if (++done === qs.length) body.insertAdjacentHTML('beforeend', p(`<b>${score} of ${qs.length}.</b> ${score === 3 ? 'A true lore buff.' : score === 2 ? 'Solid. You’ve been paying attention.' : 'Time to catch up on the lore!'}`, 'adv-result') + link('/lore/', 'Read the Channel Lore')); } });
+        });
+      },
+      quote: async (body, d) => {
+        const all = ((await get('/api/content/quotes'))?.quotes || []).filter(q => q.text && q.game && SFW(q));
+        const games = [...new Set(all.map(q => q.game))];
+        if (all.length < 2 || games.length < 3) return RENDER.verdict(body, d);
+        const q = shuffle(all, `quote${year}:${d}`)[0], wrong = shuffle(games.filter(g => g !== q.game), `qw${d}`).slice(0, 2);
+        body.innerHTML = p('Something the captain said on stream. Which game was it?');
+        multipleChoice(body, { question: `<q>${esc(q.text)}</q>`, options: shuffle([q.game, ...wrong], `qo${d}`), answer: q.game, done: () => body.insertAdjacentHTML('beforeend', link('/lore/#quotes', 'More on the Quote Board')) });
+      },
+      snow: body => {
+        const on = ls.get('dm-snow', 0) === 1;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        body.innerHTML = p('Switch on snowfall across the whole site for the rest of the season. It stays on until you turn it off, and melts away on its own after January 6.')
+          + (reduced ? p('Your device is set to reduce motion, so the snow stays off to keep things calm.', 'adv-muted') : `<button type="button" class="game-start adv-snow-btn" aria-pressed="${on}">${on ? 'Stop the snow' : 'Let it snow'}</button>`);
+        body.querySelector('.adv-snow-btn')?.addEventListener('click', e => {
+          const now = e.currentTarget.getAttribute('aria-pressed') !== 'true';
+          window.dismeighSnow?.(now); e.currentTarget.setAttribute('aria-pressed', String(now)); e.currentTarget.textContent = now ? 'Stop the snow' : 'Let it snow'; buzz(15);
+        });
+      },
+      crew: async (body, d) => {
+        const crew = ((await get('/api/content/crew'))?.crew || []).filter(c => c.name);
+        if (!crew.length) return RENDER.launch(body, d);
+        const c = shuffle(crew, `crew${year}`)[0];
+        body.innerHTML = p('The ship runs on its crew. Today&rsquo;s shout-out:') + `<div class="adv-card"><h3>${esc(c.name)}</h3>${c.note ? p(esc(c.note)) : ''}</div>`
+          + p('Go say hi and drop a follow. Small streamers lift each other up.') + (c.twitch && /^[a-z0-9_]{3,25}$/i.test(c.twitch) ? `<a class="social-btn adv-go" href="https://twitch.tv/${esc(c.twitch)}" target="_blank" rel="noopener noreferrer">${esc(c.name)} on Twitch</a> ` : '') + link('/crew/', 'Meet the whole crew');
+      },
+      hat: body => {
+        const cur = hatGet();
+        const names = { santa: 'Santa hat', antlers: 'Reindeer antlers', elf: 'Elf hat', beanie: 'Cozy beanie', none: 'No hat' };
+        body.innerHTML = p('The cat gets a new look for December. Pick its hat: it wears it on every page, all month long (just for you).')
+          + `<div class="adv-hats" role="radiogroup" aria-label="The cat's hat">${Object.keys(names).map(k => `<button type="button" role="radio" aria-checked="${k === cur}" data-hat="${k}">${catSvg(k, 4)}<span>${names[k]}</span></button>`).join('')}</div><p class="adv-q-msg" role="status"></p>`;
+        body.querySelectorAll('[data-hat]').forEach(b => b.addEventListener('click', () => {
+          try { localStorage.setItem('dm-cat-hat', b.dataset.hat); } catch {} body.querySelectorAll('[data-hat]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+          body.querySelector('.adv-q-msg').textContent = b.dataset.hat === 'none' ? 'Hat off. The cat looks relieved.' : `Looking sharp. The cat now wears the ${names[b.dataset.hat].toLowerCase()} (it shows on the next page you open).`; buzz(15);
+        }));
+      },
+      log: async body => {
+        const entries = ((await get('/api/log'))?.entries || []).slice(0, 3);
+        body.innerHTML = p('Leave a holiday message in the Ship&rsquo;s Log, the site&rsquo;s guestbook. The captain reads every one, and they can show up on stream.')
+          + (entries.length ? `<ul class="adv-list">${entries.map(e => `<li><b>${esc(e.name)}:</b> ${esc(e.message)}</li>`).join('')}</ul>` : p('The log is quiet. Be the first this month!', 'adv-muted')) + link('/log/', 'Sign the Ship&rsquo;s Log');
+      },
+      arcade: async body => {
+        const d = await get('/api/arcade/scores?game=bounty'), week = d?.week || [];
+        const target = week.length >= 3 ? week[2].score : week.length ? week[week.length - 1].score : Math.round((d?.master || 1500) / 3);
+        body.innerHTML = p('Today&rsquo;s challenge: a run in Bounty Run, the ship&rsquo;s arcade game.') + `<div class="adv-card adv-big"><span>Beat</span><b>${Number(target).toLocaleString('en-US')}</b><span>points</span></div>`
+          + p(week.length >= 3 ? 'That gets you onto this week&rsquo;s top 3.' : 'Set the bar for everyone else this week.', 'adv-muted') + link('/arcade/', 'Play Bounty Run');
+      },
+      hunt: body => {
+        body.innerHTML = p('The cat snuck off to the Garage and is hiding behind something there. Head over and keep your eyes open: it only peeks out for a few seconds. Tap it before it ducks away!')
+          + p('Catching it counts toward the Cat spotter secret.', 'adv-muted') + link('/garage/?catpeek=1', 'Go to the Garage');
+      },
+      verdict: async (body, d) => {
+        const v = ((await get('/api/content/verdicts'))?.verdicts || []).filter(x => x.score >= 4);
+        if (!v.length) return RENDER.launch(body, d);
+        const g = shuffle(v.filter(x => x.score === 5).length ? v.filter(x => x.score === 5) : v, `gift${year}:${d}`)[0];
+        body.innerHTML = p('If the captain could wrap one game for you this year, it&rsquo;d be:') + `<div class="adv-card"><h3>${esc(g.game)}</h3><p class="adv-stars" aria-label="${g.score} out of 5">${'★'.repeat(g.score)}${'☆'.repeat(5 - g.score)}</p>${g.take ? p(`&ldquo;${esc(g.take)}&rdquo;`) : ''}</div>` + link('/shelf/', 'See every verdict on the Shelf');
+      },
+      launch: body => {
+        const days = Math.floor((Date.UTC(Y, M - 1, D) - Date.UTC(2021, 5, 10)) / 86400000);
+        body.innerHTML = p('The ship first launched on June 10, 2021. Since then it&rsquo;s been through two new paint jobs, a lot of horror games, and one very loud cat.')
+          + `<div class="adv-card adv-big"><b>${days.toLocaleString('en-US')}</b><span>days in orbit</span></div>` + p('Thanks for being part of the trip.', 'adv-muted');
+      },
+      snowball: (body, d) => {
+        const best = ls.get('dm-advent-snow-best', 0);
+        body.innerHTML = p(d === 22 ? `Rematch! Catch more snowballs than your best${best ? ` (<b>${best}</b>)` : ''}.` : 'Help the cat catch falling snowballs. Move with your finger, mouse or the arrow keys. You have 20 seconds.')
+          + `<div class="adv-game"><canvas width="320" height="300" tabindex="0" aria-label="Snowball catch game. Use left and right arrow keys to move the cat."></canvas><div class="adv-game-bar"><span>Caught: <b class="g-score">0</b></span><span>Time: <b class="g-time">20</b></span><span>Best: <b class="g-best">${best}</b></span></div><button type="button" class="game-start g-go">Start</button></div>`;
+        const cv = body.querySelector('canvas'), x = cv.getContext('2d'), catImg = new Image();
+        catImg.src = 'data:image/svg+xml,' + encodeURIComponent(catSvg(hatGet(), 3).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+        let catX = 140, balls = [], score = 0, left = 20, running = false, keys = {};
+        const drawFrame = () => {
+          x.fillStyle = '#14110f'; x.fillRect(0, 0, 320, 300); x.fillStyle = '#3a322b'; x.fillRect(0, 284, 320, 16);
+          x.fillStyle = '#f4efe4'; for (const b of balls) { x.beginPath(); x.arc(b.x, b.y, 6, 0, 6.283); x.fill(); }
+          if (catImg.complete) x.drawImage(catImg, catX - 24, 284 - 48, 48, 48);
+          if (!running) { x.fillStyle = '#e3a92b'; x.font = '20px Anton, Impact, sans-serif'; x.textAlign = 'center'; x.fillText(left === 20 ? 'Ready?' : `You caught ${score}!`, 160, 140); }
+        };
+        catImg.onload = drawFrame; drawFrame();
+        const move = e => { const r = cv.getBoundingClientRect(); catX = Math.max(24, Math.min(296, ((e.clientX ?? e.touches?.[0]?.clientX) - r.left) * 320 / r.width)); };
+        cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move);
+        cv.addEventListener('keydown', e => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); keys[e.key] = true; } });
+        cv.addEventListener('keyup', e => { keys[e.key] = false; });
+        body.querySelector('.g-go').addEventListener('click', e => {
+          e.currentTarget.hidden = true; cv.focus(); running = true; score = 0; left = 20; balls = []; body.querySelector('.g-score').textContent = '0';
+          clearInterval(gameTimer); gameTimer = setInterval(() => { left--; body.querySelector('.g-time').textContent = String(left); if (left <= 0) end(); }, 1000);
+          let last = performance.now(), spawn = 0;
+          const loop = t => {
+            const dt = Math.min(50, t - last); last = t; spawn -= dt;
+            if (spawn <= 0) { balls.push({ x: 12 + Math.random() * 296, y: -8, v: 1.6 + Math.random() * 1.6 + (20 - left) * 0.08 }); spawn = 380 - (20 - left) * 8; }
+            if (keys.ArrowLeft) catX = Math.max(24, catX - dt * 0.35); if (keys.ArrowRight) catX = Math.min(296, catX + dt * 0.35);
+            for (const b of balls) b.y += b.v * dt / 16;
+            balls = balls.filter(b => { if (b.y > 238 && b.y < 262 && Math.abs(b.x - catX) < 26) { score++; body.querySelector('.g-score').textContent = String(score); buzz(8); return false; } return b.y < 300; });
+            drawFrame(); if (running) gameRaf = requestAnimationFrame(loop);
+          };
+          gameRaf = requestAnimationFrame(loop);
+        });
+        function end() {
+          running = false; clearInterval(gameTimer); cancelAnimationFrame(gameRaf); balls = []; drawFrame();
+          const b = Math.max(score, ls.get('dm-advent-snow-best', 0)); ls.set('dm-advent-snow-best', b); body.querySelector('.g-best').textContent = String(b);
+          const go = body.querySelector('.g-go'); go.hidden = false; go.textContent = 'Play again'; buzz([20, 40, 20]);
+        }
+      },
+      wish: body => {
+        body.innerHTML = p('Found taped to the fridge, in very messy handwriting:') + `<ol class="adv-wish">
+          <li>A box. A big one. Bigger than last year&rsquo;s box.</li><li>The warm spot on top of the PC, forever, legally.</li><li>Fish (the real kind, not the screensaver kind).</li>
+          <li>For the red dot to finally hold still.</li><li>Fewer horror games. The captain screams and wakes me up.</li><li>One (1) sock to steal. Any sock.</li><li>More visitors to stare at.</li></ol>` + p('&mdash; the ship&rsquo;s cat', 'adv-muted');
+      },
+      secrets: body => {
+        const found = ls.get('dismeigh-secrets', []), n = Array.isArray(found) ? found.filter(x => x !== 'license').length : 0, total = 14;
+        body.innerHTML = p('The site has hidden secrets tucked all over the ship. How&rsquo;s your hunt going?') + `<div class="adv-card adv-big"><b>${n} of ${total}</b><span>secrets found</span></div>`
+          + p(n >= total ? 'Every single one. You&rsquo;re a legend.' : n ? 'Nice start. The Secret Hints page has clues for the rest.' : 'None yet? The Secret Hints page will get you started.', 'adv-muted') + link('/secrets/', 'Secret hints');
+      },
+      ask: async body => {
+        const a = shuffle(((await get('/api/ask'))?.answers || []).filter(x => x.q && x.answer), `ask${year}`)[0];
+        body.innerHTML = p('Got a holiday question for the captain? Favorite holiday game, best gift ever, worst cookie? Ask away. Answers go up on the Ask the Captain page.')
+          + (a ? `<div class="adv-card"><p><b>Q:</b> ${esc(a.q)}</p><p><b>A:</b> ${esc(a.answer)}</p></div>` : '') + link('/ask/', 'Ask the Captain');
+      },
+      backlog: async (body, d) => {
+        const list = ((await get('/api/content/backlog'))?.backlog || []).filter(g => g.game || g.title);
+        const playing = list.filter(g => /playing|next|up next/i.test(g.status || '')).slice(0, 4);
+        if (!playing.length) return RENDER.verdict(body, d);
+        body.innerHTML = p('What the captain&rsquo;s playing (or about to) over the holidays:') + `<ul class="adv-list">${playing.map(g => `<li><b>${esc(g.game || g.title)}</b>${g.status ? ` &middot; ${esc(g.status)}` : ''}</li>`).join('')}</ul>` + link('/shelf/#backlog', 'The whole backlog');
+      },
+      alerts: body => {
+        body.innerHTML = p('Holiday streams can pop up at odd times. Turn on alerts and your phone or browser pings you the moment the captain goes live. No account, no email.') + link('/#schedule', 'Turn on stream alerts');
+      },
+      rewind: body => {
+        body.innerHTML = p('Dismeigh Rewind looks back at the year on the ship: the streams, the clips, the moments.') + link('/rewind/', 'Open Dismeigh Rewind');
+      },
+      map: body => {
+        const seen = ls.get('dismeigh-explored', []), n = Array.isArray(seen) ? seen.length : 0, total = 17;
+        body.innerHTML = p('The ship has rooms you might not have found yet. Every page is a room.') + `<div class="adv-card adv-big"><b>${Math.min(n, total)} of ${total}</b><span>rooms explored</span></div>`
+          + p(n >= total ? 'Every room. A true crew member.' : 'Visit them all for a little surprise.', 'adv-muted') + link('/map/', 'Open the Ship map');
+      },
+      bonus: body => {
+        body.innerHTML = p('A bonus page from the cat&rsquo;s diary:') + `<div class="adv-card adv-diary">${p('The captain decorated the ship today. There are lights on everything. I helped by sitting in the box the lights came in and refusing to move. I also tested every ornament to see if it falls off the tree. They all do. Science.')}${p('Then the captain plugged everything in and the whole ship glowed. I watched it from the couch for a long time. It was nice. I&rsquo;ll allow it.')}</div>`;
+      },
+      card: body => {
+        body.innerHTML = p('Make a holiday card with the ship&rsquo;s cat and send it to someone.') + `<div class="adv-form"><label>To <input class="c-to" maxlength="30" placeholder="Everyone in the server"></label><label>From <input class="c-from" maxlength="30" placeholder="Your name"></label>
+          <label>Message <select class="c-msg"><option>Happy holidays from the ship!</option><option>Merry Christmas, space cowboy.</option><option>Warm wishes and full fish bowls.</option><option>See you next session (and next year).</option></select></label></div>
+          <canvas class="c-cv" width="1200" height="630" aria-label="Your holiday card"></canvas><button type="button" class="game-start c-save">Save the card</button>`;
+        const cv = body.querySelector('.c-cv'), x = cv.getContext('2d'), img = new Image();
+        img.src = 'data:image/svg+xml,' + encodeURIComponent(catSvg(hatGet() === 'none' ? 'santa' : hatGet(), 18).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+        const r = rng('card');
+        const flakes = Array.from({ length: 70 }, () => [r() * 1200, r() * 630, 2 + r() * 4]);
+        const draw = () => {
+          x.fillStyle = '#14110f'; x.fillRect(0, 0, 1200, 630);
+          x.fillStyle = 'rgba(244,239,228,0.7)'; for (const [fx, fy, fr] of flakes) { x.beginPath(); x.arc(fx, fy, fr, 0, 6.283); x.fill(); }
+          x.save(); x.rotate(-0.05); x.fillStyle = '#b73b2c'; x.fillRect(-40, 470, 1300, 120); x.restore();
+          if (img.complete) x.drawImage(img, 70, 210, 288, 288);
+          x.fillStyle = '#e3a92b'; x.font = '34px "Special Elite", monospace'; x.textAlign = 'left';
+          const to = body.querySelector('.c-to').value.trim(), from = body.querySelector('.c-from').value.trim();
+          x.fillText(to ? `To ${to},` : 'To you,', 420, 170);
+          x.fillStyle = '#efe6d2'; x.font = '78px Anton, Impact, sans-serif';
+          const words = body.querySelector('.c-msg').value.toUpperCase().split(' '); let line = '', y = 260;
+          for (const w of words) { if (x.measureText(line + w).width > 720) { x.fillText(line.trim(), 420, y); line = ''; y += 86; } line += w + ' '; } x.fillText(line.trim(), 420, y);
+          x.fillStyle = '#e3a92b'; x.font = '34px "Special Elite", monospace'; x.fillText(from ? `From ${from} and the ship's cat` : "From the ship's cat", 420, y + 70);
+          x.fillStyle = '#efe6d2'; x.font = '26px "Work Sans", sans-serif'; x.textAlign = 'right'; x.fillText('denizen-dismeigh.com', 1160, 600);
+        };
+        Promise.all(['78px Anton', '34px "Special Elite"'].map(f => document.fonts.load(f).catch(() => {}))).then(draw); img.onload = draw;
+        body.querySelectorAll('input, select').forEach(i => i.addEventListener('input', draw));
+        body.querySelector('.c-save').addEventListener('click', () => cv.toBlob(async blob => {
+          if (!blob) return; const file = new File([blob], 'holiday-card.png', { type: 'image/png' });
+          if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: 'Happy holidays from the ship! https://www.denizen-dismeigh.com/advent/' }); } catch {} }
+          else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+        }, 'image/png'));
+      },
+      christmas: body => {
+        const all = opened.length >= 25;
+        body.innerHTML = `<div class="adv-cat">${catSvg(hatGet() === 'none' ? 'santa' : hatGet(), 5)}<div>${p('<b>Merry Christmas from Dismeigh and the ship&rsquo;s cat!</b>')}${p('Thank you for hanging out on the ship this year: the streams, the chat, the Ship&rsquo;s Log messages, all of it. It means a lot.')}</div></div>`
+          + (all ? p('<b>Every door opened. The star on top of the tree is lit, just for you.</b> See you on stream!', 'adv-result') : p(`You&rsquo;ve opened ${opened.length} of 25 doors. Open the rest (they stay open through January 6) to light the star on top of the tree.`, 'adv-muted'));
+      },
+    };
+
+    drawTree(); drawGrid(); status();
+    // Jump straight to today's door from a shared link like /advent/#door
+    if (location.hash === '#door' && M === 12 && D <= 25) setTimeout(() => openDoor(D), 300);
+  }
+  </script>
+  <script src="/app.js?v=88" defer></script>
+</body>
+</html>

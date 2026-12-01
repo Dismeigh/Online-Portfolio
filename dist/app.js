@@ -364,16 +364,20 @@ if (!window.__dismeighErrors) {
       sit: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
       walkA: ['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o'],
       walkB: ['............o.o.', '............ooo.', '...........ooeoo', '.o.........oooop', '.oooooooooooooo.', '..osossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '...oo.......oo..', '...o.o.....o.o..'],
+      swat: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo.p', '....ooooooooo.oo', '...oossosssooooo', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.....'],
       sleep: ['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...'],
     };
     const COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', '-': '#14110f' };
     // Outfits that match the site's holiday looks (R red, W white, K witch purple, O orange, G green, Y gold, P pink, B blue, N pilgrim gray)
-    const HC = { R: '#d23a2f', W: '#f4efe4', K: '#7b4bb7', O: '#e08a2c', G: '#2f9a4a', Y: '#e3a92b', P: '#ec7fa0', B: '#3a64c8', N: '#7d7268' };
+    const HC = { R: '#d23a2f', W: '#f4efe4', K: '#7b4bb7', O: '#e08a2c', G: '#2f9a4a', Y: '#e3a92b', P: '#ec7fa0', B: '#3a64c8', N: '#7d7268', A: '#8a5a2b' };
     const party = ['..Y..', '..P..', '.PYP.', 'PYPYP'], flag = ['.BBB.', '.RWR.', '.BBB.', 'RRRRR'];
-    const HATS = { holiday: ['....W', '..RR.', '.RRR.', 'WWWWW'], spooky: ['...K.', '..KK.', '.KOK.', 'KKKKK'], thanksgiving: ['.NNN.', '.NYN.', 'NNNNN'],
+    // December hats: the visitor can pick one behind a door of the December countdown (/advent/)
+    const DEC_HATS = { santa: ['....W', '..RR.', '.RRR.', 'WWWWW'], antlers: ['A...A', 'AA.AA', '.A.A.'], elf: ['....W', '...G.', '..GG.', '.GGG.', 'RRRRR'], beanie: ['..W..', '.BBB.', 'BBBBB', 'WWWWW'] };
+    let decHat = 'santa'; try { decHat = localStorage.getItem('dm-cat-hat') || 'santa'; } catch {}
+    const HATS = { holiday: decHat === 'none' ? null : DEC_HATS[decHat] || DEC_HATS.santa, spooky: ['...K.', '..KK.', '.KOK.', 'KKKKK'], thanksgiving: ['.NNN.', '.NYN.', 'NNNNN'],
       valentines: ['P...P', 'PP.PP', '.PPP.', '..P..'], stpatricks: ['.GGG.', '.GGG.', '.YYY.', 'GGGGG'], easter: ['W...W', 'W...W', 'P...P'],
       birthday: party, anniversary: party, newyear: party, july4: flag, veterans: flag, memorial: flag, presidents: flag };
-    const HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 9 };
+    const HAT_X = { sit: 9, swat: 9, walkA: 11, walkB: 11, sleep: 9 };
     const svg = name => {
       const rows = SPRITES[name], w = 16, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
       rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
@@ -413,16 +417,36 @@ if (!window.__dismeighErrors) {
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
+      const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet the cat';
+      pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
+      const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold the cat to pet it.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide the cat)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), dl, hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
     function puff(text) {
       const p = document.createElement('span'); p.className = 'cat-puff'; p.textContent = text; p.setAttribute('aria-hidden', 'true');
       wrap.append(p); setTimeout(() => p.remove(), 1600);
     }
+    // Petting: press and hold the cat (or use the button in its bubble). It purrs, wiggles and drops hearts.
+    let petting = false, petTimer = 0, petHearts = 0, justPetted = false, swatting = false;
+    function startPet() {
+      if (petting || live()) return;
+      petting = true; walking = false; pose = 'sit'; draw(); wrap.classList.add('is-petting');
+      puff('purr'); window.dismeighBuzz?.([12, 60, 12, 60, 12]);
+      petHearts = setInterval(() => { puff('♥'); window.dismeighBuzz?.(8); }, 420);
+    }
+    function stopPet(fromButton = false) {
+      clearTimeout(petTimer); if (!petting) return;
+      petting = false; clearInterval(petHearts); wrap.classList.remove('is-petting'); justPetted = !fromButton;
+      say(pick(['Purrrrr. It liked that.', 'It leaned right into it. You’re its favorite now.', 'Slow blink. That’s a cat thank-you.', 'Purring like a little engine.']));
+    }
+    btn.addEventListener('pointerdown', e => { if (e.button > 0) return; clearTimeout(petTimer); petTimer = setTimeout(startPet, 450); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => btn.addEventListener(t, () => stopPet()));
+    btn.addEventListener('contextmenu', e => { if (petting) e.preventDefault(); });
     btn.addEventListener('click', () => {
+      if (justPetted) { justPetted = false; return; }
       if (!bub.hidden) { bub.hidden = true; return; }
       say(); if (!live() && ['happy', 'playful'].includes(st.mood)) puff('♥'); window.dismeighBuzz?.(15);
     });
@@ -431,6 +455,7 @@ if (!window.__dismeighErrors) {
     // Behavior loop: nap while live, otherwise wander along the footer now and then (more when it's playful)
     function tick() {
       if (live()) { pose = 'sleep'; walking = false; draw(); return; }
+      if (petting || swatting) return;
       if (walking) {
         frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * (st.mood === 'playful' ? 1.6 : st.mood === 'sleepy' ? 0.7 : 1.1);
         if (pos > 86 || pos < 4) { dir = -dir; pos = Math.max(4, Math.min(86, pos)); }
@@ -443,6 +468,23 @@ if (!window.__dismeighErrors) {
       draw();
     }
     draw();
+    // Swats at the mouse: on computers, hold the pointer near the cat for a moment and it bats at it
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches && !still) {
+      let nearSince = 0, rest = 0, mx = 0, my = 0, queued = false;
+      const check = () => {
+        queued = false;
+        if (petting || swatting || live() || !wrap.isConnected) return;
+        const r = btn.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, near = Math.hypot(mx - cx, my - cy) < 95;
+        if (!near) { nearSince = 0; return; }
+        const now = Date.now(); if (!nearSince) nearSince = now;
+        if (now - nearSince < 500 || now < rest) return;
+        swatting = true; walking = false; dir = mx > cx ? 1 : -1;
+        const seq = ['swat', 'sit', 'swat', 'sit', 'swat', 'sit'];
+        seq.forEach((p, i) => setTimeout(() => { pose = p; draw(); if (i === seq.length - 1) { swatting = false; rest = Date.now() + 5000; nearSince = 0; } }, i * 170));
+        if (Math.random() < 0.3) puff('!');
+      };
+      addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive: true });
+    }
     if (!still) setInterval(() => { if (!document.hidden) tick(); }, 220);
     addEventListener('dismeigh:live', tick);
 
@@ -485,6 +527,43 @@ if (!window.__dismeighErrors) {
     }
 
     fetch('/api/cat').then(r => (r.ok ? r.json() : null)).then(d => { if (d?.today) st.today = d.today; }).catch(() => {});
+  })();
+
+  // December countdown (/advent/): a menu link from Dec 1 to Jan 6, and the snow it can switch on
+  (() => {
+    const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()).split('-').map(Number);
+    const season = (m === 12) || (m === 1 && d <= 6);
+    if (!season) return;
+    const menu = document.getElementById('nav-menu');
+    if (menu && !menu.querySelector('a[href="/advent/"]') && location.pathname !== '/advent/') {
+      const a = document.createElement('a'); a.href = '/advent/'; a.className = 'nav-advent-link'; a.textContent = 'December countdown';
+      const after = menu.querySelector('.nav-new-link'); if (after) after.after(a); else menu.prepend(a);
+    }
+    let on = false; try { on = localStorage.getItem('dm-snow') === '1'; } catch {}
+    window.dismeighSnow = want => { try { localStorage.setItem('dm-snow', want ? '1' : '0'); } catch {} if (want) start(); else stop(); };
+    let cv = null, raf = 0;
+    function stop() { cancelAnimationFrame(raf); cv?.remove(); cv = null; }
+    function start() {
+      if (cv || matchMedia('(prefers-reduced-motion: reduce)').matches || /^\/(dashboard|overlay)/.test(location.pathname)) return;
+      cv = document.createElement('canvas'); cv.className = 'snow-layer'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
+      const x = cv.getContext('2d'), N = Math.min(70, Math.round(innerWidth / 18));
+      let W = 0, H = 0; const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener('resize', size);
+      const flakes = Array.from({ length: N }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.4, s: 0.4 + Math.random() * 1.1, w: Math.random() * 6.28 }));
+      const step = () => {
+        if (!cv) return;
+        if (!document.hidden) {
+          x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(244, 239, 228, 0.85)';
+          for (const f of flakes) {
+            f.y += f.s; f.w += 0.02; f.x += Math.sin(f.w) * 0.4;
+            if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+            x.beginPath(); x.arc(f.x, f.y, f.r, 0, 6.283); x.fill();
+          }
+        }
+        raf = requestAnimationFrame(step);
+      };
+      step();
+    }
+    if (on) start();
   })();
 
   // Site feedback box: a small link in every footer that sends a note to the dashboard

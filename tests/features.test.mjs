@@ -602,3 +602,13 @@ test('ship’s cat: birthday every Dec 1 and doodles on diary pages', async () =
   assert.equal(doodleFor('Sat in three boxes.'), 'box'); assert.equal(doodleFor('Nothing here.'), '');
   const ov = await S.visitor().get('/overlay/?w=cat'); assert.equal(ov.status, 200); assert.match(ov.text, /function cat\(\)/);
 });
+
+test('December countdown: page loads, door notes from the dashboard are cleaned', async () => {
+  const page = await S.visitor().get('/advent/'); assert.equal(page.status, 200); assert.match(page.text, /December Countdown/);
+  await A.post('/api/admin/content', { key: 'advent', data: [
+    { day: '20', text: 'Holiday stream at 8 PM!', link: '/#schedule' }, { day: 30, text: 'out of range' }, { day: 3, text: '' },
+    { day: 4, text: 'Bad link', link: 'javascript:alert(1)' },
+  ] });
+  const notes = (await S.visitor().get('/api/content/advent')).json.notes;
+  assert.deepEqual(notes.map(n => n.day), [4, 20]); assert.equal(notes[1].link, '/#schedule'); assert.equal(notes[0].link, '');
+});

@@ -1,4 +1,11 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.cat-pack{ max-width: 40rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
+.cat-pack h2{ margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.cat-pack p{ color: var(--paper); }
+.cat-pack-list{ display: grid; grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); gap: 0.6rem; margin: 1rem 0; padding: 0; list-style: none; }
+.cat-pack-list a{ display: grid; justify-items: center; gap: 0.3rem; padding: 0.6rem 0.3rem; background: var(--ink-2, #1d1916); border: 2px solid var(--line, #3a322b); color: var(--paper); font-size: 0.85rem; text-decoration: none; }
+.cat-pack-list a:hover, .cat-pack-list a:focus-visible{ border-color: var(--mustard); color: var(--mustard); }
+.cat-pack-list img{ image-rendering: pixelated; }
 .diary-today{ max-width: 40rem; margin: 1.2rem 0; padding: 0.9rem 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 var(--mustard); }
 .diary-list{ list-style: none; margin: 1rem 0 0; padding: 0; max-width: 40rem; display: grid; gap: 0.2rem; }
 .diary-entry{ padding: 0.7rem 0 0.7rem 1rem; border-left: 3px dashed var(--paper-dim); }

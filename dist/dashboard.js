@@ -378,6 +378,10 @@
       F('name', 'Meet', 'text', { max: 80, required: true }), F('date', 'Date', 'date', { required: true }), F('time', 'Time (like 18:30, optional)', 'text', { max: 5 }),
       F('place', 'Where (venue or city)', 'text', { max: 80 }), F('link', 'Event link (https://..., optional)', 'text', { max: 300 }), F('note', 'Note (optional)', 'text', { max: 160 }),
     ] },
+    advent: { note: 'A note from you on any door of the December countdown (/advent/), shown at the top when someone opens it. Good for holiday stream times, giveaways or a thank-you. One note per door.', fields: [
+      F('day', 'Door', 'select', { options: Array.from({ length: 25 }, (_, i) => [String(i + 1), `December ${i + 1}`]) }), F('text', 'Your note', 'textarea', { max: 240, required: true }),
+      F('link', 'Link (like /arcade/ or https://..., optional)', 'text', { max: 300 }),
+    ] },
     updates: { note: 'The notice board at the top of the Ship map page. Visitors see a small \u201cNew\u201d dot in the menu until they open it, and it goes away on its own 2 weeks after your newest post.', fields: [
       F('date', 'Date', 'date', { required: true }), F('title', 'Title', 'text', { max: 80, required: true }), F('text', 'What changed', 'textarea', { max: 400 }),
       F('link', 'Link (like /garage/, optional)', 'text', { max: 120 }),
@@ -430,7 +434,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'bounties', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');

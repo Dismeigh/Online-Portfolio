@@ -640,7 +640,21 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .ins-quick[hidden], .ins-installed[hidden], .ins-panel[hidden]{ display: none; }
 .ins-quick p, .ins-installed p{ margin: 0 0 0.7rem; }
 .ins-installed p{ margin: 0; }
+.bounty-card.is-open .bounty-status::before{ content: "\25CF  "; color: var(--teal); }
 .extras-grid{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--paper);
+  background: #6441a5;
+  color: #fff;
+  font: 800 0.9rem var(--body);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 var(--ink-3);
+}
+.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
 .hall-optin input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
 .hall-optin a{ color: var(--mustard); font-weight: 600; }
 .hall-status{ font-family: var(--typed); color: var(--paper-dim); }
@@ -1085,6 +1099,12 @@ html.search-open{ overflow: hidden; }
 .cat-hide{ min-height: 2rem; padding: 0; background: none; border: 0; color: var(--red); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
 .cat-puff{ position: absolute; left: 50%; top: -0.4rem; font-family: var(--typed); font-weight: 700; color: var(--mustard); pointer-events: none; animation: catPuff 1.6s ease-out forwards; }
 @keyframes catPuff{ from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -22px); } }
+.cat-btn{ -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference){.ship-cat.is-petting .cat-btn{ animation: catPurr 0.18s ease-in-out infinite alternate; }}
+@keyframes catPurr{ from { transform: translateX(-0.6px) scaleY(0.985); } to { transform: translateX(0.6px) scaleY(1); } }
+.cat-pet{ display: block; width: 100%; min-height: 2.4rem; margin: 0.4rem 0 0.2rem; background: var(--mustard); color: var(--ink); border: 2px solid var(--ink); font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.cat-pet:hover, .cat-pet:focus-visible{ background: var(--ink); color: var(--mustard); }
+.ship-cat .cat-bubble .cat-tip{ font-size: 0.78rem; color: #5a4c41; }
 .cat-callback{ margin-top: 0.6rem; }
 .cat-callback button{ min-height: 2rem; padding: 0; background: none; border: 0; color: var(--paper-dim); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference){.ship-cat.is-hop .cat-btn{ animation: catHop 0.5s ease-out 2; }}
@@ -1093,6 +1113,16 @@ html.search-open{ overflow: hidden; }
 .ship-cat .cat-diary b{ color: var(--ink); }
 .cat-diary-link{ display: inline-flex; align-items: center; min-height: 2rem; margin-right: 0.8rem; font-size: 0.8rem; color: var(--red); }
 .cat-hide{ display: inline-flex; align-items: center; }
+.snow-layer{ position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.nav-menu .nav-advent-link{ color: var(--mustard); }
+.advent{ max-width: 52rem; }
+@keyframes advTwinkle{ 50% { opacity: 0.65; } }
+@keyframes advStar{ 50% { transform: scale(1.15); } }
+.adv-cell.is-today button{ outline: 3px solid var(--mustard); outline-offset: 3px; }
+@keyframes advGlow{ 50% { box-shadow: 4px 4px 0 var(--red), 0 0 18px rgba(227, 169, 43, 0.35); } }
+@keyframes advShake{ 25% { transform: translateX(-4px) rotate(-2deg); } 75% { transform: translateX(4px) rotate(2deg); } }
+.adv-door a:not(.social-btn){ color: var(--red); }
+.split-main .cat-pack .cat-pack-how{ font-size: 0.88rem; color: var(--paper-dim); }
 .split-main .diary-today .diary-text, .split-main .diary-today .diary-day{ color: var(--ink); }
 .split-main .diary-day, .diary-day{ margin: 0; font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); }
 .split-main .diary-text, .diary-text{ margin: 0.2rem 0 0; font-family: var(--typed); color: var(--paper); }
@@ -1135,6 +1165,7 @@ html.search-open{ overflow: hidden; }
 @keyframes clip-react-pop{ 40% { transform: scale(1.45) rotate(-8deg); } }
 @keyframes death-hit{ 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-2px); } }
 @keyframes dc-bump{ 50% { transform: scale(1.08); color: var(--mustard); } }
+.backlog{ scroll-margin-top: 5rem; }
 .backlog-col.is-playing{ border-top-color: var(--red); }
 .client-needs-list .is-done label{ border-left-color: var(--teal); color: var(--paper-dim); }
 .client-needs-list .is-done span{ text-decoration: line-through; }

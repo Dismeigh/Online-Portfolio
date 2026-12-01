@@ -638,7 +638,6 @@
 .bounty-details{ margin: 0 0 0.6rem !important; font-size: 0.92rem; line-height: 1.45; color: #2a241f !important; }
 .bounty-card .bounty-reward{ display: inline-block; margin: 0 0 0.6rem !important; padding: 0.1rem 0.5rem; background: var(--ink); color: var(--mustard) !important; font-family: var(--display); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .bounty-status{ margin: 0 !important; font-family: var(--typed); font-size: 0.88rem; }
-.bounty-card.is-open .bounty-status::before{ content: "\25CF  "; color: var(--teal); }
 .bounty-card.is-progress .bounty-status::before{ content: "\25D0  "; color: #8a5a00; }
 .bounty-card.is-claimed{ opacity: 0.92; }
 .bounty-stamp{

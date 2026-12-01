@@ -1,17 +1,4 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
-display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2.75rem;
-  padding: 0.45rem 1rem;
-  border: 2px solid var(--paper);
-  background: #6441a5;
-  color: #fff;
-  font: 800 0.9rem var(--body);
-  cursor: pointer;
-  box-shadow: 4px 4px 0 var(--ink-3);
-}
-.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
 .ev-schedule li.is-past{ opacity: 0.55; }
 #login-form .dash-btn{ margin-top: 1rem; }
 html:has(.dash-body){ background: var(--ink); }
@@ -79,4 +66,3 @@ html:has(.dash-body){ background: var(--ink); }
 .spotlight{ margin: 1.2rem 0 0.6rem; padding: 0.9rem 1rem; border: 2px solid var(--line); background: rgba(0, 0, 0, 0.25); }
 .spotlight{ text-align: left; }
 .reviews .review-stars{ margin: 0 0 0.4rem; color: var(--mustard); letter-spacing: 0.12em; font-size: 1.1rem; }
-.backlog{ scroll-margin-top: 5rem; }

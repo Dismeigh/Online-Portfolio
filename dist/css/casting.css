@@ -1,17 +1,4 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
-display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2.75rem;
-  padding: 0.45rem 1rem;
-  border: 2px solid var(--paper);
-  background: #6441a5;
-  color: #fff;
-  font: 800 0.9rem var(--body);
-  cursor: pointer;
-  box-shadow: 4px 4px 0 var(--ink-3);
-}
-.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
 .casting-page{ margin: 0; background: #2a2420; color: #14110f; font-family: var(--body); }
 .cs-tools{ display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: min(8.5in, calc(100% - 1.5rem)); margin: 1rem auto 0.8rem; }
 .cs-back{ color: var(--paper); font-weight: 600; }
