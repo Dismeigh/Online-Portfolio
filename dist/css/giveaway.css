@@ -1,0 +1,21 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.gw-muted{ color: var(--paper-dim); }
+.gw-card{ margin-top: 1rem; padding: 1.2rem 1.2rem 1.4rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 var(--red); }
+.gw-card h2{ margin: 0.2rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: clamp(1.8rem, 7vw, 2.6rem); line-height: 1.05; text-transform: uppercase; color: var(--ink); }
+.gw-status{ display: inline-block; margin: 0; padding: 0.2rem 0.6rem; font-family: var(--typed); background: var(--ink); color: var(--mustard) !important; }
+.gw-status.gw-drawn{ background: #2f7d3b; color: #fff !important; }
+.gw-prize{ display: grid; gap: 0.1rem; margin: 0 0 0.6rem; padding: 0.7rem 0.9rem; background: var(--mustard); font-size: 1.2rem; font-weight: 700; }
+.gw-prize span{ font-family: var(--typed); font-size: 0.85rem; font-weight: 400; }
+.gw-form label{ display: block; margin-bottom: 0.3rem; font-family: var(--typed); color: #5a4c41; }
+.gw-row{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gw-row input{ flex: 1 1 12rem; min-width: 0; min-height: 3rem; padding: 0.5rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1.05rem; }
+.gw-row input:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.gw-winners{ margin: 0.4rem 0 0; padding: 0.8rem 1rem; background: var(--ink); }
+.gw-winners b{ font-family: var(--display); font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--mustard); }
+.gw-rules{ margin-top: 1rem; padding-top: 0.8rem; border-top: 2px dashed rgba(20, 17, 15, 0.25); }
+.gw-rules b{ font-family: var(--typed); }
+.gw-fair{ margin-top: 1.6rem; color: var(--paper); }
+.gw-fair summary{ min-height: 2.75rem; display: flex; align-items: center; font-weight: 700; color: var(--mustard); cursor: pointer; }
+.gw-fair code{ overflow-wrap: anywhere; font-size: 0.85rem; }
+.gw-hash{ font-family: var(--typed); }
+.gw-verify-msg{ color: var(--mustard); }

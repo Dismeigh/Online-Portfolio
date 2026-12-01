@@ -466,3 +466,5 @@
 @media (hover: none) { #sx-open kbd, .sx-tip { display: none; } }
 
 .dash-badge-preview { display: inline-flex; align-items: center; margin-left: 0.2rem; }
+.dash-gw-entries { margin: 0.4rem 0 0; padding-left: 1rem; font-size: 0.9rem; }
+.dash-gw-entries li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 0.25rem; }

@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=5c772c8599"><link rel="stylesheet" href="/css/dashboard.css?v=4f0200267f">
-  <link rel="stylesheet" href="/dashboard.css?v=24">
+  <link rel="stylesheet" href="/core.css?v=77c5f0ebed"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
+  <link rel="stylesheet" href="/dashboard.css?v=25">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -253,7 +253,7 @@
           <div class="dash-card-head"><div><p class="dash-card-kicker">Edit the site</p><h2 id="content-h">Content</h2></div></div>
           <div class="dash-pick" id="content-pick" role="group" aria-label="What to edit">
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="bounties" aria-pressed="true">Bounties</button><button type="button" data-content="pinned">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button></div></div>
-            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="collabs">Past collabs</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button><button type="button" data-content="casting">Voice casting sheet</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
           </div>
@@ -538,6 +538,19 @@
           <p class="dash-msg" id="dc-msg" role="status"></p>
           <details class="dc-past"><summary>Past runs</summary><ul class="dash-list" id="dc-runs"></ul></details>
           <p class="dash-hint">Overlay: Stream overlays card (below) &rarr; Death counter. With this card on screen, the + and &minus; keys also count.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="gw-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Play with viewers</p><h2 id="gw-h">Giveaways</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="gw-new">Start a giveaway</button></div>
+          <form id="gw-form" class="dash-job-form" hidden>
+            <label for="gw-title">Title</label><input id="gw-title" maxlength="80" placeholder="Holiday giveaway" required>
+            <label for="gw-prize">Prize</label><input id="gw-prize" maxlength="120" placeholder="A $20 Steam gift card" required>
+            <label for="gw-ends">Ends</label><input id="gw-ends" type="datetime-local" required>
+            <label for="gw-rules">Rules <span>(optional, one per line)</span></label><textarea id="gw-rules" rows="3" maxlength="800" placeholder="One entry per person.&#10;Winner is messaged on Discord and has 48 hours to answer, or a new winner is drawn."></textarea>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button><button type="button" class="dash-btn" id="gw-cancel">Cancel</button></div>
+          </form>
+          <div id="gw-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="gw-msg" role="status"></p>
+          <p class="dash-hint">People enter at <a class="dash-link" href="/giveaway/" target="_blank" rel="noopener">/giveaway/</a> with their Discord username and get a ticket number. When it ends, tap Draw: the winner is picked by a code that was locked in before anyone entered, so anyone can check it was fair. The public page only shows the winner&rsquo;s first two letters; message them on Discord yourself. Entries delete themselves 30 days after the end.</p>
         </section>
         <section class="dash-card" aria-labelledby="gn-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Play with viewers</p><h2 id="gn-h">Game nights</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="gn-new">Post a game night</button></div>
@@ -867,6 +880,8 @@
           <details class="dash-help-item"><summary>What are error reports?</summary><p>Site tab, Error reports. If a page breaks in someone&rsquo;s browser, the site notes the error, the file and line, the page and the browser type (like &ldquo;Safari (phone)&rdquo;). Nothing about the person is kept. Turn on &ldquo;Site health&rdquo; alerts to get a phone alert when a new one shows up. Mark it fixed once it&rsquo;s sorted; it comes back if it happens again.</p></details>
           <details class="dash-help-item"><summary>Searches that found nothing</summary><p>Overview tab, Site numbers: &ldquo;Looked for, found nothing&rdquo; lists what visitors searched for that the site had no answer to. Add a page, lore entry or FAQ for the common ones, then tap Handled to clear it from the list.</p></details>
           <details class="dash-help-item"><summary>Use the death counter</summary><p>Streams tab, Death counter. Type the game and tap Start counting. Tap +1 when you die (or press the + key while the card is on screen); &minus; fixes a mistake. Add the Death counter overlay in OBS (Streams tab, Stream overlays), and tick the box to show it on the home page too. New game saves the old count in Past runs; End run hides it everywhere.</p></details>
+          <details class="dash-help-item"><summary>Run a giveaway</summary><p>Streams tab, Giveaways, Start a giveaway. Give it a title, the prize and an end time, then share <b>/giveaway/</b>. People enter with their Discord username and get a ticket number. When it ends (or you tap End now), tap Draw the winner, then message them on Discord. If they don&rsquo;t answer, Draw again picks the next winner. The page shows a fingerprint of a secret code from before anyone entered and reveals the code at the draw, so anyone can check the winner wasn&rsquo;t picked by hand.</p></details>
+          <details class="dash-help-item"><summary>December countdown and New Year&rsquo;s countdown</summary><p>The December countdown (<b>/advent/</b>) opens one door a day from Dec 1 to 25; pin a note to any door in Content, December calendar. The New Year&rsquo;s countdown (<b>/newyear/</b>) counts down to midnight Eastern with fireworks; add your goals for next year in Content, New Year goals. Both show up in the site menu during their season.</p></details>
           <details class="dash-help-item"><summary>Add overlays to OBS</summary><p>Streams tab, Stream overlays. Copy a link and add it in OBS as a Browser source at the size shown.</p></details>
           <details class="dash-help-item"><summary>Close the site for a bit</summary><p>Site tab, Maintenance mode. Visitors see a back-soon page. This dashboard, Ko-fi and client links keep working.</p></details>
           <h3 class="dash-h3">Business</h3>
@@ -982,6 +997,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=82" defer></script>
+  <script src="/dashboard.js?v=83" defer></script>
 </body>
 </html>

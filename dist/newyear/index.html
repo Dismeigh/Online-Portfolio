@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>New Year’s Countdown | Dismeigh</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta
+    name="description"
+    content="Count down to midnight on the ship: pixel fireworks, the ship&rsquo;s cat in a party hat, and Dismeigh&rsquo;s goals for the new year."
+  >
+  <meta name="author" content="Dismeigh">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/newyear/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dismeigh">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/newyear/">
+  <meta property="og:title" content="New Year’s Countdown | Dismeigh">
+  <meta
+    property="og:description"
+    content="Count down to midnight on the ship: pixel fireworks, the ship&rsquo;s cat in a party hat, and Dismeigh&rsquo;s goals for the new year."
+  >
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="New Year’s Countdown | Dismeigh">
+  <meta property="og:site_name" content="Dismeigh">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="New Year’s Countdown | Dismeigh">
+  <meta
+    name="twitter:description"
+    content="Count down to midnight on the ship: pixel fireworks, the ship&rsquo;s cat in a party hat, and Dismeigh&rsquo;s goals for the new year."
+  >
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta name="twitter:image:alt" content="New Year’s Countdown | Dismeigh">
+
+  <!-- Dark UI hints for iOS / Discord / Chrome -->
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+
+  <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=77c5f0ebed"><link rel="stylesheet" href="/css/newyear.css?v=fe93c94f55">
+  <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "New Year’s Countdown", "item": "https://www.denizen-dismeigh.com/newyear/"}]}</script>
+</head>
+
+<body class="page-split page-newyear">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <script>
+    // A banner showed last visit: keep its space ready so the page doesn't jump when it appears (see app.js)
+    try { if (localStorage.getItem('dm-banner-on')) document.documentElement.dataset.banner = ''; } catch {}
+    // Seasonal and holiday looks, by Eastern date. Preview any with ?season=<key> (or ?season=off).
+    // Keys: newyear, mlk, valentines, presidents, stpatricks, easter, mothers, memorial, fathers,
+    // juneteenth, july4, labor, spooky (October), veterans, thanksgiving, holiday (December), birthday, anniversary
+    (() => {
+      const now = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+      const Y = now.year, M = now.month, D = now.day;
+      const dow = (m, d) => new Date(Date.UTC(Y, m - 1, d)).getUTCDay();
+      const nth = (m, weekday, n) => { const first = (7 + weekday - dow(m, 1)) % 7 + 1; return first + (n - 1) * 7; };
+      const last = (m, weekday) => { const days = new Date(Date.UTC(Y, m, 0)).getUTCDate(); return days - (7 + dow(m, days) - weekday) % 7; };
+      // Easter (Anonymous Gregorian algorithm)
+      const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterM = Math.floor((h + l - 7 * m + 114) / 31), easterD = ((h + l - 7 * m + 114) % 31) + 1;
+      const dayNum = (mm, dd) => Date.UTC(Y, mm - 1, dd) / 86400000;
+      const today = dayNum(M, D);
+      const within = (mm, dd, before = 0, after = 0) => today >= dayNum(mm, dd) - before && today <= dayNum(mm, dd) + after;
+      const thanksgiving = nth(11, 4, 4);
+
+      // Personal days. Fill these in as 'MM-DD' (birthday) and 'YYYY-MM-DD' (first stream); they beat holidays.
+      const BIRTHDAY = '04-12';
+      const STREAM_START = '2021-06-10';
+      const mmdd = `${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+      let season = '';
+      if (STREAM_START && STREAM_START.slice(5) === mmdd && Y > Number(STREAM_START.slice(0, 4))) {
+        season = 'anniversary';
+        document.documentElement.dataset.streamYears = String(Y - Number(STREAM_START.slice(0, 4)));
+      } else if (BIRTHDAY && BIRTHDAY === mmdd) season = 'birthday';
+      else if ((M === 12 && D === 31) || (M === 1 && D <= 2)) season = 'newyear';
+      else if (M === 1 && D === nth(1, 1, 3)) season = 'mlk';
+      else if (M === 2 && (D === 13 || D === 14)) season = 'valentines';
+      else if (M === 2 && D === nth(2, 1, 3)) season = 'presidents';
+      else if (M === 3 && D === 17) season = 'stpatricks';
+      else if (within(easterM, easterD, 2, 0)) season = 'easter';
+      else if (M === 5 && D === nth(5, 0, 2)) season = 'mothers';
+      else if (M === 5 && D === last(5, 1)) season = 'memorial';
+      else if (M === 6 && D === nth(6, 0, 3)) season = 'fathers';
+      else if (M === 6 && D === 19) season = 'juneteenth';
+      else if (M === 7 && (D === 3 || D === 4)) season = 'july4';
+      else if (M === 9 && D === nth(9, 1, 1)) season = 'labor';
+      else if (M === 10) season = 'spooky';
+      else if (M === 11 && D === 11) season = 'veterans';
+      else if (M === 11 && D >= thanksgiving - 1 && D <= thanksgiving + 3) season = 'thanksgiving';
+      else if (M === 12) season = 'holiday';
+      // Holiday look forced on/off from the dashboard (cached here by app.js from /api/site)
+      try { const lk = JSON.parse(localStorage.getItem('dm-look') || 'null'); if (lk && lk.mode && (!lk.until || Date.now() < lk.until)) season = lk.mode === 'off' ? '' : lk.mode; } catch {}
+      try {
+        const override = new URLSearchParams(location.search).get('season');
+        if (override) season = override === 'off' ? '' : override;
+      } catch {}
+      if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      if (season) document.documentElement.dataset.season = season;
+
+      // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+      let late = hour >= 0 && hour < 5;
+      try {
+        const lp = new URLSearchParams(location.search).get('latenight');
+        if (lp !== null) late = lp === '1';
+      } catch {}
+      if (late) document.documentElement.dataset.latenight = '';
+    })();
+  </script>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <nav class="site-nav has-menu" aria-label="Primary navigation">
+      <a href="/" class="nav-brand">Dismeigh</a>
+      <a href="/#live">Live</a>
+      <a href="/#schedule">Schedule</a>
+      <a href="/#bounties">Bounties</a>
+      <a href="/#highlights">Clips</a>
+      <a href="/garage/">Garage</a>
+      <a href="/work/">Work</a>
+      <a href="/voice/">Voice</a>
+      <a href="/lore/">Lore</a>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
+    </nav>
+    <div class="nav-menu" id="nav-menu" hidden>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/guide/">New Viewer Guide</a>
+      <a href="/map/">Ship map</a>
+      <a href="/secrets/">Secret hints</a>
+      <a href="/crew/">The Crew</a>
+      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+      <a href="/wallpapers/">Wallpapers</a>
+      <a href="/log/">Ship&rsquo;s Log</a>
+      <a href="/ask/">Ask the Captain</a>
+      <a href="/rewind/">Dismeigh Rewind</a>
+      <a href="/install/" data-install>Get the app</a>
+    </div>
+
+    <main id="main-content" class="split-main ny-main" tabindex="-1">
+      <canvas class="ny-sky" id="ny-sky" aria-hidden="true"></canvas>
+      <section class="content-section ny" aria-labelledby="ny-title">
+        <div class="section-kicker"><span>Ship&rsquo;s clock</span> Midnight, Eastern time</div>
+        <h1 class="split-title" id="ny-title">New Year&rsquo;s Countdown</h1>
+        <div class="ny-stage">
+          <div class="ny-cat" id="ny-cat" aria-hidden="true"></div>
+          <div class="ny-clock" id="ny-clock" role="timer" aria-live="off">
+            <div><b id="ny-d">0</b><span>days</span></div><div><b id="ny-h">00</b><span>hours</span></div><div><b id="ny-m">00</b><span>minutes</span></div><div><b id="ny-s">00</b><span>seconds</span></div>
+          </div>
+        </div>
+        <p class="ny-line" id="ny-line" role="status"></p>
+        <p class="ny-final" id="ny-final" aria-hidden="true" hidden></p>
+        <section class="ny-goals" id="ny-goals" aria-labelledby="ny-goals-h" hidden>
+          <h2 id="ny-goals-h">Goals for <span id="ny-next"></span></h2>
+          <ol id="ny-goal-list"></ol>
+        </section>
+        <p class="ny-tip">Tap anywhere on the sky to set off a firework.</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-signoff">See you next session.</p>
+      <p class="footer-latenight">The crew’s asleep. Keep it down.</p>
+      <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+      <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+      <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+      <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </div>
+
+  <script>
+  {
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const $ = id => document.getElementById(id);
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Midnight Eastern on January 1 is 05:00 UTC (Eastern is always on standard time then)
+    const et = () => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+    const now0 = et();
+    const celebrating = now0.month === 1 && now0.day <= 2;               // Jan 1 and 2: the party's on
+    const nextYear = celebrating ? now0.year : now0.year + 1;
+    const target = Date.UTC(nextYear, 0, 1, 5, 0, 0);
+    $('ny-next').textContent = String(nextYear);
+
+    // The ship's cat in its party hat
+    const SIT = ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'];
+    const HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], C = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', Y: '#e3a92b', P: '#ec7fa0' };
+    let r = ''; SIT.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${C[c]}"/>`; }));
+    HAT.forEach((row, y) => [...row].forEach((c, x) => { if (C[c]) r += `<rect x="${9 + x}" y="${y - 3}" width="1.02" height="1.02" fill="${C[c]}"/>`; }));
+    $('ny-cat').innerHTML = `<svg viewBox="0 -3 16 16" shape-rendering="crispEdges">${r}</svg>`;
+
+    // ---------- Fireworks (pixel bursts on a canvas behind the page) ----------
+    const cv = $('ny-sky'), x = cv.getContext('2d'); let W = 0, H = 0, sparks = [], raf = 0;
+    const size = () => { const b = cv.parentElement.getBoundingClientRect(); W = cv.width = Math.round(b.width); H = cv.height = Math.round(b.height); }; size(); addEventListener('resize', size);
+    const COLS = ['#e3a92b', '#d23a2f', '#ec7fa0', '#6fd0ff', '#7be08a', '#efe6d2', '#b58cff'];
+    function burst(bx = W * (0.15 + Math.random() * 0.7), by = H * (0.08 + Math.random() * 0.35), big = false) {
+      if (still) return;
+      const col = COLS[Math.floor(Math.random() * COLS.length)], n = big ? 70 : 40;
+      for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, v = (big ? 3.4 : 2.4) * (0.6 + Math.random() * 0.5); sparks.push({ x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 60 + Math.random() * 30, col }); }
+      if (!raf) raf = requestAnimationFrame(step);
+    }
+    function step() {
+      x.clearRect(0, 0, W, H);
+      for (const s of sparks) { s.x += s.vx; s.y += s.vy; s.vy += 0.045; s.vx *= 0.985; s.life--; x.globalAlpha = Math.max(0, Math.min(1, s.life / 40)); x.fillStyle = s.col; x.fillRect(Math.round(s.x), Math.round(s.y), 4, 4); }
+      x.globalAlpha = 1; sparks = sparks.filter(s => s.life > 0 && s.y < H + 10);
+      raf = sparks.length ? requestAnimationFrame(step) : 0;
+    }
+    cv.parentElement.addEventListener('click', e => { if (e.target.closest('a, button, input')) return; const b = cv.getBoundingClientRect(); burst(e.clientX - b.left, e.clientY - b.top, true); window.dismeighBuzz?.(10); });
+
+    // ---------- The clock ----------
+    const pad = n => String(n).padStart(2, '0');
+    const LINES = ['The cat is already wearing its party hat. It refuses to take it off.', 'Snacks: stocked. Party hat: on. Cat: suspicious of the noise.', 'The ship is ready. Are you?'];
+    let party = celebrating, lastFinal = null;
+    function tickClock() {
+      const ms = target - Date.now();
+      if (party || ms <= 0) {
+        if (!party) { party = true; for (let i = 0; i < 6; i++) setTimeout(() => burst(undefined, undefined, true), i * 280); window.dismeighBuzz?.([60, 40, 60, 40, 120]); }
+        ['d', 'h', 'm', 's'].forEach(k => { $(`ny-${k}`).textContent = k === 'd' ? '0' : '00'; });
+        $('ny-clock').classList.add('is-done'); $('ny-final').hidden = true;
+        $('ny-line').innerHTML = `<b>Happy New Year!</b> Welcome to ${nextYear}, crew. Thanks for being on the ship.`;
+        return;
+      }
+      const s = Math.floor(ms / 1000);
+      $('ny-d').textContent = String(Math.floor(s / 86400)); $('ny-h').textContent = pad(Math.floor(s / 3600) % 24); $('ny-m').textContent = pad(Math.floor(s / 60) % 60); $('ny-s').textContent = pad(s % 60);
+      $('ny-line').textContent = s <= 60 ? 'Almost there!' : s < 3600 ? 'Less than an hour to go. Get your noisemakers.' : LINES[Math.floor(Date.now() / 20000) % LINES.length];
+      // The last 10 seconds, big
+      const f = $('ny-final');
+      if (s <= 10 && s >= 1) { f.hidden = false; if (lastFinal !== s) { f.textContent = String(s); f.classList.remove('is-pop'); void f.offsetWidth; f.classList.add('is-pop'); lastFinal = s; } } else f.hidden = true;
+      if (s < 60 && Math.random() < 0.25) burst();
+    }
+    tickClock(); setInterval(tickClock, 250);
+    // A few fireworks now and then (all day on New Year's Day)
+    setInterval(() => { if (!document.hidden && (party || Math.random() < 0.35)) burst(); }, party ? 900 : 2600);
+
+    // ---------- Goals (from the dashboard: Content, New Year goals) ----------
+    fetch('/api/content/newyear').then(r => (r.ok ? r.json() : null)).then(d => {
+      const goals = (d?.goals || []).map(g => g.goal).filter(Boolean); if (!goals.length) return;
+      $('ny-goal-list').replaceChildren(...goals.map(g => { const li = document.createElement('li'); li.textContent = g; return li; }));
+      $('ny-goals').hidden = false;
+    }).catch(() => {});
+  }
+  </script>
+  <script src="/app.js?v=89" defer></script>
+</body>
+</html>

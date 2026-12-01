@@ -1,0 +1,18 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.ny-main{ position: relative; }
+.ny-sky{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; image-rendering: pixelated; }
+.ny{ position: relative; z-index: 1; max-width: 46rem; }
+.ny-stage{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem 1.6rem; margin: 1.2rem 0 0.8rem; }
+.ny-cat svg{ display: block; width: clamp(5.5rem, 22vw, 8rem); height: auto; }
+.ny-clock{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ny-clock div{ display: grid; justify-items: center; min-width: clamp(4.2rem, 18vw, 6.4rem); padding: 0.6rem 0.4rem 0.5rem; background: var(--ink-2, #1d1916); border: 3px solid var(--mustard); box-shadow: 6px 6px 0 var(--red); }
+.ny-clock b{ font-family: var(--display); font-weight: 400; font-size: clamp(2.2rem, 10vw, 3.8rem); line-height: 1; color: var(--paper); font-variant-numeric: tabular-nums; }
+.ny-clock span{ font-family: var(--typed); font-size: 0.8rem; color: var(--mustard); }
+.ny-line b{ color: var(--mustard); }
+.ny-final{ position: fixed; inset: 0; z-index: 70; display: grid; place-content: center; margin: 0; pointer-events: none; font-family: var(--display); font-size: clamp(8rem, 40vw, 20rem); line-height: 1; color: var(--mustard); text-shadow: 10px 10px 0 var(--red); }
+.ny-final[hidden]{ display: none; }
+@media (prefers-reduced-motion: no-preference){.ny-final.is-pop{ animation: nyPop 0.9s ease-out; }}
+.ny-goals{ max-width: 36rem; margin-top: 1.4rem; padding: 1rem 1.2rem 1.2rem; background: var(--paper); box-shadow: 8px 8px 0 var(--mustard); }
+.ny-goals h2{ margin: 0 0 0.5rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--ink); }
+.clip-react.is-pop span[aria-hidden]{ animation: clip-react-pop 0.35s ease-out; }
+@media (prefers-reduced-motion: reduce){.clip-react.is-pop span[aria-hidden]{ animation: none; }}

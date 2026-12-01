@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Giveaway | Dismeigh</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta
+    name="description"
+    content="Dismeigh&rsquo;s giveaways: enter with your Discord username and get a ticket. Every draw can be checked for fairness."
+  >
+  <meta name="author" content="Dismeigh">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/giveaway/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dismeigh">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/giveaway/">
+  <meta property="og:title" content="Giveaway | Dismeigh">
+  <meta
+    property="og:description"
+    content="Dismeigh&rsquo;s giveaways: enter with your Discord username and get a ticket. Every draw can be checked for fairness."
+  >
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Giveaway | Dismeigh">
+  <meta property="og:site_name" content="Dismeigh">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Giveaway | Dismeigh">
+  <meta
+    name="twitter:description"
+    content="Dismeigh&rsquo;s giveaways: enter with your Discord username and get a ticket. Every draw can be checked for fairness."
+  >
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta name="twitter:image:alt" content="Giveaway | Dismeigh">
+
+  <!-- Dark UI hints for iOS / Discord / Chrome -->
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+
+  <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=77c5f0ebed"><link rel="stylesheet" href="/css/giveaway.css?v=fca56bf8b3">
+  <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Giveaway", "item": "https://www.denizen-dismeigh.com/giveaway/"}]}</script>
+</head>
+
+<body class="page-split page-giveaway">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <script>
+    // A banner showed last visit: keep its space ready so the page doesn't jump when it appears (see app.js)
+    try { if (localStorage.getItem('dm-banner-on')) document.documentElement.dataset.banner = ''; } catch {}
+    // Seasonal and holiday looks, by Eastern date. Preview any with ?season=<key> (or ?season=off).
+    // Keys: newyear, mlk, valentines, presidents, stpatricks, easter, mothers, memorial, fathers,
+    // juneteenth, july4, labor, spooky (October), veterans, thanksgiving, holiday (December), birthday, anniversary
+    (() => {
+      const now = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+      const Y = now.year, M = now.month, D = now.day;
+      const dow = (m, d) => new Date(Date.UTC(Y, m - 1, d)).getUTCDay();
+      const nth = (m, weekday, n) => { const first = (7 + weekday - dow(m, 1)) % 7 + 1; return first + (n - 1) * 7; };
+      const last = (m, weekday) => { const days = new Date(Date.UTC(Y, m, 0)).getUTCDate(); return days - (7 + dow(m, days) - weekday) % 7; };
+      // Easter (Anonymous Gregorian algorithm)
+      const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterM = Math.floor((h + l - 7 * m + 114) / 31), easterD = ((h + l - 7 * m + 114) % 31) + 1;
+      const dayNum = (mm, dd) => Date.UTC(Y, mm - 1, dd) / 86400000;
+      const today = dayNum(M, D);
+      const within = (mm, dd, before = 0, after = 0) => today >= dayNum(mm, dd) - before && today <= dayNum(mm, dd) + after;
+      const thanksgiving = nth(11, 4, 4);
+
+      // Personal days. Fill these in as 'MM-DD' (birthday) and 'YYYY-MM-DD' (first stream); they beat holidays.
+      const BIRTHDAY = '04-12';
+      const STREAM_START = '2021-06-10';
+      const mmdd = `${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+      let season = '';
+      if (STREAM_START && STREAM_START.slice(5) === mmdd && Y > Number(STREAM_START.slice(0, 4))) {
+        season = 'anniversary';
+        document.documentElement.dataset.streamYears = String(Y - Number(STREAM_START.slice(0, 4)));
+      } else if (BIRTHDAY && BIRTHDAY === mmdd) season = 'birthday';
+      else if ((M === 12 && D === 31) || (M === 1 && D <= 2)) season = 'newyear';
+      else if (M === 1 && D === nth(1, 1, 3)) season = 'mlk';
+      else if (M === 2 && (D === 13 || D === 14)) season = 'valentines';
+      else if (M === 2 && D === nth(2, 1, 3)) season = 'presidents';
+      else if (M === 3 && D === 17) season = 'stpatricks';
+      else if (within(easterM, easterD, 2, 0)) season = 'easter';
+      else if (M === 5 && D === nth(5, 0, 2)) season = 'mothers';
+      else if (M === 5 && D === last(5, 1)) season = 'memorial';
+      else if (M === 6 && D === nth(6, 0, 3)) season = 'fathers';
+      else if (M === 6 && D === 19) season = 'juneteenth';
+      else if (M === 7 && (D === 3 || D === 4)) season = 'july4';
+      else if (M === 9 && D === nth(9, 1, 1)) season = 'labor';
+      else if (M === 10) season = 'spooky';
+      else if (M === 11 && D === 11) season = 'veterans';
+      else if (M === 11 && D >= thanksgiving - 1 && D <= thanksgiving + 3) season = 'thanksgiving';
+      else if (M === 12) season = 'holiday';
+      // Holiday look forced on/off from the dashboard (cached here by app.js from /api/site)
+      try { const lk = JSON.parse(localStorage.getItem('dm-look') || 'null'); if (lk && lk.mode && (!lk.until || Date.now() < lk.until)) season = lk.mode === 'off' ? '' : lk.mode; } catch {}
+      try {
+        const override = new URLSearchParams(location.search).get('season');
+        if (override) season = override === 'off' ? '' : override;
+      } catch {}
+      if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      if (season) document.documentElement.dataset.season = season;
+
+      // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+      let late = hour >= 0 && hour < 5;
+      try {
+        const lp = new URLSearchParams(location.search).get('latenight');
+        if (lp !== null) late = lp === '1';
+      } catch {}
+      if (late) document.documentElement.dataset.latenight = '';
+    })();
+  </script>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <nav class="site-nav has-menu" aria-label="Primary navigation">
+      <a href="/" class="nav-brand">Dismeigh</a>
+      <a href="/#live">Live</a>
+      <a href="/#schedule">Schedule</a>
+      <a href="/#bounties">Bounties</a>
+      <a href="/#highlights">Clips</a>
+      <a href="/garage/">Garage</a>
+      <a href="/work/">Work</a>
+      <a href="/voice/">Voice</a>
+      <a href="/lore/">Lore</a>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
+    </nav>
+    <div class="nav-menu" id="nav-menu" hidden>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/guide/">New Viewer Guide</a>
+      <a href="/map/">Ship map</a>
+      <a href="/secrets/">Secret hints</a>
+      <a href="/crew/">The Crew</a>
+      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+      <a href="/wallpapers/">Wallpapers</a>
+      <a href="/log/">Ship&rsquo;s Log</a>
+      <a href="/ask/">Ask the Captain</a>
+      <a href="/rewind/">Dismeigh Rewind</a>
+      <a href="/install/" data-install>Get the app</a>
+    </div>
+
+    <main id="main-content" class="split-main" tabindex="-1">
+      <section class="content-section giveaway" aria-labelledby="gw-title">
+        <div class="section-kicker"><span>Free stuff</span> Fair and square</div>
+        <h1 class="split-title" id="gw-title">Giveaway</h1>
+        <div id="gw-box"><p class="gw-muted">Loading&hellip;</p></div>
+        <details class="gw-fair" id="gw-fair" hidden>
+          <summary>How the draw is kept fair</summary>
+          <p>Before anyone entered, the site picked a secret random code and showed only its <b>fingerprint</b> (below). The code can&rsquo;t be worked out from the fingerprint, and it can&rsquo;t be changed later without the fingerprint changing too.</p>
+          <p>At the draw, the code is revealed. The winning ticket is: take the SHA-256 of <code>code:number of entries:round</code>, read its first 12 characters as a number, divide by the number of entries, and add 1 to the remainder. That gives a place on the list of tickets still in (lowest number first), and the ticket in that place wins. Round 2 and up are only used if a winner doesn&rsquo;t answer (a ticket that already won is skipped, moving to the next place).</p>
+          <p class="gw-hash">Fingerprint: <code id="gw-fp"></code></p>
+          <p class="gw-hash" id="gw-code-row" hidden>Secret code (revealed at the draw): <code id="gw-code"></code></p>
+          <button type="button" class="social-btn" id="gw-verify" hidden>Check the draw myself</button>
+          <p class="gw-verify-msg" id="gw-verify-msg" role="status"></p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-signoff">See you next session.</p>
+      <p class="footer-latenight">The crew’s asleep. Keep it down.</p>
+      <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+      <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+      <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+      <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </div>
+
+  <script>
+  {
+    document.getElementById('year').textContent = new Date().getFullYear();
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const opened = Date.now();
+    let mine = null; try { mine = JSON.parse(localStorage.getItem('dm-giveaway') || 'null'); } catch {}
+    const when = iso => new Date(iso).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    let g = null, tick = 0;
+    function left(iso) {
+      const ms = Date.parse(iso) - Date.now(); if (ms <= 0) return 'Ending now';
+      const d = Math.floor(ms / 86400000), h = Math.floor(ms / 3600000) % 24, m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60;
+      return d ? `${d}d ${h}h ${m}m left` : h ? `${h}h ${m}m left` : `${m}m ${s}s left`;
+    }
+    function draw() {
+      const box = $('gw-box');
+      if (!g) { box.innerHTML = '<div class="gw-card"><h2>No giveaway right now</h2><p>The next one gets announced on stream and in the Discord. Turn on stream alerts so you don&rsquo;t miss it.</p><a class="social-btn" href="/#schedule">Turn on alerts</a></div>'; $('gw-fair').hidden = true; return; }
+      const myTicket = mine?.id === g.id ? mine.ticket : null;
+      const rules = g.rules ? `<div class="gw-rules"><b>Rules</b>${g.rules.split(/\n+/).map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '';
+      let action = '';
+      if (g.status === 'open') {
+        action = myTicket ? `<p class="gw-in">You&rsquo;re in! Your ticket is <b>#${myTicket}</b>. Good luck!</p>`
+          : `<form class="gw-form" id="gw-form" novalidate><label for="gw-name">Your Discord username</label><div class="gw-row"><input id="gw-name" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="like space_cowboy" required>
+             <button type="submit" class="game-start">Enter</button></div><label class="log-trap" aria-hidden="true">Website <input id="gw-website" tabindex="-1" autocomplete="off"></label>
+             <p class="gw-msg" id="gw-msg" role="alert"></p><p class="gw-small">One entry per person. Only Dismeigh sees your username; it&rsquo;s deleted 30 days after the giveaway ends. If you win, Dismeigh messages you on Discord.</p></form>`;
+      } else if (g.status === 'closed') {
+        action = `<p class="gw-in">Entries are closed. The winner gets drawn soon, right here.${myTicket ? ` Your ticket: <b>#${myTicket}</b>.` : ''}</p>`;
+      } else {
+        const won = g.winners?.some(w => w.ticket === myTicket);
+        action = `<div class="gw-winners"><b>${g.winners.length > 1 ? 'Winners' : 'Winner'}</b>${g.winners.map(w => `<p>Ticket <b>#${w.ticket}</b> (${esc(w.name)})${w.round > 1 ? ` <span class="gw-small">redraw ${w.round - 1}</span>` : ''}</p>`).join('')}</div>`
+          + (myTicket ? `<p class="gw-in">${won ? '<b>That&rsquo;s you! Congrats!</b> Keep an eye on your Discord messages.' : `Your ticket was #${myTicket}. Not this time, but thanks for entering!`}</p>` : '');
+      }
+      box.innerHTML = `<div class="gw-card"><p class="gw-status gw-${g.status}">${g.status === 'open' ? `<span id="gw-left">${left(g.endsAt)}</span>` : g.status === 'closed' ? 'Entries closed' : 'Drawn'}</p>
+        <h2>${esc(g.title)}</h2><p class="gw-prize"><span>Prize</span>${esc(g.prize)}</p>
+        <p class="gw-meta">${g.entries} ${g.entries === 1 ? 'entry' : 'entries'} &middot; ${g.status === 'open' ? 'ends' : 'ended'} ${esc(when(g.endsAt))}</p>${action}${rules}</div>`;
+      $('gw-fair').hidden = false; $('gw-fp').textContent = g.fingerprint;
+      $('gw-code-row').hidden = !g.code; $('gw-verify').hidden = !g.code; if (g.code) $('gw-code').textContent = g.code;
+      $('gw-form')?.addEventListener('submit', enter);
+      clearInterval(tick); if (g.status === 'open') tick = setInterval(() => { const el = $('gw-left'); if (el) el.textContent = left(g.endsAt); if (Date.parse(g.endsAt) < Date.now()) { clearInterval(tick); load(); } }, 1000);
+    }
+    async function enter(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button'), msg = $('gw-msg'); btn.disabled = true; msg.textContent = '';
+      try {
+        const r = await fetch('/api/giveaway', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: g.id, name: $('gw-name').value, website: $('gw-website').value, elapsed: Date.now() - opened }) });
+        const d = await r.json().catch(() => ({}));
+        if (d.ticket) { mine = { id: g.id, ticket: d.ticket }; try { localStorage.setItem('dm-giveaway', JSON.stringify(mine)); } catch {} }
+        if (!r.ok && !d.ticket) { msg.textContent = d.error || 'That didn’t go through. Try again.'; btn.disabled = false; return; }
+        window.dismeighBuzz?.([20, 40, 20]); await load();
+      } catch { msg.textContent = 'Couldn’t reach the ship. Check your connection.'; btn.disabled = false; }
+    }
+    async function load() {
+      try { const r = await fetch('/api/giveaway'); g = (await r.json()).giveaway || null; } catch { g = null; }
+      draw();
+    }
+    // Check the draw in this browser: same formula as the server
+    $('gw-verify').addEventListener('click', async () => {
+      const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const out = [], okFp = (await sha(g.code)) === g.fingerprint;
+      out.push(okFp ? 'The code matches the fingerprint shown before entries opened.' : 'The code does NOT match the fingerprint.');
+      const taken = [];
+      const T = g.tickets || [], n = T.length;
+      for (const w of g.winners) {
+        let k = Number(BigInt('0x' + (await sha(`${g.code}:${n}:${w.round}`)).slice(0, 12)) % BigInt(n)) + 1;
+        while (taken.includes(T[k - 1])) k = k % n + 1;
+        const t = T[k - 1]; taken.push(t); out.push(`Round ${w.round}: the formula picks place ${k} of ${n}, ticket #${t}${t === w.ticket ? ', which matches.' : `, but #${w.ticket} was announced.`}`);
+      }
+      $('gw-verify-msg').textContent = out.join(' ');
+    });
+    load();
+  }
+  </script>
+  <script src="/app.js?v=89" defer></script>
+</body>
+</html>

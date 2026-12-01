@@ -539,6 +539,11 @@ if (!window.__dismeighErrors) {
       const a = document.createElement('a'); a.href = '/advent/'; a.className = 'nav-advent-link'; a.textContent = 'December countdown';
       const after = menu.querySelector('.nav-new-link'); if (after) after.after(a); else menu.prepend(a);
     }
+    const nye = (m === 12 && d >= 26) || (m === 1 && d <= 2);
+    if (menu && nye && !menu.querySelector('a[href="/newyear/"]') && location.pathname !== '/newyear/') {
+      const a = document.createElement('a'); a.href = '/newyear/'; a.className = 'nav-advent-link'; a.textContent = 'New Year’s countdown';
+      const after = menu.querySelector('.nav-new-link'); if (after) after.after(a); else menu.prepend(a);
+    }
     let on = false; try { on = localStorage.getItem('dm-snow') === '1'; } catch {}
     window.dismeighSnow = want => { try { localStorage.setItem('dm-snow', want ? '1' : '0'); } catch {} if (want) start(); else stop(); };
     let cv = null, raf = 0;

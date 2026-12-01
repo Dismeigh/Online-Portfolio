@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=5c772c8599"><link rel="stylesheet" href="/css/advent.css?v=e923808469">
+  <link rel="stylesheet" href="/core.css?v=77c5f0ebed"><link rel="stylesheet" href="/css/advent.css?v=4275121247">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "December Countdown", "item": "https://www.denizen-dismeigh.com/advent/"}]}</script>
 </head>
@@ -158,17 +158,13 @@
       <section class="content-section advent" aria-labelledby="adv-title">
         <div class="section-kicker"><span>December on the ship</span> One door a day</div>
         <h1 class="split-title" id="adv-title">December Countdown</h1>
-        <p class="adv-lede">A new door opens every day from December 1 to 25. Behind each one: a game, a quiz, a surprise for the ship&rsquo;s cat, or something to switch on. Every door you open hangs an ornament on the tree. Missed a day? Older doors stay open, so you can catch up.</p>
+        <p class="adv-lede">A new door opens every day from December 1 to 25. Behind each one: a game, a quiz, a surprise for the ship&rsquo;s cat, or something to switch on. Missed a day? Older doors stay open, so you can catch up.</p>
 
-        <div class="adv-top">
-          <figure class="adv-tree" aria-labelledby="adv-tree-cap">
-            <svg viewBox="0 0 64 76" id="adv-tree-svg" role="img" aria-labelledby="adv-tree-t"><title id="adv-tree-t">The ship&rsquo;s tree</title></svg>
-            <figcaption id="adv-tree-cap"><b id="adv-count">0</b> of 25 ornaments hung</figcaption>
-          </figure>
-          <p class="adv-status" id="adv-status" role="status"></p>
+        <p class="adv-status" id="adv-status" role="status"></p>
+        <div class="adv-board" id="adv-board">
+          <ol class="adv-grid" id="adv-grid" aria-label="Doors"></ol>
         </div>
-
-        <ol class="adv-grid" id="adv-grid" aria-label="Doors"></ol>
+        <p class="adv-count"><b id="adv-count">0</b> of 25 doors opened</p>
         <p class="adv-foot">Everything here stays in your own browser: which doors you opened, your best snowball score and the cat&rsquo;s hat. Nothing is sent anywhere.</p>
       </section>
 
@@ -214,7 +210,7 @@
     const upTo = preview ? 25 : M === 12 ? Math.min(D, 25) : M === 1 ? 25 : 0;
     const KEY = `dm-advent-${year}`;
     let opened = ls.get(KEY, []); if (!Array.isArray(opened)) opened = [];
-    const markOpen = d => { if (!opened.includes(d)) { opened.push(d); if (!preview) ls.set(KEY, opened); } drawTree(); drawGrid(); };
+    const markOpen = d => { if (!opened.includes(d)) { opened.push(d); if (!preview) ls.set(KEY, opened); } $('adv-count').textContent = String(opened.length); };
 
     // Seeded random, so a door shows the same thing all day (and to everyone)
     const rng = seed => { let h = 2166136261; for (const c of String(seed)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -233,8 +229,7 @@
     };
 
     // ---------- The doors ----------
-    // Each door: day, title, ornament color, and what's behind it
-    const ORN = ['#d23a2f', '#e3a92b', '#3a64c8', '#ec7fa0', '#efe6d2', '#7b4bb7', '#3f8f8c'];
+    // Each door: day, title, and what's behind it
     const DOORS = [
       [1, 'All aboard for December', 'welcome'], [2, 'Channel lore pop quiz', 'quiz'], [3, 'Let it snow', 'snow'], [4, 'Crew shout-out', 'crew'],
       [5, 'Name that game', 'quote'], [6, 'Dress the cat', 'hat'], [7, 'Sign the Ship’s Log', 'log'], [8, 'Arcade holiday challenge', 'arcade'],
@@ -243,39 +238,38 @@
       [17, 'On deck for the break', 'backlog'], [18, 'Name that game, round two', 'quote'], [19, 'Never miss a holiday stream', 'alerts'], [20, 'Your year on the ship', 'rewind'],
       [21, 'Explore the whole ship', 'map'], [22, 'Snowball rematch', 'snowball'], [23, 'Decorating the ship', 'bonus'], [24, 'Make a holiday card', 'card'], [25, 'Merry Christmas', 'christmas'],
     ];
-    const ORDER = [7, 18, 3, 24, 11, 1, 15, 9, 21, 5, 13, 25, 2, 17, 10, 22, 6, 14, 19, 4, 12, 20, 8, 23, 16];
-    const ornColor = d => ORN[(d * 3) % ORN.length];
 
     // Notes Dismeigh pinned to doors in the dashboard (Content, December calendar)
     let notes = [];
     get('/api/content/advent').then(d => { notes = Array.isArray(d?.notes) ? d.notes : []; });
 
-    // ---------- Tree ----------
-    const SLOTS = [[32, 16], [28, 22], [36, 23], [24, 29], [33, 30], [40, 28], [21, 36], [29, 37], [37, 36], [44, 35], [18, 43], [26, 44], [34, 43], [42, 44], [48, 42],
-      [15, 50], [23, 51], [31, 50], [39, 51], [47, 50], [12, 57], [20, 58], [30, 58], [40, 57], [51, 57]];
-    function drawTree() {
-      const all = opened.length >= 25;
-      let s = `<polygon points="32,6 6,62 58,62" fill="#2f7d3b"/><polygon points="32,6 14,40 50,40" fill="#3a9a50"/><polygon points="32,6 22,26 42,26" fill="#4fae5c"/>`;
-      s += '<rect x="28" y="62" width="8" height="8" fill="#6e4523"/><rect x="18" y="70" width="28" height="4" fill="#4a3e35"/>';
-      s += `<polygon points="32,0 34,4 38,4 35,7 36,11 32,9 28,11 29,7 26,4 30,4" fill="${all ? '#ffd34d' : '#6b5f52'}" class="${all ? 'adv-star-lit' : ''}"/>`;
-      SLOTS.forEach(([x, y], i) => {
-        const d = i + 1, on = opened.includes(d);
-        s += on ? `<circle cx="${x}" cy="${y}" r="2.6" fill="${ornColor(d)}" class="adv-orn"/><circle cx="${x - 0.8}" cy="${y - 0.8}" r="0.7" fill="#fff" opacity="0.7"/>` : `<circle cx="${x}" cy="${y}" r="2.2" fill="none" stroke="#1f5a2b" stroke-width="0.6" stroke-dasharray="1 1"/>`;
-      });
-      $('adv-tree-svg').innerHTML = '<title id="adv-tree-t">The ship’s tree</title>' + s;
-      $('adv-count').textContent = String(opened.length);
-      $('adv-tree-svg').closest('.adv-tree').classList.toggle('is-done', all);
-    }
-    // ---------- Grid ----------
-    function drawGrid() {
-      $('adv-grid').innerHTML = ORDER.map(d => {
-        const [, title] = DOORS[d - 1], ready = d <= upTo, isOpen = opened.includes(d), today = M === 12 && d === D && !preview;
-        const cls = ['adv-cell', ready ? (isOpen ? 'is-open' : 'is-ready') : 'is-locked', today ? 'is-today' : '', d === 25 ? 'is-big' : ''].join(' ');
+    // ---------- The board: a picture printed across the doors, like a real advent calendar ----------
+    // Where each door sits on the 5 x 8 board: [day, column, row, width, height]
+    const LAYOUT = [[25, 1, 1, 2, 2], [7, 3, 1, 1, 1], [14, 4, 1, 1, 1], [3, 5, 1, 1, 1], [10, 3, 2, 1, 1], [19, 4, 2, 2, 1], [6, 1, 3, 1, 2], [9, 2, 3, 1, 1], [13, 3, 3, 2, 1], [16, 5, 3, 1, 1],
+      [21, 2, 4, 1, 1], [2, 3, 4, 1, 1], [11, 4, 4, 1, 2], [5, 5, 4, 1, 1], [1, 1, 5, 2, 1], [18, 3, 5, 1, 1], [17, 5, 5, 1, 2], [12, 1, 6, 1, 1], [24, 2, 6, 2, 2], [4, 4, 6, 1, 1],
+      [20, 1, 7, 1, 2], [15, 4, 7, 1, 1], [23, 5, 7, 1, 1], [8, 2, 8, 2, 1], [22, 4, 8, 2, 1]];
+    // The little picture behind each door
+    const TREAT = { welcome: '🕯️', quiz: '📜', snow: '❄️', crew: '⭐', quote: '💬', hat: '🎩', log: '📖', arcade: '🕹️', hunt: '🐈', verdict: '🎁', launch: '🚀', snowball: '⛄',
+      wish: '✉️', secrets: '🗝️', ask: '❓', backlog: '🎮', alerts: '🔔', rewind: '📼', map: '🗺️', bonus: '🎀', card: '💌', christmas: '🎄' };
+    function drawGrid(animate = 0) {
+      $('adv-grid').innerHTML = LAYOUT.map(([d, c, r, w, h]) => {
+        const [, title, kind] = DOORS[d - 1], ready = d <= upTo, isOpen = opened.includes(d) && d !== animate, today = M === 12 && d === D && !preview;
+        const cls = ['adv-cell', ready ? (isOpen ? 'is-open' : 'is-ready') : 'is-locked', today ? 'is-today' : '', w * h > 1 ? 'is-wide' : '', w * h >= 4 ? 'is-big' : '', c === 1 ? 'hinge-right' : ''].filter(Boolean).join(' ');
         const label = ready ? `December ${d}: ${title}${isOpen ? ' (opened)' : ''}` : `December ${d}: opens on December ${d}`;
-        return `<li class="${cls}"><button type="button" data-day="${d}" aria-label="${esc(label)}" style="--orn:${ornColor(d)}">
-          <span class="adv-num">${d}</span>${isOpen ? `<span class="adv-peek">${esc(title)}</span>` : ready ? '<span class="adv-ready">Open me</span>' : '<span class="adv-lock" aria-hidden="true">&#128274;</span>'}</button></li>`;
+        return `<li class="${cls}" style="grid-area:${r} / ${c} / span ${h} / span ${w}"><button type="button" data-day="${d}" aria-label="${esc(label)}">
+          <span class="adv-inside" aria-hidden="true"><span class="adv-treat">${TREAT[kind] || '🎁'}</span>${w * h > 1 ? `<span class="adv-peek">${esc(title)}</span>` : ''}</span>
+          <span class="adv-flap" aria-hidden="true"><span class="adv-front"><span class="adv-num">${d}</span></span><span class="adv-back"></span></span></button></li>`;
       }).join('');
+      paint();
     }
+    // Line the picture up so each door front shows its own piece of it
+    function paint() {
+      const board = $('adv-board'), br = board.getBoundingClientRect();
+      board.style.setProperty('--bw', `${br.width}px`); board.style.setProperty('--bh', `${br.height}px`);
+      board.querySelectorAll('.adv-front').forEach(f => { const r = f.closest('li').getBoundingClientRect(); f.style.backgroundPosition = `${br.left - r.left}px ${br.top - r.top}px`; });
+    }
+    addEventListener('resize', () => requestAnimationFrame(paint));
+    document.fonts?.ready?.then(paint);
     function status() {
       const left = 25 - opened.filter(d => d <= upTo).length - (25 - upTo);
       $('adv-status').textContent = upTo === 0 ? 'The countdown starts December 1. See you then!'
@@ -292,7 +286,11 @@
       const b = e.target.closest('[data-day]'); if (!b) return;
       const d = Number(b.dataset.day);
       if (d > upTo) { const n = M === 12 ? d - D : null; $('adv-status').textContent = n ? `Door ${d} opens in ${n} day${n === 1 ? '' : 's'}. No peeking!` : `Door ${d} opens on December ${d}.`; b.closest('li').classList.remove('adv-shake'); void b.offsetWidth; b.closest('li').classList.add('adv-shake'); buzz(20); return; }
-      openDoor(d, b);
+      const li = b.closest('li');
+      if (li.classList.contains('is-ready') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        li.classList.add('is-opening'); buzz([15, 30, 15]);
+        setTimeout(() => { li.classList.remove('is-ready', 'is-opening'); li.classList.add('is-open'); openDoor(d, b); }, 650);
+      } else { li.classList.remove('is-ready'); li.classList.add('is-open'); openDoor(d, b); }
     });
     function openDoor(d, from) {
       const [, title, kind] = DOORS[d - 1], first = !opened.includes(d);
@@ -304,7 +302,7 @@
       const body = $('adv-body'); body.innerHTML = '<p class="adv-muted">Opening&hellip;</p>';
       dlg.showModal(); dlg.querySelector('.adv-door-in').scrollTop = 0;
       Promise.resolve(RENDER[kind](body, d)).catch(() => { body.innerHTML = '<p>Something stuck in this door. Try again in a bit.</p>'; });
-      if (first) { markOpen(d); status(); buzz([20, 40, 20]); }
+      if (first) { markOpen(d); status(); }
     }
 
     // ---------- What's behind each door ----------
@@ -326,7 +324,7 @@
     const RENDER = {
       welcome: async body => {
         const cat = await get('/api/cat');
-        body.innerHTML = p('Welcome to the ship&rsquo;s December countdown! One door opens every day until Christmas. You just hung your first ornament on the tree.')
+        body.innerHTML = p('Welcome to the ship&rsquo;s December countdown! One door opens every day until Christmas. You just opened your first door.')
           + `<div class="adv-cat">${catSvg(hatGet(), 5)}<div>${p('The ship&rsquo;s cat is helping out this month. Find it at the bottom of any page and <b>press and hold it to pet it</b>.')}${cat?.today?.text ? p(`<b>Today in its diary:</b> ${esc(cat.today.text)}`, 'adv-muted') : ''}</div></div>`
           + p('Come back tomorrow for door 2.', 'adv-muted');
       },
@@ -509,15 +507,15 @@
       christmas: body => {
         const all = opened.length >= 25;
         body.innerHTML = `<div class="adv-cat">${catSvg(hatGet() === 'none' ? 'santa' : hatGet(), 5)}<div>${p('<b>Merry Christmas from Dismeigh and the ship&rsquo;s cat!</b>')}${p('Thank you for hanging out on the ship this year: the streams, the chat, the Ship&rsquo;s Log messages, all of it. It means a lot.')}</div></div>`
-          + (all ? p('<b>Every door opened. The star on top of the tree is lit, just for you.</b> See you on stream!', 'adv-result') : p(`You&rsquo;ve opened ${opened.length} of 25 doors. Open the rest (they stay open through January 6) to light the star on top of the tree.`, 'adv-muted'));
+          + (all ? p('<b>You opened every single door. Thank you for counting down with the ship!</b> See you on stream, and at the <a href="/newyear/">New Year&rsquo;s countdown</a>.', 'adv-result') : p(`You&rsquo;ve opened ${opened.length} of 25 doors. The ones you missed stay open through January 6. See you at the <a href="/newyear/">New Year&rsquo;s countdown</a>!`, 'adv-muted'));
       },
     };
 
-    drawTree(); drawGrid(); status();
+    drawGrid(); status(); $('adv-count').textContent = String(opened.length);
     // Jump straight to today's door from a shared link like /advent/#door
     if (location.hash === '#door' && M === 12 && D <= 25) setTimeout(() => openDoor(D), 300);
   }
   </script>
-  <script src="/app.js?v=88" defer></script>
+  <script src="/app.js?v=89" defer></script>
 </body>
 </html>

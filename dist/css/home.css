@@ -780,6 +780,7 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .spotlight-fine{ margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--paper-dim); }
 .spotlight-fine a{ color: var(--mustard); }
 .spotlight{ text-align: left; }
+@media (prefers-reduced-motion: no-preference){.ny-final.is-pop{ animation: nyPop 0.9s ease-out; }}
 .suggest-box{ max-width: 40rem; margin: 1.4rem auto 0; text-align: left; }
 .suggest-box summary{ min-height: 2.75rem; display: flex; align-items: center; justify-content: center; font-family: var(--typed); color: var(--mustard); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .suggest-box form{ display: grid; gap: 0.35rem; margin-top: 0.6rem; padding: 1rem 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 var(--red); }

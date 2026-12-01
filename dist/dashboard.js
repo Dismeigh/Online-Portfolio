@@ -378,6 +378,9 @@
       F('name', 'Meet', 'text', { max: 80, required: true }), F('date', 'Date', 'date', { required: true }), F('time', 'Time (like 18:30, optional)', 'text', { max: 5 }),
       F('place', 'Where (venue or city)', 'text', { max: 80 }), F('link', 'Event link (https://..., optional)', 'text', { max: 300 }), F('note', 'Note (optional)', 'text', { max: 160 }),
     ] },
+    newyear: { note: 'Your goals for the channel next year, shown on the New Year\u2019s Eve countdown page (/newyear/). Up to 12, in the order you want them.', fields: [
+      F('goal', 'Goal', 'text', { max: 120, required: true }),
+    ] },
     advent: { note: 'A note from you on any door of the December countdown (/advent/), shown at the top when someone opens it. Good for holiday stream times, giveaways or a thank-you. One note per door.', fields: [
       F('day', 'Door', 'select', { options: Array.from({ length: 25 }, (_, i) => [String(i + 1), `December ${i + 1}`]) }), F('text', 'Your note', 'textarea', { max: 240, required: true }),
       F('link', 'Link (like /arcade/ or https://..., optional)', 'text', { max: 300 }),
@@ -434,7 +437,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'bounties', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');
@@ -1655,6 +1658,43 @@
     const loose = gnChamps.filter(c => !c.night);
     $('gn-list').insertAdjacentHTML('beforeend', loose.length ? `<h3 class="dash-h3">Hall of Fame from older nights</h3><ul class="dash-gn-who">${loose.map(c => `<li>${esc(c.game)}: ${esc(c.winner || c.moment)} <button type="button" class="dash-btn dash-small dash-danger" data-gn-unchamp="${c.id}">Remove</button></li>`).join('')}</ul>` : '');
   }
+  // ---------- Giveaways (fair draw, see lib/giveaways.js) ----------
+  let gws = [], gwEdit = 0;
+  const gwWhen = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const GWS = { open: 'Running', closed: 'Ended, ready to draw', drawn: 'Drawn' };
+  function drawGw() {
+    $('gw-body').innerHTML = gws.length ? `<ul class="dash-list">${gws.map(g => `<li class="dash-row" data-focus="gw-${g.id}"><div class="dash-row-main"><b>${esc(g.title)}</b> <span class="dash-meta">${esc(GWS[g.status] || g.status)} · ends ${esc(gwWhen(g.endsAt))}</span>
+        <p>${esc(g.prize)}</p>
+        ${g.winners.length ? `<p class="dash-signed">${g.winners.map(w => `Round ${w.round}: ticket #${w.ticket}, <b>${esc(w.name)}</b>`).join('<br>')}</p>` : ''}
+        <details><summary>${g.entriesGone ? 'Entries deleted (30 days passed)' : `${g.entries.length} ${g.entries.length === 1 ? 'entry' : 'entries'}`}</summary>${g.entries.length ? `<ul class="dash-gw-entries">${g.entries.map(e => `<li>#${e.ticket} ${esc(e.name)}${g.status !== 'drawn' ? ` <button type="button" class="dash-btn dash-small dash-danger" data-gw="removeEntry" data-id="${g.id}" data-ticket="${e.ticket}">Remove</button>` : ''}</li>`).join('')}</ul>` : '<p class="dash-note">No entries yet.</p>'}</details></div>
+        <div class="dash-row-actions">${g.status === 'open' ? `<button type="button" class="dash-btn dash-small" data-gw="edit" data-id="${g.id}">Edit</button><button type="button" class="dash-btn dash-small" data-gw="close" data-id="${g.id}">End now</button>` : ''}
+          ${g.status === 'closed' ? `<button type="button" class="dash-btn dash-small dash-primary" data-gw="draw" data-id="${g.id}">Draw the winner</button>` : ''}
+          ${g.status === 'drawn' && g.winners.length < g.entries.length ? `<button type="button" class="dash-btn dash-small" data-gw="reroll" data-id="${g.id}">Draw again (no answer)</button>` : ''}
+          <button type="button" class="dash-btn dash-small dash-danger" data-gw="delete" data-id="${g.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No giveaways yet.</p>';
+  }
+  const loadGw = async () => { const r = await api('giveaways'); if (r.status === 200) { gws = r.data.giveaways || []; drawGw(); } };
+  const gwLocal = iso => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+  $('gw-new').addEventListener('click', () => { gwEdit = 0; $('gw-form').reset(); const t = new Date(Date.now() + 7 * 86400000); t.setHours(20, 0, 0, 0); $('gw-ends').value = gwLocal(t.toISOString()); $('gw-form').hidden = false; $('gw-title').focus(); });
+  $('gw-cancel').addEventListener('click', () => { $('gw-form').hidden = true; });
+  $('gw-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { status, data } = await api('giveaways', { action: gwEdit ? 'edit' : 'create', id: gwEdit, title: $('gw-title').value, prize: $('gw-prize').value, rules: $('gw-rules').value, endsAt: new Date($('gw-ends').value).toISOString() });
+    if (status !== 200) return flash($('gw-msg'), data.error || 'Couldn’t save.');
+    $('gw-form').hidden = true; gws = data.giveaways; drawGw(); flash($('gw-msg'), gwEdit ? 'Saved.' : 'It’s live at /giveaway/. Share the link!');
+  });
+  $('gw-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-gw]'); if (!b) return;
+    const id = Number(b.dataset.id), g = gws.find(x => x.id === id), act = b.dataset.gw;
+    if (act === 'edit') { gwEdit = id; $('gw-title').value = g.title; $('gw-prize').value = g.prize; $('gw-rules').value = g.rules; $('gw-ends').value = gwLocal(g.endsAt); $('gw-form').hidden = false; $('gw-title').focus(); return; }
+    if (act === 'delete' && !confirm('Delete this giveaway and all its entries? This can’t be undone.')) return;
+    if (act === 'close' && !confirm('End it now? No more entries after this.')) return;
+    if (act === 'removeEntry' && !confirm(`Remove ticket #${b.dataset.ticket}? It won\u2019t be in the draw.`)) return;
+    if (act === 'reroll' && !confirm('Draw a new winner? Do this if the last winner didn’t answer.')) return;
+    const { status, data } = await api('giveaways', { action: act, id, ticket: Number(b.dataset.ticket) || 0 });
+    if (status !== 200) return flash($('gw-msg'), data.error || 'Couldn’t do that.');
+    gws = data.giveaways; drawGw();
+    flash($('gw-msg'), data.winner ? `Ticket #${data.winner.ticket} won: ${data.winner.name}. Message them on Discord!` : 'Done.');
+  });
   const loadGn = async () => { const d = (await api('gamenights')).data; gnNights = d.nights || []; gnChamps = d.champs || []; drawGn(); };
   const gnSend = async body => { const r = await api('gamenights', body); if (r.status !== 200) { flash($('gn-msg'), r.data.error || 'Could not save.'); return false; } gnNights = r.data.nights; gnChamps = r.data.champs || []; drawGn(); return true; };
   const gnOpen = (n = {}) => { gnEdit = n.id || 0; $('gn-form').hidden = false; $('gn-game').value = n.game || ''; $('gn-title').value = n.title || ''; $('gn-at').value = n.at ? gnLocal(n.at) : ''; $('gn-mins').value = n.minutes || 120; $('gn-slots').value = n.slots || 4; $('gn-note').value = n.note || ''; $('gn-game').focus(); };
@@ -1675,7 +1715,7 @@
     if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
     if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); };
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

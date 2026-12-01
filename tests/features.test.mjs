@@ -612,3 +612,41 @@ test('December countdown: page loads, door notes from the dashboard are cleaned'
   const notes = (await S.visitor().get('/api/content/advent')).json.notes;
   assert.deepEqual(notes.map(n => n.day), [4, 20]); assert.equal(notes[1].link, '/#schedule'); assert.equal(notes[0].link, '');
 });
+
+test('giveaways: one entry each, fair draw anyone can check, winner masked in public', async () => {
+  const gw = b => A.post('/api/admin/giveaways', b);
+  const ends = new Date(Date.now() + 3600000).toISOString();
+  let r = await gw({ action: 'create', title: 'Holiday giveaway', prize: 'A $20 gift card', rules: 'One entry per person.', endsAt: ends });
+  assert.equal(r.status, 200, r.text);
+  assert.equal((await gw({ action: 'create', title: 'Second', prize: 'x', endsAt: ends })).status, 400);   // one at a time
+  const pub = (await S.visitor().get('/api/giveaway')).json.giveaway;
+  assert.equal(pub.status, 'open'); assert.match(pub.fingerprint, /^[0-9a-f]{64}$/); assert.equal(pub.code, undefined);
+  const enter = (v, name, extra = {}) => v.post('/api/giveaway', { id: pub.id, name, elapsed: 5000, ...extra });
+  const tickets = [];
+  for (const [i, n] of ['alpha_one', 'beta.two', '@Gamma3', 'delta4'].entries()) { const x = await enter(S.visitor(60 + i), n); assert.equal(x.status, 200, x.text); tickets.push(x.json.ticket); }
+  assert.deepEqual(tickets, [1, 2, 3, 4]);
+  assert.equal((await enter(S.visitor(60), 'another')).json.ticket, 1);              // same person: already in
+  assert.equal((await enter(S.visitor(70), 'alpha_one')).status, 400);                // same name
+  assert.equal((await enter(S.visitor(71), 'no spaces allowed')).status, 400);
+  assert.equal((await enter(S.visitor(72), 'quick', { elapsed: 100 })).status, 400);
+  assert.equal((await enter(S.visitor(73), 'bot', { website: 'x' })).json.ticket, 0);
+  const id = pub.id;
+  assert.equal((await gw({ action: 'draw', id })).status, 400);                       // still running
+  await gw({ action: 'removeEntry', id, ticket: 2 });                                   // tickets stay put: 1, 3, 4
+  await gw({ action: 'close', id });
+  r = await gw({ action: 'draw', id }); assert.equal(r.status, 200, r.text);
+  const after = (await S.visitor().get('/api/giveaway')).json.giveaway;
+  assert.equal(after.status, 'drawn'); assert.equal(after.entries, 3);
+  const { sha256, pickTicket } = await import('../lib/giveaways.js');
+  assert.equal(await sha256(after.code), pub.fingerprint);                              // the code was locked in before entries
+  assert.deepEqual(after.tickets, [1, 3, 4]);
+  assert.equal(after.winners[0].ticket, after.tickets[(await pickTicket(after.code, 3, 1)) - 1]);
+  assert.match(after.winners[0].name, /^[a-z0-9_.]{2}•{3,}$/);                          // masked
+  const board = (await A.get('/api/admin/giveaways')).json.giveaways[0];
+  assert.ok(['alpha_one', 'gamma3', 'delta4'].includes(board.winners[0].name));
+  r = await gw({ action: 'reroll', id }); assert.equal(r.status, 200);
+  const w2 = (await A.get('/api/admin/giveaways')).json.giveaways[0].winners;
+  assert.equal(w2.length, 2); assert.notEqual(w2[0].ticket, w2[1].ticket);
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/giveaways')).status));
+  assert.equal((await S.visitor().get('/giveaway/')).status, 200);
+});

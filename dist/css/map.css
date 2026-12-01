@@ -46,8 +46,8 @@
 .map-hatch.is-open .map-hatch-panel rect{ fill: var(--mustard); }
 .map-hatch:hover .map-hatch-panel rect, .map-hatch:focus-visible .map-hatch-panel rect{ stroke: var(--mustard); }
 .map-hatch:focus-visible .map-hatch-hit{ stroke: var(--mustard); stroke-width: 2; stroke-dasharray: 4 3; }
-.adv-cell.is-open button{ border-color: var(--orn); background: color-mix(in srgb, var(--orn) 14%, #1d1916); }
-.adv-cell.is-open .adv-peek{ color: var(--paper-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.adv-cell.is-open .adv-flap{ transform: rotateY(-108deg); }
+.adv-cell.hinge-right.is-open .adv-flap, .adv-cell.hinge-right.is-opening .adv-flap{ transform: rotateY(108deg); }
 .map-notice{ margin: 1.4rem 0 2.2rem; padding: 1.1rem 1.2rem 1.3rem; border: 1px dashed var(--line); scroll-margin-top: 5rem; }
 .map-notice-h{ font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 1.5rem; margin: 0; }
 .map-notice .new-list{ margin-top: 0.9rem; }
