@@ -1,8 +1,7 @@
 import { guard, json, sameOrigin, visitorKey } from '../../lib/arcade.js';
 import { alert } from '../../lib/push.js';
-import { feedCat } from '../../lib/shipcat.js';
 
-// Visitor milestones: the site celebrates for a day (banner + gold odometer), your phone gets an alert, the cat gets a feast
+// Visitor milestones: the site celebrates for a day (banner + gold odometer), your phone gets an alert
 export const MILESTONES = [100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 1000000];
 const DAY = 86400000;
 async function milestone(db) {
@@ -30,7 +29,6 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   const total = (await db.prepare('SELECT MAX(n) AS t FROM visitors').first())?.t ?? null;
   if (ins.meta?.changes && MILESTONES.includes(row?.n)) {
     await db.prepare("INSERT INTO site_settings (key, value) VALUES ('visits:milestone', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ n: row.n, at: Date.now() })).run();
-    await feedCat(db, 'feast');
     waitUntil?.(alert(env, 'milestone', { title: `${row.n.toLocaleString('en-US')} visitors!`, body: 'The site just hit a new visitor milestone. It\u2019s celebrating for the next day.', tab: 'overview' }));
   }
   return json({ n: row?.n ?? null, total, milestone: await milestone(db) });

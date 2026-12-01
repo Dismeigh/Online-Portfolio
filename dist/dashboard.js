@@ -1161,6 +1161,10 @@
       <h4>Referral link</h4>
       <p class="dash-hint">For happy clients to share. Quote requests that come through it show &ldquo;Referred by ${esc(j.client)}&rdquo;.</p>
       <div class="dash-actions">${j.ref_code ? `<code class="dash-code">${esc(location.origin)}/work/?ref=${esc(j.ref_code)}</code><button type="button" class="dash-btn dash-small" data-tool="copy-ref" data-id="${j.id}">Copy</button><button type="button" class="dash-btn dash-small dash-danger" data-tool="ref-off" data-id="${j.id}">Turn off</button>` : `<button type="button" class="dash-btn dash-small" data-tool="ref-on" data-id="${j.id}">Make a referral link</button>`}</div>
+      <h4>&ldquo;Built by&rdquo; badge</h4>
+      <p class="dash-hint">A small link for ${esc(j.client)}&rsquo;s site footer (or their server&rsquo;s about channel). Visitors who tap it land on your Work page, and any quote they send shows &ldquo;Referred by ${esc(j.client)}&rdquo;. ${j.ref_code ? `<b>${j.badge.recent}</b> visit${j.badge.recent === 1 ? '' : 's'} from it in the last 90 days${j.badge.total > j.badge.recent ? ` (${j.badge.total} in all)` : ''}${j.badge.referred ? `, <b>${j.badge.referred}</b> referred request${j.badge.referred === 1 ? '' : 's'}` : ''}.` : ''}</p>
+      <div class="dash-actions">${j.ref_code ? `<button type="button" class="dash-btn dash-small" data-tool="badge-dark" data-id="${j.id}">Copy badge (dark)</button><button type="button" class="dash-btn dash-small" data-tool="badge-light" data-id="${j.id}">Copy badge (light)</button><button type="button" class="dash-btn dash-small" data-tool="badge-text" data-id="${j.id}">Copy text for Discord</button>
+        <span class="dash-badge-preview" aria-hidden="true">${badgeHtml(j.ref_code, 'dark')}</span>` : `<button type="button" class="dash-btn dash-small" data-tool="ref-on" data-id="${j.id}">Make a badge</button><span class="dash-hint">(turns on their referral link too)</span>`}</div>
       <h4>Client page</h4>
       <p class="dash-hint">One private link for ${esc(j.client)}: stage, due date, your note, plus their agreement and invoice when those are on. Never shows contact info or your private notes.</p>
       <div class="dash-actions">${j.token ? `<button type="button" class="dash-btn dash-small dash-primary" data-tool="copy-status" data-id="${j.id}">Copy link</button><a class="dash-btn dash-small" href="/status/?s=${esc(j.token)}" target="_blank" rel="noopener noreferrer">View</a><button type="button" class="dash-btn dash-small dash-danger" data-tool="status-off" data-id="${j.id}">Turn off</button>`
@@ -1750,6 +1754,7 @@
     if (!runs && !won) { $('ck-body').innerHTML = '<p class="dash-note">No check-ups yet in this range. Share /checkup/ in your Discord, bios and DMs.</p>'; return; }
     $('ck-body').innerHTML = `<div class="dash-stats"><div class="dash-stat"><span class="dash-stat-k">Discord check-ups</span><b>${n('discord')}</b></div>
       <div class="dash-stat"><span class="dash-stat-k">Website check-ups</span><b>${n('web')}</b></div>
+      <div class="dash-stat"><span class="dash-stat-k">Scores shared</span><b>${n('discord_share') + n('web_share')}</b></div>
       <div class="dash-stat"><span class="dash-stat-k">Became quote requests</span><b>${won}${runs ? ` <small>(${Math.round(won / runs * 100)}%)</small>` : ''}</b></div></div>`;
   }
   $('ck-days').addEventListener('change', loadCheckups);
@@ -1936,6 +1941,11 @@
     if (status !== 200) return flash($('csl-msg'), data.error || 'Couldn\u2019t do that.');
     drawCases(data.cases); flash($('csl-msg'), b.dataset.cs === 'publish' ? (b.dataset.on === '1' ? 'It\u2019s on your Work page now.' : 'Taken off the Work page.') : 'Deleted.');
   });
+  // "Built by Denizen Technologies" badge: plain HTML with its own styles, nothing loaded from this site, no tracking pixel
+  function badgeHtml(code, look = 'dark') {
+    const dark = look === 'dark', bg = dark ? '#14110f' : '#fffaf0', fg = dark ? '#efe6d2' : '#14110f', ac = dark ? '#e3a92b' : '#b73b2c';
+    return `<a href="https://www.denizen-dismeigh.com/built/${code}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:2px solid ${ac};border-radius:3px;background:${bg};color:${fg};font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;letter-spacing:.02em">Built by <span style="color:${ac};font-weight:800;text-transform:uppercase">Denizen Technologies</span></a>`;
+  }
   // ---------- Sponsor deals: tracked /go/ links and private reports ----------
   let deals = [], sdEdit = 0, sdSegs = [];
   const sdToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
@@ -2044,6 +2054,8 @@
     if (act === 'copy-inv') return copy(`${location.origin}/invoice/?i=${job.inv_token}`, 'Invoice link');
     if (act === 'copy-ag') return copy(`${location.origin}/agree/?a=${job.agr_token}`, 'Signing link');
     if (act === 'copy-ref') return copy(`${location.origin}/work/?ref=${job.ref_code}`, 'Referral link');
+    if (act === 'badge-dark' || act === 'badge-light') return copy(badgeHtml(job.ref_code, act.slice(6)), 'Badge code (paste it into their site\u2019s footer)');
+    if (act === 'badge-text') return copy(`Server built by Denizen Technologies: https://www.denizen-dismeigh.com/built/${job.ref_code}`, 'Discord text');
     if (act === 'case-save') {
       const { status, data } = await api('cases', { action: 'save', jobId: id, title: $(`cs-t-${id}`).value, tag: $(`cs-g-${id}`).value, summary: $(`cs-s-${id}`).value, points: $(`cs-p-${id}`).value,
         link: $(`cs-l-${id}`).value, fileId: Number($(`cs-f-${id}`)?.value) || 0, useReview: $(`cs-r-${id}`).checked });

@@ -464,3 +464,5 @@
 .sx-text { font-size: 0.88rem; color: var(--paper-dim); overflow-wrap: anywhere; }
 .sx-tip { margin: 0.6rem 0 0; font-size: 0.8rem; color: var(--paper-dim); }
 @media (hover: none) { #sx-open kbd, .sx-tip { display: none; } }
+
+.dash-badge-preview { display: inline-flex; align-items: center; margin-left: 0.2rem; }

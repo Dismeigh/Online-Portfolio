@@ -542,3 +542,34 @@ test('free check-ups: page loads, counts are anonymous, server fallback is safe'
 test('only the check-up page may call Google', async () => {
   assert.doesNotMatch((await S.visitor().get('/work/')).headers.get('content-security-policy'), /googleapis/);
 });
+
+test('built-by badge: counts visits per job, carries the referral, nothing about the visitor', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Badge Bistro', service: 'One-page website', stage: 'done' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Badge Bistro');
+  assert.deepEqual(job.badge, { recent: 0, total: 0, referred: 0 });
+  await act({ action: 'refOn', id: job.id });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const v = S.visitor();
+  const r = await v.get(`/built/${job.ref_code}`);
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), `/work/?ref=${job.ref_code}&src=badge`); assert.equal(r.headers.get('x-edge-cache'), null);
+  await v.get(`/built/${job.ref_code.toLowerCase()}`);
+  assert.equal((await v.get('/built/ZZZZZZ')).headers.get('location'), '/work/');
+  assert.equal((await v.get('/built/<script>')).headers.get('location'), '/work/');
+  await v.post('/api/quote', { name: 'Fan Of Bistro', contact: 'fan@example.com', service: 'One-page website', budget: 'Not sure yet', timeline: 'No rush', message: 'Saw your badge on the bistro site, love it.', ref: job.ref_code, elapsed: 20000 });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(job.badge.recent, 2); assert.equal(job.badge.total, 2); assert.equal(job.badge.referred, 1);
+  await act({ action: 'refOff', id: job.id });
+  assert.equal((await v.get(`/built/${job.ref_code}`)).headers.get('location'), '/work/');
+});
+
+test('ship’s cat: diary is made from the date, starts Dec 1 2026, no feeding left', async () => {
+  const { catDiary, catToday, diaryPage } = await import('../lib/shipcat.js');
+  const d = catDiary(Date.parse('2026-12-10T17:00:00Z'));
+  assert.equal(d.today.n, 10); assert.equal(d.entries.length, 10); assert.equal(d.entries.at(-1).n, 1); assert.match(d.entries.at(-1).text, /decided this ship is mine/);
+  assert.equal(diaryPage('2027-03-03'), diaryPage('2027-03-03'));
+  assert.equal(catToday(Date.parse('2026-11-30T17:00:00Z')), null);
+  assert.match(diaryPage('2026-12-25'), /Christmas/);
+  const r = await S.visitor().get('/api/cat?diary=1'); assert.equal(r.status, 200); assert.ok(Array.isArray(r.json.entries));
+  assert.equal((await S.visitor().post('/api/cat', {})).status >= 400, true);
+});

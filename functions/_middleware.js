@@ -69,7 +69,7 @@ export async function onRequest(ctx) {
 // with no query (tracking tags like ?src= are ignored) are kept; private-link pages, the dashboard, the stream overlay,
 // previews, hidden pages, maintenance mode and anything that sets a cookie never are. Browsers keep their usual rules.
 const EDGE_SECONDS = 60;
-const EDGE_SKIP = /^\/(dashboard|overlay|status|invoice|agree|sponsor|proposal|api|go)(\/|$)/;
+const EDGE_SKIP = /^\/(dashboard|overlay|status|invoice|agree|sponsor|proposal|api|go|built)(\/|$)/;
 const TRACKING = /^(src|ref|utm_[a-z]+|fbclid|gclid|igshid|si)$/i;
 export function edgeKeyFor(request) {
   if (request.method !== 'GET' || typeof caches === 'undefined') return null;

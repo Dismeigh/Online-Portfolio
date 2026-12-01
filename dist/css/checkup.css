@@ -45,6 +45,10 @@
 .ck-more summary{ min-height: 2.2rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .ck-more ul{ margin: 0.3rem 0 0; padding-left: 1.2rem; }
 .ck-more li{ margin-bottom: 0.35rem; }
+.ck-share{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 1.1rem; padding-top: 0.9rem; border-top: 2px dashed rgba(20, 17, 15, 0.25); }
+.ck-share-btn{ min-height: 2.75rem; padding: 0 1rem; border: 3px solid var(--ink); background: transparent; color: var(--ink); font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.ck-share-btn:hover, .ck-share-btn:focus-visible{ background: var(--ink); color: var(--mustard); }
+.ck-share-btn:disabled{ opacity: 0.7; cursor: progress; }
 .ck-cta{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 1.2rem -1.1rem 0; padding: 0.9rem 1.1rem; background: var(--mustard); }
 .ck-cta p{ flex: 1 1 16rem; margin: 0; color: var(--ink) !important; font-weight: 600; }
 .ck-foot{ margin: 1.6rem 0 0; color: var(--paper-dim); }

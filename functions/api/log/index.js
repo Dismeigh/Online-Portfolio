@@ -1,6 +1,5 @@
 import { guard, json, sameOrigin, visitorKey } from '../../../lib/arcade.js';
 import { cleanName, cleanMessage, LOG_NAME_MAX } from '../../../lib/guestbook.js';
-import { feedByLog } from '../../../lib/shipcat.js';
 import { checkWave } from '../../../lib/logshield.js';
 import { alert } from '../../../lib/push.js';
 import { pausedResponse } from '../../../lib/kill.js';
@@ -71,7 +70,6 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   // Troll wave protection: during a sudden burst of posts, new entries wait for Dismeigh's OK (lib/logshield.js)
   const wave = await checkWave(db, ip, now);
   await db.prepare('INSERT INTO guestbook (name, message, ip, created_at, stamp, bday, hidden, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(n.name, m.message, ip, now, STAMPS.includes(body?.stamp) ? body.stamp : '', bdayYear(now), wave.held ? 1 : 0, wave.held ? 1 : 0).run();
-  if (!wave.held) { try { await feedByLog(db, now); } catch {} }  // signing the log feeds the ship's cat
   const job = wave.raised ? alert(env, 'log', { title: 'Ship\u2019s Log shield is up', body: 'A lot of people posted at once. New entries are waiting for your OK for the next hour.', tab: 'guestbook' })
     : wave.held ? Promise.resolve() : alert(env, 'log', { title: 'New Ship\u2019s Log entry', body: `${n.name}: ${m.message.slice(0, 120)}`, tab: 'guestbook' });
   if (waitUntil) waitUntil(job); else await job;

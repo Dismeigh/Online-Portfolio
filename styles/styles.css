@@ -3276,6 +3276,11 @@ html:has(.dash-body) { background: var(--ink); }
 .ck-more summary { min-height: 2.2rem; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
 .ck-more ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
 .ck-more li { margin-bottom: 0.35rem; }
+.ck-share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-top: 1.1rem; padding-top: 0.9rem; border-top: 2px dashed rgba(20, 17, 15, 0.25); }
+.ck-share-btn { min-height: 2.75rem; padding: 0 1rem; border: 3px solid var(--ink); background: transparent; color: var(--ink); font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.ck-share-btn:hover, .ck-share-btn:focus-visible { background: var(--ink); color: var(--mustard); }
+.ck-share-btn:disabled { opacity: 0.7; cursor: progress; }
+.checkup .ck-share span { flex: 1 1 14rem; font-size: 0.9rem; color: #5a4c41; }
 .ck-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 1.2rem -1.1rem 0; padding: 0.9rem 1.1rem; background: var(--mustard); }
 .ck-cta p { flex: 1 1 16rem; margin: 0; color: var(--ink) !important; font-weight: 600; }
 .ck-cta .social-btn { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; font: inherit; }
@@ -3670,16 +3675,11 @@ html:has(.dash-body) { background: var(--ink); }
 .cat-bubble::after { content: ""; position: absolute; top: 100%; left: 1.2rem; border: 8px solid transparent; border-top-color: var(--ink); }
 .ship-cat .cat-bubble p { margin: 0 0 0.3rem; color: var(--ink); }
 .ship-cat .cat-name { font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--red); }
-.ship-cat .cat-meter { font-family: var(--typed); font-size: 0.85rem; }
-.ship-cat .cat-fed { font-size: 0.8rem; color: #4a3e35; }
 .cat-hide { min-height: 2rem; padding: 0; background: none; border: 0; color: var(--red); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
 .cat-puff { position: absolute; left: 50%; top: -0.4rem; font-family: var(--typed); font-weight: 700; color: var(--mustard); pointer-events: none; animation: catPuff 1.6s ease-out forwards; }
 @keyframes catPuff { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -22px); } }
 .cat-callback { margin-top: 0.6rem; }
 .cat-callback button { min-height: 2rem; padding: 0; background: none; border: 0; color: var(--paper-dim); font: inherit; font-size: 0.8rem; text-decoration: underline; cursor: pointer; }
-.cat-treat { display: block; width: 100%; min-height: 2.5rem; margin: 0.3rem 0 0.2rem; background: var(--mustard); color: var(--ink); border: 2px solid var(--ink); font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
-.cat-treat:hover, .cat-treat:focus-visible { background: var(--ink); color: var(--mustard); }
-.cat-treat[aria-disabled="true"] { background: transparent; color: #4a3e35; border-style: dashed; cursor: default; }
 @media (prefers-reduced-motion: no-preference) { .ship-cat.is-hop .cat-btn { animation: catHop 0.5s ease-out 2; } }
 @keyframes catHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-14px); } }
 .ship-cat .cat-diary { margin-top: 0.4rem; font-size: 0.82rem; color: #4a3e35; }

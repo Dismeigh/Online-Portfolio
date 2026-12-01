@@ -347,8 +347,8 @@ if (!window.__dismeighErrors) {
   // Secret: visit between 3 and 4 in the morning (your own time)
   if (new Date().getHours() === 3) setTimeout(() => window.dismeighUnlock('nightowl'), 2000);
 
-  // The ship's cat: a little pixel cat that lives on the footer of every page. Everyone feeds it together
-  // (a treat from its bubble once a day, plus the Ship's Log, Ko-fi tips, arcade runs, votes and more). It naps while Dismeigh is live.
+  // The ship's cat: a little pixel cat that lives on the footer of every page. It wanders, naps while Dismeigh is live,
+  // peeks out from behind things now and then, and keeps a diary (one page a day, see /cat/).
   (() => {
     const foot = document.querySelector('.footer');
     if (!foot || /^\/(dashboard|overlay|booth|spotted)/.test(location.pathname)) return;
@@ -387,35 +387,32 @@ if (!window.__dismeighErrors) {
     wrap.append(bub, btn); foot.prepend(wrap);
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let st = { food: 60, mood: 'content', fedToday: 0 }, pose = 'sit', pos = 12, dir = 1, walking = false, frame = 0;
+    // Today's mood: the same all day for everyone (from the date), so the cat feels like one cat
+    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    const daySeed = [...todayKey].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+    let st = { mood: ['playful', 'happy', 'happy', 'sleepy', 'curious'][daySeed % 5], today: null }, pose = 'sit', pos = 12, dir = 1, walking = false, frame = 0;
     const live = () => !!window.dismeighLive;
     const draw = () => { btn.innerHTML = svg(pose); wrap.style.setProperty('--x', `${pos}%`); wrap.classList.toggle('is-left', dir < 0); wrap.dataset.mood = live() ? 'nap' : st.mood; wrap.classList.toggle('is-far', pos > 50); };
     const LINES = {
-      happy: ['Purring loudly. The crew’s been taking good care of it.', 'Tail up, belly full. Life on the ship is good.'],
-      content: ['Content. Could go for a snack, though.', 'Doing a lap of the deck.'],
-      hungry: ['Meowing at the galley door. It could use more visitors.', 'Staring at you. Hungrily.'],
-      sulky: ['Sulking with its back to everyone. It’s been a quiet week on the ship.', 'Ignoring you. Visit more often and it might forgive the crew.'],
+      playful: ['Full of energy today. Watch your shoelaces.', 'Zooming up and down the deck. Nobody knows why.', 'Batting at your cursor. You’re it.'],
+      happy: ['Purring loudly. Life on the ship is good.', 'Tail up. It’s having a great day.', 'Blinking slowly at you. That means it likes you.'],
+      sleepy: ['Yawning. It’s been a long day of naps.', 'Half asleep, but it opened one eye for you.', 'Thinking about its next nap. Maybe this one.'],
+      curious: ['Sniffing everything you scroll past.', 'Staring at something you can’t see.', 'Wondering what’s in your pockets.'],
       nap: ['Napping while the captain’s live. Shh.', 'Curled up asleep. The stream’s on, so it’s off duty.'],
     };
     const pick = a => a[Math.floor(Math.random() * a.length)];
     function say(extra = '') {
-      const mood = live() ? 'nap' : st.mood, bar = Math.round(st.food / 10);
+      const mood = live() ? 'nap' : st.mood;
       bub.replaceChildren();
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
       const l = document.createElement('p'); l.textContent = extra || pick(LINES[mood]);
-      const m = document.createElement('p'); m.className = 'cat-meter'; m.textContent = `Full: ${'■'.repeat(bar)}${'□'.repeat(10 - bar)} ${st.food}%`;
-      const f = document.createElement('p'); f.className = 'cat-fed'; f.textContent = st.fedToday ? `${st.fedToday} crew member${st.fedToday === 1 ? '' : 's'} gave it a treat today` : 'Nobody’s given it a treat yet today';
-      const treat = document.createElement('button'); treat.type = 'button'; treat.className = 'cat-treat';
-      const done = treatedToday();
-      treat.textContent = done ? 'You gave a treat today' : 'Give a treat'; treat.setAttribute('aria-disabled', String(done));
-      treat.addEventListener('click', giveTreat);
       const di = document.createElement('p'); di.className = 'cat-diary';
-      if (st.today?.text) { di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text === 'Quiet day. Nobody came by. Sulked under the console.' ? 'Nothing yet today. Waiting by the door.' : `${st.today.text} (so far)`); }
+      if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide the cat)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, m, f, treat, ...(st.today ? [di] : []), dl, hide); bub.hidden = false;
-      clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 7000);
+      bub.append(h, l, ...(st.today ? [di] : []), dl, hide); bub.hidden = false;
+      clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
     function puff(text) {
       const p = document.createElement('span'); p.className = 'cat-puff'; p.textContent = text; p.setAttribute('aria-hidden', 'true');
@@ -423,21 +420,20 @@ if (!window.__dismeighErrors) {
     }
     btn.addEventListener('click', () => {
       if (!bub.hidden) { bub.hidden = true; return; }
-      say(); if (!live() && st.mood === 'happy') puff('♥'); window.dismeighBuzz?.(15);
+      say(); if (!live() && ['happy', 'playful'].includes(st.mood)) puff('♥'); window.dismeighBuzz?.(15);
     });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') bub.hidden = true; });
 
-    // Behavior loop: nap while live, sulk in place when very hungry, otherwise wander along the footer now and then
+    // Behavior loop: nap while live, otherwise wander along the footer now and then (more when it's playful)
     function tick() {
       if (live()) { pose = 'sleep'; walking = false; draw(); return; }
       if (walking) {
-        frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * (st.mood === 'happy' ? 1.4 : 0.9);
+        frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * (st.mood === 'playful' ? 1.6 : st.mood === 'sleepy' ? 0.7 : 1.1);
         if (pos > 86 || pos < 4) { dir = -dir; pos = Math.max(4, Math.min(86, pos)); }
         if (Math.random() < 0.03) { walking = false; pose = 'sit'; }
       } else {
         pose = 'sit';
-        if (st.mood === 'sulky') dir = -1;
-        const chance = { happy: 0.06, content: 0.035, hungry: 0.012, sulky: 0 }[st.mood];
+        const chance = { playful: 0.08, happy: 0.05, curious: 0.05, sleepy: 0.015 }[st.mood] ?? 0.04;
         if (!still && Math.random() < chance) { walking = true; if (Math.random() < 0.4) dir = -dir; }
       }
       draw();
@@ -446,8 +442,8 @@ if (!window.__dismeighErrors) {
     if (!still) setInterval(() => { if (!document.hidden) tick(); }, 220);
     addEventListener('dismeigh:live', tick);
 
-    // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it for a bonus treat;
-    // catch it 5 times for the "Cat spotter" secret.
+    // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it 5 times for the
+    // "Cat spotter" secret (counted only in this browser).
     const PEEK = ['..o.....o...', '..oo...oo...', '..ooooooo...', '.ooeoooeoo..', '.oooopoooo..', '..ooooooo...', 'oo.......oo.'];
     const peekSvg = () => {
       const hat = HATS[document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
@@ -467,12 +463,11 @@ if (!window.__dismeighErrors) {
       b.style.top = `${Math.round(scrollY + r.top)}px`;
       document.body.append(b);
       const gone = setTimeout(() => { b.classList.add('is-gone'); setTimeout(() => b.remove(), 400); }, 7000);
-      b.addEventListener('click', async () => {
+      b.addEventListener('click', () => {
         clearTimeout(gone); b.classList.add('is-caught'); window.dismeighBuzz?.([20, 30, 20]);
         let n = 0; try { n = Number(localStorage.getItem('dm-cat-spots') || 0) + 1; localStorage.setItem('dm-cat-spots', String(n)); } catch {}
         const tag = document.createElement('span'); tag.className = 'cat-peek-tag'; tag.textContent = n >= 5 ? 'Caught!' : `Caught! (${Math.min(n, 5)}/5)`; b.append(tag);
         if (n >= 5) window.dismeighUnlock?.('catspotter');
-        try { const d = await (await fetch('/api/cat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"spot":true}' })).json(); if (d && d.food != null) { st = d; draw(); } } catch {}
         setTimeout(() => { b.classList.add('is-gone'); setTimeout(() => b.remove(), 400); }, 1400);
       }, { once: true });
       return true;
@@ -485,23 +480,7 @@ if (!window.__dismeighErrors) {
       setTimeout(go, wait);
     }
 
-    // A treat from you, once a day (the server makes sure). Everything else that feeds it happens on the server.
-    const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-    function treatedToday() { try { return localStorage.getItem('dm-cat-fed') === todayKey; } catch { return false; } }
-    async function giveTreat(e) {
-      const b = e.currentTarget; if (b.getAttribute('aria-disabled') === 'true') return;
-      b.setAttribute('aria-disabled', 'true');
-      try {
-        const d = await (await fetch('/api/cat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })).json();
-        if (d && d.food != null) {
-          try { localStorage.setItem('dm-cat-fed', todayKey); } catch {}
-          st = d; draw();
-          if (d.fed) { wrap.classList.remove('is-hop'); void wrap.offsetWidth; wrap.classList.add('is-hop'); puff('+ nom'); window.dismeighBuzz?.([15, 40, 15]); say(live() ? 'It woke up just long enough to eat it. Back to napping.' : 'Nom. It looks very pleased with you.'); }
-          else say('It already had a treat from you today. Come back tomorrow!');
-        }
-      } catch { b.setAttribute('aria-disabled', 'false'); }
-    }
-    fetch('/api/cat').then(r => (r.ok ? r.json() : null)).then(d => { if (d && d.food != null) { st = d; tick(); } }).catch(() => {});
+    fetch('/api/cat').then(r => (r.ok ? r.json() : null)).then(d => { if (d?.today) st.today = d.today; }).catch(() => {});
   })();
 
   // Site feedback box: a small link in every footer that sends a note to the dashboard
@@ -843,7 +822,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Ask the Captain', '/ask/', 'Page', 'Send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
-    ['The cat\u2019s diary', '/cat/', 'Page', 'What the ship\u2019s cat got up to each day.', 'cat kitty pet diary ship cat treats feed'],
+    ['The cat\u2019s diary', '/cat/', 'Page', 'What the ship\u2019s cat got up to each day.', 'cat kitty pet diary ship cat journal'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],
     ['Ship map', '/map/', 'Page', 'A deck plan of the ship: every room is a page.', 'map ship deck plan rooms directory sitemap navigate'],
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],

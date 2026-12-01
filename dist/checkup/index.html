@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=18cd9a97c2"><link rel="stylesheet" href="/css/checkup.css?v=d13b3918cf">
+  <link rel="stylesheet" href="/core.css?v=b929b62dd0"><link rel="stylesheet" href="/css/checkup.css?v=c9ae46c28e">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Free check-ups", "item": "https://www.denizen-dismeigh.com/checkup/"}]}</script>
 </head>
@@ -233,7 +233,7 @@
 
     // Shared result card: a score dial, what's good, the top fixes, and a button to ask me about it
     const grade = s => s >= 85 ? ['Shipshape', 'good'] : s >= 60 ? ['Solid, with a few fixes', 'ok'] : ['Needs some work', 'bad'];
-    function card(out, { title, sub, score, chips = [], good = [], fixes = [], kind, summary }) {
+    function card(out, { title, sub, score, chips = [], good = [], fixes = [], kind, summary, facts = [], icon = '' }) {
       const [word, cls] = grade(score);
       out.innerHTML = `<div class="ck-head"><div class="ck-dial ck-${cls}" style="--s:${score}" role="img" aria-label="Score ${score} out of 100"><b>${score}</b><small>/100</small></div>
         <div class="ck-name"><h2>${esc(title)}</h2>${sub ? `<p>${esc(sub)}</p>` : ''}<p class="ck-word ck-${cls}">${word}</p></div></div>
@@ -241,6 +241,7 @@
         ${fixes.length ? `<h3>Top fixes</h3><ol class="ck-fixes">${fixes.slice(0, 3).map(f => `<li><b>${esc(f.title)}</b><span>${esc(f.tip)}</span></li>`).join('')}</ol>` : '<p class="ck-allgood">Nothing big to fix. Nice work.</p>'}
         ${fixes.length > 3 ? `<details class="ck-more"><summary>${fixes.length - 3} more to look at</summary><ul>${fixes.slice(3).map(f => `<li><b>${esc(f.title)}</b> ${esc(f.tip)}</li>`).join('')}</ul></details>` : ''}
         ${good.length ? `<details class="ck-more"><summary>What&rsquo;s already good (${good.length})</summary><ul>${good.map(g => `<li>${esc(g)}</li>`).join('')}</ul></details>` : ''}
+        <div class="ck-share"><button type="button" class="ck-share-btn">Share my score</button><span>Get a picture of your score to post in your server or on social media.</span></div>
         <div class="ck-cta"><p>${kind === 'discord' ? 'Want it set up right? I build and tune Discord servers: roles, onboarding, safety and bots.' : 'Want these fixed? I build fast, phone-friendly sites and can tune the one you have.'}</p>
           <button type="button" class="social-btn ck-ask">${kind === 'discord' ? 'Ask me to fix it' : 'Ask me about my site'}</button></div>
         <p class="ck-note">${kind === 'discord' ? 'Based on public invite info. Some settings (like AutoMod and role setup) can only be seen from inside the server.' : 'Scores come from Google Lighthouse on a simulated phone, and can move a few points between runs.'}</p>`;
@@ -249,7 +250,57 @@
         try { sessionStorage.setItem('dm-checkup', JSON.stringify({ kind, ...summary(), at: Date.now() })); } catch {}
         location.href = '/work/?from=checkup#quote';
       });
+      out.querySelector('.ck-share-btn').addEventListener('click', e => shareScore(e.currentTarget, { title, score, word, kind, facts, icon }));
       out.focus({ preventScroll: true }); out.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    // ---------- Share my score: a 1200x630 picture made right here in the browser ----------
+    async function shareScore(btn, { title, score, word, kind, facts, icon }) {
+      btn.disabled = true; const label = btn.textContent; btn.textContent = 'Making your picture…';
+      try {
+        await Promise.all(['64px Anton', '28px "Special Elite"', '600 26px "Work Sans"'].map(f => document.fonts.load(f).catch(() => {})));
+        const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'), INK = '#14110f', PAPER = '#efe6d2', MUSTARD = '#e3a92b', RED = '#b73b2c';
+        const col = score >= 85 ? '#4fae5c' : score >= 60 ? MUSTARD : '#e0573f';
+        x.fillStyle = INK; x.fillRect(0, 0, W, H);
+        // Bebop-style slabs
+        x.save(); x.translate(0, 0); x.rotate(-0.06); x.fillStyle = MUSTARD; x.fillRect(-40, 40, 760, 120); x.fillStyle = RED; x.fillRect(-40, 160, 700, 16); x.restore();
+        x.fillStyle = INK; x.font = '30px "Special Elite", "Courier New", monospace'; x.textBaseline = 'middle';
+        x.save(); x.rotate(-0.06); x.fillText(kind === 'discord' ? 'Discord server check-up' : 'Website check-up', 40, 92); x.restore();
+        // Score dial
+        const cx = 250, cy = 380, R = 150;
+        x.lineWidth = 30; x.strokeStyle = 'rgba(239,230,210,0.14)'; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
+        x.strokeStyle = col; x.lineCap = 'butt'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * score / 100); x.stroke();
+        x.fillStyle = PAPER; x.textAlign = 'center'; x.font = '150px Anton, Impact, sans-serif'; x.fillText(String(score), cx, cy - 6);
+        x.font = '28px "Special Elite", "Courier New", monospace'; x.fillStyle = 'rgba(239,230,210,0.7)'; x.fillText('out of 100', cx, cy + 82);
+        // Name, grade, facts
+        x.textAlign = 'left'; const L = 470, maxW = W - L - 60;
+        let tx = L;
+        if (icon) {
+          const img = await new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = icon; setTimeout(() => res(null), 3000); });
+          if (img) { x.save(); x.beginPath(); x.arc(L + 40, 262, 40, 0, Math.PI * 2); x.clip(); x.drawImage(img, L, 222, 80, 80); x.restore(); tx = L + 100; }
+        }
+        x.fillStyle = PAPER; let size = 72; x.font = `${size}px Anton, Impact, sans-serif`;
+        const name = String(title).toUpperCase().slice(0, 60);
+        while (x.measureText(name).width > maxW - (tx - L) && size > 36) { size -= 4; x.font = `${size}px Anton, Impact, sans-serif`; }
+        let shown = name; while (x.measureText(shown).width > maxW - (tx - L) && shown.length > 3) shown = shown.slice(0, -2);
+        x.fillText(shown === name ? name : shown.trimEnd() + '…', tx, 262);
+        x.fillStyle = col; x.font = '600 34px "Work Sans", system-ui, sans-serif'; x.fillText(word, L, 345);
+        x.fillStyle = 'rgba(239,230,210,0.85)'; x.font = '500 27px "Work Sans", system-ui, sans-serif';
+        facts.slice(0, 3).forEach((f, i) => x.fillText(String(f).slice(0, 60), L, 405 + i * 42));
+        // Footer strip
+        x.fillStyle = MUSTARD; x.fillRect(0, H - 78, W, 78);
+        x.fillStyle = INK; x.font = '600 28px "Work Sans", system-ui, sans-serif'; x.fillText('Check yours free: denizen-dismeigh.com/checkup', 40, H - 39);
+        x.textAlign = 'right'; x.font = '30px Anton, Impact, sans-serif'; x.fillText('DENIZEN TECHNOLOGIES', W - 40, H - 39);
+        const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+        if (!blob) throw new Error('no image');
+        const file = new File([blob], `${kind === 'discord' ? 'discord' : 'website'}-checkup-score.png`, { type: 'image/png' });
+        count(kind + '_share');
+        if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: `My ${kind === 'discord' ? 'Discord server' : 'website'} scored ${score}/100. Check yours free: https://www.denizen-dismeigh.com/checkup/` }); } catch {} }
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+        btn.textContent = 'Picture ready';
+      } catch { btn.textContent = 'Couldn’t make the picture'; }
+      setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 2500);
     }
 
     // ---------- Discord server ----------
@@ -291,7 +342,9 @@
       if (g.premium_subscription_count) chips.push(`<b>${esc(plural(g.premium_subscription_count, 'boost'))}</b>`);
       if (made && made.getFullYear() > 2014) chips.push(`Opened ${esc(made.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))}`);
       if (g.vanity_url_code) chips.push(`discord.gg/${esc(g.vanity_url_code)}`);
-      return { score, fixes, good, chips, title: g.name || 'Your server', sub: g.description ? String(g.description).slice(0, 160) : '',
+      const facts = [`${plural(members, 'member')}, ${Number(online).toLocaleString('en-US')} online`, ...(g.premium_subscription_count ? [plural(g.premium_subscription_count, 'boost')] : []), `Opened ${made && made.getFullYear() > 2014 ? made.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : ''}`].filter(f => !/^Opened $/.test(f));
+      const icon = g.icon && /^[a-f0-9_]+$/i.test(g.icon) && /^\d+$/.test(g.id || '') ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=128` : '';
+      return { score, fixes, good, chips, facts, icon, title: g.name || 'Your server', sub: g.description ? String(g.description).slice(0, 160) : '',
         summary: () => ({ name: g.name || '', link: `https://discord.gg/${inv.code}`, score, fixes: fixes.slice(0, 3).map(x => x.title) }) };
     }
     $('ck-discord-form').addEventListener('submit', async e => {
@@ -370,7 +423,9 @@
       const host = (() => { try { return new URL(lh.finalUrl || url).hostname.replace(/^www\./, ''); } catch { return url; } })();
       const chips = cats.map(([name, s]) => `<span class="ck-mini ck-${grade(s)[1]}">${s}</span> ${esc(name)}`);
       if (A['largest-contentful-paint']?.displayValue) chips.push(`Loads in <b>${esc(A['largest-contentful-paint'].displayValue)}</b> on a phone`);
-      return { score, fixes, good, chips, title: host, sub: 'Tested as a phone on mobile data',
+      const SHORT = { performance: 'Speed', accessibility: 'Ease of use', seo: 'Google', 'best-practices': 'Build' };
+      const facts = [cats.map(([, s, k]) => `${SHORT[k]} ${s}`).join('  ·  '), ...(A['largest-contentful-paint']?.displayValue ? [`Loads in ${A['largest-contentful-paint'].displayValue} on a phone`] : [])];
+      return { score, fixes, good, chips, facts, title: host, sub: 'Tested as a phone on mobile data',
         summary: () => ({ name: host, link: lh.finalUrl || url, score, fixes: fixes.slice(0, 3).map(x => x.title) }) };
     }
     let waitTimer = 0;
@@ -399,6 +454,6 @@
     });
   }
   </script>
-  <script src="/app.js?v=85" defer></script>
+  <script src="/app.js?v=86" defer></script>
 </body>
 </html>
