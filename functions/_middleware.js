@@ -57,8 +57,48 @@ async function withNotices(res, ctx, path) {
 }
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
-  const res = await withNotices(await route(ctx), ctx, path);
-  return withCSP(res, path);
+  const res = await route(ctx);
+  if (res.headers.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
+  const out = await withCSP(await withNotices(res, ctx, path), path);
+  return ctx.edgeKey ? edgeStore(ctx, out) : out;
+}
+// ---------- Edge cache ----------
+// Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's
+// cache for about a minute, so most visits skip the database and the page work entirely. Only plain GETs of public pages
+// with no query (tracking tags like ?src= are ignored) are kept; private-link pages, the dashboard, the stream overlay,
+// previews, hidden pages, maintenance mode and anything that sets a cookie never are. Browsers keep their usual rules.
+const EDGE_SECONDS = 60;
+const EDGE_SKIP = /^\/(dashboard|overlay|status|invoice|agree|sponsor|proposal|api|go)(\/|$)/;
+const TRACKING = /^(src|ref|utm_[a-z]+|fbclid|gclid|igshid|si)$/i;
+export function edgeKeyFor(request) {
+  if (request.method !== 'GET' || typeof caches === 'undefined') return null;
+  const url = new URL(request.url);
+  if (EDGE_SKIP.test(url.pathname) || !isPage(url.pathname)) return null;
+  for (const k of [...url.searchParams.keys()]) { if (!TRACKING.test(k)) return null; }
+  return new Request(`${url.origin}${url.pathname}?__edge=1`);
+}
+async function edgeLookup(ctx) {
+  const key = edgeKeyFor(ctx.request); if (!key) return null;
+  const hit = await caches.default.match(key).catch(() => null);
+  if (hit) {
+    const out = new Response(hit.body, hit);
+    const cc = hit.headers.get('X-Browser-Cache'); out.headers.delete('X-Browser-Cache');
+    if (cc && cc !== 'none') out.headers.set('Cache-Control', cc); else out.headers.delete('Cache-Control');
+    out.headers.set('X-Edge-Cache', 'HIT');
+    return out;
+  }
+  ctx.edgeKey = key;
+  return null;
+}
+function edgeStore(ctx, res) {
+  if (res.status !== 200 || res.headers.has('Set-Cookie') || !(res.headers.get('Content-Type') || '').includes('text/html') || /no-store|private/.test(res.headers.get('Cache-Control') || '') || Date.now() - outageAt < 60000) return res;
+  const copy = new Response(res.clone().body, res);
+  copy.headers.set('X-Browser-Cache', res.headers.get('Cache-Control') || 'none');
+  copy.headers.set('Cache-Control', `public, max-age=${EDGE_SECONDS}`);
+  const job = caches.default.put(ctx.edgeKey, copy).catch(() => {});
+  if (ctx.waitUntil) ctx.waitUntil(job);
+  const out = new Response(res.body, res); out.headers.set('X-Edge-Cache', 'MISS');
+  return out;
 }
 // ---------- Outage mode ----------
 // Public data the site shows (schedule, content, answers, Ship's Log...) is the same for everyone, so a recent good
@@ -116,5 +156,6 @@ async function route(ctx) {
       const res = await next(); const out = new Response(res.body, res); out.headers.set('Cache-Control', 'no-store'); return out;
     }
   } catch { outageAt = Date.now(); }  // the database didn't answer: pages still load, with the "resting" note
+  if (Date.now() - outageAt > 60000) { const hit = await edgeLookup(ctx); if (hit) return hit; }
   return next();
 }

@@ -36,8 +36,9 @@ globalThis.fetch = (u, o) => {
 if (typeof globalThis.caches === 'undefined') {
   const mem = new Map();
   globalThis.caches = { default: {
-    put: async (req, res) => { mem.set(String(req.url ?? req), { body: await res.arrayBuffer(), headers: [...res.headers] }); },
-    match: async req => { const hit = mem.get(String(req.url ?? req)); return hit ? new Response(hit.body.slice(0), { headers: hit.headers }) : undefined; },
+    put: async (req, res) => { const age = Number((res.headers.get('Cache-Control') || '').match(/max-age=(\d+)/)?.[1] ?? 31536000); mem.set(String(req.url ?? req), { body: await res.arrayBuffer(), headers: [...res.headers], until: Date.now() + age * 1000 }); },
+    match: async req => { const hit = mem.get(String(req.url ?? req)); return hit && hit.until > Date.now() ? new Response(hit.body.slice(0), { headers: hit.headers }) : undefined; },
+    clear: () => mem.clear(),
     delete: async req => mem.delete(String(req.url ?? req)),
   } };
 }

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=e579588863"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
-  <link rel="stylesheet" href="/dashboard.css?v=22">
+  <link rel="stylesheet" href="/dashboard.css?v=23">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -29,6 +29,7 @@
       <div class="dash-hero-bar" id="hero-bar" hidden>
         <span class="dash-chip dash-chip-ok"><span class="dash-dot" aria-hidden="true"></span>Signed in</span>
         <a href="/" class="dash-link">Back to the site</a>
+        <button type="button" class="dash-btn dash-small" id="sx-open" aria-keyshortcuts="Control+K /">Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="dash-btn dash-small" id="logout">Log out</button>
       </div>
     </header>
@@ -827,6 +828,12 @@
           <div id="csp-body"></div>
           <p class="dash-hint">The site only lets each page run its own scripts and a short list of embeds. If something it needs gets blocked, a feature can quietly stop working, so browsers report each block here (page and what was blocked; nothing about the visitor). Browser add-ons cause blocks too; those are filtered out. You get one phone alert for a new one, at most every 3 hours. If something shows up, share it when you ask for a fix.</p>
         </section>
+        <section class="dash-card" aria-labelledby="tr-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Deleted by mistake?</p><h2 id="tr-h">Trash</h2></div></div>
+          <p class="dash-msg" id="tr-msg" role="status"></p>
+          <div id="tr-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">Deleted client jobs, sponsor deals, case studies and content items (rates, FAQ, crew and so on) wait here for 30 days, then they&rsquo;re gone for good. Restore puts them back where they were.</p>
+        </section>
       </div>
 
       <div data-panel="help" hidden>
@@ -837,9 +844,11 @@
           <h3 class="dash-h3">Getting around</h3>
           <details class="dash-help-item"><summary>What's on each tab?</summary><p><b>Overview</b>: the Today card (next stream, what&rsquo;s waiting on you), today's numbers, site health, activity, where visitors come from and what they search. <b>Ko-fi goal</b>: your goal bar and past goals. <b>Content</b>: bounties, quotes, lore, verdicts, crew, rates, Work FAQ, pinned clip, Clip of the Month votes, YouTube row and special event. <b>Ship's Log</b>: answer Ask the Captain questions and moderate log entries. <b>Arcade</b>: scores, targets and weekly resets. <b>Clients</b>: quote requests, collab requests, client reviews, commissions and collab settings (including open nights), jobs, auditions, calendar and income. <b>Streams</b>: pre-stream checklist, death counter, go-live alerts, your stream schedule (repeats, skipped nights, one-time streams), the schedule graphic, OBS overlays and the QR code (with booth mode). <b>Notes</b>: private notes. <b>Alerts</b>: phone notifications. <b>Site</b>: banner, right-now line, maintenance mode and site look. <b>Security &amp; backups</b>: your devices, backup codes, login history, link check and site backups.</p></details>
           <details class="dash-help-item"><summary>Can I use this on my phone?</summary><p>Yes. Open the dashboard in Safari, tap Share, then Add to Home Screen. It works like an app, and phone alerts only work from the home-screen app on iPhone.</p></details>
+          <details class="dash-help-item"><summary>Find anything fast</summary><p>Press <b>Ctrl K</b> (or <b>/</b>), or tap Search at the top. Type a name, an email, a word from a note or a site item, and it finds clients, jobs, quote and collab requests, sponsor deals, case studies, questions and site content. Use the arrow keys and Enter, or tap a result to jump right to it.</p></details>
+          <details class="dash-help-item"><summary>Undo a delete</summary><p>Deleted jobs, sponsor deals, case studies and removed content items go to the Trash card in the Site tab for 30 days. Tap Restore to put one back just as it was, or Delete for good to clear it now. After 30 days they&rsquo;re gone for good on their own.</p></details>
           <h3 class="dash-h3">Stream & site</h3>
           <details class="dash-help-item"><summary>Put a message across every page</summary><p>Site tab, Site banner. Type a message, add a link if you want, and tap Show banner. Use the one-tap buttons for common ones like Live now or No stream tonight. Set Start at to schedule one for later.</p></details>
-          <details class="dash-help-item"><summary>Change what's on the site (bounties, quotes, lore&hellip;)</summary><p>Content tab. Pick a section, edit, then tap Save at the bottom. Changes are live right away.</p></details>
+          <details class="dash-help-item"><summary>Change what's on the site (bounties, quotes, lore&hellip;)</summary><p>Content tab. Pick a section, edit, then tap Save at the bottom. Changes show on the site within about a minute (pages are kept ready at Cloudflare for speed).</p></details>
           <details class="dash-help-item"><summary>Set up a Ko-fi goal</summary><p>Ko-fi goal tab. Fill in the name, amount and description, pick where it shows, and switch it on. When it’s done, End goal &amp; save it moves it to the Funded list.</p></details>
           <details class="dash-help-item"><summary>Plan a subathon or special stream</summary><p>Content tab, Special event. Set the name, times, an optional goal and a run of show. The event page and the home page countdown update on their own.</p></details>
           <details class="dash-help-item"><summary>Turn on client file uploads</summary><p>Clients can upload files from their client page once the site has somewhere private to keep them: a free Cloudflare R2 bucket (free up to 10 GB). In Cloudflare: <b>R2 Object Storage</b> &rarr; <b>Create bucket</b>, name it <code>dismeigh-uploads</code>, leave it private. Then <b>Workers &amp; Pages</b> &rarr; your site &rarr; <b>Settings</b> &rarr; <b>Bindings</b> &rarr; <b>Add</b> &rarr; <b>R2 bucket</b>: variable name <code>UPLOADS</code>, bucket <code>dismeigh-uploads</code>. Save, then redeploy (or push any change). The upload box appears on client pages by itself. Never make the bucket public.</p></details>
@@ -958,7 +967,14 @@
       </div>
     </div>
   </main>
+  <dialog class="sx" id="sx" aria-labelledby="sx-h">
+    <h2 class="sr-only" id="sx-h">Search the dashboard</h2>
+    <input type="search" id="sx-q" placeholder="Search clients, jobs, requests, deals, content…" autocomplete="off" spellcheck="false" maxlength="80" role="combobox" aria-expanded="true" aria-controls="sx-list" aria-autocomplete="list" aria-label="Search the dashboard">
+    <p class="sx-msg" id="sx-msg" role="status"></p>
+    <ul class="sx-list" id="sx-list" role="listbox" aria-label="Results"></ul>
+    <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
+  </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=76" defer></script>
+  <script src="/dashboard.js?v=78" defer></script>
 </body>
 </html>

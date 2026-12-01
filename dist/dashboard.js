@@ -452,7 +452,7 @@
     }
     $('content-body').innerHTML = `<button type="button" class="dash-btn dash-add" data-act="add">+ Add new (goes to the top)</button>
       ${items.length ? '' : '<p class="dash-note">Nothing here yet.</p>'}
-      ${items.map((it, i) => `<div class="dash-item"><div class="dash-item-num">#${i + 1}</div>${s.fields.map(f => fieldHtml(f, it[f.key], i)).join('')}
+      ${items.map((it, i) => `<div class="dash-item" data-focus="ct-${i}"><div class="dash-item-num">#${i + 1}</div>${s.fields.map(f => fieldHtml(f, it[f.key], i)).join('')}
         <div class="dash-item-actions">
           <button type="button" class="dash-btn dash-small" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move #${i + 1} up">Up</button>
           <button type="button" class="dash-btn dash-small" data-act="down" data-i="${i}" ${i === items.length - 1 ? 'disabled' : ''} aria-label="Move #${i + 1} down">Down</button>
@@ -475,7 +475,7 @@
     const b = e.target.closest('[data-act]'); if (!b) return;
     const i = Number(b.dataset.i), act = b.dataset.act;
     if (act === 'add') items.unshift(blank());
-    if (act === 'remove' && confirm('Remove this one? It’s gone from the site once you save.')) items.splice(i, 1);
+    if (act === 'remove' && confirm('Remove this one? It’s off the site once you save, and kept in the trash (Site tab) for 30 days.')) items.splice(i, 1);
     if (act === 'up' && i > 0) [items[i - 1], items[i]] = [items[i], items[i - 1]];
     if (act === 'down' && i < items.length - 1) [items[i + 1], items[i]] = [items[i], items[i + 1]];
     if (act === 'clearpin') items = [];
@@ -751,6 +751,22 @@
     $('er-body').innerHTML = (open.length ? `<ul class="dash-list">${open.map(row).join('')}</ul>` : '<p class="dash-note">No open errors. Everything&rsquo;s running smooth.</p>')
       + (done.length ? `<details class="dc-past"><summary>Fixed (${done.length})</summary><ul class="dash-list">${done.map(row).join('')}</ul><button type="button" class="dash-btn dash-small" data-er="clearFixed">Clear fixed</button></details>` : '');
   }
+  // ---------- Trash: deleted jobs, deals, case studies and content items, for 30 days ----------
+  let trashRows = [];
+  function drawTrash() {
+    $('tr-body').innerHTML = trashRows.length ? `<ul class="dash-list">${trashRows.map(t => `<li class="dash-row"><div class="dash-row-main"><b>${esc(t.label)}</b> <span class="dash-meta">${esc(t.what)}</span>
+      <div class="dash-meta">Deleted ${esc(when(t.at))} \u00b7 ${t.daysLeft} day${t.daysLeft === 1 ? '' : 's'} left</div></div>
+      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small dash-primary" data-tr="restore" data-id="${t.id}">Restore</button><button type="button" class="dash-btn dash-small dash-danger" data-tr="delete" data-id="${t.id}">Delete for good</button></div></li>`).join('')}</ul>`
+      : '<p class="dash-note">The trash is empty.</p>';
+  }
+  const loadTrash = async () => { const { status, data } = await api('trash'); if (status === 200) { trashRows = data.items || []; drawTrash(); } };
+  $('tr-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-tr]'); if (!b) return;
+    if (b.dataset.tr === 'delete' && !confirm('Delete this for good? It can\u2019t be brought back.')) return;
+    const { status, data } = await api('trash', { action: b.dataset.tr, id: Number(b.dataset.id) });
+    if (status !== 200) return flash($('tr-msg'), data.error || 'Couldn\u2019t do that.');
+    trashRows = data.items || []; drawTrash(); flash($('tr-msg'), b.dataset.tr === 'restore' ? `Restored ${data.restored || 'it'}. It\u2019s back where it was.` : 'Deleted for good.');
+  });
   // Blocked by the security rules (CSP reports)
   let cspRows = [];
   function drawCsp() {
@@ -838,7 +854,7 @@
   $('rv-days').addEventListener('change', loadVitals); $('rv-dev').addEventListener('change', loadVitals);
   loaders.site = async () => {
     loadDebut(); loadVitals();
-    loadErrs(); loadCsp();
+    loadErrs(); loadCsp(); loadTrash();
     const { data } = await api('site');
     const b = data.banner;
     $('b-text').value = b?.text || ''; $('b-link').value = b?.link || ''; $('b-until').value = toLocal(b?.until);
@@ -1896,7 +1912,7 @@
   let caseList = [];
   function drawCases(list) {
     if (list) caseList = list;
-    $('csl-body').innerHTML = caseList.length ? `<ul class="dash-list">${caseList.map(c => `<li class="dash-row"><div class="dash-row-main"><b>${esc(c.title)}</b> <span class="dash-meta">${esc(c.tag)}</span>
+    $('csl-body').innerHTML = caseList.length ? `<ul class="dash-list">${caseList.map(c => `<li class="dash-row" data-focus="cs-${c.id}"><div class="dash-row-main"><b>${esc(c.title)}</b> <span class="dash-meta">${esc(c.tag)}</span>
       <div class="dash-meta">${c.published ? 'On the Work page' : 'Not published'}${c.image ? ' \u00b7 has a picture' : ''}${c.review ? ' \u00b7 with their review' : ''}</div>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}</div>
       <div class="dash-row-actions"><button type="button" class="dash-btn dash-small${c.published ? '' : ' dash-primary'}" data-cs="publish" data-id="${c.id}" data-on="${c.published ? '0' : '1'}">${c.published ? 'Unpublish' : 'Publish'}</button>
       <button type="button" class="dash-btn dash-small dash-danger" data-cs="delete" data-id="${c.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No case studies yet. Open a finished job and use &ldquo;Make a case study&rdquo;.</p>';
@@ -1904,7 +1920,7 @@
   const loadCases = async () => { const r = await api('cases'); if (r.status === 200) drawCases(r.data.cases || []); };
   $('csl-body').addEventListener('click', async e => {
     const b = e.target.closest('[data-cs]'); if (!b) return;
-    if (b.dataset.cs === 'delete' && !confirm('Delete this case study? It comes off the Work page.')) return;
+    if (b.dataset.cs === 'delete' && !confirm('Delete this case study? It comes off the Work page and sits in the trash (Site tab) for 30 days.')) return;
     const { status, data } = await api('cases', { action: b.dataset.cs, id: Number(b.dataset.id), on: b.dataset.on === '1' });
     if (status !== 200) return flash($('csl-msg'), data.error || 'Couldn\u2019t do that.');
     drawCases(data.cases); flash($('csl-msg'), b.dataset.cs === 'publish' ? (b.dataset.on === '1' ? 'It\u2019s on your Work page now.' : 'Taken off the Work page.') : 'Deleted.');
@@ -1919,7 +1935,7 @@
     const today = sdToday();
     $('sd-body').innerHTML = deals.length ? `<ul class="dash-list">${deals.map(d => {
       const state = d.end < today ? 'Finished' : d.start > today ? 'Starts ' + sdDay(d.start) : 'Running';
-      return `<li class="dash-row"><div class="dash-row-main"><b>${esc(d.name)}</b>${d.package ? ` <span class="dash-meta">${esc(d.package)}</span>` : ''}
+      return `<li class="dash-row" data-focus="sd-${d.id}"><div class="dash-row-main"><b>${esc(d.name)}</b>${d.package ? ` <span class="dash-meta">${esc(d.package)}</span>` : ''}
         <div class="dash-meta">${esc(sdDay(d.start))} to ${esc(sdDay(d.end))} \u00b7 ${esc(state)} \u00b7 ${d.taps} tap${d.taps === 1 ? '' : 's'} (${d.people} ${d.people === 1 ? 'person' : 'people'})${d.segments.length ? ` \u00b7 ${d.segments.length} segment${d.segments.length === 1 ? '' : 's'}` : ''}</div>
         <div class="dash-meta">Tracked link: <b>/go/${esc(d.code)}</b>${d.token ? '' : ' \u00b7 report link turned off'}${d.note ? `<br>${esc(d.note)}` : ''}</div></div>
         <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-sd="go" data-id="${d.id}">Copy tracked link</button>
@@ -1958,7 +1974,7 @@
     if (act === 'go' || act === 'report') { const url = act === 'go' ? sdGo(d) : sdReport(d); try { await navigator.clipboard.writeText(url); flash($('sd-msg'), act === 'go' ? 'Tracked link copied.' : `Report link copied. Send it to ${d.name}.`); } catch { prompt('Copy this link:', url); } return; }
     if (act === 'edit') { sdEdit = d.id; sdFill(d); $('sd-form').hidden = false; return $('sd-name').focus(); }
     if (act === 'newlink' && d.token && !confirm('Make a new report link? The old one stops working.')) return;
-    if (act === 'delete' && !confirm(`Delete the ${d.name} deal? Its tracked link stops working and its tap counts are deleted.`)) return;
+    if (act === 'delete' && !confirm(`Delete the ${d.name} deal? Its tracked link stops working. It sits in the trash (Site tab) for 30 days if you change your mind.`)) return;
     const { status, data } = await api('sponsors', { action: act, id: d.id });
     if (status !== 200) return flash($('sd-msg'), data.error || 'Couldn\u2019t do that.');
     deals = data.deals || []; drawDeals();
@@ -2005,7 +2021,7 @@
   $('jb-body').addEventListener('click', async e => {
     if (e.target.closest('[data-job-cancel]')) { editingJob = null; return drawJobs(); }
     const ed = e.target.closest('[data-job-edit]'); if (ed) { editingJob = Number(ed.dataset.jobEdit); drawJobs(); return $('jf-client').focus(); }
-    const del = e.target.closest('[data-job-del]'); if (del && confirm('Delete this job?')) await clientAct({ action: 'jobDelete', id: Number(del.dataset.jobDel) });
+    const del = e.target.closest('[data-job-del]'); if (del && confirm('Delete this job? It goes to the trash (Site tab) for 30 days, so you can restore it.')) await clientAct({ action: 'jobDelete', id: Number(del.dataset.jobDel) });
   });
   $('jb-body').addEventListener('toggle', e => { const d = e.target.closest?.('[data-job-more]'); if (d) openMore = d.open ? Number(d.dataset.jobMore) : (openMore === Number(d.dataset.jobMore) ? null : openMore); }, true);
   $('jb-body').addEventListener('click', async e => {
@@ -2292,4 +2308,52 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   const offline = () => { document.body.classList.toggle('dash-offline', !navigator.onLine); };
   addEventListener('online', offline); addEventListener('offline', offline); offline();
+
+  // ---------- Search everything (Ctrl+K or /) ----------
+  (() => {
+    const dlg = $('sx'), box = $('sx-q'), list = $('sx-list'), msg = $('sx-msg');
+    if (!dlg) return;
+    let hits = [], sel = 0, timer = 0, seq = 0;
+    const draw = () => {
+      list.innerHTML = hits.map((h, i) => `<li role="option" id="sx-${i}" aria-selected="${i === sel}" data-i="${i}"><span class="sx-kind">${esc(h.kind)}</span><b>${esc(h.title)}</b>${h.text ? `<span class="sx-text">${esc(h.text)}</span>` : ''}</li>`).join('');
+      box.setAttribute('aria-activedescendant', hits.length ? `sx-${sel}` : '');
+      list.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
+    };
+    async function run() {
+      const q = box.value.trim(), me = ++seq;
+      if (q.length < 2) { hits = []; draw(); msg.textContent = 'Type at least 2 letters.'; return; }
+      msg.textContent = 'Searching…';
+      const r = await api(`search?q=${encodeURIComponent(q)}`).catch(() => null);
+      if (me !== seq) return;
+      if (!r || r.status !== 200) { msg.textContent = 'Search didn’t work. Try again.'; return; }
+      hits = r.data.results || []; sel = 0; draw();
+      msg.textContent = hits.length ? `${hits.length} found.` : 'Nothing found.';
+    }
+    function open() { if (dlg.open) return; dlg.showModal(); box.select(); if (box.value.trim().length >= 2) run(); else msg.textContent = 'Type at least 2 letters.'; }
+    async function go(h) {
+      if (!h) return;
+      dlg.close();
+      if (h.ckey) {
+        location.hash = 'content'; openTab('content', false);
+        const btn = document.querySelector(`#content-pick [data-content="${h.ckey}"]`);
+        if (btn && (await loadContent(h.ckey)) !== false) location.hash = `content:ct-${h.index || 0}`;
+        return;
+      }
+      location.hash = h.focus ? `${h.tab}:${h.focus}` : h.tab;
+      if (!h.focus) openTab(h.tab);
+    }
+    box.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+    box.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (hits.length) { sel = (sel + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; draw(); } }
+      else if (e.key === 'Enter') { e.preventDefault(); go(hits[sel]); }
+    });
+    list.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) go(hits[Number(li.dataset.i)]); });
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    $('sx-open')?.addEventListener('click', open);
+    document.addEventListener('keydown', e => {
+      if (document.body.classList.contains('dash-out') || !$('sx-open') || $('sx-open').closest('[hidden]')) return;
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) { e.preventDefault(); open(); }
+    });
+  })();
 })();

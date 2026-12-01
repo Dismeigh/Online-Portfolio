@@ -447,3 +447,73 @@ test('ship map: newest notices are in the page as served (no jump), safely escap
   assert.ok(!html.includes('<b>paint</b>'));
   assert.match(html, /<a class="new-link" href="\/garage\/">/);
 });
+
+test('trash: deleted jobs, deals, case studies and content items can be restored', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Oops Client', service: 'One-page website', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Oops Client');
+  await act({ action: 'jobShare', id: job.id, on: true }); await act({ action: 'jobRounds', id: job.id, rounds: 2 });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  await act({ action: 'jobDelete', id: job.id });
+  assert.ok(!(await A.get('/api/admin/clients')).json.jobs.some(j => j.id === job.id));
+  assert.equal((await S.visitor().get(`/api/job?s=${job.token}`)).status, 404);
+  let tr = (await A.get('/api/admin/trash')).json.items;
+  const t = tr.find(x => x.kind === 'job' && x.label.startsWith('Oops Client')); assert.ok(t); assert.equal(t.daysLeft, 30);
+  const r = await A.post('/api/admin/trash', { action: 'restore', id: t.id });
+  assert.equal(r.status, 200, r.text);
+  const back = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(back.client, 'Oops Client'); assert.equal(back.rounds, 2); assert.equal(back.token, job.token);
+  assert.equal((await A.post('/api/admin/trash', { action: 'restore', id: t.id })).status, 400);
+  // Content item removed by a save -> trash -> restore
+  const faq = (await A.get('/api/admin/content?key=faq')).json.faq;
+  await A.post('/api/admin/content', { key: 'faq', data: faq.slice(1) });
+  tr = (await A.get('/api/admin/trash')).json.items;
+  const ft = tr.find(x => x.kind === 'content' && x.what.includes('faq')); assert.ok(ft);
+  await A.post('/api/admin/trash', { action: 'restore', id: ft.id });
+  const faq2 = (await A.get('/api/admin/content?key=faq')).json.faq;
+  assert.equal(faq2.length, faq.length); assert.ok(faq2.some(x => JSON.stringify(x) === JSON.stringify(faq[0])));
+  // Deal with taps
+  await A.post('/api/admin/sponsors', { action: 'save', name: 'Trash Test Co', start: '2026-11-01', end: '2026-12-31', link: 'https://ttc.example' });
+  const deal = (await A.get('/api/admin/sponsors')).json.deals.find(d => d.name === 'Trash Test Co');
+  await S.visitor().get('/go/trash-test-co');
+  await A.post('/api/admin/sponsors', { action: 'delete', id: deal.id });
+  assert.equal((await S.visitor().get('/go/trash-test-co')).headers.get('location'), '/');
+  const dt = (await A.get('/api/admin/trash')).json.items.find(x => x.kind === 'deal');
+  await A.post('/api/admin/trash', { action: 'restore', id: dt.id });
+  const deal2 = (await A.get('/api/admin/sponsors')).json.deals.find(d => d.name === 'Trash Test Co');
+  assert.equal(deal2.taps, 1); assert.equal(deal2.token, deal.token);
+  // Delete for good
+  await A.post('/api/admin/sponsors', { action: 'delete', id: deal2.id });
+  const dt2 = (await A.get('/api/admin/trash')).json.items.find(x => x.kind === 'deal');
+  await A.post('/api/admin/trash', { action: 'delete', id: dt2.id });
+  assert.ok(!(await A.get('/api/admin/trash')).json.items.some(x => x.id === dt2.id));
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/trash')).status));
+});
+
+test('dashboard search finds jobs, requests, deals and content, and is private', async () => {
+  await A.post('/api/admin/clients', { action: 'jobSave', client: 'Zephyrine Bakery', service: 'One-page website', stage: 'progress', notes: 'Wants a pastry carousel' });
+  let r = await A.get('/api/admin/search?q=pastry');
+  assert.equal(r.status, 200);
+  const job = r.json.results.find(x => x.kind === 'Job'); assert.ok(job); assert.match(job.title, /Zephyrine/); assert.match(job.focus, /^job-\d+$/); assert.equal(job.tab, 'clients');
+  r = await A.get('/api/admin/search?q=' + encodeURIComponent('100%_'));
+  assert.equal(r.status, 200); assert.equal(r.json.results.length, 0);   // LIKE wildcards are literal
+  const faq = (await A.get('/api/admin/content?key=faq')).json.faq;
+  const word = String(faq[0].q || faq[0].question || Object.values(faq[0])[0]).split(/\s+/).find(w => w.length > 4).toLowerCase().replace(/[^a-z]/g, '');
+  r = await A.get('/api/admin/search?q=' + word);
+  assert.ok(r.json.results.some(x => x.ckey === 'faq' && Number.isInteger(x.index)));
+  assert.equal((await A.get('/api/admin/search?q=a')).json.results.length, 0);
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/search?q=pastry')).status));
+});
+
+test('edge cache: public pages are kept about a minute, private and query pages never', async () => {
+  const v = S.visitor();
+  const a = await v.get('/crew/'), b = await v.get('/crew/?src=card&utm_source=x');
+  assert.equal(a.status, 200); assert.ok(['MISS', 'HIT'].includes(a.headers.get('x-edge-cache')));
+  assert.equal(b.headers.get('x-edge-cache'), 'HIT');
+  assert.equal(b.text, a.text); assert.ok(b.headers.get('content-security-policy'));
+  assert.equal(b.headers.get('cache-control'), a.headers.get('cache-control'));   // browsers keep their usual rules
+  assert.ok(!b.headers.has('x-browser-cache'));
+  for (const p of ['/dashboard/', '/status/?s=abc', '/proposal/', '/crew/?preview=1', '/api/site', '/invoice/']) {
+    const r = await v.get(p); assert.equal(r.headers.get('x-edge-cache'), null, p);
+  }
+});
