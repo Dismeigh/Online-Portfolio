@@ -2,3 +2,7 @@
 .diary-today{ max-width: 40rem; margin: 1.2rem 0; padding: 0.9rem 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 var(--mustard); }
 .diary-list{ list-style: none; margin: 1rem 0 0; padding: 0; max-width: 40rem; display: grid; gap: 0.2rem; }
 .diary-entry{ padding: 0.7rem 0 0.7rem 1rem; border-left: 3px dashed var(--paper-dim); }
+.diary-today{ position: relative; }
+.diary-today:has(.diary-doodle), .diary-entry.has-doodle{ position: relative; padding-right: 4.2rem; }
+.diary-doodle{ position: absolute; top: 0.8rem; right: 0.6rem; image-rendering: pixelated; }
+.diary-today .diary-doodle{ top: 0.9rem; right: 0.9rem; }

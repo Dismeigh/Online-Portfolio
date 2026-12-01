@@ -1,4 +1,5 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.lost-cat{ display: block; width: min(240px, 70%); height: auto; margin: -0.6rem auto 0.8rem; }
 .lost-code{ margin: 0.2rem 0 0; font-family: var(--display); font-size: clamp(5rem, 22vw, 9rem); line-height: 0.9; color: var(--paper); }
 .lost-search{ display: grid; gap: 0.4rem; margin: 0 auto 1.2rem; max-width: 420px; text-align: left; }
 .lost-search label{ font-family: var(--typed); color: var(--paper-dim); font-size: 0.9rem; }

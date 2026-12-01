@@ -13,6 +13,8 @@
        /overlay/?w=arcade  Weekly arcade top 5     (suggested 420 x 330)
        /overlay/?w=tips    Ko-fi tip alerts        (suggested 800 x 260, see-through until a tip lands)
        /overlay/?w=deaths  Death counter           (suggested 420 x 200, hidden when no run is going)
+       /overlay/?w=cat     The ship's cat          (suggested 1920 x 340 along the bottom; reads today's diary page when
+                           the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands)
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -51,6 +53,20 @@
     .ov-deaths.hit { animation: hit 0.5s ease; }
     @keyframes hit { 0% { transform: translateX(0); } 20% { transform: translateX(-8px) rotate(-2deg); } 40% { transform: translateX(8px) rotate(2deg); } 60% { transform: translateX(-4px); } 100% { transform: none; } }
     @media (prefers-reduced-motion: reduce) { .ov-deaths.hit { animation: none; } }
+    /* The ship's cat */
+    .cat-stage { position: fixed; inset: 0; pointer-events: none; }
+    .cat-walker { position: absolute; bottom: 8px; left: 0; transition: none; }
+    .cat-walker svg { display: block; }
+    .cat-walker.left svg { transform: scaleX(-1); }
+    .cat-walker.hop { animation: catHop 0.5s ease-out 3; }
+    @keyframes catHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-34px); } }
+    .cat-say { position: absolute; bottom: 104px; max-width: 640px; padding: 12px 16px 14px; background: rgba(20, 17, 15, 0.94); border: 3px solid var(--paper); border-left: 10px solid var(--mustard);
+      box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5); font: 400 19px/1.35 "Special Elite", monospace; color: var(--paper); opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.5s ease; }
+    .cat-say.on { opacity: 1; transform: none; }
+    .cat-say b { display: block; margin-bottom: 4px; font: 400 18px/1.2 Anton, Impact, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mustard); }
+    .cat-heart { position: absolute; font: 700 34px/1 "Work Sans", sans-serif; color: var(--mustard); animation: heart 1.6s ease-out forwards; }
+    @keyframes heart { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-50px); } }
+    @media (prefers-reduced-motion: reduce) { .cat-walker.hop, .cat-heart { animation: none; } }
     @keyframes pop { 0% { transform: scale(0.96); } 50% { transform: scale(1.02); } 100% { transform: none; } }
   </style>
 </head>
@@ -140,7 +156,76 @@
       lastDeaths = d.count;
     }
 
-    if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
+    // The ship's cat: same pixel cat as the site footer (sprites copied from app.js). Walks, sits, naps;
+    // reads today's diary page out loud (in a speech box) when the overlay starts and every so often after
+    function cat() {
+      const SPR = {
+        sit: ['.........o...o..', '.........oo.oo..', '.........ooooo..', '........ooeooeo.', '........oooopoo.', '.........ooooo..', '....ooooooooo...', '...oossosssoo...', '..ooosossooooo..', 'o.oooooooowooo..', 'o.oooooooowwoo..', '.oooooooooowoo..', '..oo.oo..oo.oo..'],
+        walkA: ['............o.o.', '............ooo.', '...........ooeoo', 'o..........oooop', 'o.ooooooooooooo.', '.oosossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '..o..o.....o..o.', '.o...o.....o...o'],
+        walkB: ['............o.o.', '............ooo.', '...........ooeoo', '.o.........oooop', '.oooooooooooooo.', '..osossossoooo..', '..oooooooowwoo..', '..oooooooowwoo..', '...oo.......oo..', '...o.o.....o.o..'],
+        sleep: ['..........o.o...', '...ooooooooooo..', '..oossossoo--oo.', '.ooooooooooopoo.', 'ooooooooooooooo.', 'oooowwwwoooooo..', '.oooooooooooo...'],
+      };
+      const COL = { o: '#c9772f', s: '#8f4f1d', e: '#14110f', p: '#e58a9b', w: '#efe6d2', '-': '#14110f' };
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const bday = day.slice(5) === '12-01' && Number(day.slice(0, 4)) > 2026, HAT = ['..Y..', '..P..', '.PYP.', 'PYPYP'], HC = { Y: '#e3a92b', P: '#ec7fa0' };
+      const S = 6, HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 9 };
+      const svg = name => {
+        const rows = SPR[name], top = bday ? HAT.length - 1 : 0; let r = '';
+        rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
+        if (bday) HAT.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
+        return `<svg viewBox="0 ${-top} 16 ${rows.length + top}" width="${16 * S}" height="${(rows.length + top) * S}" shape-rendering="crispEdges">${r}</svg>`;
+      };
+      box.remove();
+      const stage = document.createElement('div'); stage.className = 'cat-stage';
+      const walker = document.createElement('div'); walker.className = 'cat-walker';
+      const say = document.createElement('div'); say.className = 'cat-say';
+      stage.append(say, walker); document.body.append(stage);
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let x = 40, dir = 1, mode = 'sit', frame = 0, until = Date.now() + 4000, pose = '';
+      const W = () => innerWidth - 16 * S - 20;
+      const draw = p => { if (p !== pose) { walker.innerHTML = svg(p); pose = p; } walker.style.transform = `translateX(${Math.round(x)}px)`; walker.classList.toggle('left', dir < 0); };
+      function tick() {
+        const now = Date.now();
+        if (now > until) {  // pick what to do next: mostly walk or sit, sometimes a long nap
+          const r = Math.random();
+          mode = still ? 'sit' : r < 0.45 ? 'walk' : r < 0.8 ? 'sit' : 'sleep';
+          until = now + (mode === 'sleep' ? 60000 + Math.random() * 120000 : mode === 'walk' ? 4000 + Math.random() * 8000 : 5000 + Math.random() * 15000);
+          if (mode === 'walk' && Math.random() < 0.5) dir = -dir;
+        }
+        if (mode === 'walk') {
+          frame++; x += dir * 3;
+          if (x > W() || x < 10) { dir = -dir; x = Math.max(10, Math.min(W(), x)); }
+          draw(frame % 4 < 2 ? 'walkA' : 'walkB');
+        } else draw(mode);
+        say.style.left = `${Math.max(12, Math.min(innerWidth - 670, x - 40))}px`;
+      }
+      draw('sit'); setInterval(tick, 120);
+      // Today's diary page in a speech box for 20 seconds
+      async function read() {
+        const d = await get('/api/cat'); const t = d?.today; if (!t?.text) return;
+        say.innerHTML = `<b>${bday ? 'The cat&rsquo;s birthday!' : 'The ship&rsquo;s cat'} &middot; diary, day ${esc(t.n)}</b>${esc(t.text)}`;
+        mode = 'sit'; until = Date.now() + 22000; draw('sit');  // wakes up to read
+        say.classList.add('on'); setTimeout(() => say.classList.remove('on'), 20000);
+      }
+      const every = q.has('every') ? Math.max(0, Number(q.get('every')) || 0) : 40;
+      setTimeout(read, 5000); if (every) setInterval(read, every * 60000);
+      // A Ko-fi tip makes it hop and drop a heart
+      const seenTips = new Set(); let firstTips = true;
+      async function tipCheck() {
+        const d = await get('/api/tips'); let fresh = false;
+        for (const t of d?.tips || []) { if (!seenTips.has(t.id)) { seenTips.add(t.id); if (!firstTips) fresh = true; } }
+        firstTips = false;
+        if (fresh || q.get('test') === '1' && !tipCheck.tested) {
+          tipCheck.tested = true; mode = 'sit'; until = Date.now() + 6000; draw('sit');
+          walker.classList.remove('hop'); void walker.offsetWidth; walker.classList.add('hop');
+          const h = document.createElement('span'); h.className = 'cat-heart'; h.textContent = '\u2665'; h.style.left = `${x + 40}px`; h.style.bottom = '100px'; stage.append(h); setTimeout(() => h.remove(), 1700);
+        }
+      }
+      tipCheck(); setInterval(tipCheck, 15000);
+    }
+
+    if (w === 'cat') cat();
+    else if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
     else if (w === 'tips') { if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }); next(); } tips(); setInterval(tips, 10000); }
     else if (w === 'log') { log(); setInterval(log, 30000); setInterval(() => { at++; showLog(); }, 9000); }
     else if (w === 'arcade') { arcade(); setInterval(() => { gi++; arcade(); }, 15000); }

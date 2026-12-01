@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=b929b62dd0"><link rel="stylesheet" href="/css/cat.css?v=2a7dc2666b">
+  <link rel="stylesheet" href="/core.css?v=b929b62dd0"><link rel="stylesheet" href="/css/cat.css?v=5659b49f55">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Cat’s Diary", "item": "https://www.denizen-dismeigh.com/cat/"}]}</script>
 </head>
@@ -191,22 +191,48 @@
     document.querySelectorAll('.sweep').forEach(el => io.observe(el));
 
 
+    // Pixel doodles for diary pages (the server picks which one fits a page)
+    const PAL = { k: '#14110f', o: '#c9772f', b: '#b07a45', B: '#7a5030', w: '#efe6d2', y: '#e3a92b', r: '#c8432f', g: '#3a9a50', G: '#23683a', l: '#8fb8d8', p: '#e58a9b', t: '#3f8f8c', n: '#8a7f73', O: '#e08a2c' };
+    const DOODLE = {
+      box: ['..o......o..', '..oo....oo..', '.bbbbbbbbbb.', '.bBBBBBBBBb.', '.bbbbbbbbbb.', '.bbbbBBbbbb.', '.bbbbbbbbbb.', '.BBBBBBBBBB.'],
+      sun: ['.....y.....', '..y..y..y..', '...yyyyy...', '..yyyyyyy..', 'yyyyyyyyyyy', '..yyyyyyy..', '...yyyyy...', '..y..y..y..', '.....y.....'],
+      stream: ['kkkkkkkkkkkk', 'kttttttttttk', 'kttrrtttttwk', 'kttrrttttttk', 'kttttttttttk', 'kkkkkkkkkkkk', '.....kk.....', '...kkkkkk...'],
+      tree: ['.....y.....', '....ggg....', '...ggrgg...', '..ggggygg..', '...ggggg...', '..ggrgggg..', '.ggggggygg.', '.....BB....', '.....BB....'],
+      pumpkin: ['.....G.....', '....GG.....', '..OOOOOOO..', '.OOkOOOkOO.', '.OOOOOOOOO.', '.OOkkkkkOO.', '..OOOOOOO..'],
+      fish: ['.....lll....', 'l..lllllll..', 'll.llllllkl.', 'llllllllllll', 'll.lllllllll', 'l..lllllll..', '.....lll....'],
+      bird: ['....kk.....', '...kllk....', '..kllllky..', '.kllllllk..', 'klllllllk..', '...kkkk....'],
+      car: ['...rrrrr....', '..rlllllr...', '.rrrrrrrrrr.', 'rrrrrrrrrrrr', 'rrrrrrrrrrrr', '.kk......kk.'],
+      cup: ['..w..w....', '...w..w...', '.rrrrrrr..', '.rwwwwwrrr', '.rwwwwwr.r', '.rwwwwwrrr', '.rwwwwwr..', '..rrrrr...'],
+      keys: ['kkkkkkkkkkkk', 'kwnwnwnwnwnk', 'knwnwnwnwnwk', 'kwnwwwwwwnwk', 'kkkkkkkkkkkk'],
+      stars: ['........w...', '..y.........', '.......yyy..', '......yy....', '......yy..w.', '.w.....yyy..', '....w.......'],
+      nap: ['.......www..', '.........w..', '........w...', '.......www..', '.www........', '...w........', '..w.........', '.www........'],
+      cake: ['.....y.....', '.....r.....', '.....w.....', '..ppppppp..', '..wwwwwww..', '..ppppppp..', '.yyyyyyyyy.'],
+    };
+    const doodle = key => {
+      const rows = DOODLE[key]; if (!rows) return null;
+      const w = Math.max(...rows.map(x => x.length)), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('viewBox', `0 0 ${w} ${rows.length}`); svg.setAttribute('width', w * 4); svg.setAttribute('height', rows.length * 4);
+      svg.setAttribute('shape-rendering', 'crispEdges'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('diary-doodle');
+      rows.forEach((row, y) => [...row].forEach((c, x) => { if (!PAL[c]) return; const r = document.createElementNS(ns, 'rect'); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1.02); r.setAttribute('height', 1.02); r.setAttribute('fill', PAL[c]); svg.append(r); }));
+      return svg;
+    };
     fetch('/api/cat?diary=1').then(r => r.ok ? r.json() : null).then(d => {
       const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
       const when = k => new Date(`${k}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
       if (d && d.today) {
-        document.getElementById('diary-today-day').textContent = `Day ${d.today.n} \u00b7 today, ${when(d.today.day)}${d.today.stream ? ' \u00b7 stream day' : ''}`;
+        document.getElementById('diary-today-day').textContent = `Day ${d.today.n} \u00b7 today, ${when(d.today.day)}${d.today.birthday ? ' \u00b7 the cat\u2019s birthday!' : d.today.stream ? ' \u00b7 stream day' : ''}`;
         document.getElementById('diary-today-text').textContent = d.today.text;
+        const dt = doodle(d.today.doodle); if (dt) document.getElementById('diary-today').append(dt);
         document.getElementById('diary-today').hidden = false;
       }
       const list = ((d && d.entries) || []).filter(e => e.day !== d?.today?.day);
-      document.getElementById('diary-list').replaceChildren(...list.map(e => { const li = el('li', 'diary-entry'); li.append(el('p', 'diary-day', `Day ${e.n} \u00b7 ${when(e.day)}${e.stream ? ' \u00b7 stream day' : ''}`), el('p', 'diary-text', e.text)); return li; }));
+      document.getElementById('diary-list').replaceChildren(...list.map(e => { const li = el('li', 'diary-entry'); li.append(el('p', 'diary-day', `Day ${e.n} \u00b7 ${when(e.day)}${e.birthday ? ' \u00b7 birthday' : e.stream ? ' \u00b7 stream day' : ''}`), el('p', 'diary-text', e.text)); const dd = doodle(e.doodle); if (dd) { li.classList.add('has-doodle'); li.append(dd); } return li; }));
       document.getElementById('diary-empty').textContent = list.length ? '' : (d?.today ? 'That\u2019s the first page. Come back tomorrow for the next one.' : 'The diary starts soon.');
     }).catch(() => { document.getElementById('diary-empty').textContent = 'The cat is hiding its diary right now. Try again later.'; });
 
 
   }
   </script>
-  <script src="/app.js?v=86" defer></script>
+  <script src="/app.js?v=87" defer></script>
 </body>
 </html>

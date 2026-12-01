@@ -375,12 +375,15 @@ if (!window.__dismeighErrors) {
       birthday: party, anniversary: party, newyear: party, july4: flag, veterans: flag, memorial: flag, presidents: flag };
     const HAT_X = { sit: 9, walkA: 11, walkB: 11, sleep: 9 };
     const svg = name => {
-      const rows = SPRITES[name], w = 16, h = rows.length, hat = HATS[document.documentElement.dataset.season]; let r = '';
+      const rows = SPRITES[name], w = 16, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
       rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       const top = hat ? hat.length - 1 : 0;
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
       return `<svg viewBox="0 ${-top} ${w} ${h + top}" width="${w * 3}" height="${(h + top) * 3}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
     };
+    // The cat came aboard Dec 1, 2026: every Dec 1 after that is its birthday (party hat all day)
+    const etDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    const catBday = () => etDay.slice(5) === '12-01' && Number(etDay.slice(0, 4)) > 2026;
     const wrap = document.createElement('div'); wrap.className = 'ship-cat';
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cat-btn'; btn.setAttribute('aria-label', 'The ship’s cat. Tap to check on it.');
     const bub = document.createElement('div'); bub.className = 'cat-bubble'; bub.hidden = true; bub.setAttribute('role', 'status');
@@ -405,7 +408,8 @@ if (!window.__dismeighErrors) {
       const mood = live() ? 'nap' : st.mood;
       bub.replaceChildren();
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
-      const l = document.createElement('p'); l.textContent = extra || pick(LINES[mood]);
+      const yrs = Number(etDay.slice(0, 4)) - 2026;
+      const l = document.createElement('p'); l.textContent = extra || (catBday() && !live() ? `It’s the cat’s birthday! ${yrs} year${yrs === 1 ? '' : 's'} aboard the ship. Party hat: on.` : pick(LINES[mood]));
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read the cat\u2019s diary';
@@ -446,7 +450,7 @@ if (!window.__dismeighErrors) {
     // "Cat spotter" secret (counted only in this browser).
     const PEEK = ['..o.....o...', '..oo...oo...', '..ooooooo...', '.ooeoooeoo..', '.oooopoooo..', '..ooooooo...', 'oo.......oo.'];
     const peekSvg = () => {
-      const hat = HATS[document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
+      const hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
       PEEK.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${3 + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
       return `<svg viewBox="0 ${-top} 12 ${PEEK.length + top}" width="48" height="${(PEEK.length + top) * 4}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;

@@ -50,3 +50,6 @@ test('the service worker precaches files that exist', () => {
   const list = JSON.parse(sw.match(/PRECACHE = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
   for (const u of list) assert.ok(fs.existsSync(path.join(DIST, u.split('?')[0])), u);
 });
+test('an unknown page gets the 404 page with the cat', async () => {
+  const r = await v.get('/no-such-page/'); assert.equal(r.status, 404); assert.match(r.text, /knocked this page off the desk/);
+});

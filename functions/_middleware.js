@@ -59,9 +59,9 @@ async function withNotices(res, ctx, path) {
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
   const res = await route(ctx);
-  if (res.headers.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
+  if (res?.headers?.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
   const out = await withCSP(await withNotices(res, ctx, path), path);
-  return ctx.edgeKey ? edgeStore(ctx, out) : out;
+  return ctx.edgeKey && out ? edgeStore(ctx, out) : out;
 }
 // ---------- Edge cache ----------
 // Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's

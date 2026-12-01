@@ -592,3 +592,13 @@ test('ship’s cat writes about real stream days (logged streams and going live)
   const r = (await S.visitor().get('/api/cat?diary=1')).json;
   assert.ok(r.today.stream); assert.match(r.today.text, /crew member|live|stream|chat/i);
 });
+
+test('ship’s cat: birthday every Dec 1 and doodles on diary pages', async () => {
+  const { diaryPage, catDiary, isCatBirthday, doodleFor } = await import('../lib/shipcat.js');
+  assert.equal(isCatBirthday('2026-12-01'), false); assert.equal(isCatBirthday('2027-12-01'), true);
+  assert.match(diaryPage('2027-12-01'), /birthday.*1 year aboard/i); assert.match(diaryPage('2029-12-01'), /3 years/);
+  const d = catDiary(Date.parse('2027-12-02T17:00:00Z'), 5);
+  assert.equal(d.entries[1].birthday, 1); assert.equal(d.entries[1].doodle, 'cake');
+  assert.equal(doodleFor('Sat in three boxes.'), 'box'); assert.equal(doodleFor('Nothing here.'), '');
+  const ov = await S.visitor().get('/overlay/?w=cat'); assert.equal(ov.status, 200); assert.match(ov.text, /function cat\(\)/);
+});
