@@ -72,6 +72,9 @@ def shoot(browser, url, size):
     try: page.wait_for_load_state('networkidle', timeout=8000)
     except Exception: pass
     page.wait_for_timeout(1500)
+    # Anything still saying "Loading..." (like the arcade scoreboard) gets up to 8 s more to fill in
+    try: page.wait_for_function('() => !/Loading\u2026|Loading\.\.\./.test(document.body.innerText)', timeout=8000)
+    except Exception: pass
     page.evaluate('() => { document.activeElement?.blur?.(); scrollTo(0, 0); }'); page.wait_for_timeout(300)
     masks = [page.locator(sel) for sel in MASK]
     png = page.screenshot(full_page=True, animations='disabled', caret='hide', mask=masks, mask_color='#ff00ff')
