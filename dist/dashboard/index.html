@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=c0edbec0ef"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
-  <link rel="stylesheet" href="/dashboard.css?v=17">
+  <link rel="stylesheet" href="/core.css?v=ce6aa312cf"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
+  <link rel="stylesheet" href="/dashboard.css?v=20">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -463,6 +463,15 @@
         <section class="dash-card" aria-labelledby="inc-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Money in</p><h2 id="inc-h">Income</h2></div><button type="button" class="dash-btn dash-small" id="inc-csv">Download spreadsheet</button></div>
           <div id="inc-body"><p class="dash-note">Loading&hellip;</p></div>
+          <h3 class="dash-h3">Tax set-aside</h3>
+          <div class="dash-tax-set">
+            <div><label for="tx-rate">Set aside (% of profit)</label><input id="tx-rate" type="number" min="0" max="60" step="0.5" inputmode="decimal"></div>
+            <label class="dash-check-line"><input type="checkbox" id="tx-remind"> <span>Remind me a week before each due date</span></label>
+            <button type="button" class="dash-btn dash-small" id="tx-save">Save</button>
+          </div>
+          <p class="dash-msg" id="tx-msg" role="status"></p>
+          <div id="tx-body"></div>
+          <p class="dash-hint">Uses the profit above (Ko-fi money and client payments, minus expenses), split into the four US estimated-tax periods. Many self-employed people set aside 25&ndash;30%; whoever does your taxes can tell you the right number for you. Not tax advice.</p>
           <h3 class="dash-h3">Expenses</h3>
           <div class="dash-pay-form dash-exp-form">
             <div><label for="ex-amt">Amount</label><input id="ex-amt" inputmode="decimal" placeholder="12.99"></div>
@@ -815,6 +824,7 @@
           <details class="dash-help-item"><summary>Change what's on the site (bounties, quotes, lore&hellip;)</summary><p>Content tab. Pick a section, edit, then tap Save at the bottom. Changes are live right away.</p></details>
           <details class="dash-help-item"><summary>Set up a Ko-fi goal</summary><p>Ko-fi goal tab. Fill in the name, amount and description, pick where it shows, and switch it on. When it’s done, End goal &amp; save it moves it to the Funded list.</p></details>
           <details class="dash-help-item"><summary>Plan a subathon or special stream</summary><p>Content tab, Special event. Set the name, times, an optional goal and a run of show. The event page and the home page countdown update on their own.</p></details>
+          <details class="dash-help-item"><summary>Turn on client file uploads</summary><p>Clients can upload files from their client page once the site has somewhere private to keep them: a free Cloudflare R2 bucket (free up to 10 GB). In Cloudflare: <b>R2 Object Storage</b> &rarr; <b>Create bucket</b>, name it <code>dismeigh-uploads</code>, leave it private. Then <b>Workers &amp; Pages</b> &rarr; your site &rarr; <b>Settings</b> &rarr; <b>Bindings</b> &rarr; <b>Add</b> &rarr; <b>R2 bucket</b>: variable name <code>UPLOADS</code>, bucket <code>dismeigh-uploads</code>. Save, then redeploy (or push any change). The upload box appears on client pages by itself. Never make the bucket public.</p></details>
           <details class="dash-help-item"><summary>Ask a client for files and info</summary><p>Clients tab, open the job, then Agreement, client link, invoice &amp; payments. Under &ldquo;What you need from them&rdquo;, type one item per line and Save list. It shows on their client page as a checklist. Each time they tick something, you get an alert, and the job shows &ldquo;Waiting on client: 2 of 3&rdquo;.</p></details>
           <details class="dash-help-item"><summary>Show open collab nights</summary><p>Clients tab, Collabs. Tick the nights of the week you&rsquo;re open and add a time if you like. The press kit page lists the next open dates (3 weeks ahead). Tap a date in the dashboard to mark it taken, then Save. Streamers can pick a night in the request form.</p></details>
           <details class="dash-help-item"><summary>Update the game backlog</summary><p>Content tab, Game backlog. Add games as Playing now, Up next, Beaten or Dropped. It shows on the Shelf page above your Verdicts.</p></details>
@@ -931,6 +941,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=71" defer></script>
+  <script src="/dashboard.js?v=74" defer></script>
 </body>
 </html>

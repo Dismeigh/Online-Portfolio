@@ -105,7 +105,11 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
   const mw = await import(pathToFileURL(path.join(FUNCS, '_middleware.js')).href);
   const DB = makeDB();
   const ASSETS = { fetch: async u => asset(new URL(u.url ?? u).pathname) || new Response('Not found', { status: 404 }) };
-  const env = { ASSETS, ARCADE: DB, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...extraEnv };
+  // In-memory stand-in for an R2 bucket (client file uploads)
+  const r2 = new Map();
+  const UPLOADS = { put: async (k, v) => { r2.set(k, new Uint8Array(v instanceof ArrayBuffer ? v : v.buffer ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : await new Response(v).arrayBuffer())); return {}; },
+    get: async k => (r2.has(k) ? { body: new Blob([r2.get(k)]).stream(), size: r2.get(k).length } : null), delete: async k => { r2.delete(k); }, _keys: () => [...r2.keys()] };
+  const env = { ASSETS, ARCADE: DB, UPLOADS, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...extraEnv };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host}`);

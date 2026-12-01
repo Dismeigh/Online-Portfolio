@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Proposal | Denizen Technologies</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#14110f">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=ce6aa312cf"><link rel="stylesheet" href="/css/proposal.css?v=2a11469e76">
+</head>
+<body class="client-page invoice-page">
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <main class="client-wrap pp-wrap">
+    <article class="invoice proposal" aria-live="polite">
+      <header class="inv-head">
+        <div><p class="inv-brand">Denizen Technologies</p><p class="inv-from">Dismeigh &middot; denizen.dismeigh@gmail.com</p></div>
+        <div class="inv-meta"><p class="inv-word">Proposal</p><p id="pp-date"></p></div>
+      </header>
+      <p class="inv-loading" id="pp-loading">Loading&hellip;</p>
+      <div id="pp-body" hidden>
+        <p class="inv-to"><span>Prepared for</span><b id="pp-client"></b><span id="pp-service"></span></p>
+        <p class="pp-intro" id="pp-intro" hidden></p>
+        <fieldset class="pp-options" id="pp-options"><legend>Pick the option that fits</legend></fieldset>
+        <dl class="ag-list">
+          <dt id="pp-time-t">Timeline</dt><dd id="pp-time"></dd>
+          <dt id="pp-pay-t">Payment</dt><dd id="pp-pay"></dd>
+          <dt id="pp-extra-t">Also agreed</dt><dd id="pp-extra"></dd>
+        </dl>
+        <p class="ag-small">Anything not listed in your option, like extra pages, features or rounds, gets quoted separately before any work starts.<span id="pp-valid"></span></p>
+        <form id="pp-form" class="ag-form" novalidate>
+          <p class="pp-chosen" id="pp-chosen"></p>
+          <label for="pp-name">Type your full name to accept</label>
+          <input id="pp-name" maxlength="80" autocomplete="name" required>
+          <label class="ag-check"><input type="checkbox" id="pp-agree"> I accept this option and agree to the terms above. This becomes our signed agreement.</label>
+          <button type="submit" class="social-btn inv-pay" id="pp-send">Accept proposal</button>
+          <p class="ag-msg" id="pp-msg" role="alert"></p>
+        </form>
+        <div id="pp-done" hidden><p class="inv-stamp is-paid" id="pp-stamp"></p><p class="pp-next" id="pp-next"></p></div>
+        <p class="inv-actions"><button type="button" class="social-btn" id="pp-print">Print or save as PDF</button></p>
+      </div>
+    </article>
+    <p class="client-foot">This proposal is private: only people with this link can see it. Questions? <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+  </main>
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const code = new URLSearchParams(location.search).get('p') || '';
+    history.replaceState(null, '', location.pathname + '?p=' + encodeURIComponent(code));
+    $('pp-print').addEventListener('click', () => print());
+    const day = d => new Date(d + 'T12:00:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
+    const show = (id, v) => { $(id).textContent = v || ''; $(id).hidden = !v; $(id + '-t').hidden = !v; };
+    let P = null;
+    const chosen = () => { const r = document.querySelector('[name="pp-opt"]:checked'); return r ? Number(r.value) : -1; };
+    const syncChosen = () => { const o = P.options[chosen()]; $('pp-chosen').textContent = o ? `You’re accepting: ${o.name}${o.price ? ` · ${o.price}` : ''}` : ''; };
+    const draw = d => {
+      P = d;
+      $('pp-date').textContent = day(d.made); $('pp-client').textContent = d.client; $('pp-service').textContent = d.service || '';
+      if (d.intro) { $('pp-intro').textContent = d.intro; $('pp-intro').hidden = false; }
+      const box = $('pp-options'); box.querySelectorAll('label').forEach(x => x.remove());
+      d.options.forEach((o, i) => {
+        const lab = document.createElement('label'), r = document.createElement('input'), card = document.createElement('span');
+        lab.className = 'pp-opt' + (d.accepted && d.accepted.option === i ? ' is-picked' : '');
+        r.type = 'radio'; r.name = 'pp-opt'; r.value = i; r.checked = d.accepted ? d.accepted.option === i : i === d.pick; r.disabled = !!d.accepted || d.expired;
+        const h = document.createElement('b'); h.className = 'pp-name'; h.textContent = o.name;
+        const pr = document.createElement('span'); pr.className = 'pp-price'; pr.textContent = o.price || '';
+        card.className = 'pp-card'; card.append(h, pr);
+        if (d.options.length > 1 && i === d.pick && !d.accepted) { const tag = document.createElement('span'); tag.className = 'pp-tag'; tag.textContent = 'Recommended'; card.append(tag); }
+        if (o.summary) { const s = document.createElement('span'); s.className = 'pp-sum'; s.textContent = o.summary; card.append(s); }
+        const pts = [...(o.points ? o.points.split('\n') : []), ...(o.rounds != null ? [`${o.rounds} round${o.rounds === 1 ? '' : 's'} of changes`] : [])];
+        if (pts.length) { const ul = document.createElement('ul'); pts.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.append(li); }); card.append(ul); }
+        lab.append(r, card); box.append(lab);
+      });
+      box.addEventListener('change', syncChosen); syncChosen();
+      show('pp-time', d.timeline); show('pp-pay', d.payment); show('pp-extra', d.extra);
+      $('pp-valid').textContent = d.valid && !d.accepted ? ` This proposal is good until ${day(d.valid)}.` : '';
+      if (d.accepted) {
+        $('pp-form').hidden = true; $('pp-done').hidden = false;
+        $('pp-stamp').textContent = `Accepted by ${d.accepted.name} · ${new Date(d.accepted.at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+        $('pp-next').innerHTML = d.accepted.agreement ? `This is now your signed agreement. <a href="/agree/?a=${encodeURIComponent(d.accepted.agreement)}">View it</a>.` : 'Dismeigh will be in touch with next steps.';
+      } else if (d.expired) { $('pp-form').hidden = true; $('pp-done').hidden = false; $('pp-stamp').textContent = 'This proposal has expired. Ask Dismeigh for a fresh one.'; $('pp-stamp').classList.remove('is-paid'); }
+      $('pp-loading').hidden = true; $('pp-body').hidden = false;
+    };
+    fetch('/api/job?p=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(d => {
+      if (d.error) { $('pp-loading').textContent = d.error; return; }
+      draw(d);
+    }).catch(() => { $('pp-loading').textContent = 'Couldn’t load. Check your connection and refresh.'; });
+    $('pp-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (chosen() < 0) { $('pp-msg').textContent = 'Pick one of the options above.'; return; }
+      if (!$('pp-agree').checked) { $('pp-msg').textContent = 'Tick the box to agree.'; return; }
+      $('pp-msg').textContent = 'Sending…'; $('pp-send').disabled = true;
+      try {
+        const r = await fetch('/api/job', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ accept: true, p: code, option: chosen(), name: $('pp-name').value, agree: true }) });
+        const d = await r.json();
+        if (!r.ok) { $('pp-msg').textContent = d.error || 'That didn’t go through. Try again.'; if (d.field) $(d.field)?.focus(); }
+        else { $('pp-msg').textContent = ''; draw(d); }
+      } catch { $('pp-msg').textContent = 'That didn’t go through. Check your connection.'; }
+      $('pp-send').disabled = false;
+    });
+  })();
+  </script>
+</body>
+</html>

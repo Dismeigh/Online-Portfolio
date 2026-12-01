@@ -261,3 +261,85 @@ test('voice casting sheet: page and content work, empty parts stay off', async (
   const c = (await v.get('/api/content/casting')).json.casting;
   assert.equal(c.headline, 'Voice actor script'); assert.equal(c.types, 'Knight\nVillain'); assert.equal(c.demo, '');
 });
+
+test('proposals: client picks an option, it becomes the signed agreement once', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Lantern Cafe', service: 'Multi-page website', stage: 'quote' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Lantern Cafe');
+  assert.equal((await act({ action: 'proposalSave', id: job.id, proposal: { options: [{ name: '' }] } })).status, 400);
+  await act({ action: 'proposalSave', id: job.id, proposal: { intro: 'Hi!', pick: 1, payment: '50% to start', options: [
+    { name: 'Basic', price: '$300', points: 'One page', rounds: 1 }, { name: 'Standard <b>', price: '$750', summary: 'Up to 5 pages', points: 'Five pages\nContact form', rounds: 2 }, { name: '' }] } });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(job.proposal.options.length, 2); assert.equal(job.proposal.options[1].name, 'Standard <b>');
+  const v = S.visitor(), p = job.prop_token;
+  const view = (await v.get(`/api/job?p=${p}`)).json;
+  assert.equal(view.client, 'Lantern Cafe'); assert.equal(view.pick, 1); assert.equal(view.accepted, null);
+  assert.equal((await v.post('/api/job', { accept: true, p, option: 1, name: 'Jo', agree: false })).status, 400);
+  assert.equal((await v.post('/api/job', { accept: true, p, option: 5, name: 'Jo Lantern', agree: true })).status, 400);
+  const ok = await v.post('/api/job', { accept: true, p, option: 1, name: 'Jo Lantern', agree: true });
+  assert.equal(ok.status, 200, ok.text); assert.equal(ok.json.accepted.name, 'Jo Lantern'); assert.ok(ok.json.accepted.agreement);
+  assert.equal((await v.post('/api/job', { accept: true, p, option: 0, name: 'Jo Lantern', agree: true })).status, 400);
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(job.stage, 'booked'); assert.equal(job.price, '$750'); assert.equal(job.rounds, 2);
+  assert.equal(job.agreement.signed.name, 'Jo Lantern'); assert.match(job.agreement.scope, /Standard <b>: Up to 5 pages/); assert.equal(job.agreement.rounds, '2 rounds of changes');
+  const ag = (await v.get(`/api/job?a=${ok.json.accepted.agreement}`)).json; assert.equal(ag.signed.name, 'Jo Lantern');
+  assert.equal((await act({ action: 'proposalSave', id: job.id, proposal: { options: [{ name: 'New' }] } })).status, 400);
+  // Expired proposals can't be accepted
+  await act({ action: 'jobSave', client: 'Old Mill', service: 'One-page website', stage: 'quote' });
+  const j2 = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Old Mill');
+  await act({ action: 'proposalSave', id: j2.id, proposal: { valid: '2020-01-01', options: [{ name: 'Basic', price: '$1' }] } });
+  const t2 = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === j2.id).prop_token;
+  assert.equal((await v.get(`/api/job?p=${t2}`)).json.expired, true);
+  assert.equal((await v.post('/api/job', { accept: true, p: t2, option: 0, name: 'Old Mill', agree: true })).status, 400);
+});
+
+test('tax set-aside: profit per estimated-tax period at the chosen rate', async () => {
+  const yr = new Date().getFullYear();
+  await A.post('/api/admin/tax', { rate: 30, remind: true });
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'payAdd', amount: '1000', day: `${yr}-02-10`, method: 'PayPal' });
+  await act({ action: 'expAdd', amount: '200', day: `${yr}-03-05`, category: 'Other', note: 'tax test' });
+  const d = (await A.get('/api/admin/tax')).json;
+  assert.equal(d.settings.rate, 30);
+  const q1 = d.periods.find(p => p.q === 1 && p.year === yr);
+  assert.ok(q1.income >= 100000); assert.equal(q1.setAside, Math.round(q1.profit * 0.3));
+  assert.match(q1.due, new RegExp(`^${yr}-04-1[5-7]$`));
+  assert.equal((await A.post('/api/admin/tax', { rate: 99 })).json.settings.rate, 25);
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/tax')).status));
+});
+
+test('client file drop: real files only, size and type checked, only the dashboard can download', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Pixel Pantry', service: 'One-page website', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Pixel Pantry');
+  await act({ action: 'jobShare', id: job.id, on: true }); await act({ action: 'jobNeeds', id: job.id, needs: 'Logo\nPhotos' });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const s = job.token;
+  const send = (name, bytes, extra = {}) => fetch(`${S.url}/api/jobfile?s=${s}`, { method: 'POST', headers: { Origin: S.url, 'x-fake-ip': '203.0.113.77', 'X-File-Name': encodeURIComponent(name), ...extra }, body: bytes }).then(async r => ({ status: r.status, json: await r.json() }));
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+  assert.equal((await A.get('/api/admin/clients')).json.uploads, true);
+  assert.equal((await send('virus.exe', png)).status, 400);
+  assert.equal((await send('fake.png', new TextEncoder().encode('<script>alert(1)</script>'))).status, 400);
+  assert.equal((await send('../../etc/passwd.png', png)).status, 200);
+  let r = await send('logo.png', png, { 'X-Need': '0' });
+  assert.equal(r.status, 200); assert.equal(r.json.needs[0].done, true);
+  assert.ok(r.json.files.some(f => f.name === 'logo.png' && f.need === 'Logo'));
+  assert.ok(r.json.files.every(f => !f.name.includes('/')));
+  const big = new Uint8Array(8 * 1024 * 1024 + 10); big.set(png);
+  assert.equal((await send('huge.png', big)).status, 413);
+  assert.equal((await fetch(`${S.url}/api/jobfile?s=${s}`, { method: 'POST', headers: { Origin: 'https://evil.example', 'X-File-Name': 'a.png' }, body: png })).status, 403);
+  assert.equal((await send('x.png', png).then(() => fetch(`${S.url}/api/jobfile?s=${'x'.repeat(24)}`, { method: 'POST', headers: { Origin: S.url, 'X-File-Name': 'a.png' }, body: png }))).status, 404);
+  // Status page lists them; download is dashboard-only and always a download
+  const st = (await S.visitor().get(`/api/job?s=${s}`)).json; assert.equal(st.uploads, true); assert.ok(st.files.length >= 2);
+  const f = st.files.find(x => x.name === 'logo.png');
+  assert.ok([401, 403].includes((await S.visitor().get(`/api/admin/jobfile?id=${f.id}`)).status));
+  const dl = await A.get(`/api/admin/jobfile?id=${f.id}`);
+  assert.equal(dl.status, 200); assert.match(dl.headers.get('content-disposition'), /^attachment/); assert.equal(dl.headers.get('content-type'), 'application/octet-stream');
+  assert.match(dl.headers.get('content-security-policy'), /sandbox/);
+  // Client can remove their own; finished projects close uploads
+  const del = await S.visitor().del(`/api/jobfile?s=${s}&id=${f.id}`);
+  assert.equal(del.status, 200); assert.ok(!del.json.files.some(x => x.id === f.id));
+  await act({ action: 'jobStage', id: job.id, stage: 'done' });
+  assert.equal((await send('late.png', png)).status, 400);
+  assert.equal((await S.visitor().get(`/api/job?s=${s}`)).json.uploads, false);
+});

@@ -1,26 +1,11 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
-.inv-head{ display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 3px solid #14110f; }
-.inv-brand{ margin: 0; font-family: var(--display); font-size: 1.8rem; text-transform: uppercase; line-height: 1; }
-.inv-from{ margin: 0.3rem 0 0; font-size: 0.85rem; color: #5a4c41; }
-.inv-meta{ text-align: right; }
-.inv-meta p{ margin: 0; }
-.inv-word{ font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; color: #9e3326; }
-.inv-loading{ margin: 1rem 0 0; }
-.inv-to{ display: grid; margin: 1rem 0; }
-.inv-to span:first-child{ font-family: var(--typed); font-size: 0.85rem; color: #5a4c41; }
-.inv-to b{ font-size: 1.2rem; }
-.inv-stamp{ display: inline-block; margin: 0 0 1rem; padding: 0.3rem 0.9rem; border: 3px solid; font-family: var(--display); font-size: 1.3rem; text-transform: uppercase; transform: rotate(-3deg); }
-.inv-stamp.is-paid{ color: #2e7d32; }
-.inv-stamp.is-deposit{ color: #9e6a00; }
-.inv-actions{ display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0; }
-@media print{.invoice-page, .invoice-page body{ background: #fff !important; }}
 .ag-list{ margin: 0 0 1rem; }
 .ag-list dt{ margin-top: 0.8rem; font-family: var(--typed); font-size: 0.85rem; color: #5a4c41; }
 .ag-list dd{ margin: 0.15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-list [hidden]{ display: none; }
 .ag-small{ font-size: 0.88rem; color: #5a4c41; }
 .ag-form{ display: grid; gap: 0.5rem; margin: 1rem 0; padding: 1rem; border: 2px dashed #14110f; }
-.ag-form input[type="text"], .ag-form #ag-name{ padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
+.ag-form input[type="text"], .ag-form #ag-name, .ag-form #pp-name{ padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
 .ag-check{ display: flex; gap: 0.5rem; align-items: center; }
 .ag-check input{ width: 1.2rem; height: 1.2rem; accent-color: #14110f; }
 .ag-msg{ margin: 0; color: #9e3326; font-weight: 600; }

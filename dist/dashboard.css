@@ -436,3 +436,11 @@
 .dash-changes li { padding: 0.6rem 0.7rem; border-left: 4px solid var(--mustard); background: rgba(0, 0, 0, 0.25); }
 .dash-changes li.is-done { border-left-color: #6fbf73; opacity: 0.8; }
 .dash-changes p { margin: 0.3rem 0 0.5rem; white-space: pre-wrap; }
+.dash-tax-set { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: flex-end; }
+.dash-tax-set input[type="number"] { max-width: 8rem; }
+.dash-table tr.is-now th, .dash-table tr.is-now td { background: rgba(227, 169, 43, 0.1); }
+.dash-prop-opt { margin: 0.8rem 0; padding: 0.6rem 0.8rem 0.8rem; border: 2px dashed rgba(239, 230, 210, 0.3); }
+.dash-prop-opt legend { padding: 0 0.4rem; font-family: var(--display); letter-spacing: 0.04em; color: var(--mustard); }
+.dash-files { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.4rem; }
+.dash-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.4rem 0.6rem; background: rgba(0, 0, 0, 0.25); }
+.dash-files a { color: var(--mustard); font-weight: 600; word-break: break-all; }

@@ -1069,7 +1069,28 @@
     const pays = (board.payments || []).filter(p => p.job_id === j.id);
     const ag = j.agreement || {};
     const sv = (board.services || []).includes(j.service) ? j.service : '';
+    const pr = j.proposal || {}, po = k => (pr.options || [])[k] || {}, NAMES = ['Basic', 'Standard', 'Full'];
+    const optHtml = k => `<fieldset class="dash-prop-opt"><legend>Option ${k + 1}</legend>
+        <div class="dash-two"><div><label for="po-${j.id}-${k}-name">Name</label><input id="po-${j.id}-${k}-name" maxlength="40" placeholder="${NAMES[k]}" value="${esc(po(k).name || '')}"></div>
+        <div><label for="po-${j.id}-${k}-price">Price</label><input id="po-${j.id}-${k}-price" maxlength="40" placeholder="$300" value="${esc(po(k).price || '')}"></div></div>
+        <label for="po-${j.id}-${k}-summary">One line</label><input id="po-${j.id}-${k}-summary" maxlength="200" value="${esc(po(k).summary || '')}">
+        <label for="po-${j.id}-${k}-points">What&rsquo;s included <span>(one per line)</span></label><textarea id="po-${j.id}-${k}-points" rows="3" maxlength="1500">${esc(po(k).points || '')}</textarea>
+        <label for="po-${j.id}-${k}-rounds">Rounds of changes <span>(number, optional)</span></label><input id="po-${j.id}-${k}-rounds" type="number" min="0" max="10" inputmode="numeric" value="${po(k).rounds ?? ''}"></fieldset>`;
     return `<div class="dash-tools">
+      <h4>Proposal</h4>
+      ${pr.accepted ? `<p class="dash-signed">Accepted: <b>${esc((pr.options[pr.accepted.option] || {}).name || '')}</b> by <b>${esc(pr.accepted.name)}</b> on ${esc(when(pr.accepted.at))}. It became their signed agreement below.</p>` : '<p class="dash-hint">Up to 3 options (like Basic, Standard, Full) on a private link. The client picks one and accepts; that becomes their signed agreement, sets the rounds of changes and moves the job to Booked. Leave an option&rsquo;s name empty to skip it.</p>'}
+      <details class="dash-job-more"${j.proposal && !pr.accepted ? ' open' : ''}><summary>${j.proposal ? 'Edit proposal' : 'Write a proposal'}</summary>
+      <label for="pi-${j.id}">Intro <span>(optional: what you heard and what you suggest)</span></label><textarea id="pi-${j.id}" rows="3" maxlength="1200">${esc(pr.intro || '')}</textarea>
+      <button type="button" class="dash-btn dash-small" data-tool="prop-fill" data-id="${j.id}">Fill options from my rates</button>
+      ${optHtml(0)}${optHtml(1)}${optHtml(2)}
+      <div class="dash-two"><div><label for="pk-${j.id}">Recommended option</label><select id="pk-${j.id}">${[0, 1, 2].map(k => `<option value="${k}"${(pr.pick ?? 1) === k ? ' selected' : ''}>Option ${k + 1}</option>`).join('')}</select></div>
+      <div><label for="pv-${j.id}">Good until <span>(optional)</span></label><input id="pv-${j.id}" type="date" value="${esc(pr.valid || '')}"></div></div>
+      <label for="pt-${j.id}">Timeline</label><input id="pt-${j.id}" maxlength="120" placeholder="About 2 weeks after content is in" value="${esc(pr.timeline || '')}">
+      <label for="py-${j.id}">Payment</label><textarea id="py-${j.id}" rows="2" maxlength="600" placeholder="50% to start, the rest before launch.">${esc(pr.payment || '')}</textarea>
+      <label for="px-${j.id}">Anything else <span>(optional)</span></label><textarea id="px-${j.id}" rows="2" maxlength="1500">${esc(pr.extra || '')}</textarea>
+      </details>
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small dash-primary" data-tool="prop-save" data-id="${j.id}">${pr.accepted ? 'Save as a new proposal' : 'Save proposal'}</button>
+        ${j.proposal ? (j.prop_token ? `<button type="button" class="dash-btn dash-small" data-tool="copy-prop" data-id="${j.id}">Copy proposal link</button><a class="dash-btn dash-small" href="/proposal/?p=${esc(j.prop_token)}" target="_blank" rel="noopener noreferrer">View</a><button type="button" class="dash-btn dash-small dash-danger" data-tool="prop-off" data-id="${j.id}">Turn link off</button>` : `<button type="button" class="dash-btn dash-small" data-tool="prop-on" data-id="${j.id}">Turn link on</button>`) : ''}</div>
       <h4>Project agreement</h4>
       ${ag.signed ? `<p class="dash-signed">Signed by <b>${esc(ag.signed.name)}</b> on ${esc(when(ag.signed.at))}. Editing it makes a new version that needs signing again.</p>` : '<p class="dash-hint">What you\u2019re doing, for how much. The client signs it on a private link.</p>'}
       <label for="ags-${j.id}">What&rsquo;s included</label><textarea id="ags-${j.id}" rows="4" maxlength="2000" placeholder="One-page website: home section, links, contact form, mobile-friendly, connected to your domain.">${esc(ag.scope || '')}</textarea>
@@ -1094,6 +1115,10 @@
       <textarea id="nd-${j.id}" rows="3" maxlength="1900" placeholder="Logo (PNG or SVG)&#10;Brand colors&#10;Text for the About page">${esc((j.needs || []).map(n => n.t).join('\n'))}</textarea>
       ${(j.needs || []).length ? `<ul class="dash-needs">${j.needs.map(n => `<li class="${n.done ? 'is-done' : ''}">${n.done ? '\u2713' : '\u25cb'} ${esc(n.t)}</li>`).join('')}</ul>` : ''}
       <button type="button" class="dash-btn dash-small" data-tool="needs" data-id="${j.id}">Save list</button>
+      <h4>Files from ${esc(j.client)}</h4>
+      ${board.uploads ? '' : '<p class="dash-hint">File uploads are off until you add a free R2 bucket to the site (Help, at the bottom: &ldquo;Turn on client file uploads&rdquo;).</p>'}
+      ${(board.files?.[j.id] || []).length ? `<ul class="dash-files">${board.files[j.id].map(f => `<li><a href="/api/admin/jobfile?id=${f.id}" download>${esc(f.name)}</a> <span class="dash-meta">${esc(f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB')} \u00b7 ${esc(when(f.at))}${f.need ? ` \u00b7 for \u201c${esc(f.need)}\u201d` : ''}</span> <button type="button" class="dash-btn dash-small dash-danger" data-tool="file-del" data-id="${j.id}" data-fid="${f.id}" aria-label="Delete ${esc(f.name)}">Delete</button></li>`).join('')}</ul>
+        <p class="dash-hint">Files delete themselves 30 days after you mark the project Done. Download anything you want to keep.</p>` : `<p class="dash-hint">${board.uploads ? 'Nothing yet. Clients upload from their client page (turn it on below).' : ''}</p>`}
       <label for="rds-${j.id}">Rounds of changes included <span>(0 to 10; empty = don&rsquo;t track. Clients send each round from their page)</span></label>
       <div class="dash-inline-row"><input id="rds-${j.id}" type="number" min="0" max="10" inputmode="numeric" value="${j.rounds ?? ''}"><button type="button" class="dash-btn dash-small" data-tool="rounds" data-id="${j.id}">Save</button></div>
       ${(j.changes || []).length ? `<ol class="dash-changes">${j.changes.map((c, i) => `<li class="${c.done ? 'is-done' : ''}"><b>Round ${i + 1}${c.extra ? ' (extra: quote it)' : ''}</b> <span class="dash-meta">${esc(new Date(c.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))}</span><p>${esc(c.text)}</p>
@@ -1712,13 +1737,31 @@
     const yr = String(new Date().getFullYear()), ytd = incomeMonths.filter(m => m.month.startsWith(yr)).reduce((s, m) => s + m.total, 0);
     const name = k => new Date(k + '-15').toLocaleDateString([], { month: 'short', year: 'numeric' });
     const ytdP = incomeMonths.filter(m => m.month.startsWith(yr)).reduce((s, m) => s + m.profit, 0);
+    loadTax();
     $('inc-body').innerHTML = incomeMonths.length ? `<p class="dash-inc-ytd">${yr} so far: <b>${esc(money(ytd))}</b> in &middot; <b class="${ytdP < 0 ? 'is-neg' : ''}">${esc(money(ytdP))}</b> profit</p>
       <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Month</th><th scope="col">Tips</th><th scope="col">Memberships</th><th scope="col">Ko-fi sales</th><th scope="col">Clients</th><th scope="col">Total in</th><th scope="col">Expenses</th><th scope="col">Profit</th></tr></thead>
       <tbody>${incomeMonths.slice(0, 12).map(m => `<tr><th scope="row">${esc(name(m.month))}</th><td>${money(m.tips)}</td><td>${money(m.memberships)}</td><td>${money(m.kofiSales)}</td><td>${money(m.clients)}</td><td><b>${money(m.total)}</b></td><td>${m.expenses ? `&minus;${money(m.expenses)}` : money(0)}</td><td><b class="${m.profit < 0 ? 'is-neg' : ''}">${money(m.profit)}</b></td></tr>`).join('')}</tbody></table></div>`
       : '<p class="dash-note">Nothing yet. Ko-fi payments and payments you record on jobs show up here.</p>';
   }
+  // Tax set-aside: how much of each period's profit to put away, and when estimated taxes are due
+  async function loadTax(d) {
+    if (!d) { const r = await api('tax'); if (r.status !== 200) return; d = r.data; }
+    $('tx-rate').value = d.settings.rate; $('tx-remind').checked = d.settings.remind;
+    const nice = s => new Date(s + 'T12:00:00').toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    const span = p => `${new Date(p.from + 'T12:00:00').toLocaleDateString([], { month: 'short' })}\u2013${new Date(p.to + 'T12:00:00').toLocaleDateString([], { month: 'short' })} ${p.year}`;
+    const n = d.next;
+    $('tx-body').innerHTML = `${n ? `<p class="dash-best-tip">Next due: <b>${esc(nice(n.due))}</b> for ${esc(span(n))}. ${n.now ? 'So far this period' : 'That period'}: set aside <b>${esc(money(n.setAside))}</b>.</p>` : ''}
+      <p class="dash-note">${new Date().getFullYear()} so far: <b>${esc(money(d.ytdSetAside))}</b> to set aside at ${d.settings.rate}%.</p>
+      <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Period</th><th scope="col">Due</th><th scope="col">Profit</th><th scope="col">Set aside</th></tr></thead>
+      <tbody>${d.periods.map(p => `<tr${p.now ? ' class="is-now"' : ''}><th scope="row">${esc(span(p))}${p.now ? ' <small class="dash-meta">(now)</small>' : ''}</th><td>${esc(nice(p.due))}${p.past ? ' <small class="dash-meta">past</small>' : ''}</td><td class="${p.profit < 0 ? 'is-neg' : ''}">${esc(money(p.profit))}</td><td><b>${esc(money(p.setAside))}</b></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  $('tx-save').addEventListener('click', async () => {
+    const { status, data } = await api('tax', { rate: $('tx-rate').value, remind: $('tx-remind').checked });
+    if (status !== 200) return flash($('tx-msg'), data.error || 'Couldn\u2019t save.');
+    loadTax(data); flash($('tx-msg'), 'Saved.');
+  });
   function drawExpenses() {
-    if (!$('ex-cat').options.length) { $('ex-cat').innerHTML = (board.categories || []).map(c => `<option>${esc(c)}</option>`).join(''); $('ex-day').value = new Date().toISOString().slice(0, 10); }
+    if (!$('ex-cat').options.length) { $('ex-cat').innerHTML = (board.categories || []).map(c => `<option>${esc(c)}</option>`).join(''); $('ex-day').value = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()); }
     const list = (board.expenses || []).slice(0, 15);
     $('ex-list').innerHTML = list.length ? `<ul class="dash-pays">${list.map(e => `<li>${esc(e.day)} · <b>${esc(money(e.amount_cents))}</b> · ${esc(e.category)}${e.note ? ` · ${esc(e.note)}` : ''} <button type="button" class="dash-btn dash-small dash-danger" data-exp-del="${e.id}">Delete</button></li>`).join('')}</ul>${(board.expenses || []).length > 15 ? '<p class="dash-hint">Showing the newest 15. The spreadsheet has them all.</p>' : ''}` : '<p class="dash-hint">No expenses logged yet.</p>';
   }
@@ -1895,6 +1938,22 @@
     if (act === 'copy-inv') return copy(`${location.origin}/invoice/?i=${job.inv_token}`, 'Invoice link');
     if (act === 'copy-ag') return copy(`${location.origin}/agree/?a=${job.agr_token}`, 'Signing link');
     if (act === 'copy-ref') return copy(`${location.origin}/work/?ref=${job.ref_code}`, 'Referral link');
+    if (act === 'file-del') {
+      if (!confirm('Delete this file? It can\u2019t be brought back.')) return;
+      const { status, data } = await api('jobfile', { action: 'delete', id: Number(t.dataset.fid) });
+      if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t delete it.');
+      return loaders.clients().then(() => flash($('jb-msg'), 'File deleted.'));
+    }
+    if (act === 'copy-prop') return copy(`${location.origin}/proposal/?p=${job.prop_token}`, 'Proposal link');
+    if (act === 'prop-fill') {
+      const rates = ((await fetch('/api/content/pricing').then(r => r.json()).catch(() => ({}))).pricing || []);
+      const group = /discord|mod team|server care/i.test(job.service || '') ? 'discord' : 'web', pick = rates.filter(r => r.group === group).slice(0, 3);
+      if (!pick.length) return flash($('jb-msg'), 'No rates found to copy. Add some in Content, Rates.');
+      pick.forEach((r, k) => { $(`po-${id}-${k}-name`).value = r.name; $(`po-${id}-${k}-price`).value = r.price; $(`po-${id}-${k}-summary`).value = r.summary || ''; $(`po-${id}-${k}-points`).value = r.points || ''; });
+      return flash($('jb-msg'), `Copied ${pick.length} of your ${group === 'web' ? 'website' : 'Discord'} rates. Adjust them, then Save proposal.`);
+    }
+    if (act === 'prop-off' && !confirm('Turn off the proposal link? The old link stops working.')) return;
+    if (act === 'prop-save' && job.proposal?.accepted && !confirm('This proposal was already accepted. Save these options as a brand-new proposal with a new link?')) return;
     if (act === 'ag-save' && job.agreement?.signed && !confirm('This agreement is already signed. Saving makes a new version with a new link that needs signing again. Go ahead?')) return;
     if ((act === 'ag-off' || act === 'ref-off') && !confirm('Turn off this link? The old link stops working.')) return;
     if (act === 'inv-add') { $(`inv-${id}`).insertAdjacentHTML('beforeend', invRow()); return; }
@@ -1903,6 +1962,10 @@
     if (act === 'pay-del' && !confirm('Delete this payment?')) return;
     const body = {
       'ag-save': { action: 'agreementSave', agreement: { scope: $(`ags-${id}`).value, price: $(`agp-${id}`).value, rounds: $(`agr-${id}`).value, timeline: $(`agt-${id}`).value, payment: $(`agy-${id}`).value, extra: $(`agx-${id}`).value } },
+      'prop-save': { action: 'proposalSave', fresh: !!job.proposal?.accepted, proposal: {
+        intro: $(`pi-${id}`).value, pick: Number($(`pk-${id}`).value), valid: $(`pv-${id}`).value, timeline: $(`pt-${id}`).value, payment: $(`py-${id}`).value, extra: $(`px-${id}`).value,
+        options: [0, 1, 2].map(k => ({ name: $(`po-${id}-${k}-name`).value, price: $(`po-${id}-${k}-price`).value, summary: $(`po-${id}-${k}-summary`).value, points: $(`po-${id}-${k}-points`).value, rounds: $(`po-${id}-${k}-rounds`).value })) } },
+      'prop-off': { action: 'proposalOff' }, 'prop-on': { action: 'proposalOn' },
       'ag-off': { action: 'agreementOff' }, 'ag-on': { action: 'agreementOn' }, 'ref-on': { action: 'refOn' }, 'ref-off': { action: 'refOff' },
       'status-on': { action: 'jobShare', on: true }, 'status-off': { action: 'jobShare', on: false },
       note: { action: 'jobClientNote', note: $(`cn-${id}`)?.value },
@@ -1919,7 +1982,7 @@
     if (!body) return;
     const d = await clientAct({ id, ...body });
     if (d && (act === 'pay-add' || act === 'pay-del')) loadIncome();
-    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
+    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', 'prop-save': 'Proposal saved. Tap Copy proposal link to send it.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
   });
   $('jb-body').addEventListener('click', e => { if (e.target.closest('[data-inv-del]')) e.target.closest('.dash-inv-row').remove(); });
   $('jb-body').addEventListener('change', async e => {

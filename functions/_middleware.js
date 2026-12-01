@@ -34,7 +34,7 @@ async function withCSP(res, path) {
     out.headers.set('X-Content-Type-Options', 'nosniff');
     out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     // Private-link pages (client status, invoice, agreement, sponsor report): never indexed, cached or leaked in a Referer
-    if (/^\/(status|invoice|agree|sponsor)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
+    if (/^\/(status|invoice|agree|sponsor|proposal)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
     if (!out.headers.has('Referrer-Policy')) out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     return out;
   } catch { return res; }

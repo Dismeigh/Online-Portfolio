@@ -54,3 +54,17 @@
 .client-changes textarea{ width: 100%; padding: 0.5rem 0.7rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
 .client-changes .ch-extra{ display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 2px dashed var(--mustard); font-weight: 400; }
 .client-changes .ch-extra input{ width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.15rem; accent-color: var(--mustard); }
+.client-files{ margin: 0 0 1rem; }
+.client-files label{ display: block; color: var(--paper); font-weight: 600; margin: 0.4rem 0 0.25rem; }
+.client-files label span{ font-weight: 400; font-size: 0.85rem; color: var(--paper-dim); }
+.client-files select{ width: 100%; min-height: 2.75rem; padding: 0.4rem 0.6rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
+.up-input{ position: absolute; width: 1px; height: 1px; opacity: 0; }
+.client-files .up-pick{ display: flex; align-items: center; justify-content: center; min-height: 3.5rem; margin-top: 0.6rem; border: 3px dashed var(--mustard); color: var(--mustard); font-family: var(--display); font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.up-input:focus-visible + .up-pick, .client-files .up-pick:has(+ .up-input:focus-visible){ outline: 3px solid var(--teal); outline-offset: 2px; }
+.client-files .up-pick:hover{ background: rgba(227, 169, 43, 0.1); }
+.up-list{ list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.up-list li{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.45rem 0.7rem; background: rgba(0, 0, 0, 0.3); color: var(--paper); }
+.up-list li span{ font-weight: 600; word-break: break-all; }
+.up-list small{ color: var(--paper-dim); flex: 1 1 auto; }
+.up-del{ min-height: 36px; padding: 0.2rem 0.7rem; background: none; border: 2px solid var(--paper-dim); color: var(--paper); cursor: pointer; }
+.up-del:hover, .up-del:focus-visible{ border-color: var(--red); color: #e07a6b; }

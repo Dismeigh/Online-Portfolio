@@ -3145,7 +3145,7 @@ html:has(.dash-body) { background: var(--ink); }
 .ag-list [hidden] { display: none; }
 .ag-small { font-size: 0.88rem; color: #5a4c41; }
 .ag-form { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 1rem; border: 2px dashed #14110f; }
-.ag-form input[type="text"], .ag-form #ag-name { padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
+.ag-form input[type="text"], .ag-form #ag-name, .ag-form #pp-name { padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
 .ag-check { display: flex; gap: 0.5rem; align-items: center; } .ag-check input { width: 1.2rem; height: 1.2rem; accent-color: #14110f; }
 .ag-msg { margin: 0; color: #9e3326; font-weight: 600; }
 .ag-form[hidden] { display: none; }
@@ -4137,3 +4137,36 @@ html[data-welcome] .tour-offer { display: none !important; }
 .site-nav.site-nav-minimal { justify-content: flex-start; padding-inline: 0.75rem; }
 .site-nav.site-nav-minimal .nav-brand { display: inline-flex; font-size: 1.3rem; padding-inline: 0.2rem; min-height: 2.75rem; align-items: center; }
 .site-nav-minimal .nav-search { display: none; }
+
+/* Proposal (/proposal/?p=...): pick one of up to 3 options */
+.pp-intro { white-space: pre-wrap; margin: 0 0 1rem; }
+.pp-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.pp-options legend { margin-bottom: 0.6rem; font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.04em; color: #14110f; }
+.pp-opt { position: relative; display: block; cursor: pointer; }
+.pp-opt input { position: absolute; top: 0.9rem; right: 0.9rem; width: 1.3rem; height: 1.3rem; accent-color: #14110f; }
+.pp-card { display: flex; flex-direction: column; gap: 0.3rem; height: 100%; padding: 0.9rem 2.6rem 0.9rem 0.9rem; border: 3px solid #c9bda6; background: #fff; box-sizing: border-box; }
+.pp-opt input:checked + .pp-card, .pp-opt.is-picked .pp-card { border-color: #14110f; box-shadow: 5px 5px 0 #e3a92b; }
+.pp-opt input:focus-visible + .pp-card { outline: 3px solid #3f8f8c; outline-offset: 2px; }
+.pp-name { font-family: var(--display); font-weight: 400; font-size: 1.35rem; text-transform: uppercase; color: #14110f; }
+.pp-price { font-family: var(--display); font-size: 1.15rem; color: #9e3326; }
+.pp-tag { align-self: flex-start; padding: 0.05rem 0.5rem; background: #14110f; color: #e3a92b; font-family: var(--typed); font-size: 0.8rem; }
+.pp-sum { font-weight: 600; color: #14110f; }
+.pp-card ul { margin: 0.2rem 0 0; padding-left: 1.1rem; color: #3a2f28; font-size: 0.95rem; }
+.pp-chosen { margin: 0; font-weight: 700; color: #14110f; }
+.pp-next { margin: 0.4rem 0 0; } .pp-next a { color: #9e3326; }
+@media print { .pp-opt input, .proposal .ag-form { display: none; } }
+
+/* Client page: file drop */
+.client-files { margin: 0 0 1rem; }
+.client-files label { display: block; color: var(--paper); font-weight: 600; margin: 0.4rem 0 0.25rem; }
+.client-files label span { font-weight: 400; font-size: 0.85rem; color: var(--paper-dim); }
+.client-files select { width: 100%; min-height: 2.75rem; padding: 0.4rem 0.6rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
+.up-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.client-files .up-pick { display: flex; align-items: center; justify-content: center; min-height: 3.5rem; margin-top: 0.6rem; border: 3px dashed var(--mustard); color: var(--mustard); font-family: var(--display); font-size: 1.15rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
+.up-input:focus-visible + .up-pick, .client-files .up-pick:has(+ .up-input:focus-visible) { outline: 3px solid var(--teal); outline-offset: 2px; }
+.client-files .up-pick:hover { background: rgba(227, 169, 43, 0.1); }
+.up-list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
+.up-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; padding: 0.45rem 0.7rem; background: rgba(0, 0, 0, 0.3); color: var(--paper); }
+.up-list li span { font-weight: 600; word-break: break-all; } .up-list small { color: var(--paper-dim); flex: 1 1 auto; }
+.up-del { min-height: 36px; padding: 0.2rem 0.7rem; background: none; border: 2px solid var(--paper-dim); color: var(--paper); cursor: pointer; }
+.up-del:hover, .up-del:focus-visible { border-color: var(--red); color: #e07a6b; }
