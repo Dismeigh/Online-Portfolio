@@ -51,5 +51,6 @@ test('the service worker precaches files that exist', () => {
   for (const u of list) assert.ok(fs.existsSync(path.join(DIST, u.split('?')[0])), u);
 });
 test('an unknown page gets the 404 page with the cat', async () => {
-  const r = await v.get('/no-such-page/'); assert.equal(r.status, 404); assert.match(r.text, /knocked this page off the desk/);
+  let r; try { r = await v.get('/no-such-page/'); } catch (e) { throw new Error('fetch: ' + (e.cause?.code || e.cause?.message || e.message)); }
+  assert.equal(r.status, 404); assert.match(r.text, /knocked this page off the desk/);
 });

@@ -147,6 +147,8 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
       res.writeHead(500, { 'Content-Type': 'text/plain' }); res.end(String(e?.stack || e));
     }
   });
+  // Keep idle connections open longer than the test client does, so a reused connection is never closed mid-request
+  server.keepAliveTimeout = 65000; server.headersTimeout = 66000;
   await new Promise(r => server.listen(port, r));
   return { server, db: DB, env, url: `http://localhost:${server.address().port}`, close: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
 }
