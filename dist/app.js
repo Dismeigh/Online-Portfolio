@@ -123,7 +123,7 @@ if (!window.__dismeighErrors) {
   }
 
   // Secret achievements: hidden easter eggs, tracked in this browser
-  const SECRETS = { bang: 'BANG!', redline: 'Redline', bounty: 'Bounty claimed', realone: 'For the real ones', swordfish: 'Swordfish', explorer: 'Explorer', spotted: 'Spotted in the wild', konami: 'Cheat code', nightowl: 'Night owl', arcade: 'Arcade master', lorebuff: 'Lore buff', tourgrad: 'Tour graduate', stowaway: 'Stowaway', catspotter: 'Cat spotter' };
+  const SECRETS = { bang: 'BANG!', redline: 'Redline', bounty: 'Bounty claimed', realone: 'For the real ones', swordfish: 'Swordfish', explorer: 'Explorer', spotted: 'Spotted in the wild', konami: 'Cheat code', nightowl: 'Night owl', arcade: 'Arcade master', lorebuff: 'Lore buff', tourgrad: 'Tour graduate', stowaway: 'Stowaway', catspotter: 'Pluto spotter' };
   const KEY = 'dismeigh-secrets';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
   const save = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {} };
@@ -646,7 +646,7 @@ if (!window.__dismeighErrors) {
     addEventListener('dismeigh:live', tick);
 
     // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it 5 times for the
-    // "Cat spotter" secret (counted only in this browser).
+    // "Pluto spotter" secret (counted only in this browser).
     const PEEK = ['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.'];
     const peekSvg = () => {
       const hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';

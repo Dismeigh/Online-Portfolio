@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=e9ad9e6d5b"><link rel="stylesheet" href="/css/advent.css?v=4d15be9527">
+  <link rel="stylesheet" href="/core.css?v=2eee9de9c9"><link rel="stylesheet" href="/css/advent.css?v=4d15be9527">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "December Countdown", "item": "https://www.denizen-dismeigh.com/advent/"}]}</script>
 </head>
@@ -389,7 +389,7 @@
       },
       hunt: body => {
         body.innerHTML = p('Pluto snuck off to the Garage and is hiding behind something there. Head over and keep your eyes open: he only peeks out for a few seconds. Tap him before he ducks away!')
-          + p('Catching him counts toward the Cat spotter secret.', 'adv-muted') + link('/garage/?catpeek=1', 'Go to the Garage');
+          + p('Catching him counts toward the Pluto spotter secret.', 'adv-muted') + link('/garage/?catpeek=1', 'Go to the Garage');
       },
       verdict: async (body, d) => {
         const v = ((await get('/api/content/verdicts'))?.verdicts || []).filter(x => x.score >= 4);
@@ -517,6 +517,6 @@
     if (location.hash === '#door' && M === 12 && D <= 25) setTimeout(() => openDoor(D), 300);
   }
   </script>
-  <script src="/app.js?v=95" defer></script>
+  <script src="/app.js?v=96" defer></script>
 </body>
 </html>

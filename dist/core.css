@@ -783,7 +783,7 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .log-section .log-empty, .log-strip .log-empty{ margin: 0.5rem 0 0; color: var(--paper-dim); }
 .log-empty[hidden]{ display: none; }
 .log-entry.is-pinned{ border-left-color: var(--red); background: #2a2320; }
-.log-entry.is-cat{ border-left-color: #c9772f; background: repeating-linear-gradient(-45deg, var(--ink-2) 0 14px, #231d19 14px 28px); }
+.log-entry.is-cat{ border-left-color: #9aa1ae; background: repeating-linear-gradient(-45deg, var(--ink-2) 0 14px, #231d19 14px 28px); }
 .log-entry.is-cat .log-entry-msg{ font-family: var(--typed); }
 .log-pin{ padding: 0 0.45rem; background: var(--red); color: var(--paper); font-family: var(--display); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; align-self: center; }
 .log-pin::before{ content: "\1F4CC  "; }
