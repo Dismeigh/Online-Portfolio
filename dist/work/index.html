@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=ce6aa312cf"><link rel="stylesheet" href="/css/work.css?v=9f013cd9db">
+  <link rel="stylesheet" href="/core.css?v=f5d13a21da"><link rel="stylesheet" href="/css/work.css?v=779dfbcb31">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -224,6 +224,7 @@
               <a class="case-link" href="https://757animeclub.com" target="_blank" rel="noopener noreferrer">Visit 757animeclub.com <span aria-hidden="true">&rarr;</span></a>
             </div>
           </article>
+          <div id="case-more"></div>
         </div>
 
         <div class="rates" id="rates">
@@ -404,6 +405,29 @@
         btn.disabled = false;
       });
     }
+
+    // More case files: published from finished jobs in the dashboard
+    fetch('/api/cases').then(r => (r.ok ? r.json() : null)).then(d => {
+      const box = document.getElementById('case-more'); if (!box || !d?.cases?.length) return;
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+      d.cases.forEach(c => {
+        const art = el('article', 'case-card case-card-more' + (c.image ? '' : ' is-text'));
+        if (c.image) {
+          const shot = el('div', 'case-shot'), fig = el('figure', 'shot-front'), bar = el('div', 'bar'), img = document.createElement('img');
+          bar.setAttribute('aria-hidden', 'true'); bar.append(el('i'), el('i'), el('i'));
+          img.src = c.image; img.alt = `${c.title}: project screenshot`; img.loading = 'lazy'; img.decoding = 'async';
+          fig.append(bar, img); shot.append(fig); art.append(shot);
+        }
+        const body = el('div', 'case-body');
+        if (c.tag) body.append(el('p', 'case-tag', c.tag));
+        body.append(el('h4', null, c.title));
+        if (c.summary) body.append(el('p', null, c.summary));
+        if (c.points.length) { const ul = el('ul'); c.points.forEach(p => ul.append(el('li', null, p))); body.append(ul); }
+        if (c.review) { const q = el('blockquote', 'case-review'); q.append(el('p', null, `\u201c${c.review.text}\u201d`), el('cite', null, `${'\u2605'.repeat(c.review.rating)} ${c.review.name}`)); body.append(q); }
+        if (/^https:\/\//.test(c.link || '')) { const a = el('a', 'case-link', `Visit ${c.link.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')} `); a.href = c.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; const ar = el('span', null, '\u2192'); ar.setAttribute('aria-hidden', 'true'); a.append(ar); body.append(a); }
+        art.append(body); box.append(art);
+      });
+    }).catch(() => {});
 
     // Rates: the page ships with a copy; the dashboard's saved version replaces it
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

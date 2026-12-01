@@ -63,6 +63,7 @@
 .side-quest-card h3, .side-quest-card p{ color: var(--ink) !important; }
 .card-tag{ margin-bottom: 0.3rem; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
 .side-quest-card .card-tag{ color: var(--ink); }
+.rw-tile strong.is-text{ font-size: clamp(1.25rem, 2.6vw, 1.9rem); }
 .rates-intro{ margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
 .rate-groups{ display: grid; gap: 1.6rem; }
 @media (min-width: 900px){.rate-groups{ grid-template-columns: 1fr 1fr; align-items: start; }}
@@ -130,3 +131,8 @@
 .work-voice-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-top: 1rem; }
 .work-voice-quote{ color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
 @media (max-width: 560px){.work-voice{ grid-template-columns: 1fr; gap: 0.6rem; }.work-voice-mic{ width: 44px; height: 44px; }}
+#case-more{ display: grid; gap: 1.6rem; margin-top: 1.6rem; }
+.case-card.is-text{ grid-template-columns: 1fr; }
+.case-review{ margin: 0.6rem 0; padding: 0.5rem 0.8rem; border-left: 4px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
+.case-review p{ margin: 0; font-style: italic; }
+.case-review cite{ display: block; margin-top: 0.3rem; font-style: normal; font-size: 0.9rem; color: var(--mustard); }

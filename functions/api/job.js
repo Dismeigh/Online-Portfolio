@@ -1,5 +1,5 @@
 // Public, private-link pages for clients: GET /api/job?s=<status code>, ?i=<invoice code> or ?a=<agreement code>. See lib/clients.js.
-import { clientTables, jobStatus, jobInvoice, jobAgreement, signAgreement, tickNeed, submitChange, jobProposal, acceptProposal } from '../../lib/clients.js';
+import { clientTables, jobStatus, jobInvoice, jobAgreement, signAgreement, tickNeed, submitChange, jobProposal, acceptProposal, submitIntake } from '../../lib/clients.js';
 import { sameOrigin } from '../../lib/arcade.js';
 import { alert } from '../../lib/push.js';
 import { reviewTables, reviewState, submitReview } from '../../lib/reviews.js';
@@ -33,6 +33,14 @@ export async function onRequestPost({ request, env, waitUntil }) {
         if (waitUntil) waitUntil(ping); else await ping;
       }
       return out({ ok: true, needs: r.needs });
+    }
+    // Intake answers from the status page
+    if (b.intake) {
+      const r = await submitIntake(env.ARCADE, b);
+      if (r.error) return out(r, 400);
+      const a = r.alert, ping = alert(env, 'quote', { title: a.first ? `${a.client} answered your questions` : `${a.client} updated their answers`, body: 'Their answers are on the job in the Clients tab.', tab: 'clients', focus: `job-${a.id}` });
+      if (waitUntil) waitUntil(ping); else await ping;
+      return out({ ok: true, intake: r.intake });
     }
     // Accepting a proposal (becomes the signed agreement)
     if (b.accept) {

@@ -10,7 +10,7 @@
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=ce6aa312cf"><link rel="stylesheet" href="/css/status.css?v=409995d53c">
+  <link rel="stylesheet" href="/core.css?v=f5d13a21da"><link rel="stylesheet" href="/css/status.css?v=ef8d982950">
 </head>
 <body class="client-page">
   <div class="fixed-bg" aria-hidden="true"></div>
@@ -20,7 +20,9 @@
       <p class="client-kicker">Project status</p>
       <h1 class="client-title" id="title">Loading&hellip;</h1>
       <p class="client-sub" id="sub"></p>
+      <div class="client-due-banner" id="paydue" hidden></div>
       <ol class="client-steps" id="steps" hidden></ol>
+      <div class="client-timeline" id="timeline" hidden><h2 class="client-h2">Timeline</h2><ol id="tl-list"></ol></div>
       <p class="client-due" id="due" hidden></p>
       <div class="client-note" id="note" hidden></div>
       <div class="client-needs" id="needs" hidden>
@@ -28,6 +30,14 @@
         <p class="client-needs-sub" id="needs-sub"></p>
         <ul class="client-needs-list" id="needs-list"></ul>
         <p class="client-needs-msg" id="needs-msg" role="status"></p>
+      </div>
+      <div class="client-intake" id="intake" hidden>
+        <h2 class="client-h2">A few questions</h2>
+        <p class="client-needs-sub" id="in-sub">Answer what you can. Skip anything you&rsquo;re not sure about; you can come back and change your answers.</p>
+        <form id="in-form" novalidate><div id="in-fields"></div>
+          <button type="submit" class="social-btn" id="in-send">Send answers</button>
+          <p class="client-review-msg" id="in-msg" role="status"></p>
+        </form>
       </div>
       <div class="client-files" id="files" hidden>
         <h2 class="client-h2">Send files</h2>
@@ -136,6 +146,42 @@
           $('ch-send').disabled = false;
         });
       }
+      // Timeline: dated steps Dismeigh sets; the first one not done is "now"
+      const ms = d.milestones || [];
+      if (ms.length) {
+        const nowAt = ms.findIndex(m => !m.done);
+        $('tl-list').replaceChildren(...ms.map((m, i) => {
+          const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+          li.className = m.done ? 'is-done' : i === nowAt ? 'is-now' : '';
+          b.textContent = m.name; s.textContent = m.date ? new Date(m.date + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+          if (i === nowAt) { const t = document.createElement('small'); t.textContent = 'Now'; li.append(b, t, s); } else li.append(b, s);
+          return li;
+        }));
+        $('timeline').hidden = false;
+      }
+      // Intake questions: answers go to Dismeigh; editable until the project is done
+      if (d.intake) {
+        const fields = $('in-fields');
+        d.intake.questions.forEach(([k, q]) => {
+          const lab = document.createElement('label'), ta = document.createElement('textarea');
+          lab.htmlFor = `in-${k}`; lab.textContent = q; ta.id = `in-${k}`; ta.rows = 2; ta.maxLength = 1000; ta.value = d.intake.answers[k] || ''; ta.dataset.k = k;
+          fields.append(lab, ta);
+        });
+        if (d.intake.at) { $('in-sub').textContent = 'Thanks for answering! You can update anything below until the project is done.'; $('in-send').textContent = 'Update answers'; }
+        $('intake').hidden = false;
+        if (d.stage === 'done') { fields.querySelectorAll('textarea').forEach(t => { t.readOnly = true; }); $('in-send').hidden = true; }
+        $('in-form').addEventListener('submit', async e => {
+          e.preventDefault(); $('in-msg').classList.remove('is-ok'); $('in-msg').textContent = 'Sending\u2026'; $('in-send').disabled = true;
+          const answers = Object.fromEntries([...fields.querySelectorAll('textarea')].map(t => [t.dataset.k, t.value]));
+          try {
+            const r = await fetch('/api/job', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ intake: true, s: code, answers }) });
+            const x = await r.json();
+            if (r.ok) { $('in-msg').textContent = 'Got it, thanks! Dismeigh has your answers.'; $('in-msg').classList.add('is-ok'); $('in-send').textContent = 'Update answers'; }
+            else $('in-msg').textContent = x.error || 'Couldn\u2019t send that. Try again.';
+          } catch { $('in-msg').textContent = 'Couldn\u2019t send that. Check your connection.'; }
+          $('in-send').disabled = false;
+        });
+      }
       // File drop: uploads go straight to Dismeigh (only Dismeigh can download them)
       const kb = n => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
       const drawFiles = list => {
@@ -180,6 +226,13 @@
       if (d.invoice) {
         const due = d.invoice.status === 'paid' ? 'Paid in full' : d.invoice.status === 'deposit' ? `Deposit received, ${usd(d.invoice.total - Math.round(d.invoice.total * d.invoice.deposit / 100))} left` : d.invoice.deposit ? `Deposit due: ${usd(Math.round(d.invoice.total * d.invoice.deposit / 100))}` : `Due: ${usd(d.invoice.total)}`;
         docs.push(`<div class="client-doc"><div><p class="client-kicker">Invoice ${esc(d.invoice.number)}</p><b>${usd(d.invoice.total)}</b> <span>${esc(due)}</span></div><span class="client-doc-btns"><a class="social-btn" href="/invoice/?i=${encodeURIComponent(d.invoice.code)}">View</a>${d.invoice.payLink ? `<a class="social-btn client-pay" href="${esc(d.invoice.payLink)}" target="_blank" rel="noopener noreferrer">${esc(d.invoice.payLabel || 'Pay now')}</a>` : ''}</span></div>`);
+      }
+      // Payment due: a clear banner at the top while the deposit or balance is unpaid
+      if (d.invoice && d.invoice.status !== 'paid' && d.invoice.total) {
+        const owed = d.invoice.status === 'deposit' ? d.invoice.total - Math.round(d.invoice.total * d.invoice.deposit / 100) : d.invoice.deposit ? Math.round(d.invoice.total * d.invoice.deposit / 100) : d.invoice.total;
+        const what = d.invoice.status === 'deposit' ? 'Balance due' : d.invoice.deposit ? 'Deposit due' : 'Payment due';
+        $('paydue').innerHTML = `<div><b>${what}: ${esc(usd(owed))}</b><span>Invoice ${esc(d.invoice.number)}${d.invoice.deposit && d.invoice.status !== 'deposit' ? ' \u00b7 work starts once the deposit is in' : ''}</span></div>${d.invoice.payLink ? `<a class="social-btn client-pay" href="${esc(d.invoice.payLink)}" target="_blank" rel="noopener noreferrer">${esc(d.invoice.payLabel || 'Pay now')}</a>` : `<a class="social-btn" href="/invoice/?i=${encodeURIComponent(d.invoice.code)}">View invoice</a>`}`;
+        $('paydue').hidden = false;
       }
       if (docs.length) { $('docs').innerHTML = `<h2 class="client-h2">Your documents</h2>${docs.join('')}`; $('docs').hidden = false; }
       // Review (once the project is done)

@@ -1168,3 +1168,8 @@ html[data-welcome] .tour-offer{ display: none !important; }
 .site-nav.site-nav-minimal .nav-brand{ display: inline-flex; font-size: 1.3rem; padding-inline: 0.2rem; min-height: 2.75rem; align-items: center; }
 .site-nav-minimal .nav-search{ display: none; }
 @media print{.pp-opt input, .proposal .ag-form{ display: none; }}
+.client-timeline li.is-done{ color: var(--paper); }
+.client-timeline li.is-done::before{ background: #6fbf73; border-color: #6fbf73; }
+.client-timeline li.is-now{ color: var(--mustard); }
+.client-timeline li.is-now::before{ border-color: var(--mustard); background: var(--mustard); }
+.client-intake .social-btn{ justify-self: start; margin-top: 0.6rem; cursor: pointer; }

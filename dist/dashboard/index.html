@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=ce6aa312cf"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
-  <link rel="stylesheet" href="/dashboard.css?v=20">
+  <link rel="stylesheet" href="/core.css?v=f5d13a21da"><link rel="stylesheet" href="/css/dashboard.css?v=dc72685ea4">
+  <link rel="stylesheet" href="/dashboard.css?v=21">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -373,6 +373,12 @@
           <p class="dash-msg" id="cr-msg" role="status"></p>
           <div id="cr-body"></div>
           <p class="dash-hint">The form only shows while &ldquo;Open to collabs&rdquo; is on (Collabs card, below). Requests delete themselves after 120 days.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="csl-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">For the Work page</p><h2 id="csl-h">Case studies</h2></div></div>
+          <p class="dash-msg" id="csl-msg" role="status"></p>
+          <div id="csl-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">Made from finished jobs (open a job, then &ldquo;Make a case study&rdquo;). Published ones show under your 757 Anime Club case file.</p>
         </section>
         <section class="dash-card" aria-labelledby="sd-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Tracked links and private reports</p><h2 id="sd-h">Sponsor deals</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="sd-new">New deal</button></div>
@@ -941,6 +947,6 @@
     </div>
   </main>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=74" defer></script>
+  <script src="/dashboard.js?v=75" defer></script>
 </body>
 </html>

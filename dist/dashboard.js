@@ -1115,6 +1115,26 @@
       <textarea id="nd-${j.id}" rows="3" maxlength="1900" placeholder="Logo (PNG or SVG)&#10;Brand colors&#10;Text for the About page">${esc((j.needs || []).map(n => n.t).join('\n'))}</textarea>
       ${(j.needs || []).length ? `<ul class="dash-needs">${j.needs.map(n => `<li class="${n.done ? 'is-done' : ''}">${n.done ? '\u2713' : '\u25cb'} ${esc(n.t)}</li>`).join('')}</ul>` : ''}
       <button type="button" class="dash-btn dash-small" data-tool="needs" data-id="${j.id}">Save list</button>
+      <h4>Intake questions</h4>
+      <p class="dash-hint">${j.intake?.on ? 'On: the questions show on their client page.' : 'A short questionnaire on their client page (brand, audience, must-haves; voice and Discord jobs get their own questions).'}</p>
+      <button type="button" class="dash-btn dash-small" data-tool="intake" data-id="${j.id}" data-on="${j.intake?.on ? '0' : '1'}">${j.intake?.on ? 'Turn questions off' : 'Ask the questions'}</button>
+      ${j.intake?.answers && Object.keys(j.intake.answers).length ? `<dl class="dash-intake">${(j.intakeQuestions || []).filter(([k]) => j.intake.answers[k]).map(([k, q]) => `<dt>${esc(q)}</dt><dd>${esc(j.intake.answers[k])}</dd>`).join('')}</dl><p class="dash-meta">Answered ${esc(when(j.intake.at))}${j.intake.edited ? `, updated ${esc(when(j.intake.edited))}` : ''}</p>` : ''}
+      <h4>Timeline</h4>
+      <label for="ms-${j.id}">Steps for their client page <span>(one per line, like &ldquo;Design | 2026-12-05&rdquo;; put &ldquo;x &rdquo; in front when it&rsquo;s done)</span></label>
+      <textarea id="ms-${j.id}" rows="4" maxlength="1200" placeholder="x Kickoff | 2026-12-01&#10;Design | 2026-12-05&#10;Build | 2026-12-12&#10;Your review | 2026-12-15&#10;Launch | 2026-12-18">${esc((j.milestones || []).map(m => `${m.done ? 'x ' : ''}${m.name}${m.date ? ` | ${m.date}` : ''}`).join('\n'))}</textarea>
+      <button type="button" class="dash-btn dash-small" data-tool="milestones" data-id="${j.id}">Save timeline</button>
+      <h4>Case study</h4>
+      <p class="dash-hint">Turns this job into a card for your Work page. Nothing shows until you publish it (Case studies card, above). Get the client&rsquo;s OK first.</p>
+      <details class="dash-job-more"><summary>Make a case study</summary>
+        <label for="cs-t-${j.id}">Title</label><input id="cs-t-${j.id}" maxlength="60" value="${esc(j.client)}">
+        <label for="cs-g-${j.id}">Tag line <span>(like &ldquo;Website &middot; Hampton Roads&rdquo;)</span></label><input id="cs-g-${j.id}" maxlength="60" value="${esc(j.service || '')}">
+        <label for="cs-s-${j.id}">What it is <span>(a sentence or two)</span></label><textarea id="cs-s-${j.id}" rows="2" maxlength="300"></textarea>
+        <label for="cs-p-${j.id}">What you built <span>(one per line, up to 6)</span></label><textarea id="cs-p-${j.id}" rows="3" maxlength="900"></textarea>
+        <label for="cs-l-${j.id}">Link <span>(optional, https://...)</span></label><input id="cs-l-${j.id}" type="url" maxlength="300">
+        ${(board.files?.[j.id] || []).some(f => /^image\/(png|jpeg|webp|gif)$/.test(f.type)) ? `<label for="cs-f-${j.id}">Picture <span>(from their uploads)</span></label><select id="cs-f-${j.id}"><option value="">No picture</option>${board.files[j.id].filter(f => /^image\/(png|jpeg|webp|gif)$/.test(f.type)).map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('')}</select>` : '<p class="dash-hint">No pictures uploaded on this job yet, so it\u2019ll be text only (you can add one later by remaking it).</p>'}
+        <label class="dash-check-line"><input type="checkbox" id="cs-r-${j.id}" checked> <span>Add their review, if they approved one for the site</span></label>
+        <button type="button" class="dash-btn dash-small dash-primary" data-tool="case-save" data-id="${j.id}">Save case study</button>
+      </details>
       <h4>Files from ${esc(j.client)}</h4>
       ${board.uploads ? '' : '<p class="dash-hint">File uploads are off until you add a free R2 bucket to the site (Help, at the bottom: &ldquo;Turn on client file uploads&rdquo;).</p>'}
       ${(board.files?.[j.id] || []).length ? `<ul class="dash-files">${board.files[j.id].map(f => `<li><a href="/api/admin/jobfile?id=${f.id}" download>${esc(f.name)}</a> <span class="dash-meta">${esc(f.size >= 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB')} \u00b7 ${esc(when(f.at))}${f.need ? ` \u00b7 for \u201c${esc(f.need)}\u201d` : ''}</span> <button type="button" class="dash-btn dash-small dash-danger" data-tool="file-del" data-id="${j.id}" data-fid="${f.id}" aria-label="Delete ${esc(f.name)}">Delete</button></li>`).join('')}</ul>
@@ -1830,6 +1850,23 @@
           <button type="button" class="dash-btn dash-small dash-danger" data-cr="delete" data-id="${c.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No collab requests yet.</p>';
   }
   const loadCollabs = async () => { collabs = (await api('collab')).data.collabs || []; drawCollabs(); };
+  // ---------- Case studies on the Work page ----------
+  let caseList = [];
+  function drawCases(list) {
+    if (list) caseList = list;
+    $('csl-body').innerHTML = caseList.length ? `<ul class="dash-list">${caseList.map(c => `<li class="dash-row"><div class="dash-row-main"><b>${esc(c.title)}</b> <span class="dash-meta">${esc(c.tag)}</span>
+      <div class="dash-meta">${c.published ? 'On the Work page' : 'Not published'}${c.image ? ' \u00b7 has a picture' : ''}${c.review ? ' \u00b7 with their review' : ''}</div>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}</div>
+      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small${c.published ? '' : ' dash-primary'}" data-cs="publish" data-id="${c.id}" data-on="${c.published ? '0' : '1'}">${c.published ? 'Unpublish' : 'Publish'}</button>
+      <button type="button" class="dash-btn dash-small dash-danger" data-cs="delete" data-id="${c.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No case studies yet. Open a finished job and use &ldquo;Make a case study&rdquo;.</p>';
+  }
+  const loadCases = async () => { const r = await api('cases'); if (r.status === 200) drawCases(r.data.cases || []); };
+  $('csl-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-cs]'); if (!b) return;
+    if (b.dataset.cs === 'delete' && !confirm('Delete this case study? It comes off the Work page.')) return;
+    const { status, data } = await api('cases', { action: b.dataset.cs, id: Number(b.dataset.id), on: b.dataset.on === '1' });
+    if (status !== 200) return flash($('csl-msg'), data.error || 'Couldn\u2019t do that.');
+    drawCases(data.cases); flash($('csl-msg'), b.dataset.cs === 'publish' ? (b.dataset.on === '1' ? 'It\u2019s on your Work page now.' : 'Taken off the Work page.') : 'Deleted.');
+  });
   // ---------- Sponsor deals: tracked /go/ links and private reports ----------
   let deals = [], sdEdit = 0, sdSegs = [];
   const sdToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
@@ -1909,7 +1946,7 @@
     if (status !== 200) return flash($('rv-msg'), data.error || 'Couldn\u2019t save.');
     reviews = data.reviews || []; drawReviews(); flash($('rv-msg'), b.dataset.rv === 'approve' ? 'Approved. It\u2019s on the Work page now.' : 'Saved.', true);
   });
-  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadIncome(); loadCollabs(); loadDeals(); loadReviews(); loaders.site(); };   // site: commissions + collab settings live on this tab
+  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loaders.site(); };   // site: commissions + collab settings live on this tab
   const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); return data; };
   $('rq-refresh').addEventListener('click', loaders.clients);
   document.querySelectorAll('#rq-filter [data-rq]').forEach(b => b.addEventListener('click', () => { rqView = b.dataset.rq; document.querySelectorAll('#rq-filter [data-rq]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRequests(); }));
@@ -1938,6 +1975,12 @@
     if (act === 'copy-inv') return copy(`${location.origin}/invoice/?i=${job.inv_token}`, 'Invoice link');
     if (act === 'copy-ag') return copy(`${location.origin}/agree/?a=${job.agr_token}`, 'Signing link');
     if (act === 'copy-ref') return copy(`${location.origin}/work/?ref=${job.ref_code}`, 'Referral link');
+    if (act === 'case-save') {
+      const { status, data } = await api('cases', { action: 'save', jobId: id, title: $(`cs-t-${id}`).value, tag: $(`cs-g-${id}`).value, summary: $(`cs-s-${id}`).value, points: $(`cs-p-${id}`).value,
+        link: $(`cs-l-${id}`).value, fileId: Number($(`cs-f-${id}`)?.value) || 0, useReview: $(`cs-r-${id}`).checked });
+      if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save it.');
+      drawCases(data.cases); return flash($('jb-msg'), 'Case study saved. Publish it from the Case studies card when you\u2019re ready.');
+    }
     if (act === 'file-del') {
       if (!confirm('Delete this file? It can\u2019t be brought back.')) return;
       const { status, data } = await api('jobfile', { action: 'delete', id: Number(t.dataset.fid) });
@@ -1970,6 +2013,7 @@
       'status-on': { action: 'jobShare', on: true }, 'status-off': { action: 'jobShare', on: false },
       note: { action: 'jobClientNote', note: $(`cn-${id}`)?.value },
       needs: { action: 'jobNeeds', needs: $(`nd-${id}`)?.value },
+      intake: { action: 'jobIntake', on: t.dataset.on === '1' }, milestones: { action: 'jobMilestones', text: $(`ms-${id}`)?.value },
       rounds: { action: 'jobRounds', rounds: $(`rds-${id}`)?.value }, 'ch-done': { action: 'changeDone', i: Number(t.dataset.i), done: t.dataset.done === '1' },
       'inv-off': { action: 'invoiceOff' }, 'inv-on': { action: 'invoiceNewLink' },
       'inv-save': { action: 'invoiceSave', invoice: {
@@ -1982,7 +2026,7 @@
     if (!body) return;
     const d = await clientAct({ id, ...body });
     if (d && (act === 'pay-add' || act === 'pay-del')) loadIncome();
-    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', 'prop-save': 'Proposal saved. Tap Copy proposal link to send it.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
+    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', intake: 'Saved. Their client page shows the questions when on.', milestones: 'Timeline saved. They see it on their client page.', 'prop-save': 'Proposal saved. Tap Copy proposal link to send it.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
   });
   $('jb-body').addEventListener('click', e => { if (e.target.closest('[data-inv-del]')) e.target.closest('.dash-inv-row').remove(); });
   $('jb-body').addEventListener('change', async e => {

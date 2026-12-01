@@ -343,3 +343,63 @@ test('client file drop: real files only, size and type checked, only the dashboa
   assert.equal((await send('late.png', png)).status, 400);
   assert.equal((await S.visitor().get(`/api/job?s=${s}`)).json.uploads, false);
 });
+
+test('intake questions, timeline and payment-due banner on the client page', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Moon Guild', service: 'Discord server setup', stage: 'booked' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Moon Guild');
+  await act({ action: 'jobShare', id: job.id, on: true });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const v = S.visitor(), s = job.token;
+  assert.equal((await v.get(`/api/job?s=${s}`)).json.intake, null);
+  assert.equal((await v.post('/api/job', { intake: true, s, answers: { name: 'Moon' } })).status, 400);
+  await act({ action: 'jobIntake', id: job.id, on: true });
+  const st = (await v.get(`/api/job?s=${s}`)).json;
+  assert.ok(st.intake.questions.some(([k]) => k === 'bots'), 'Discord jobs get the Discord questions');
+  assert.equal((await v.post('/api/job', { intake: true, s, answers: { name: 'Moon' } })).status, 400);
+  const r = await v.post('/api/job', { intake: true, s, answers: { name: 'Moon Guild', about: 'A cozy MMO guild', bogus: 'ignored' } });
+  assert.equal(r.status, 200); assert.equal(r.json.intake.answers.bogus, undefined);
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(job.intake.answers.about, 'A cozy MMO guild');
+  await act({ action: 'jobMilestones', id: job.id, text: 'x Kickoff | 2026-12-01\nBuild | 2026-12-08\n\nLaunch' });
+  const ms = (await v.get(`/api/job?s=${s}`)).json.milestones;
+  assert.deepEqual(ms.map(m => [m.name, m.done]), [['Kickoff', true], ['Build', false], ['Launch', false]]);
+});
+
+test('unpaid invoice nudges: one alert after 5 days, not again for 5 days', async () => {
+  const { invoiceNudges } = await import('../lib/clients.js');
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Slow Payer', service: 'One-page website', stage: 'booked' });
+  const job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Slow Payer');
+  const issued = new Date(Date.now() - 6 * 86400000).toISOString().slice(0, 10);
+  await act({ action: 'invoiceSave', id: job.id, invoice: { issued, deposit: 50, status: 'unpaid', items: [{ desc: 'Site', amount: '300' }] } });
+  let due = await invoiceNudges(S.db);
+  const me = due.find(d => d.client === 'Slow Payer');
+  assert.ok(me); assert.equal(me.owed, 15000); assert.equal(me.what, 'deposit');
+  due = await invoiceNudges(S.db); assert.ok(!due.some(d => d.client === 'Slow Payer'));
+  const st = (await S.visitor().get('/api/admin/clients')).status; assert.ok([401, 403].includes(st));
+});
+
+test('case studies: made from a job, private until published, pictures only', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Case Cafe', service: 'One-page website', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Case Cafe');
+  await act({ action: 'jobShare', id: job.id, on: true });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const up = (name, bytes) => fetch(`${S.url}/api/jobfile?s=${job.token}`, { method: 'POST', headers: { Origin: S.url, 'X-File-Name': name }, body: bytes }).then(r => r.json());
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0]);
+  const files = (await up('shot.png', png)).files;
+  const pdf = (await up('brief.pdf', new TextEncoder().encode('%PDF-1.4 test'))).files.find(f => f.name === 'brief.pdf');
+  const shot = files.find(f => f.name === 'shot.png');
+  assert.equal((await A.post('/api/admin/cases', { action: 'save', jobId: job.id, title: 'Case Cafe', fileId: pdf.id })).status, 400);
+  let r = await A.post('/api/admin/cases', { action: 'save', jobId: job.id, title: 'Case Cafe', tag: 'Website', summary: 'A cafe site', points: 'Menu\nHours', link: 'https://casecafe.example', fileId: shot.id, useReview: true });
+  assert.equal(r.status, 200, r.text);
+  const c = r.json.cases.find(x => x.title === 'Case Cafe'); assert.equal(c.published, false); assert.ok(c.image);
+  assert.equal((await S.visitor().get('/api/cases')).json.cases.length, 0);
+  assert.equal((await S.visitor().get(`/api/caseimg?id=${c.id}`)).status, 404, 'unpublished pictures stay private');
+  await A.post('/api/admin/cases', { action: 'publish', id: c.id, on: true });
+  const pub = (await S.visitor().get('/api/cases')).json.cases;
+  assert.equal(pub[0].title, 'Case Cafe'); assert.deepEqual(pub[0].points, ['Menu', 'Hours']); assert.ok(!('jobId' in pub[0]));
+  const img = await S.visitor().get(`/api/caseimg?id=${c.id}`); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/cases', { action: 'publish', id: c.id, on: false })).status));
+});
