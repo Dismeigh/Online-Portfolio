@@ -647,12 +647,12 @@ if (!window.__dismeighErrors) {
 
     // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it 5 times for the
     // "Pluto spotter" secret (counted only in this browser).
-    const PEEK = ['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.'];
+    const PEEK = ['...o...o...', '..opo.opo..', '..ooowooo..', '.ooeowoeoo.', '.oowwpwwoo.', '..owwwwwo..', '.ww.....ww.'];
     const peekSvg = () => {
       const hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
       PEEK.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${3 + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
-      return `<svg viewBox="0 ${-top} 12 ${PEEK.length + top}" width="48" height="${(PEEK.length + top) * 4}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+      return `<svg viewBox="0 ${-top} ${PEEK[0].length} ${PEEK.length + top}" width="${PEEK[0].length * 4}" height="${(PEEK.length + top) * 4}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
     };
     function peekOut() {
       if (live() || document.querySelector('.cat-peek')) return;
@@ -1046,7 +1046,6 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const PAGES = [
     ['Live', '/#live', 'Home', 'See if Dismeigh is live on Twitch right now.', 'twitch stream live now watch status'],
     ['This Week’s Streams', '/#schedule', 'Home', 'The stream schedule, plus buttons to add it to your own calendar.', 'schedule when times calendar google apple outlook subscribe ics next stream'],
-    ['Bounty Board', '/#bounties', 'Home', 'Challenges up for grabs on stream, and what you win.', 'bounty bounties challenge reward claim'],
     ['Clips', '/#highlights', 'Home', 'Highlights and the latest YouTube Shorts.', 'clips highlights youtube shorts videos pinned clip'],
     ['Bounty Run', '/arcade/', 'Arcade', 'The arcade game, with a weekly leaderboard.', 'game arcade play high score leaderboard scoreboard'],
     ['Support & Shop', '/#support-heading', 'Home', 'Ways to support the stream.', 'support tip donate shop merch sponsor xssy'],
@@ -1080,14 +1079,13 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const slug = s => String(s).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 6).join('-');
   const buildIndex = async () => {
     if (index) return index;
-    const [lore, quotes, crew, bounties, verdicts] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/bounties'), getJSON('/api/content/verdicts')]);
+    const [lore, quotes, crew, verdicts] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts')]);
     index = [
       ...PAGES,
       ...(lore?.entries || []).map(e => ({ title: e.term, url: `/lore/#lore-${slug(e.term)}`, kind: 'Lore', text: e.what, words: e.game || '' })),
       ...quotes.map(q => ({ title: `“${q.text}”`, url: `/lore/#quote-${slug(q.text)}`, kind: 'Quote', text: [q.game, q.context].filter(Boolean).join(' · '), words: '' })),
       ...(crew?.crew || []).map(c => ({ title: c.name, url: '/crew/', kind: 'Crew', text: c.note || 'Part of the crew.', words: c.twitch || '' })),
       ...(verdicts?.verdicts || []).filter(v => v && v.game).map(v => ({ title: v.game, url: '/shelf/#verdicts', kind: 'Verdict', text: `${Math.round(v.score)}/5${v.take ? ` \u00b7 ${v.take}` : ''}`, words: 'verdict rating review' })),
-      ...(bounties?.bounties || []).filter(b => b && b.title).map(b => ({ title: b.title, url: '/#bounties', kind: 'Bounty', text: b.reward ? `Reward: ${b.reward}` : '', words: '' })),
     ];
     return index;
   };
@@ -1128,7 +1126,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
         <h2 id="search-title">Search the ship</h2>
         <button class="search-close" type="submit" aria-label="Close search">&times;</button>
       </div>
-      <label class="search-label" for="site-search-input">Pages, lore, quotes, crew and bounties</label>
+      <label class="search-label" for="site-search-input">Pages, lore, quotes and crew</label>
       <input id="site-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Try &ldquo;Sir Ian&rdquo; or &ldquo;Phasmophobia&rdquo;" aria-controls="site-search-results">
       <ul class="search-results" id="site-search-results" aria-live="polite"></ul>
       <p class="search-empty" hidden>Nothing on the ship matches that yet.</p>
@@ -1229,7 +1227,6 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     { sel: '.status-console', title: 'Am I live?', text: 'Check here. When I\u2019m on, an On Air bar pops up at the top too.' },
     { sel: '#crew-strip-heading', title: 'The crew', text: 'The streamers I run with, with their live status. If we\u2019re in the same game, you\u2019ll see it.' },
     { sel: '#schedule-heading', title: 'When I\u2019m live', text: 'The stream schedule. Add it to your own calendar so you never miss a session.' },
-    { sel: '#bounties-heading', title: 'Bounty Board', text: 'Challenges up for grabs on stream. Pull one off and you win the reward.' },
     { sel: '#highlights h2', title: 'Clips', text: 'The best bursts of chaos from past streams, playable right here.' },
     { sel: '#shelf-strip-heading', title: 'Dismeigh\u2019s Shelf', text: 'My favorite anime, games, cars and music, plus my verdicts on the games I\u2019ve played.' },
     { sel: '#bounty-run-heading', title: 'The arcade', text: 'Play Bounty Run, set a high score, and get your name on the board.' },

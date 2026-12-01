@@ -711,32 +711,6 @@ if (!window.__dismeighErrors) {
       window.dismeighBuzz?.([60, 80, 60, 80, 200]);
     })();
 
-    // Bounty board, read from bounties.json
-    (async () => {
-      const grid = document.getElementById('bounty-grid');
-      const empty = document.getElementById('bounty-empty');
-      let list = [];
-      try { list = (await (await fetch('/api/content/bounties', { cache: 'no-store' })).json()).bounties || []; } catch {}
-      if (window.BOUNTY_SAMPLE) list = window.BOUNTY_SAMPLE;
-      const label = { open: 'Open', progress: 'In progress', claimed: 'Claimed' };
-      const valid = list.filter(b => b && b.title && label[b.status]).slice(0, 6);
-      empty.hidden = valid.length > 0;
-      grid.replaceChildren(...valid.map(b => {
-        const card = document.createElement('article');
-        card.className = `bounty-card is-${b.status}`;
-        const top = document.createElement('p'); top.className = 'bounty-top'; top.textContent = 'Wanted';
-        const title = document.createElement('h3'); title.textContent = b.title;
-        card.append(top, title);
-        if (b.details) { const d = document.createElement('p'); d.className = 'bounty-details'; d.textContent = b.details; card.append(d); }
-        if (b.reward) { const r = document.createElement('p'); r.className = 'bounty-reward'; r.textContent = `Reward: ${b.reward}`; card.append(r); }
-        const st = document.createElement('p'); st.className = 'bounty-status';
-        st.textContent = b.status === 'claimed' && b.claimedBy ? `Claimed by ${b.claimedBy}` : label[b.status];
-        card.append(st);
-        if (b.status === 'claimed') { const stamp = document.createElement('span'); stamp.className = 'bounty-stamp'; stamp.setAttribute('aria-hidden', 'true'); stamp.textContent = 'Claimed'; card.append(stamp); }
-        return card;
-      }));
-    })();
-
     // Special event callout (from events.json). Preview with ?event=upcoming | live | ended
     (async () => {
       const box = document.getElementById('event-callout');

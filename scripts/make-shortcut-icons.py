@@ -8,7 +8,7 @@ ICONS = {
   'schedule': ['............', '..y......y..', '.rryrrrryrr.', '.rrrrrrrrrr.', '.wwwwwwwwww.', '.wkwkwkwkww.', '.wwwwwwwwww.', '.wkwkwyywkw.', '.wwwwwyywww.', '.wkwkwkwkww.', '.wwwwwwwwww.', '............'],
   'log': ['............', '.bbbbb.bbbb.', '.bwwww.wwwb.', '.bwkkw.wkkb.', '.bwwww.wwwb.', '.bwkkw.wkkb.', '.bwwww.wwwb.', '.bwkkw.wkkb.', '.bwwww.wwwb.', '.bbbbbybbbb.', '......y.....', '............'],
   'arcade': ['............', '.....rr.....', '....rrrr....', '....rrrr....', '.....rr.....', '.....kk.....', '.....kk.....', '..gggggggg..', '.gggggggggg.', '.gyyggggrrg.', '.gggggggggg.', '............'],
-  'pluto': ['............', '............', '..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', '.oooowwwoo..', '.oooowwwoo..', '.ww.ww.ww...', '............'],  # Pluto
+  'pluto': ['............', '............', '....o...o...', '...opo.opo..', '...ooowooo..', '..ooeowoeoo.', '..oowwpwwoo.', '...owwwwwo..', '..oooowwwoo.', '..oooowwwoo.', '..ww.ww.ww..', '............'],  # Pluto
 }
 os.makedirs(OUT, exist_ok=True)
 for name, rows in ICONS.items():

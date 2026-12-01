@@ -616,47 +616,6 @@
 }
 .launch-link:hover{ background: var(--ink); color: var(--paper); }
 @media (max-width: 600px){.launch-bar{ flex-wrap: nowrap; gap: 0.5rem; padding: 0.45rem 0.6rem; font-size: 0.85rem; }.launch-badge, .launch-long{ display: none; }.launch-clock{ font-size: 1.15rem; }.launch-link{ padding: 0.2rem 0.5rem; white-space: nowrap; }}
-.bounty-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.3rem; margin-top: 1.2rem; }
-.bounty-card{
-  position: relative;
-  overflow: hidden;
-  padding: 1rem 1.1rem 1.1rem;
-  background:
-    radial-gradient(circle at 15% 10%, rgba(120, 85, 40, 0.16), transparent 40%),
-    radial-gradient(circle at 90% 95%, rgba(120, 85, 40, 0.2), transparent 45%),
-    var(--paper);
-  color: var(--ink);
-  text-align: center;
-  box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.5);
-}
-.bounty-card:nth-child(odd){ transform: rotate(-1.2deg); }
-.bounty-card:nth-child(even){ transform: rotate(1deg); }
-.bounty-card::before{ content: ""; position: absolute; inset: 0.4rem; border: 2px solid rgba(20, 17, 15, 0.5); pointer-events: none; }
-.bounty-card p{ color: var(--ink) !important; }
-.bounty-top{ margin: 0 !important; font-family: var(--display); font-size: 1.9rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.bounty-card h3{ margin: 0.4rem 0 0.5rem; padding: 0.4rem 0.2rem; border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
-.bounty-details{ margin: 0 0 0.6rem !important; font-size: 0.92rem; line-height: 1.45; color: #2a241f !important; }
-.bounty-card .bounty-reward{ display: inline-block; margin: 0 0 0.6rem !important; padding: 0.1rem 0.5rem; background: var(--ink); color: var(--mustard) !important; font-family: var(--display); font-size: 0.9rem; letter-spacing: 0.04em; text-transform: uppercase; }
-.bounty-status{ margin: 0 !important; font-family: var(--typed); font-size: 0.88rem; }
-.bounty-card.is-progress .bounty-status::before{ content: "\25D0  "; color: #8a5a00; }
-.bounty-card.is-claimed{ opacity: 0.92; }
-.bounty-stamp{
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  padding: 0.05rem 0.6rem;
-  border: 4px solid var(--red);
-  color: var(--red);
-  background: rgba(239, 230, 210, 0.82);
-  font-family: var(--display);
-  font-size: 2rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transform: translate(-50%, -50%) rotate(-14deg);
-  pointer-events: none;
-}
-.bounty-empty{ margin-top: 1rem !important; font-family: var(--typed); }
-@media (max-width: 760px){.bounty-card{ transform: none !important; }}
 .event-callout{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem 1rem; margin: 0 0 1.3rem; padding: 0.85rem 1rem;
   background: var(--paper); color: var(--ink); text-decoration: none; border-left: 10px solid var(--red); box-shadow: 8px 8px 0 rgba(0,0,0,0.5); }
 .event-callout[hidden]{ display: none; }

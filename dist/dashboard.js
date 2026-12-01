@@ -347,10 +347,6 @@
   // ---------- Content editors ----------
   const F = (key, label, type = 'text', extra = {}) => ({ key, label, type, ...extra });
   const SCHEMA = {
-    bounties: { note: 'The Bounty Board on the home page shows the first 6. Mark one claimed to stamp it.', fields: [
-      F('title', 'Bounty', 'text', { max: 80, required: true }), F('details', 'Details', 'textarea', { max: 240 }), F('reward', 'Reward', 'text', { max: 120 }),
-      F('status', 'Status', 'select', { options: [['open', 'Open'], ['progress', 'In progress'], ['claimed', 'Claimed']] }), F('claimedBy', 'Claimed by (if claimed)', 'text', { max: 40 }),
-    ] },
     quotes: { note: 'The Quote Board on the Lore page, newest first. A random one shows in every page footer.', fields: [
       F('text', 'Quote', 'textarea', { max: 200, required: true }), F('game', 'Game', 'text', { max: 60 }), F('context', 'What was happening (optional)', 'text', { max: 160 }),
     ] },
@@ -438,11 +434,11 @@
     ] },
     pinned: { single: true, note: 'Pins a clip at the top of Clips on the home page. Twitch, YouTube or TikTok links.', fields: [
       F('url', 'Clip link (https://...)', 'text', { max: 300 }), F('title', 'Title (optional)', 'text', { max: 100 }), F('by', 'Clipped by', 'text', { max: 40 }),
-      F('reason', 'Why it’s pinned (optional, e.g. the bounty it won)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
+      F('reason', 'Why it’s pinned (optional, e.g. Clip of the Month)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', bounties: 'bounties', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
-  let kind = 'bounties', items = [], dirty = false;
+  const WRAP = { approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  let kind = 'pinned', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');
     const attrs = `id="${id}" data-i="${i}" data-k="${f.key}"${f.max ? ` maxlength="${f.max}"` : ''}`;

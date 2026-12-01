@@ -640,7 +640,6 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .ins-quick[hidden], .ins-installed[hidden], .ins-panel[hidden]{ display: none; }
 .ins-quick p, .ins-installed p{ margin: 0 0 0.7rem; }
 .ins-installed p{ margin: 0; }
-.bounty-card.is-open .bounty-status::before{ content: "\25CF  "; color: var(--teal); }
 .extras-grid{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .hall-optin input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
 .hall-optin a{ color: var(--mustard); font-weight: 600; }

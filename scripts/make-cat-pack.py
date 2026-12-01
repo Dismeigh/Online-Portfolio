@@ -8,7 +8,7 @@ SIT=['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoe
 WALK=['...............o...o..', 'o.............opo.opo.', 'o.............ooooooo.', 'o............oooooeoow', '.o...........oooooowwp', '..oooooooooooooooooww.', '..ooddooddoooooww.....', '..oooddooooooowww.....', '...ooooooooooowww.....', '...oooooowwwwwww......', '..oo.oo......ww.ww....', '..oo..oo....ww...ww...', '..ww...ww...ww....ww..']
 SLEEP=['..........o...o.', '.........opo.opo', '...ooooooooowooo', '..ooddoooo--w--o', '.oooooooooowpwwo', 'oooooooooowwwwww', '.ooooooooowwwww.']
 SWAT=['.........o...o.......', '........opo.opo...ww.', '........ooooooo..wwww', '.......oooooeoowwwwp.', '.......oooooowwpwws..', '........ooooowwwws...', '....ooooooooowwws....', '...ooddooddwwwo......', '..oooddooowwwoo......', 'o.ooooooooowwwo......', 'o.ooooooooowwwo......', '.oooooooooowwwo......', '..ww.ww...ww.........']
-PEEK=['..o.....o...', '..op...po...', '..oooowooo..', '.oeoowooeo..', '.ooowpwooo..', '..owwwwwo...', 'ww.......ww.']
+PEEK=['...o...o...', '..opo.opo..', '..ooowooo..', '.ooeowoeoo.', '.oowwpwwoo.', '..owwwwwo..', '.ww.....ww.']
 PARTY=['..Y..', '..P..', '.PYP.', 'PYPYP']; SANTA=['....W', '..RR.', '.RRR.', 'WWWWW']
 HEART=['.h.h.', 'hhhhh', 'hhhhh', '.hhh.', '..h..']
 ZZ=['zzz.', '..z.', '.z..', 'zzz.']
