@@ -592,6 +592,49 @@ if (!window.__dismeighErrors) {
       };
       addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; if (!queued) { queued = true; requestAnimationFrame(check); } }, { passive: true });
     }
+    // Finding a secret: the cat hops, spins and throws confetti
+    function confetti() {
+      const cols = ['#e3a92b', '#d23a2f', '#ec7fa0', '#6fd0ff', '#7be08a'];
+      for (let i = 0; i < 14; i++) {
+        const c = document.createElement('span'); c.className = 'cat-confetti'; c.setAttribute('aria-hidden', 'true');
+        c.style.setProperty('--dx', `${Math.round((Math.random() - 0.5) * 140)}px`); c.style.setProperty('--dy', `${Math.round(-40 - Math.random() * 70)}px`);
+        c.style.background = cols[i % cols.length]; c.style.animationDelay = `${Math.random() * 120}ms`;
+        wrap.append(c); setTimeout(() => c.remove(), 1500);
+      }
+    }
+    document.addEventListener('dismeigh:secret', e => {
+      if (!wrap.isConnected) return;
+      setTimeout(() => {
+        if (live()) { puff('!'); return; }
+        stopPet(true); walking = false; pose = 'sit'; draw();
+        if (!still) { wrap.classList.remove('is-celebrate'); void wrap.offsetWidth; wrap.classList.add('is-celebrate'); setTimeout(() => wrap.classList.remove('is-celebrate'), 1300); confetti(); }
+        const lines = e.detail === 'catspotter' ? ['You caught me! Fine. That one’s yours.'] : ['You found a secret! I knew you would.', 'A secret! Don’t tell the captain I helped.', 'Ooh, nice find. I’ve been sitting on that one for ages.'];
+        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+        const l = document.createElement('p'); l.textContent = pick(lines);
+        bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 6000);
+      }, 900);  // after the secret's own pop-up has started
+    });
+    // Stretch-break buddy: after about 20 minutes on the site (time with a page open, counted across pages for this
+    // visit, kept only in this tab), the cat stretches and suggests you do too. Once per visit; not while the captain's live.
+    (() => {
+      const KEY = 'dm-stretch', LIMIT = 20 * 60000;
+      let st2 = { ms: 0, done: false }; try { st2 = JSON.parse(sessionStorage.getItem(KEY)) || st2; } catch {}
+      if (st2.done) return;
+      let last = Date.now();
+      const timer = setInterval(() => {
+        const now = Date.now();
+        if (!document.hidden) st2.ms += Math.min(now - last, 15000);
+        last = now;
+        try { sessionStorage.setItem(KEY, JSON.stringify(st2)); } catch {}
+        if (st2.ms < LIMIT || live() || petting || !bub.hidden || !wrap.isConnected) return;
+        st2.done = true; try { sessionStorage.setItem(KEY, JSON.stringify(st2)); } catch {} clearInterval(timer);
+        walking = false; idling = true; pose = 'stretch'; draw();
+        setTimeout(() => { pose = 'sit'; idling = false; draw(); }, 2200);
+        const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'The ship’s cat';
+        const l = document.createElement('p'); l.textContent = pick(['You’ve been here a while. I’m stretching. You should too.', 'Stretch break! Roll your shoulders, blink a few times, drink some water. I’ll wait.', 'Twenty minutes on the ship. Time for a stretch and a sip of water. Cat’s orders.']);
+        bub.replaceChildren(h, l); bub.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, 9000);
+      }, 10000);
+    })();
     // Now and then the cat pipes up about the page you're reading (about 1 in 3 visits, once, after a little while)
     if (pageLines && Math.random() < 0.33) setTimeout(() => {
       if (!bub.hidden || live() || petting || document.hidden || !wrap.isConnected) return;
