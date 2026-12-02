@@ -25,7 +25,55 @@ if (!window.__dismeighErrors) {
   });
 }
 (() => {
+  // Site settings (the footer's "Site settings"): Pluto on or hidden, less motion, falling effects, Pluto's holiday hats.
+  // Kept on this device only (localStorage), like everything else here.
+  const pref = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const PREF = { motion: pref('dm-motion') === 'less', fx: pref('dm-fx') !== 'off', hats: pref('dm-cat-hats') !== 'off' };
+  if (PREF.motion && !document.documentElement.classList.contains('less-motion')) {  // pages without the early head check
+    document.documentElement.classList.add('less-motion');
+    const mm = matchMedia.bind(window);
+    window.matchMedia = q => (/prefers-reduced-motion:\s*reduce/.test(q) ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false; } } : mm(q));
+  }
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- Site settings: one place to switch things off ----------
+  (() => {
+    const legal = document.querySelector('.footer-legal');
+    if (!legal || /^\/(dashboard|overlay)/.test(location.pathname)) return;
+    const sysMotion = (() => { try { return window.matchMedia === matchMedia && !PREF.motion && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
+    const open = document.createElement('button'); open.type = 'button'; open.className = 'footer-settings'; open.innerHTML = '<span aria-hidden="true">&#9881;</span> Site settings';
+    const dot = document.createElement('span'); dot.setAttribute('aria-hidden', 'true'); dot.textContent = '·'; legal.append(' ', dot, ' ', open);
+    const ITEMS = [
+      ['cat', 'Pluto, the ship’s cat', 'Shows Pluto at the bottom of every page.', () => pref('dm-cat-hide') !== '1', v => (v ? localStorage.removeItem('dm-cat-hide') : localStorage.setItem('dm-cat-hide', '1'))],
+      ['motion', 'Less motion', sysMotion ? 'Already on: your device asks for less motion.' : 'Stops animations, the title intro and moving effects. Pluto sits still.', () => sysMotion || PREF.motion, v => (v ? localStorage.setItem('dm-motion', 'less') : localStorage.removeItem('dm-motion'))],
+      ['fx', 'Falling effects', 'Snow, confetti, leaves and the other holiday effects.', () => PREF.fx, v => (v ? localStorage.removeItem('dm-fx') : (localStorage.setItem('dm-fx', 'off'), localStorage.setItem('dm-snow', '0')))],
+      ['hats', 'Pluto’s holiday hats', 'Santa hats, party hats and the rest.', () => PREF.hats, v => (v ? localStorage.removeItem('dm-cat-hats') : localStorage.setItem('dm-cat-hats', 'off'))],
+    ];
+    let dlg = null, changed = false;
+    function build() {
+      dlg = document.createElement('dialog'); dlg.className = 'site-settings'; dlg.setAttribute('aria-labelledby', 'ss-h');
+      dlg.innerHTML = '<h2 id="ss-h">Site settings</h2><p class="ss-sub">Saved on this device only.</p><ul class="ss-list"></ul><div class="ss-actions"><button type="button" class="ss-done">Done</button></div>';
+      const ul = dlg.querySelector('.ss-list');
+      for (const [id, label, note, get, set] of ITEMS) {
+        const li = document.createElement('li'), lab = document.createElement('label'), box = document.createElement('input'), txt = document.createElement('span');
+        box.type = 'checkbox'; box.setAttribute('role', 'switch'); box.id = `ss-${id}`; box.checked = !!get();
+        if (id === 'motion' && sysMotion) box.disabled = true;
+        box.addEventListener('change', () => { try { set(box.checked); changed = true; } catch {} });
+        txt.className = 'ss-text'; txt.append(Object.assign(document.createElement('b'), { textContent: label }), Object.assign(document.createElement('small'), { textContent: note }));
+        lab.append(txt, box); li.append(lab); ul.append(li);
+      }
+      const done = () => { dlg.close(); if (changed) location.reload(); };
+      dlg.querySelector('.ss-done').addEventListener('click', done);
+      dlg.addEventListener('cancel', e => { e.preventDefault(); done(); });
+      dlg.addEventListener('click', e => { if (e.target === dlg) done(); });  // tap outside to close
+      document.body.append(dlg);
+    }
+    const show = () => { if (!dlg) build(); changed = false; if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); dlg.querySelector('input:not([disabled])')?.focus(); };
+    open.addEventListener('click', show);
+    window.dismeighSettings = show;
+    if (location.hash === '#settings') show();
+    addEventListener('hashchange', () => { if (location.hash === '#settings') { show(); history.replaceState(null, '', location.pathname + location.search); } });
+  })();
 
   // Welcome for people arriving from a clip or post (TikTok, YouTube, X, Instagram...): a one-time card with who
   // Dismeigh is, when the next stream is, and one follow button. Never shown again on this device once closed or used.
@@ -231,7 +279,7 @@ if (!window.__dismeighErrors) {
       anniversary: ['confetti', ['#e3a92b', '#efe6d2', '#b73b2c']],
     };
     const look = FX[document.documentElement.dataset.season];
-    if (look && !reduceMotion && !document.querySelector('.season-fx')) {
+    if (look && !reduceMotion && PREF.fx && !document.querySelector('.season-fx')) {
       const [shape, colors] = look;
       const fx = document.createElement('div');
       fx.className = `season-fx fx-${shape}`;
@@ -386,7 +434,7 @@ if (!window.__dismeighErrors) {
     const HAT_X = { sit: 9, swat: 9, swatReady: 9, walkA: 15, walkB: 15, sleep: 10, tail: 9, yawn: 9, groomA: 9, groomB: 9, stretch: 15 };
     const HAT_Y = { stretch: 5 };   // poses where the head sits lower
     const svg = name => {
-      const rows = SPRITES[name], w = rows[0].length, h = rows.length, hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season]; let r = '';
+      const rows = SPRITES[name], w = rows[0].length, h = rows.length, hat = PREF.hats ? HATS[catBday() ? 'birthday' : document.documentElement.dataset.season] : null; let r = '';
       rows.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       const top = hat ? hat.length - 1 : 0;
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${HAT_X[name] + x}" y="${y - top + (HAT_Y[name] || 0)}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
@@ -650,7 +698,7 @@ if (!window.__dismeighErrors) {
     // "Pluto spotter" secret (counted only in this browser).
     const PEEK = ['...o...o...', '..opo.opo..', '..ooowooo..', '.ooeowoeoo.', '.oowwpwwoo.', '..owwwwwo..', '.ww.....ww.'];
     const peekSvg = () => {
-      const hat = HATS[catBday() ? 'birthday' : document.documentElement.dataset.season], top = hat ? hat.length - 1 : 0; let r = '';
+      const hat = PREF.hats ? HATS[catBday() ? 'birthday' : document.documentElement.dataset.season] : null, top = hat ? hat.length - 1 : 0; let r = '';
       PEEK.forEach((row, y) => [...row].forEach((c, x) => { if (COL[c]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`; }));
       if (hat) hat.forEach((row, y) => [...row].forEach((c, x) => { if (HC[c]) r += `<rect x="${3 + x}" y="${y - top}" width="1.02" height="1.02" fill="${HC[c]}"/>`; }));
       return `<svg viewBox="0 ${-top} ${PEEK[0].length} ${PEEK.length + top}" width="${PEEK[0].length * 4}" height="${(PEEK.length + top) * 4}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
@@ -707,7 +755,7 @@ if (!window.__dismeighErrors) {
     let cv = null, raf = 0;
     function stop() { cancelAnimationFrame(raf); cv?.remove(); cv = null; }
     function start() {
-      if (cv || matchMedia('(prefers-reduced-motion: reduce)').matches || /^\/(dashboard|overlay)/.test(location.pathname)) return;
+      if (cv || !PREF.fx || matchMedia('(prefers-reduced-motion: reduce)').matches || /^\/(dashboard|overlay)/.test(location.pathname)) return;
       cv = document.createElement('canvas'); cv.className = 'snow-layer'; cv.setAttribute('aria-hidden', 'true'); document.body.append(cv);
       const x = cv.getContext('2d'), N = Math.min(70, Math.round(innerWidth / 18));
       let W = 0, H = 0; const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; size(); addEventListener('resize', size);
@@ -1067,6 +1115,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Ask the Captain', '/ask/', 'Page', 'Send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
+    ['Site settings', '#settings', 'Setting', 'Turn Pluto, animations, falling snow and holiday hats on or off.', 'settings options preferences motion animation reduce snow confetti hide cat pluto hats accessibility'],
     ['Find your spot on the ship', '/quiz/', 'Page', 'Six quick questions to find your role on the crew, plus a crew card.', 'quiz crew role personality which am i card navigator mechanic snack lookout comms handler'],
     ['Pluto\u2019s diary', '/cat/', 'Page', 'What Pluto, the ship\u2019s cat, got up to each day.', 'cat kitty pet diary ship cat journal pluto'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],

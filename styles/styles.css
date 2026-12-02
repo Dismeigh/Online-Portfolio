@@ -4429,3 +4429,26 @@ html[data-welcome] .tour-offer { display: none !important; }
 .yt-row { gap: 0.9rem; }
 .yt-row .yt-card h4 { margin-top: 0.5rem; font-size: 0.9rem; }
 .yt-row .yt-card.is-short .yt-thumb.is-playing { aspect-ratio: 9 / 16; max-height: 460px; }  /* a Short grows back to tall once it plays */
+
+/* Site settings (footer): the panel, and "Less motion" for people who switch it on here */
+.footer-settings { padding: 0.2rem 0.1rem; font: inherit; color: inherit; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.footer-settings:hover, .footer-settings:focus-visible { color: var(--mustard); }
+.site-settings { width: min(28rem, calc(100vw - 2rem)); padding: 1.3rem 1.3rem 1.1rem; color: var(--paper); background: var(--ink); border: 2px solid var(--mustard); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); }
+.site-settings::backdrop { background: rgba(10, 8, 7, 0.7); }
+.site-settings h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--mustard); }
+.ss-sub { margin: 0.2rem 0 1rem; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.ss-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ss-list label { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0.8rem; border: 2px solid rgba(239, 230, 210, 0.16); cursor: pointer; }
+.ss-text { display: grid; gap: 0.15rem; }
+.ss-text b { font-weight: 700; }
+.ss-text small { font-size: 0.82rem; color: var(--paper-dim); line-height: 1.35; }
+.ss-list input { appearance: none; flex: none; position: relative; width: 2.8rem; height: 1.5rem; margin: 0; border: 2px solid var(--paper-dim); border-radius: 1rem; background: transparent; cursor: pointer; transition: background 0.15s; }
+.ss-list input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 1rem; height: 1rem; border-radius: 50%; background: var(--paper-dim); transition: transform 0.15s; }
+.ss-list input:checked { background: var(--mustard); border-color: var(--mustard); }
+.ss-list input:checked::after { transform: translateX(1.25rem); background: var(--ink); }
+.ss-list input:disabled { opacity: 0.6; cursor: default; }
+.ss-list input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.ss-actions { display: flex; justify-content: flex-end; margin-top: 1rem; }
+.ss-done { min-height: 2.6rem; padding: 0 1.3rem; font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--mustard); border: 0; cursor: pointer; }
+html.less-motion *, html.less-motion *::before, html.less-motion *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cursor-glow { display: none !important; }
