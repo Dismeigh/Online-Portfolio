@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-01",
+      "title": "Find your spot on the ship",
+      "text": "A six-question quiz that gives you your role on the crew, from Navigator to Pluto's Handler, plus a crew card to post in the Discord.",
+      "link": "/quiz/"
+    },
+    {
+      "date": "2026-12-01",
       "title": "The real Pluto",
       "text": "Pluto's diary page now has photos of the real cat next to pixel Pluto. He also writes about what was played on stream nights, and his paw stamp marks the clips and games he approves of.",
       "link": "/cat/#photos"

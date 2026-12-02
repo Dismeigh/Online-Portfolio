@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Find Your Spot on the Ship | Dismeigh</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta
+    name="description"
+    content="Six quick questions to find your role on Dismeigh’s crew, plus a crew card to post in the Discord."
+  >
+  <meta name="author" content="Dismeigh">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/quiz/">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dismeigh">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/quiz/">
+  <meta property="og:title" content="Find Your Spot on the Ship | Dismeigh">
+  <meta
+    property="og:description"
+    content="Six quick questions to find your role on Dismeigh’s crew, plus a crew card to post in the Discord."
+  >
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Find Your Spot on the Ship | Dismeigh">
+  <meta property="og:site_name" content="Dismeigh">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Find Your Spot on the Ship | Dismeigh">
+  <meta
+    name="twitter:description"
+    content="Six quick questions to find your role on Dismeigh’s crew, plus a crew card to post in the Discord."
+  >
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta name="twitter:image:alt" content="Find Your Spot on the Ship | Dismeigh">
+
+  <!-- Dark UI hints for iOS / Discord / Chrome -->
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+
+  <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=c02ae42137"><link rel="stylesheet" href="/css/quiz.css?v=f02c53f481">
+  <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Find your spot on the ship", "item": "https://www.denizen-dismeigh.com/quiz/"}]}</script>
+</head>
+
+<body class="page-split page-shelf">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <script>
+    // A banner showed last visit: keep its space ready so the page doesn't jump when it appears (see app.js)
+    try { if (localStorage.getItem('dm-banner-on')) document.documentElement.dataset.banner = ''; } catch {}
+    // Seasonal and holiday looks, by Eastern date. Preview any with ?season=<key> (or ?season=off).
+    // Keys: newyear, mlk, valentines, presidents, stpatricks, easter, mothers, memorial, fathers,
+    // juneteenth, july4, labor, spooky (October), veterans, thanksgiving, holiday (December), birthday, anniversary
+    (() => {
+      const now = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric' })
+        .formatToParts(new Date()).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+      const Y = now.year, M = now.month, D = now.day;
+      const dow = (m, d) => new Date(Date.UTC(Y, m - 1, d)).getUTCDay();
+      const nth = (m, weekday, n) => { const first = (7 + weekday - dow(m, 1)) % 7 + 1; return first + (n - 1) * 7; };
+      const last = (m, weekday) => { const days = new Date(Date.UTC(Y, m, 0)).getUTCDate(); return days - (7 + dow(m, days) - weekday) % 7; };
+      // Easter (Anonymous Gregorian algorithm)
+      const a = Y % 19, b = Math.floor(Y / 100), c = Y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+        g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+        l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const easterM = Math.floor((h + l - 7 * m + 114) / 31), easterD = ((h + l - 7 * m + 114) % 31) + 1;
+      const dayNum = (mm, dd) => Date.UTC(Y, mm - 1, dd) / 86400000;
+      const today = dayNum(M, D);
+      const within = (mm, dd, before = 0, after = 0) => today >= dayNum(mm, dd) - before && today <= dayNum(mm, dd) + after;
+      const thanksgiving = nth(11, 4, 4);
+
+      // Personal days. Fill these in as 'MM-DD' (birthday) and 'YYYY-MM-DD' (first stream); they beat holidays.
+      const BIRTHDAY = '04-12';
+      const STREAM_START = '2021-06-10';
+      const mmdd = `${String(M).padStart(2, '0')}-${String(D).padStart(2, '0')}`;
+      let season = '';
+      if (STREAM_START && STREAM_START.slice(5) === mmdd && Y > Number(STREAM_START.slice(0, 4))) {
+        season = 'anniversary';
+        document.documentElement.dataset.streamYears = String(Y - Number(STREAM_START.slice(0, 4)));
+      } else if (BIRTHDAY && BIRTHDAY === mmdd) season = 'birthday';
+      else if ((M === 12 && D === 31) || (M === 1 && D <= 2)) season = 'newyear';
+      else if (M === 1 && D === nth(1, 1, 3)) season = 'mlk';
+      else if (M === 2 && (D === 13 || D === 14)) season = 'valentines';
+      else if (M === 2 && D === nth(2, 1, 3)) season = 'presidents';
+      else if (M === 3 && D === 17) season = 'stpatricks';
+      else if (within(easterM, easterD, 2, 0)) season = 'easter';
+      else if (M === 5 && D === nth(5, 0, 2)) season = 'mothers';
+      else if (M === 5 && D === last(5, 1)) season = 'memorial';
+      else if (M === 6 && D === nth(6, 0, 3)) season = 'fathers';
+      else if (M === 6 && D === 19) season = 'juneteenth';
+      else if (M === 7 && (D === 3 || D === 4)) season = 'july4';
+      else if (M === 9 && D === nth(9, 1, 1)) season = 'labor';
+      else if (M === 10) season = 'spooky';
+      else if (M === 11 && D === 11) season = 'veterans';
+      else if (M === 11 && D >= thanksgiving - 1 && D <= thanksgiving + 3) season = 'thanksgiving';
+      else if (M === 12) season = 'holiday';
+      // Holiday look forced on/off from the dashboard (cached here by app.js from /api/site)
+      try { const lk = JSON.parse(localStorage.getItem('dm-look') || 'null'); if (lk && lk.mode && (!lk.until || Date.now() < lk.until)) season = lk.mode === 'off' ? '' : lk.mode; } catch {}
+      try {
+        const override = new URLSearchParams(location.search).get('season');
+        if (override) season = override === 'off' ? '' : override;
+      } catch {}
+      if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      if (season) document.documentElement.dataset.season = season;
+
+      // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
+      const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
+      let late = hour >= 0 && hour < 5;
+      try {
+        const lp = new URLSearchParams(location.search).get('latenight');
+        if (lp !== null) late = lp === '1';
+      } catch {}
+      if (late) document.documentElement.dataset.latenight = '';
+    })();
+  </script>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <div class="site-wrapper">
+    <nav class="site-nav has-menu" aria-label="Primary navigation">
+      <a href="/" class="nav-brand">Dismeigh</a>
+      <a href="/#live">Live</a>
+      <a href="/#schedule">Schedule</a>
+      <a href="/#highlights">Clips</a>
+      <a href="/garage/">Garage</a>
+      <a href="/work/">Work</a>
+      <a href="/voice/">Voice</a>
+      <a href="/lore/">Lore</a>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
+    </nav>
+    <div class="nav-menu" id="nav-menu" hidden>
+      <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/guide/">New Viewer Guide</a>
+      <a href="/map/">Ship map</a>
+      <a href="/secrets/">Secret hints</a>
+      <a href="/crew/">The Crew</a>
+      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+      <a href="/wallpapers/">Wallpapers</a>
+      <a href="/log/">Ship&rsquo;s Log</a>
+      <a href="/ask/">Ask the Captain</a>
+      <a href="/rewind/">Dismeigh Rewind</a>
+      <a href="/install/" data-install>Get the app</a>
+    </div>
+
+    <main id="main-content" class="split-main" tabindex="-1">
+      <section id="quiz" class="content-section quiz-section sweep">
+        <div class="section-kicker"><span>Side B</span> Crew assignment</div>
+        <h1 class="split-title">Find your spot on the ship</h1>
+        <p class="wp-lede">Six quick questions and you get your role on the crew, plus a crew card to post in the Discord. Nothing you pick or type here leaves your browser.</p>
+
+        <div class="quiz-box" id="quiz-box">
+          <div class="quiz-q" id="quiz-q">
+            <p class="quiz-step" id="quiz-step">Question 1 of 6</p>
+            <div class="quiz-bar" aria-hidden="true"><span id="quiz-bar"></span></div>
+            <h2 class="quiz-ask" id="quiz-ask" tabindex="-1">Loading&hellip;</h2>
+            <div class="quiz-answers" id="quiz-answers" role="group" aria-labelledby="quiz-ask"></div>
+            <button type="button" class="quiz-back" id="quiz-back" hidden>&larr; Back</button>
+          </div>
+
+          <div class="quiz-result" id="quiz-result" hidden>
+            <p class="quiz-step">Your crew assignment</p>
+            <div class="quiz-role">
+              <canvas class="quiz-icon" id="quiz-icon" width="16" height="16" aria-hidden="true"></canvas>
+              <div><h2 class="quiz-role-name" id="quiz-role-name" tabindex="-1"></h2><p class="quiz-role-line" id="quiz-role-line"></p></div>
+            </div>
+            <p class="quiz-role-text" id="quiz-role-text"></p>
+            <p class="quiz-pluto" id="quiz-pluto"></p>
+            <div class="quiz-card-form">
+              <label for="quiz-name">Name for your crew card <span>(optional, stays on your device)</span></label>
+              <input id="quiz-name" maxlength="24" autocomplete="off" placeholder="Your name or handle">
+              <div class="quiz-actions">
+                <button type="button" class="social-btn" id="quiz-card">Get my crew card</button>
+                <button type="button" class="social-btn" id="quiz-again">Take it again</button>
+              </div>
+              <p class="quiz-msg" id="quiz-msg" role="status"></p>
+            </div>
+            <img class="quiz-preview" id="quiz-preview" alt="" hidden>
+          </div>
+        </div>
+
+        <p class="quiz-all">The whole crew: <span id="quiz-roles"></span></p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-signoff">See you next session.</p>
+      <p class="footer-latenight">The crew’s asleep. Keep it down.</p>
+      <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+      <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+      <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+      <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a></p>
+    </footer>
+  </div>
+
+  <script>
+  {
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Title-card wipe: plays once per section, the first time it scrolls into view
+    const io = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('in-view'); io.unobserve(entry.target); }
+    }, { threshold: 0.15 });
+    document.querySelectorAll('.sweep').forEach(el => io.observe(el));
+
+    // ---------- Find your spot on the ship ----------
+    // Each answer gives a point to one role. Most points wins; a tie goes to the role picked most recently.
+    // Everything happens in this tab: no answers, names or results are sent or saved anywhere.
+    const ROLES = {
+      navigator: { name: 'Navigator', line: 'Knows where we’re going. Mostly.', text: 'You plan the route, read the schedule and remember the lore. When the ship gets lost, everyone looks at you first.', pluto: 'Pluto’s take: “Sits on your maps. It’s a compliment.”', color: '#4aa3c7',
+        icon: ['......pp......', '....pppppp....', '...pp....pp...', '..p...rr...p..', '.p....rr....p.', '.p...rrr....p.', 'pp..rrrwww..pp', 'pp....www...pp', '.p....ww....p.', '.p....w.....p.', '..p........p..', '...pp....pp...', '....pppppp....', '......pp......'] },
+      mechanic: { name: 'Mechanic', line: 'Full send, mostly.', text: 'If it rattles, you fix it. If it doesn’t rattle, you make it faster. You speak fluent car brain and you always have a wrench nearby.', pluto: 'Pluto’s take: “Smells like engine. Approved.”', color: '#e3a92b',
+        icon: ['..pp..........', '.pp...........', 'pp..pp........', 'pp.ppp........', '.ppppp........', '..pppppp......', '.....ppppp....', '......ppppp...', '.......ppppp..', '........ppppp.', '.........pp.pp', '.........p...p', '..........p.p.', '...........p..'] },
+      snack: { name: 'Snack Officer', line: 'Morale is a full belly.', text: 'You keep the crew fed, happy and laughing. Nobody remembers who won the match, but everyone remembers your snacks.', pluto: 'Pluto’s take: “Drops crumbs. Best crew member.”', color: '#e0573f',
+        icon: ['.....w..w.....', '......w..w....', '.....w..w.....', '..pppppppppp..', '..prrrrrrrrp..', '..pwwwwwwwwp..', '...pwwwwwwp...', '...pwwrrwwp...', '...pwrwwrwp...', '...pwwrrwwp...', '....pwwwwp....', '....pwwwwp....', '....pppppp....', '..............'] },
+      lookout: { name: 'Lookout', line: 'I saw that.', text: 'First to spot the jump scare, first to clip it, first to say “called it.” Nothing gets past you, especially not a good moment.', pluto: 'Pluto’s take: “Watches birds with me. Respect.”', color: '#4fae5c',
+        icon: ['..............', '..............', '.pppp....pppp.', 'pwwwwp..pwwwwp', 'pwpwwppppwpwwp', 'pwwwwp..pwwwwp', 'pwwwwp..pwwwwp', '.pppp....pppp.', '..............', '..............', '..............', '..............', '..............', '..............'] },
+      comms: { name: 'Comms Officer', line: 'Chat is never quiet on your watch.', text: 'You bring the hype, greet the raiders and keep chat alive on slow nights. The ship runs on your energy.', pluto: 'Pluto’s take: “Loud. But the good kind of loud.”', color: '#b072d6',
+        icon: ['.....pppp.....', '....pwwwwp....', '....pwwwwp....', '....pwwwwp....', '....pwwwwp....', '..p.pwwwwp.p..', '..p..pppp..p..', '..pp......pp..', '...pp....pp...', '....pppppp....', '......pp......', '......pp......', '....pppppp....', '..............'] },
+      handler: { name: 'Pluto’s Handler', line: 'Official cat whisperer.', text: 'Calm, cozy and very good at naps. You keep Pluto happy, and honestly, that’s the most important job on the ship.', pluto: 'Pluto’s take: “Mine. Do not reassign.”', color: '#eaa2a8',
+        icon: ['..............', '..pp......pp..', '.pppp....pppp.', '.pppp....pppp.', '..pp..pp..pp..', '.....pppp.....', '....pppppp....', '...pppppppp...', '...pppppppp...', '....pppppp....', '..............', '..............', '..............', '..............'] },
+    };
+    const Q = [
+      ['The stream just went live. What’s your first move?', [['Drop a hype message in chat', 'comms'], ['Check what game it is and where we’re headed', 'navigator'], ['Grab a snack before it starts', 'snack'], ['Look for Pluto in the background', 'handler']]],
+      ['A jump scare hits in Phasmophobia. You…', [['Clip it before anyone else can', 'lookout'], ['Spam 💀 in chat', 'comms'], ['Calmly explain what the ghost was doing', 'navigator'], ['Hide behind the nearest cat', 'handler']]],
+      ['The ship breaks down mid-route. What do you do?', [['Pop the hood. I got this.', 'mechanic'], ['Find a detour on the map', 'navigator'], ['Hand out snacks to keep morale up', 'snack'], ['Ask chat for ideas', 'comms']]],
+      ['Pick a spot on the ship.', [['Engine room', 'mechanic'], ['Up top, on lookout', 'lookout'], ['The galley', 'snack'], ['A sunny windowsill', 'handler']]],
+      ['Pick a weekend plan.', [['Car meet or garage day', 'mechanic'], ['Anime marathon, then a nap', 'handler'], ['Discord game night', 'comms'], ['Hunt down the best clips of the week', 'lookout']]],
+      ['Pick your crew motto.', [['“Full send, mostly.”', 'mechanic'], ['“Trust the plan.”', 'navigator'], ['“Snacks first, questions later.”', 'snack'], ['“I saw that.”', 'lookout']]],
+    ];
+    const $q = id => document.getElementById(id);
+    let picks = [], role = null;
+    const iconPal = c => ({ p: c, w: '#efe6d2', r: '#b73b2c' });
+    function drawIcon(ctx, rows, colors, x0, y0, s) { rows.forEach((row, y) => [...row].forEach((ch, x) => { if (colors[ch]) { ctx.fillStyle = colors[ch]; ctx.fillRect(x0 + x * s, y0 + y * s, s, s); } })); }
+    function ask() {
+      const i = picks.length, [text, answers] = Q[i];
+      $q('quiz-step').textContent = `Question ${i + 1} of ${Q.length}`;
+      $q('quiz-bar').style.width = `${(i / Q.length) * 100}%`;
+      $q('quiz-ask').textContent = text;
+      $q('quiz-answers').replaceChildren(...answers.map(([label, r]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'quiz-answer'; b.textContent = label; b.addEventListener('click', () => { picks.push(r); picks.length === Q.length ? finish() : (ask(), $q('quiz-ask').focus()); }); return b; }));
+      $q('quiz-back').hidden = i === 0;
+    }
+    function finish() {
+      const score = {}; picks.forEach((r, i) => { score[r] = (score[r] || 0) + 1; });
+      const top = Math.max(...Object.values(score));
+      role = [...picks].reverse().find(r => score[r] === top);
+      const R = ROLES[role];
+      $q('quiz-q').hidden = true; $q('quiz-result').hidden = false;
+      $q('quiz-role-name').textContent = R.name; $q('quiz-role-line').textContent = R.line; $q('quiz-role-text').textContent = R.text; $q('quiz-pluto').textContent = R.pluto;
+      const ic = $q('quiz-icon'); ic.width = 14; ic.height = 14; ic.style.setProperty('--role', R.color); const ctx = ic.getContext('2d'); ctx.clearRect(0, 0, 14, 14); drawIcon(ctx, R.icon, iconPal(R.color), 0, 0, 1);
+      $q('quiz-preview').hidden = true; $q('quiz-msg').textContent = '';
+      $q('quiz-role-name').focus();
+    }
+    $q('quiz-back').addEventListener('click', () => { picks.pop(); ask(); $q('quiz-ask').focus(); });
+    $q('quiz-again').addEventListener('click', () => { picks = []; role = null; $q('quiz-result').hidden = true; $q('quiz-q').hidden = false; ask(); $q('quiz-ask').focus(); });
+    $q('quiz-roles').textContent = Object.values(ROLES).map(r => r.name).join(' · ');
+
+    // Crew card: a 1200x630 picture drawn right here, with pixel Pluto and your role
+    const PLUTO = ['.........o...o..', '........opo.opo.', '........ooowooo.', '.......ooeowoeoo', '.......oowwpwwoo', '........owwwwwo.', '....ooooooowwwo.', '...ooddooddwwwo.', '..oooddooowwwoo.', 'o.ooooooooowwwo.', 'o.ooooooooowwwo.', '.oooooooooowwwo.', '..ww.ww...ww.ww.'];
+    const PLUTO_C = { o: '#7a808c', d: '#6b707c', w: '#f3f1ec', p: '#eaa2a8', e: '#141416' };
+    const cleanName = v => String(v || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+    $q('quiz-card').addEventListener('click', async e => {
+      const btn = e.currentTarget, R = ROLES[role]; if (!R) return;
+      btn.disabled = true; $q('quiz-msg').textContent = 'Making your card…';
+      try {
+        await Promise.all(['64px Anton', '28px "Special Elite"', '600 26px "Work Sans"'].map(f => document.fonts.load(f).catch(() => {})));
+        const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'), INK = '#14110f', PAPER = '#efe6d2', MUSTARD = '#e3a92b', RED = '#b73b2c';
+        x.fillStyle = INK; x.fillRect(0, 0, W, H);
+        x.strokeStyle = MUSTARD; x.lineWidth = 10; x.strokeRect(24, 24, W - 48, H - 48);
+        x.save(); x.rotate(-0.05); x.fillStyle = MUSTARD; x.fillRect(-20, 70, 620, 92); x.fillStyle = RED; x.fillRect(-20, 162, 560, 12); x.restore();
+        x.fillStyle = INK; x.textBaseline = 'middle'; x.font = '54px Anton, Impact, sans-serif';
+        x.save(); x.rotate(-0.05); x.fillText('CREW ID', 60, 118); x.restore();
+        // role icon
+        x.fillStyle = 'rgba(239,230,210,0.06)'; x.fillRect(70, 230, 260, 260); x.strokeStyle = R.color; x.lineWidth = 6; x.strokeRect(70, 230, 260, 260);
+        drawIcon(x, R.icon, iconPal(R.color), 88, 248, 16);
+        // text
+        const L = 380, maxW = W - L - 80;
+        const who = cleanName($q('quiz-name').value);
+        x.fillStyle = 'rgba(239,230,210,0.75)'; const intro = who ? `${who}, reporting for duty as` : 'Reporting for duty as';
+        let fs = 28; x.font = `${fs}px "Special Elite", "Courier New", monospace`;
+        while (x.measureText(intro).width > maxW && fs > 18) { fs -= 2; x.font = `${fs}px "Special Elite", "Courier New", monospace`; }
+        x.fillText(intro, L, 258);
+        let size = 92; x.font = `${size}px Anton, Impact, sans-serif`; const nm = R.name.toUpperCase();
+        while (x.measureText(nm).width > maxW && size > 48) { size -= 4; x.font = `${size}px Anton, Impact, sans-serif`; }
+        x.fillStyle = R.color; x.fillText(nm, L, 330);
+        x.fillStyle = PAPER; x.font = '600 30px "Work Sans", system-ui, sans-serif'; x.fillText(R.line, L, 400);
+        x.fillStyle = 'rgba(239,230,210,0.8)'; x.font = '26px "Special Elite", "Courier New", monospace'; x.fillText(R.pluto, L, 450);
+        // Pluto stamp
+        drawIcon(x, PLUTO, PLUTO_C, W - 80 - 16 * 7, 70, 7);
+        // footer
+        x.fillStyle = MUSTARD; x.fillRect(24, H - 100, W - 48, 76);
+        x.fillStyle = INK; x.font = '600 28px "Work Sans", system-ui, sans-serif'; x.fillText('Find your spot: denizen-dismeigh.com/quiz', 60, H - 62);
+        x.textAlign = 'right'; x.font = '30px Anton, Impact, sans-serif'; x.fillText('DISMEIGH’S CREW', W - 60, H - 62);
+        const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+        if (!blob) throw new Error('no image');
+        const url = URL.createObjectURL(blob), prev = $q('quiz-preview');
+        if (prev.dataset.url) URL.revokeObjectURL(prev.dataset.url);
+        prev.src = url; prev.dataset.url = url; prev.alt = `Crew card: ${R.name}`; prev.hidden = false;
+        const file = new File([blob], `crew-card-${role}.png`, { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: `I’m the ${R.name} on Dismeigh’s crew. Find your spot: https://www.denizen-dismeigh.com/quiz/` }); } catch {} }
+        else { const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); }
+        $q('quiz-msg').textContent = 'Your card is ready. Post it in the Discord!';
+      } catch { $q('quiz-msg').textContent = 'Couldn’t make the card. Try again?'; }
+      btn.disabled = false;
+    });
+    ask();
+  }
+  </script>
+  <script src="/app.js?v=99" defer></script>
+</body>
+</html>

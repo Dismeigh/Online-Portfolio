@@ -704,3 +704,11 @@ test('Pluto writes stream recaps from the games and titles Twitch gave', async (
   const page = d.entries.find(e => e.day === '2026-12-02');
   assert.match(page.text, /Phasmophobia/); assert.ok(!/https?:|evil\.example|<img>/.test(page.text)); assert.equal(page.doodle, 'stream');
 });
+
+test('Crew quiz page: serves, every role reachable, nothing sent anywhere', async () => {
+  const r = await fetch(S.url + '/quiz/'); assert.equal(r.status, 200);
+  const html = await r.text();
+  assert.ok(!/fetch\(|sendBeacon|localStorage|sessionStorage/.test(html.split('---------- Find your spot on the ship ----------')[1] || 'x'));
+  const roles = [...html.matchAll(/\['[^']+', '(navigator|mechanic|snack|lookout|comms|handler)'\]/g)].map(m => m[1]);
+  for (const k of ['navigator', 'mechanic', 'snack', 'lookout', 'comms', 'handler']) assert.equal(roles.filter(x => x === k).length, 4, k);
+});

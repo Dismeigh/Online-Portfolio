@@ -1,0 +1,25 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.quiz-box{ max-width: 44rem; margin-top: 1.4rem; padding: 1.4rem 1.4rem 1.6rem; background: rgba(20, 17, 15, 0.72); border: 2px solid rgba(239, 230, 210, 0.18); border-top: 6px solid var(--mustard); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.4); }
+.quiz-step{ margin: 0 0 0.5rem; font-family: var(--typed); font-size: 0.9rem; color: var(--mustard); }
+.quiz-bar{ height: 6px; margin-bottom: 1rem; background: rgba(239, 230, 210, 0.12); }
+.quiz-bar span{ display: block; height: 100%; width: 0; background: var(--mustard); transition: width 0.25s ease; }
+.quiz-ask{ margin: 0 0 1rem; font-family: var(--display); font-weight: 400; font-size: clamp(1.5rem, 4vw, 2.1rem); line-height: 1.15; text-transform: uppercase; color: var(--paper); }
+.quiz-ask:focus, .quiz-role-name:focus{ outline: none; }
+.quiz-answers{ display: grid; gap: 0.6rem; }
+.quiz-answer{ padding: 0.85rem 1rem; text-align: left; font: 600 1rem var(--body); color: var(--paper); background: rgba(239, 230, 210, 0.06); border: 2px solid rgba(239, 230, 210, 0.22); cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.quiz-answer:hover, .quiz-answer:focus-visible{ border-color: var(--mustard); background: rgba(227, 169, 43, 0.12); transform: translateX(4px); outline: none; }
+.quiz-back{ margin-top: 0.9rem; padding: 0.3rem 0; font: 0.9rem var(--typed); color: var(--paper-dim); background: none; border: 0; cursor: pointer; text-decoration: underline; }
+.quiz-role{ display: flex; gap: 1rem; align-items: center; }
+.quiz-icon{ flex: none; width: 84px; height: 84px; image-rendering: pixelated; padding: 8px; border: 3px solid var(--role, var(--mustard)); background: rgba(239, 230, 210, 0.05); }
+.quiz-role-name{ margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 3rem); line-height: 1; text-transform: uppercase; color: var(--mustard); }
+.quiz-role-line{ margin: 0.3rem 0 0; font-family: var(--typed); color: var(--paper); }
+.quiz-role-text{ margin: 1rem 0 0.4rem; color: var(--paper); line-height: 1.55; }
+.quiz-pluto{ margin: 0 0 1.2rem; font-family: var(--typed); color: var(--paper-dim); }
+.quiz-card-form label{ display: block; margin-bottom: 0.35rem; font-weight: 600; color: var(--paper); }
+.quiz-card-form label span{ font-weight: 400; color: var(--paper-dim); font-size: 0.88rem; }
+.quiz-card-form input{ width: 100%; max-width: 22rem; padding: 0.6rem 0.7rem; font: 1rem var(--body); color: var(--ink); background: var(--paper); border: 2px solid var(--ink); }
+.quiz-actions{ display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+.quiz-msg{ min-height: 1.3em; margin: 0.6rem 0 0; font-family: var(--typed); color: var(--mustard); }
+.quiz-preview{ display: block; width: 100%; height: auto; margin-top: 1rem; border: 2px solid rgba(239, 230, 210, 0.2); }
+.quiz-all{ margin-top: 1.4rem; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+@media (prefers-reduced-motion: reduce){.quiz-answer, .quiz-bar span{ transition: none; }.quiz-answer:hover{ transform: none; }}
