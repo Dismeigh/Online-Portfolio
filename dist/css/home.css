@@ -836,3 +836,7 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .yt-row .yt-card .yt-thumb img{ width: 100%; height: 100%; object-fit: cover; }
 .yt-row{ gap: 0.9rem; }
 .yt-row .yt-card h4{ margin-top: 0.5rem; font-size: 0.9rem; }
+.clip-share{ display: inline-flex; align-items: center; gap: 0.5rem; }
+.clip-share-btn{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.9rem; font: 600 0.9rem var(--body); color: var(--paper); background: transparent; border: 2px solid rgba(239, 230, 210, 0.35); cursor: pointer; }
+.clip-share-btn:hover, .clip-share-btn:focus-visible{ border-color: var(--mustard); color: var(--mustard); outline: none; }
+.clip-share-msg{ font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); overflow-wrap: anywhere; }

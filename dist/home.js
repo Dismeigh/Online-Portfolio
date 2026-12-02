@@ -404,6 +404,26 @@ if (!window.__dismeighErrors) {
     clipPrev.addEventListener('click', () => goToClip(activeClip - 1));
     clipNext.addEventListener('click', () => goToClip(activeClip + 1));
 
+    // Share links for clips: /#clip-3 opens the home page right on clip 3
+    const clipFromHash = () => {
+      const m = /^#clip-(\d{1,2})$/.exec(location.hash); const n = m ? Number(m[1]) : 0;
+      if (n < 1 || n > clipPanels.length) return;
+      goToClip(n - 1);
+      requestAnimationFrame(() => document.getElementById('highlights')?.scrollIntoView({ block: 'start' }));
+    };
+    addEventListener('hashchange', clipFromHash);
+    setTimeout(clipFromHash, 0);
+    const shareBtn = document.getElementById('clip-share-btn'), shareMsg = document.getElementById('clip-share-msg');
+    shareBtn?.addEventListener('click', async () => {
+      const url = `${location.origin}/#clip-${activeClip + 1}`;
+      const say = t => { shareMsg.textContent = t; clearTimeout(say.t); say.t = setTimeout(() => { shareMsg.textContent = ''; }, 3000); };
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        try { await navigator.share({ title: 'A clip from Dismeigh’s streams', url }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+      }
+      try { await navigator.clipboard.writeText(url); say('Link copied!'); }
+      catch { say(url); }
+    });
+
     function clearClipDrag() {
       clipFrame.classList.remove('is-dragging');
       clipFrame.style.setProperty('--clip-drag-x', '0px');
