@@ -16,7 +16,8 @@
        /overlay/?w=cat     Pluto (ship's cat)      (suggested 1920 x 340 along the bottom; reads today's diary page when
                            the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands;
                            wanders, grooms, stretches and naps now and then on his own; busy chat keeps him up, a burst of
-                           messages makes him swat, chat can wake him (&chat=off to stop; only counts messages))
+                           messages makes him swat, chat can wake him (&chat=off to stop; only counts messages);
+                           welcomes first-time chatters by name (&welcome=off to stop, &test=welcome to preview))
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -248,12 +249,35 @@
       function connect() {
         if (!chatOn) return;
         let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
-        ws.onopen = () => { wait = 5000; ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
-        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else if (/^(@\S+ )?:\S+ PRIVMSG #dismeigh /.test(line)) onMessage(); } };
+        ws.onopen = () => { wait = 5000; ws.send('CAP REQ :twitch.tv/tags'); ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else { const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #dismeigh /.exec(line); if (m) { onMessage(); if (/(^|;)first-msg=1(;|$)/.test(m[1] || '')) firstChatter(m[1], m[2]); } } } };
         ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
       }
       connect();
       draw('sit'); setInterval(tick, 120);
+      // First-time chatters: Twitch marks someone's very first message in the channel. Pluto hops over and welcomes them by
+      // their public display name (shown as plain text, never stored). &welcome=off turns it off; &test=welcome previews it.
+      const welcomeOn = q.get('welcome') !== 'off', welcomeQ = [];
+      const tagName = tags => { const t = /(?:^|;)display-name=([^;]*)/.exec(tags || ''); return t ? t[1].replace(/\\s/g, ' ').replace(/\\(.)/g, '$1') : ''; };
+      function firstChatter(tags, login) {
+        if (!welcomeOn) return;
+        const name = (tagName(tags) || login || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 25);
+        if (!name || welcomeQ.length > 5) return;
+        welcomeQ.push(name); if (welcomeQ.length === 1) nextWelcome();
+      }
+      function nextWelcome() {
+        if (!welcomeQ.length) return;
+        if (say.classList.contains('on')) { setTimeout(nextWelcome, 2000); return; }  // let the diary page finish first
+        const name = welcomeQ[0];
+        const head = document.createElement('b'); head.textContent = 'New crew member!';
+        say.replaceChildren(head, document.createTextNode(`Welcome aboard, ${name}! Pluto has been expecting you.`));
+        if (mode === 'sleep') nextNap = Date.now() + (12 + Math.random() * 13) * 60000;
+        busy = 0; mode = 'sit'; until = Date.now() + 9000; draw('sit');
+        walker.classList.remove('hop'); void walker.offsetWidth; walker.classList.add('hop');
+        say.classList.add('on');
+        setTimeout(() => { say.classList.remove('on'); setTimeout(() => { welcomeQ.shift(); nextWelcome(); }, 800); }, 8000);
+      }
+      if (q.get('test') === 'welcome') setTimeout(() => firstChatter('display-name=New\\sViewer', 'newviewer'), 2500);
       // Today's diary page in a speech box for 20 seconds
       async function read() {
         const d = await get('/api/cat'); const t = d?.today; if (!t?.text) return;
