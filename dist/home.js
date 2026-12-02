@@ -762,6 +762,18 @@ if (!window.__dismeighErrors) {
       setInterval(render, 30000);
     })();
 
+    // Clips swapped in the dashboard (Clip manager) replace the built-in file and poster in their spot
+    fetch('/api/clipslots').then(r => (r.ok ? r.json() : null)).then(d => {
+      for (const c of d?.slots || []) {
+        const v = document.querySelectorAll('.clip-panel video')[c.slot - 1], src = v?.querySelector('source');
+        if (!v || !src || !/^\/api\/clipfile\?slot=\d+&v=\d+$/.test(c.src)) continue;
+        src.src = c.src; src.removeAttribute('type');
+        const poster = /^\/api\/clipfile\?slot=\d+&poster=1&v=\d+$/.test(c.poster || '') ? c.poster : '';
+        if (v.hasAttribute('data-poster')) v.dataset.poster = poster; else v.poster = poster;
+        const was = !v.paused; v.load(); if (was) v.play().catch(() => {});  // re-pick the source (no download until it plays)
+      }
+    }).catch(() => {});
+
     // Clip posters load only when the clips get close to the screen
     {
       const vids = document.querySelectorAll('video[data-poster]');
@@ -878,7 +890,7 @@ if (!window.__dismeighErrors) {
 
   // Clip captions (typed in the dashboard: Content, Clip captions) become a CC track on each clip
   (() => {
-    const vids = [...document.querySelectorAll('video[data-poster^="assets/clips/clip-"]')];
+    const vids = [...document.querySelectorAll('.clip-panel video')];
     if (!vids.length) return;
     const ts = t => { const m = String(t).match(/^(?:(\d{1,2}):)?(\d{1,2}(?:\.\d{1,3})?)$/); const s = m ? Number(m[1] || 0) * 60 + Number(m[2]) : 0; const mm = Math.floor(s / 60), ss = (s - mm * 60).toFixed(3).padStart(6, '0'); return `00:${String(mm).padStart(2, '0')}:${ss}`; };
     const clean = t => String(t).replace(/--!?>/g, '->').replace(/[<>&]/g, '');

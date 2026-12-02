@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=75f1bbe1b0"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
-  <link rel="stylesheet" href="/dashboard.css?v=29">
+  <link rel="stylesheet" href="/dashboard.css?v=30">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -808,6 +808,12 @@
             <p class="dash-msg" id="look-msg" role="status"></p>
           </form>
         </section>
+        <section class="dash-card" aria-labelledby="cm-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Home page</p><h2 id="cm-h">Clip manager</h2></div></div>
+          <p class="dash-note">Swap any of the 8 clips in the home page carousel. Upload the clean export from your editor (MP4 or WEBM, up to 60 MB, vertical works best). A new clip starts with fresh reactions. &ldquo;Put back the original&rdquo; brings back the clip that came with the site.</p>
+          <ol class="dash-cm-list" id="cm-list"></ol>
+          <p class="dash-msg" id="cm-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="pp-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">On Pluto&rsquo;s diary page</p><h2 id="pp-h">Pluto&rsquo;s photo corner</h2></div></div>
           <p class="dash-note">Real photos of Pluto, shown next to pixel Pluto on <a class="dash-link" href="/cat/#photos" target="_blank" rel="noopener">/cat/</a>. Photos are shrunk and re-saved here before they upload, which removes hidden photo data like location. Up to 12. Pick ones without your address, people or anything private in them.</p>
@@ -1009,6 +1015,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=88" defer></script>
+  <script src="/dashboard.js?v=89" defer></script>
 </body>
 </html>

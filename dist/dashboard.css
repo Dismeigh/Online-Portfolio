@@ -481,3 +481,14 @@
 .dash-pp-main { flex: 1; min-width: 0; display: grid; gap: 0.35rem; }
 .dash-pp-main p { margin: 0; }
 .dash-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Clip manager */
+.dash-cm-list { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: 0.7rem; }
+.dash-cm { display: flex; gap: 0.8rem; align-items: flex-start; }
+.dash-cm-thumb { flex: none; width: 72px; height: 128px; display: grid; place-items: center; background: #0d0b0a; border: 2px solid var(--line, #3a322b); overflow: hidden; font-size: 0.7rem; color: #8a8070; }
+.dash-cm-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.dash-cm-main { flex: 1; min-width: 0; display: grid; gap: 0.4rem; }
+.dash-cm-name { margin: 0; font-weight: 700; }
+.dash-cm-pick { cursor: pointer; }
+.dash-cm-bar { height: 6px; background: rgba(255, 255, 255, 0.1); }
+.dash-cm-bar span { display: block; height: 100%; width: 0; background: var(--mustard, #e3a92b); transition: width 0.2s; }

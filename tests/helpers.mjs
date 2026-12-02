@@ -39,7 +39,8 @@ export async function site() {
     }
     // raw: send bytes (like a picture) instead of JSON
     const raw = async (p, body, type) => { const r = await fetch(s.url + p, { method: 'POST', headers: { Origin: s.url, 'x-fake-ip': '203.0.113.250', 'Content-Type': type, Cookie: cookie }, body }); const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch {} return { status: r.status, json }; };
-    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }), raw };
+    const form = async (p, fd) => { const r = await fetch(s.url + p, { method: 'POST', headers: { Origin: s.url, 'x-fake-ip': '203.0.113.250', Cookie: cookie }, body: fd }); const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch {} return { status: r.status, json }; };
+    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }), raw, form };
   };
   return { ...s, visitor, admin };
 }

@@ -859,6 +859,71 @@
       <tbody>${d.pages.map(p => `<tr><th scope="row">${esc(pname(p.page))}</th><td>${p.visits}</td>${rvCell('lcp', p.lcp)}${rvCell('cls', p.cls)}${rvCell('inp', p.inp)}${rvCell('ttfb', p.ttfb)}</tr>`).join('')}</tbody></table></div>`;
   }
   $('rv-days').addEventListener('change', loadVitals); $('rv-dev').addEventListener('change', loadVitals);
+  // ---------- Clip manager: swap the home page clips ----------
+  const cmDraw = d => {
+    const by = Object.fromEntries((d.slots || []).map(x => [x.slot, x]));
+    $('cm-list').innerHTML = Array.from({ length: 8 }, (_, i) => {
+      const n = i + 1, up = by[n], poster = up ? (up.poster || '') : `/assets/clips/clip-0${n}-poster.webp?v=2`;
+      return `<li class="dash-cm">
+        <div class="dash-cm-thumb">${poster ? `<img src="${esc(poster)}" alt="" width="72" height="128" loading="lazy">` : '<span>No poster</span>'}</div>
+        <div class="dash-cm-main"><p class="dash-cm-name">Clip ${n} <span class="dash-meta">${up ? `Uploaded ${esc(new Date(up.at).toLocaleDateString())}` : 'Original'}</span></p>
+          ${up ? `<label class="dash-sr" for="cm-l-${n}">Note for clip ${n}</label><input id="cm-l-${n}" data-cmlabel="${n}" maxlength="80" value="${esc(up.label || '')}" placeholder="Note (only you see it)">` : ''}
+          <div class="dash-row-actions">
+            <button type="button" class="dash-btn dash-small" data-cmpick="${n}" ${d.uploads ? '' : 'disabled'}>Replace clip ${n}</button><input type="file" accept="video/mp4,video/webm" data-cmfile="${n}" hidden>
+            ${up ? `<button type="button" class="dash-btn dash-small" data-cmreset="${n}">Put back the original</button>` : ''}
+          </div>
+          <div class="dash-cm-bar" id="cm-bar-${n}" hidden><span></span></div>
+        </div></li>`;
+    }).join('');
+    if (!d.uploads) $('cm-msg').textContent = 'Clip uploads need the file storage (R2) switched on.';
+  };
+  const loadClipSlots = () => api('clipslots').then(r => cmDraw(r.data)).catch(() => {});
+  // A poster picture from the clip itself (1 second in), made in the browser
+  const cmPoster = file => new Promise(ok => {
+    const url = URL.createObjectURL(file), v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    const done = b => { URL.revokeObjectURL(url); ok(b); };
+    v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 2) / 3); };
+    v.onseeked = () => {
+      const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+      c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+      try { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); c.toBlob(b => done(b), 'image/webp', 0.8); } catch { done(null); }
+    };
+    v.onerror = () => done(null);
+    setTimeout(() => done(null), 15000);
+  });
+  $('cm-list').addEventListener('change', async e => {
+    const f = e.target.closest('[data-cmfile]');
+    if (f) {
+      const n = f.dataset.cmfile, file = f.files[0]; if (!file) return;
+      if (file.size > 60 * 1024 * 1024) { flash($('cm-msg'), 'That video is over 60 MB. Export it a little smaller.'); return; }
+      if (!confirm(`Replace clip ${n} on the home page with “${file.name}”? Its reactions start over.`)) { f.value = ''; return; }
+      const bar = $(`cm-bar-${n}`); bar.hidden = false; $('cm-msg').textContent = `Uploading clip ${n}…`;
+      const poster = await cmPoster(file);
+      const fd = new FormData(); fd.append('slot', n); fd.append('video', file); if (poster) fd.append('poster', poster, 'poster.webp');
+      const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/admin/clipslots'); xhr.withCredentials = true;
+      xhr.upload.onprogress = ev => { if (ev.lengthComputable) bar.firstElementChild.style.width = `${Math.round(ev.loaded / ev.total * 100)}%`; };
+      xhr.onload = () => {
+        if (xhr.status === 401) { location.reload(); return; }
+        let d = {}; try { d = JSON.parse(xhr.responseText); } catch {}
+        if (d.error) { bar.hidden = true; $('cm-msg').textContent = d.error; return; }
+        cmDraw(d); flash($('cm-msg'), `Clip ${n} is live on the home page.`);
+      };
+      xhr.onerror = () => { bar.hidden = true; $('cm-msg').textContent = 'Upload failed. Check your connection and try again.'; };
+      xhr.send(fd);
+      return;
+    }
+    const l = e.target.closest('[data-cmlabel]');
+    if (l) { const { data } = await api('clipslots', { slot: Number(l.dataset.cmlabel), action: 'label', label: l.value }); flash($('cm-msg'), data.error || 'Note saved.'); }
+  });
+  $('cm-list').addEventListener('click', async e => {
+    const pick = e.target.closest('[data-cmpick]'); if (pick) { $('cm-list').querySelector(`[data-cmfile="${pick.dataset.cmpick}"]`)?.click(); return; }
+    const b = e.target.closest('[data-cmreset]'); if (!b) return;
+    if (!confirm(`Put the original clip ${b.dataset.cmreset} back on the home page? The uploaded one is deleted and reactions start over.`)) return;
+    const { data } = await api('clipslots', { slot: Number(b.dataset.cmreset), action: 'reset' });
+    if (data.error) flash($('cm-msg'), data.error); else { cmDraw(data); flash($('cm-msg'), 'Original clip is back.'); }
+  });
+
   // ---------- Pluto's photo corner ----------
   const drawPluto = d => {
     const list = d.photos || [];
@@ -905,7 +970,7 @@
     flash($('pp-msg'), data.error || 'Caption saved.');
   });
   loaders.site = async () => {
-    loadDebut(); loadVitals(); loadPluto();
+    loadDebut(); loadVitals(); loadPluto(); loadClipSlots();
     loadErrs(); loadCsp(); loadTrash();
     const { data } = await api('site');
     const b = data.banner;

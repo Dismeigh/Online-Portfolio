@@ -715,3 +715,26 @@ test('Crew quiz page: serves, every role reachable, nothing sent anywhere', asyn
   const roles = [...html.matchAll(/\['[^']+', '(navigator|mechanic|snack|lookout|comms|handler)'\]/g)].map(m => m[1]);
   for (const k of ['navigator', 'mechanic', 'snack', 'lookout', 'comms', 'handler']) assert.equal(roles.filter(x => x === k).length, 4, k);
 });
+
+test('Clip manager: swap a home page clip, refuse videos with a location, put the original back', async () => {
+  const box = (type, body) => { const b = Buffer.alloc(8 + body.length); b.writeUInt32BE(8 + body.length, 0); b.write(type, 4, 'latin1'); body.copy(b, 8); return b; };
+  const ftyp = box('ftyp', Buffer.from('isom\0\0\x02\0isomiso2avc1mp41', 'latin1'));
+  const clean = Buffer.concat([ftyp, box('moov', box('mvhd', Buffer.alloc(100))), box('mdat', Buffer.alloc(2000, 7))]);
+  const located = Buffer.concat([ftyp, box('moov', Buffer.concat([box('mvhd', Buffer.alloc(100)), box('udta', box('\xa9xyz', Buffer.from('+36.85-076.29/', 'latin1')))])), box('mdat', Buffer.alloc(2000, 7))]);
+  const { sniffVideo } = await import('../lib/clipslots.js');
+  assert.deepEqual(await sniffVideo(new Blob([clean])), { type: 'video/mp4', place: false });
+  assert.equal((await sniffVideo(new Blob([located]))).place, true);
+  const send = async (slot, bytes) => { const fd = new FormData(); fd.append('slot', String(slot)); fd.append('video', new Blob([bytes], { type: 'video/mp4' }), 'clip.mp4'); return A.form('/api/admin/clipslots', fd); };
+  assert.equal((await fetch(S.url + '/api/admin/clipslots', { method: 'POST', headers: { Origin: S.url }, body: new FormData() })).status, 401);
+  const bad = await send(3, located); assert.equal(bad.status, 400); assert.match(bad.json.error, /location/);
+  assert.equal((await send(3, Buffer.from('<html>not a video</html>'))).status, 400);
+  assert.equal((await send(9, clean)).status, 400);
+  await S.visitor(40).post('/api/clipreact', { clip: 3, kind: 'fire' });
+  const ok = await send(3, clean); assert.equal(ok.status, 200);
+  const pub = (await S.visitor().get('/api/clipslots')).json.slots; assert.equal(pub.length, 1); assert.equal(pub[0].slot, 3);
+  const vid = await fetch(S.url + pub[0].src); assert.equal(vid.status, 200); assert.equal(vid.headers.get('content-type'), 'video/mp4'); assert.equal((await vid.arrayBuffer()).byteLength, clean.length);
+  const reacts = (await S.visitor(41).get('/api/clipreact')).json; assert.ok(!reacts?.counts?.['3']?.fire);
+  await A.post('/api/admin/clipslots', { slot: 3, action: 'reset' });
+  assert.equal((await S.visitor().get('/api/clipslots')).json.slots.length, 0);
+  assert.equal((await fetch(S.url + pub[0].src)).status, 404);
+});
