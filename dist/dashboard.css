@@ -152,7 +152,6 @@
 .dash-note-form .dash-end-row { margin-top: 0.6rem; }
 .dash-note-text { white-space: pre-wrap; color: var(--paper) !important; }
 .dash-noterow.cat-stream { border-left-color: #3f8f8c; }
-.dash-noterow.cat-bounty { border-left-color: var(--mustard); }
 .dash-noterow.cat-quote { border-left-color: #d85fa0; }
 .dash-chip-warn { border-color: #e07a5f; color: #f2a48f; }
 .dash-chip-warn .dash-dot { background: #e07a5f; }

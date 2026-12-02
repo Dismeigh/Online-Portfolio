@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=c02ae42137"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
-  <link rel="stylesheet" href="/dashboard.css?v=28">
+  <link rel="stylesheet" href="/dashboard.css?v=29">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -679,10 +679,10 @@
           <div class="dash-card-head"><div><p class="dash-card-kicker">Only you can see these</p><h2 id="notes-h">Notes</h2></div></div>
           <form id="note-form" class="dash-note-form">
             <label for="nt-text">New note</label>
-            <textarea id="nt-text" rows="3" maxlength="1000" placeholder="Stream idea, bounty idea, something funny someone said&hellip;"></textarea>
+            <textarea id="nt-text" rows="3" maxlength="1000" placeholder="Stream idea, something funny someone said&hellip;"></textarea>
             <div class="dash-end-row">
               <label for="nt-cat" class="sr-only">Type</label>
-              <select id="nt-cat"><option value="stream">Stream idea</option><option value="bounty">Bounty idea</option><option value="quote">Future quote</option><option value="other">Other</option></select>
+              <select id="nt-cat"><option value="stream">Stream idea</option><option value="quote">Future quote</option><option value="other">Other</option></select>
               <button type="submit" class="dash-btn dash-primary">Add note</button>
             </div>
             <p class="dash-msg" id="note-msg" role="status"></p>
@@ -690,7 +690,7 @@
           <div class="dash-sub" id="note-filter" role="group" aria-label="Show">
             <button type="button" data-cat="all" aria-pressed="true">All</button>
             <button type="button" data-cat="stream" aria-pressed="false">Stream ideas</button>
-            <button type="button" data-cat="bounty" aria-pressed="false">Bounty ideas</button>
+            
             <button type="button" data-cat="quote" aria-pressed="false">Future quotes</button>
             <button type="button" data-cat="other" aria-pressed="false">Other</button>
             <button type="button" data-cat="done" aria-pressed="false">Done</button>
@@ -1009,6 +1009,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=87" defer></script>
+  <script src="/dashboard.js?v=88" defer></script>
 </body>
 </html>

@@ -2246,7 +2246,7 @@
   });
 
   // ---------- Private notes ----------
-  const CAT = { stream: 'Stream idea', bounty: 'Bounty idea', quote: 'Future quote', other: 'Other' };
+  const CAT = { stream: 'Stream idea', quote: 'Future quote', other: 'Other' };
   let notes = [], noteFilter = 'all', editing = null;
   function drawNotes() {
     const list = notes.filter(n => (noteFilter === 'done' ? n.done : !n.done && (noteFilter === 'all' || n.cat === noteFilter)));
