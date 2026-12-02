@@ -896,7 +896,7 @@
     const f = e.target.closest('[data-cmfile]');
     if (f) {
       const n = f.dataset.cmfile, file = f.files[0]; if (!file) return;
-      if (file.size > 60 * 1024 * 1024) { flash($('cm-msg'), 'That video is over 60 MB. Export it a little smaller.'); return; }
+      if (file.size > 95 * 1024 * 1024) { flash($('cm-msg'), 'That video is over 95 MB. Export it a little smaller.'); return; }
       if (!confirm(`Replace clip ${n} on the home page with “${file.name}”? Its reactions start over.`)) { f.value = ''; return; }
       const bar = $(`cm-bar-${n}`); bar.hidden = false; $('cm-msg').textContent = `Uploading clip ${n}…`;
       const poster = await cmPoster(file);

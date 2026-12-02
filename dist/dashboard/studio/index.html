@@ -12,7 +12,7 @@
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=75f1bbe1b0"><link rel="stylesheet" href="/css/dashboard-studio.css?v=1bbf76d737">
   <link rel="stylesheet" href="/dashboard.css?v=31">
-  <link rel="stylesheet" href="/dashboard/studio/studio.css?v=1">
+  <link rel="stylesheet" href="/dashboard/studio/studio.css?v=2">
 </head>
 <body class="dash-body">
   <main class="dash st" id="main">
@@ -80,9 +80,10 @@
             <button type="button" class="dash-btn dash-primary" id="st-cap">Make captions</button>
             <label class="st-check"><input type="checkbox" id="st-capon" checked> Show captions</label>
           </div>
+          <p class="dash-msg st-capmsg" id="st-capmsg" role="status"></p>
           <div class="st-styles" id="st-styles" role="radiogroup" aria-label="Caption style"></div>
           <div class="st-trim">
-            <label>Height on screen <input type="range" id="st-capy" min="0.1" max="0.9" step="0.01" value="0.62"></label>
+            <label>Height on screen <span>(or drag them on the preview)</span> <input type="range" id="st-capy" min="0.02" max="0.98" step="0.01" value="0.62"></label>
             <label>Words at a time <input type="range" id="st-per" min="1" max="4" step="1" value="3"></label>
           </div>
           <div id="st-words-wrap" hidden>
@@ -105,12 +106,17 @@
             <button type="button" class="dash-btn dash-small" id="st-ideas">Suggest hooks</button>
             <label class="st-inline">Seconds <input type="number" id="st-hooks" min="1" max="10" value="3"></label>
           </div>
+          <p class="dash-msg" id="st-hookmsg" role="status"></p>
           <div class="st-ideas" id="st-ideas-list"></div>
-          <label class="st-check"><input type="checkbox" id="st-pluto"> Pluto in the corner</label>
+          <div class="st-trim"><label>Hook size <input type="range" id="st-hsize" min="50" max="150" step="2" value="84"></label></div>
+          <label class="st-check"><input type="checkbox" id="st-pluto"> Pluto on the video</label>
+          <div class="st-trim"><label>Pluto size <input type="range" id="st-psize" min="4" max="20" step="1" value="9"></label></div>
+          <p class="dash-note">To move the hook, the captions or Pluto, pause the preview below and drag them where you want.</p>
         </section>
 
         <section class="dash-card st-out" aria-labelledby="st6-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Step 6</p><h2 id="st6-h">Preview and export</h2></div></div>
+          <p class="dash-note">Paused, you can drag the <b>hook</b>, the <b>captions</b> and <b>Pluto</b> around. The dashed outlines don&rsquo;t show in the video.</p>
           <div class="st-preview-wrap"><canvas id="st-canvas" width="540" height="960" role="img" aria-label="Preview of the vertical clip"></canvas></div>
           <div class="st-row">
             <button type="button" class="dash-btn dash-small" id="st-play2">Play preview</button>
@@ -131,6 +137,6 @@
       </div>
     </div>
   </main>
-  <script src="/dashboard/studio/studio.js?v=1"></script>
+  <script src="/dashboard/studio/studio.js?v=2"></script>
 </body>
 </html>

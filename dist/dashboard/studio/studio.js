@@ -22,7 +22,7 @@
   const st = {
     file: null, url: '', dur: 0, a: 0, b: 0, layout: 'split',
     game: { x: 0.2, y: 0, w: 0.6, h: 1 }, cam: { x: 0.74, y: 0.62, w: 0.24, h: 0.36 },
-    words: [], style: 'pop', capY: 0.62, capOn: true, per: 3, hook: '', hookSecs: 3, pluto: false,
+    words: [], style: 'pop', capY: 0.62, capOn: true, per: 3, hook: '', hookSecs: 3, hookX: 0.5, hookY: 0.11, hookSize: 84, pluto: false, plutoX: 0.86, plutoY: 0.9, plutoSize: 9,
     presets: [], preset: '', ai: false, mode: 'edit',
   };
   const vid = $('st-video'), cv = $('st-canvas'), cx = cv.getContext('2d');
@@ -92,10 +92,11 @@
   }
   let groupCache = null;
   const invalidate = () => { groupCache = null; };
-  function drawCaptions(ctx, t) {
-    if (!st.capOn || !st.words.length) return;
+  function drawCaptions(ctx, t, editing) {
+    if (!st.capOn) return;
     groupCache = groupCache || groups();
-    const g = groupCache.find((grp, i) => t >= grp[0].s - 0.05 && t <= (groupCache[i + 1] ? Math.min(groupCache[i + 1][0].s, grp[grp.length - 1].e + 0.5) : grp[grp.length - 1].e + 0.5));
+    let g = st.words.length ? groupCache.find((grp, i) => t >= grp[0].s - 0.05 && t <= (groupCache[i + 1] ? Math.min(groupCache[i + 1][0].s, grp[grp.length - 1].e + 0.5) : grp[grp.length - 1].e + 0.5)) : null;
+    if (!g && editing) g = (groupCache[0] || [{ w: 'Captions go here', s: -1, e: -1 }]);  // so they can be placed while paused
     if (!g) return;
     const S = STYLES[st.style] || STYLES.pop, words = g.map(w => ({ ...w, t: S.upper ? shown(w).toUpperCase() : shown(w) }));
     let k = 1; ctx.font = S.font(k); const space = ctx.measureText(' ').width;
@@ -120,30 +121,65 @@
       x += ww + space * k;
     });
     ctx.restore();
+    hit.cap = { x: W / 2 - total / 2 - 30, y: y - size * 0.8, w: total + 60, h: size * 1.6 };
   }
   function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of text.split(' ')) { const t = line ? `${line} ${w}` : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out.slice(0, 3); }
-  function drawHook(ctx, t) {
-    const into = t - st.a; if (!st.hook || into > st.hookSecs) return;
-    const alpha = Math.min(1, (st.hookSecs - into) / 0.3, (into + 0.2) / 0.25);
-    ctx.save(); ctx.globalAlpha = Math.max(0, alpha);
-    let size = 84; ctx.font = `${size}px Anton, Impact, sans-serif`;
+  // Where the hook, captions and Pluto were last drawn (in 1080x1920 space), so they can be dragged on the preview
+  const hit = { hook: null, cap: null, pluto: null };
+  function drawHook(ctx, t, editing) {
+    const into = t - st.a; hit.hook = null;
+    if (!st.hook || (!editing && into > st.hookSecs)) return;
+    const alpha = editing && into > st.hookSecs ? 0.55 : Math.min(1, (st.hookSecs - into) / 0.3, (into + 0.2) / 0.25);
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    let size = st.hookSize; ctx.font = `${size}px Anton, Impact, sans-serif`;
     let lines = wrap(ctx, st.hook.toUpperCase(), W * 0.8);
-    if (lines.length > 2) { size = 68; ctx.font = `${size}px Anton, Impact, sans-serif`; lines = wrap(ctx, st.hook.toUpperCase(), W * 0.8); }
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 70, bh = lines.length * size * 1.15 + 50, by = H * 0.07;
-    ctx.translate(W / 2, by + bh / 2); ctx.rotate(-0.025);
+    if (lines.length > 2) { size *= 0.82; ctx.font = `${size}px Anton, Impact, sans-serif`; lines = wrap(ctx, st.hook.toUpperCase(), W * 0.8); }
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + size * 0.8, bh = lines.length * size * 1.15 + size * 0.6;
+    const cxp = Math.min(W - bw / 2, Math.max(bw / 2, st.hookX * W)), cyp = Math.min(H - bh / 2, Math.max(bh / 2, st.hookY * H));
+    ctx.translate(cxp, cyp); ctx.rotate(-0.025);
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(-bw / 2 + 12, -bh / 2 + 12, bw, bh);
     ctx.fillStyle = '#e3a92b'; ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
     ctx.fillStyle = '#14110f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((l, i) => ctx.fillText(l, 0, -bh / 2 + 25 + size * 1.15 * (i + 0.5)));
+    lines.forEach((l, i) => ctx.fillText(l, 0, -bh / 2 + size * 0.3 + size * 1.15 * (i + 0.5)));
     ctx.restore();
+    hit.hook = { x: cxp - bw / 2, y: cyp - bh / 2, w: bw, h: bh };
   }
   function drawPluto(ctx) {
-    if (!st.pluto) return;
-    const s = 9, x0 = W - 16 * s - 36, y0 = H - 13 * s - 70;
+    hit.pluto = null; if (!st.pluto) return;
+    const s = st.plutoSize, pw = 16 * s, ph = 13 * s;
+    const x0 = Math.min(W - pw, Math.max(0, st.plutoX * W - pw / 2)), y0 = Math.min(H - ph, Math.max(0, st.plutoY * H - ph / 2));
     PLUTO.forEach((row, y) => [...row].forEach((c, x) => { if (PCOL[c]) { ctx.fillStyle = PCOL[c]; ctx.fillRect(x0 + x * s, y0 + y * s, s, s); } }));
+    hit.pluto = { x: x0, y: y0, w: pw, h: ph };
   }
-  function drawAll(ctx, v, t) { drawLayout(ctx, v); drawHook(ctx, t); drawCaptions(ctx, t); drawPluto(ctx); }
-  function preview() { cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); drawAll(cx, vid, vid.currentTime); }
+  // While editing: dashed outlines show what can be dragged (never in the exported video)
+  function drawHandles(ctx) {
+    ctx.save(); ctx.setLineDash([18, 12]); ctx.lineWidth = 5;
+    for (const [k, c] of [['hook', '#ffffff'], ['cap', '#7fdbff'], ['pluto', '#9ccf3c']]) { const b = hit[k]; if (!b) continue; ctx.strokeStyle = c; ctx.strokeRect(b.x - 8, b.y - 8, b.w + 16, b.h + 16); }
+    ctx.restore();
+  }
+  function drawAll(ctx, v, t, editing) { drawLayout(ctx, v); hit.cap = null; drawCaptions(ctx, t, editing); drawHook(ctx, t, editing); drawPluto(ctx); if (editing) drawHandles(ctx); }
+  function preview() { cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); drawAll(cx, vid, vid.currentTime, vid.paused); }
+
+  // ---------- drag the hook, captions and Pluto around on the preview ----------
+  let pdrag = null;
+  const toCanvas = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const inside = (b, p) => b && p.x >= b.x - 30 && p.x <= b.x + b.w + 30 && p.y >= b.y - 30 && p.y <= b.y + b.h + 30;
+  cv.addEventListener('pointerdown', e => {
+    if (!vid.paused) return;
+    const p = toCanvas(e), k = ['pluto', 'hook', 'cap'].find(n => inside(hit[n], p)); if (!k) return;
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    pdrag = { k, p, start: k === 'hook' ? { x: st.hookX, y: st.hookY } : k === 'pluto' ? { x: st.plutoX, y: st.plutoY } : { y: st.capY } };
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pdrag) { const p = toCanvas(e); cv.style.cursor = vid.paused && ['pluto', 'hook', 'cap'].some(n => inside(hit[n], p)) ? 'move' : ''; return; }
+    const p = toCanvas(e), dx = (p.x - pdrag.p.x) / W, dy = (p.y - pdrag.p.y) / H, c = v => Math.min(0.98, Math.max(0.02, v));
+    if (pdrag.k === 'hook') { st.hookX = c(pdrag.start.x + dx); st.hookY = c(pdrag.start.y + dy); }
+    else if (pdrag.k === 'pluto') { st.plutoX = c(pdrag.start.x + dx); st.plutoY = c(pdrag.start.y + dy); }
+    else { st.capY = c(pdrag.start.y + dy); $('st-capy').value = String(st.capY); }
+    preview();
+  });
+  const endP = () => { pdrag = null; };
+  cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
 
   // ---------- source boxes ----------
   const boxes = { game: $('st-box-game'), cam: $('st-box-cam') };
@@ -181,6 +217,8 @@
   $('st-hook').addEventListener('input', e => { st.hook = e.target.value.trim(); if (vid.currentTime > st.a + st.hookSecs) vid.currentTime = st.a; preview(); });
   $('st-hooks').addEventListener('input', e => { st.hookSecs = Math.min(10, Math.max(1, Number(e.target.value) || 3)); });
   $('st-pluto').addEventListener('change', e => { st.pluto = e.target.checked; preview(); });
+  $('st-hsize').addEventListener('input', e => { st.hookSize = Number(e.target.value); preview(); });
+  $('st-psize').addEventListener('input', e => { st.plutoSize = Number(e.target.value); preview(); });
 
   function syncTrim() {
     $('st-a').max = $('st-b').max = String(st.dur);
@@ -231,25 +269,53 @@
     for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); d.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
     return new Blob([b], { type: 'audio/wav' });
   }
+  const capMsg = t => { msg($('st-capmsg'), t); };
+  // Fallback when the browser can't pull the sound out of the file directly (some iPhone videos):
+  // play the trimmed part silently and record its sound as it plays. Takes as long as the clip.
+  async function audioByPlaying(ac) {
+    const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.src = st.url;
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; });
+    v.currentTime = st.a; await new Promise(ok => { v.onseeked = ok; });
+    const node = ac.createMediaElementSource(v), proc = ac.createScriptProcessor(4096, 2, 1), parts = [];
+    proc.onaudioprocess = e => {
+      const L = e.inputBuffer.getChannelData(0), R = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : L, m = new Float32Array(L.length);
+      for (let i = 0; i < L.length; i++) m[i] = (L[i] + R[i]) / 2;
+      if (!v.paused) parts.push(m); e.outputBuffer.getChannelData(0).fill(0);
+    };
+    node.connect(proc); proc.connect(ac.destination);
+    await ac.resume(); await v.play();
+    await new Promise(ok => { const t = setInterval(() => { capMsg(`Listening… ${Math.round(((v.currentTime - st.a) / (st.b - st.a)) * 100)}%`); if (v.currentTime >= st.b - 0.05 || v.ended) { clearInterval(t); ok(); } }, 250); });
+    v.pause(); proc.disconnect(); node.disconnect();
+    const n = parts.reduce((a, p) => a + p.length, 0), all = new Float32Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    const buf = ac.createBuffer(1, Math.max(1, n), ac.sampleRate); buf.getChannelData(0).set(all);
+    return { buf, offset: 0, len: n / ac.sampleRate };
+  }
   $('st-cap').addEventListener('click', async () => {
     if (!st.file) return;
-    if (st.b - st.a > 300) { msg($('st-msg'), 'Trim it to under 5 minutes first.'); return; }
-    const btn = $('st-cap'); btn.disabled = true; btn.textContent = 'Listening…';
+    if (st.b - st.a > 300) { capMsg('Trim it to under 5 minutes first.'); return; }
+    if (!st.ai) { capMsg('Captions need Workers AI switched on first (see the note above).'); return; }
+    const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const ac = new AC();  // made right away, inside the tap
+    const btn = $('st-cap'); btn.disabled = true; btn.textContent = 'Listening…'; capMsg('Getting the sound from the clip…');
     try {
-      const AC = window.AudioContext || window.webkitAudioContext, OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-      const ac = new AC(), buf = await new Promise((ok, no) => st.file.arrayBuffer().then(ab => ac.decodeAudioData(ab, ok, no)).catch(no)); ac.close?.();
-      const len = Math.max(1, Math.ceil((st.b - st.a) * 16000)), off = new OAC(1, len, 16000), src = off.createBufferSource();
-      src.buffer = buf; src.connect(off.destination); src.start(0, st.a, st.b - st.a);
+      let src;
+      try {
+        const buf = await new Promise((ok, no) => st.file.arrayBuffer().then(ab => ac.decodeAudioData(ab, ok, no)).catch(no));
+        src = { buf, offset: st.a, len: st.b - st.a };
+      } catch { capMsg('Listening to the clip (this takes as long as the clip)…'); src = await audioByPlaying(ac); }
+      const len = Math.max(1, Math.ceil(src.len * 16000)), off = new OAC(1, len, 16000), node = off.createBufferSource();
+      node.buffer = src.buf; node.connect(off.destination); node.start(0, src.offset, src.len);
       const out = await off.startRendering();
-      btn.textContent = 'Writing captions…';
+      btn.textContent = 'Writing captions…'; capMsg('Writing captions…');
       const r = await post(wav16(out.getChannelData(0), 16000), 'audio/wav');
-      if (r.error) { msg($('st-xmsg'), r.error); msg($('st-msg'), r.error); }
+      if (r.error) capMsg(r.error);
       else {
         st.words = r.words.map(w => ({ w: w.w, s: w.s + st.a, e: Math.max(w.e, w.s + 0.1) + st.a, c: false }));
-        if (!st.words.length) msg($('st-msg'), 'No talking was found in that part.');
+        capMsg(st.words.length ? `${st.words.length} words. Tap any to fix or censor it.` : 'No talking was found in that part.');
         invalidate(); drawWords(); preview();
       }
-    } catch (e) { if (String(e?.message) !== 'signed out') msg($('st-msg'), 'Couldn’t read the clip’s sound. Try an MP4 export.'); }
+    } catch (e) { if (String(e?.message) !== 'signed out') capMsg('Couldn’t get the sound from this clip. Try exporting it again as an MP4 and loading that.'); }
+    try { ac.close(); } catch {}
     btn.disabled = false; btn.textContent = st.words.length ? 'Redo captions' : 'Make captions';
   });
   function drawWords() {
@@ -266,7 +332,7 @@
   });
   $('st-swears').addEventListener('click', () => {
     let n = 0; for (const w of st.words) if (SWEARS.test(w.w.replace(/[^a-z]/gi, '')) && !w.c) { w.c = true; n++; }
-    drawWords(); preview(); msg($('st-msg'), n ? `Censored ${n} word${n === 1 ? '' : 's'}. Tap any to undo.` : 'No swears found.');
+    drawWords(); preview(); capMsg(n ? `Censored ${n} word${n === 1 ? '' : 's'}. Tap any to undo.` : 'No swears found.');
   });
 
   // ---------- hook ideas ----------
@@ -275,7 +341,7 @@
     const r = await post({ action: 'hooks', text: st.words.filter(w => w.s >= st.a && w.s <= st.b).map(w => w.w).join(' '), game: st.preset }).catch(() => ({ error: 'Try again.' }));
     b.disabled = false; b.textContent = 'Suggest hooks';
     $('st-ideas-list').innerHTML = '';
-    if (r.error) { msg($('st-msg'), r.error); return; }
+    if (r.error) { msg($('st-hookmsg'), r.error); return; } msg($('st-hookmsg'), '');
     for (const idea of r.ideas) { const c = document.createElement('button'); c.type = 'button'; c.className = 'st-chip'; c.textContent = idea; c.addEventListener('click', () => { $('st-hook').value = idea; st.hook = idea; vid.currentTime = st.a; preview(); }); $('st-ideas-list').append(c); }
   });
 
@@ -286,14 +352,14 @@
   }
   $('st-preset').addEventListener('change', e => {
     st.preset = e.target.value; const p = st.presets.find(x => x.name === st.preset);
-    if (p) Object.assign(st, { layout: p.layout, game: { ...p.game }, cam: { ...p.cam }, style: STYLES[p.style] ? p.style : st.style, capY: p.capY, pluto: p.pluto });
-    $('st-capy').value = String(st.capY); $('st-pluto').checked = st.pluto;
+    if (p) Object.assign(st, { layout: p.layout, game: { ...p.game }, cam: { ...p.cam }, style: STYLES[p.style] ? p.style : st.style, capY: p.capY, pluto: p.pluto }, p.spots || {});
+    $('st-capy').value = String(st.capY); $('st-pluto').checked = st.pluto; $('st-hsize').value = String(st.hookSize); $('st-psize').value = String(st.plutoSize);
     drawPresets(); drawLayouts(); placeBoxes(); preview();
   });
   async function savePresets(note) { const r = await post({ action: 'presets', presets: st.presets }); if (r.presets) { st.presets = r.presets; drawPresets(); msg($('st-msg'), note); } else msg($('st-msg'), r.error || 'Couldn’t save.'); }
   $('st-psave').addEventListener('click', () => {
     const name = (prompt('Name this layout (like the game)', st.preset || '') || '').trim().slice(0, 40); if (!name) return;
-    st.presets = [{ name, layout: st.layout, game: st.game, cam: st.cam, style: st.style, capY: st.capY, pluto: st.pluto }, ...st.presets.filter(p => p.name.toLowerCase() !== name.toLowerCase())];
+    st.presets = [{ name, layout: st.layout, game: st.game, cam: st.cam, style: st.style, capY: st.capY, pluto: st.pluto, spots: { hookX: st.hookX, hookY: st.hookY, hookSize: st.hookSize, plutoX: st.plutoX, plutoY: st.plutoY, plutoSize: st.plutoSize } }, ...st.presets.filter(p => p.name.toLowerCase() !== name.toLowerCase())];
     st.preset = name; savePresets(`Saved “${name}”.`);
   });
   $('st-pdel').addEventListener('click', () => { if (!st.preset || !confirm(`Delete the “${st.preset}” layout?`)) return; st.presets = st.presets.filter(p => p.name !== st.preset); st.preset = ''; savePresets('Deleted.'); });
@@ -356,7 +422,7 @@
   });
   $('st-put').addEventListener('click', () => {
     if (!result) return; const slot = $('st-slot').value;
-    if (result.blob.size > 60 * 1024 * 1024) { msg($('st-xmsg'), 'That video is over 60 MB, too big for a home page spot. Trim it a little.'); return; }
+    if (result.blob.size > 95 * 1024 * 1024) { msg($('st-xmsg'), 'That video is over 95 MB, too big for a home page spot. Trim it a little.'); return; }
     if (!confirm(`Put this on the home page as clip ${slot}? It replaces what’s there, and that spot’s reactions start over.`)) return;
     const fd = new FormData(); fd.append('slot', slot); fd.append('video', result.blob, `clip.${result.ext}`); if (result.poster) fd.append('poster', result.poster, 'poster.webp');
     const bar = $('st-bar'), xhr = new XMLHttpRequest(); bar.hidden = false; bar.firstElementChild.style.width = '0%'; msg($('st-xmsg'), `Uploading to clip ${slot}…`);

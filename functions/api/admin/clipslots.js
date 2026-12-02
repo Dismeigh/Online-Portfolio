@@ -8,7 +8,7 @@ export const onRequestPost = adminOnly(async ({ env, request }) => {
   await clipTables(env.ARCADE);
   let r;
   if (/^multipart\/form-data/.test(request.headers.get('Content-Type') || '')) {
-    if (Number(request.headers.get('Content-Length') || 0) > 64 * 1024 * 1024) return noStore({ error: 'That video is over 60 MB. Export it a little smaller and try again.' }, 413);
+    if (Number(request.headers.get('Content-Length') || 0) > 99 * 1024 * 1024) return noStore({ error: 'That video is over 95 MB. Export it a little smaller and try again.' }, 413);
     const f = await request.formData().catch(() => null);
     if (!f) return noStore({ error: 'Couldn’t read that upload. Try again.' }, 400);
     const v = f.get('video'), p = f.get('poster');
