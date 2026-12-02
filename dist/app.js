@@ -1407,6 +1407,31 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   else { check(); setInterval(check, 180000); }
 })();
 
+// "Live soon" in the browser tab: within an hour of a scheduled stream, the tab title counts down ("Live in 12m ·"),
+// and it shows "LIVE ·" while Dismeigh is live (from the live check above). Only the page's own title changes.
+(() => {
+  if (/^\/(dashboard|overlay)/.test(location.pathname)) return;
+  const base = document.title;
+  let start = 0, live = !!window.dismeighLive, tick = 0;
+  const draw = () => {
+    const left = start - Date.now();
+    let t = base;
+    if (live) t = `\u{1F534} LIVE \u00b7 ${base}`;
+    else if (start && left <= 60 * 60000 && left > -15 * 60000) {
+      const m = Math.ceil(left / 60000);
+      t = m > 1 ? `Live in ${m}m \u00b7 ${base}` : `Live any minute \u00b7 ${base}`;
+    }
+    if (document.title !== t) document.title = t;
+  };
+  const load = () => fetch('/api/schedule').then(r => (r.ok ? r.json() : {})).then(d => {
+    const n = d && d.next, at = n && !n.allDay ? Date.parse(n.start) : NaN;
+    start = Number.isFinite(at) ? at : 0; draw();
+  }).catch(() => {});
+  addEventListener('dismeigh:live', e => { live = !!e.detail; draw(); });
+  load(); setInterval(load, 15 * 60000);
+  tick = setInterval(draw, 30000);
+})();
+
 // Site banner and holiday look set from the dashboard (/api/site), plus the private page-view count (/api/hit)
 (() => {
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
