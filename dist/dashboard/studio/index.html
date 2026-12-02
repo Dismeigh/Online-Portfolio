@@ -10,9 +10,9 @@
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=75f1bbe1b0"><link rel="stylesheet" href="/css/dashboard-studio.css?v=1bbf76d737">
+  <link rel="stylesheet" href="/core.css?v=05496c8684"><link rel="stylesheet" href="/css/dashboard-studio.css?v=1bbf76d737">
   <link rel="stylesheet" href="/dashboard.css?v=31">
-  <link rel="stylesheet" href="/dashboard/studio/studio.css?v=2">
+  <link rel="stylesheet" href="/dashboard/studio/studio.css?v=4">
 </head>
 <body class="dash-body">
   <main class="dash st" id="main">
@@ -114,8 +114,74 @@
           <p class="dash-note">To move the hook, the captions or Pluto, pause the preview below and drag them where you want.</p>
         </section>
 
-        <section class="dash-card st-out" aria-labelledby="st6-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 6</p><h2 id="st6-h">Preview and export</h2></div></div>
+        <section class="dash-card" aria-labelledby="st6-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 6</p><h2 id="st6-h">Cut, zoom and sound</h2></div></div>
+          <h3 class="st-sub">Remove silences</h3>
+          <p class="dash-note">Cuts out the quiet parts (dead air) so the clip moves fast.</p>
+          <div class="st-trim"><label>How much to cut <span>(less &harr; more)</span> <input type="range" id="st-sens" min="0" max="1" step="0.05" value="0.5"></label></div>
+          <div class="st-row"><button type="button" class="dash-btn dash-small" id="st-silence">Remove silences</button><button type="button" class="dash-btn dash-small" id="st-unsilence" hidden>Put them back</button></div>
+          <p class="dash-msg" id="st-cutmsg" role="status"></p>
+
+          <h3 class="st-sub">Zoom</h3>
+          <p class="dash-note">Pause where you want a punch-in, then add a zoom.</p>
+          <div class="st-row">
+            <label class="st-inline">Strength <select id="st-zk"><option value="1.2">Small</option><option value="1.4" selected>Medium</option><option value="1.7">Big</option></select></label>
+            <label class="st-inline">Seconds <input type="number" id="st-zlen" min="0.5" max="8" step="0.5" value="1.5"></label>
+            <button type="button" class="dash-btn dash-small" id="st-zoom">Zoom here</button>
+          </div>
+          <ul class="st-list" id="st-zooms"></ul>
+
+          <h3 class="st-sub">Music</h3>
+          <div class="st-row"><button type="button" class="dash-btn dash-small" id="st-music-pick">Choose a song</button><input type="file" id="st-music-file" accept="audio/*" hidden></div>
+          <div id="st-music-on" hidden>
+            <p class="st-fname" id="st-music-name"></p>
+            <div class="st-trim">
+              <label>Music volume <input type="range" id="st-music-vol" min="0" max="1" step="0.05" value="0.25"></label>
+              <label>Start the song at (seconds) <input type="number" id="st-music-at" min="0" step="1" value="0"></label>
+            </div>
+            <button type="button" class="dash-btn dash-small" id="st-music-del">Remove the music</button>
+          </div>
+          <div class="st-trim"><label>Your voice and game volume <input type="range" id="st-voice-vol" min="0" max="1.5" step="0.05" value="1"></label></div>
+
+          <h3 class="st-sub">Sound effects</h3>
+          <p class="dash-note">Pause where you want it, then tap a sound. Made right here, so they&rsquo;re yours to use anywhere.</p>
+          <div class="st-ideas" id="st-sfx-btns"></div>
+          <div class="st-row">
+            <button type="button" class="dash-btn dash-small" id="st-sfx-pick">Use your own sound</button><input type="file" id="st-sfx-file" accept="audio/*" hidden>
+            <label class="st-inline">Volume <input type="range" id="st-sfx-vol" min="0.1" max="1.5" step="0.05" value="0.8"></label>
+          </div>
+          <ul class="st-list" id="st-sfx"></ul>
+          <p class="dash-msg" id="st-soundmsg" role="status"></p>
+          <audio id="st-music-el" preload="auto" hidden></audio>
+        </section>
+
+        <section class="dash-card" aria-labelledby="st7-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 7</p><h2 id="st7-h">Text and stickers</h2></div></div>
+          <p class="dash-note">Pause where it should appear, add it, then drag it on the preview. Each one shows for 2.5 seconds; change that below.</p>
+          <div class="st-row">
+            <label class="dash-sr" for="st-text">Text</label><input id="st-text" maxlength="60" placeholder="WAIT FOR IT">
+            <label class="dash-sr" for="st-text-look">Look</label><select id="st-text-look"><option value="outline">White outline</option><option value="slab">Mustard slab</option><option value="neon">Neon</option></select>
+            <button type="button" class="dash-btn dash-small" id="st-text-add">Add text</button>
+          </div>
+          <p class="st-label">Stickers</p>
+          <div class="st-ideas" id="st-emoji"></div>
+          <p class="st-label">Pluto</p>
+          <div class="st-ideas" id="st-plutos"></div>
+          <div class="st-row"><button type="button" class="dash-btn dash-small" id="st-img-pick">Use your own picture</button><input type="file" id="st-img" accept="image/png,image/jpeg,image/webp,image/gif" hidden><span class="dash-note">PNG works best (your emotes, a logo). GIFs show their first frame.</span></div>
+          <div class="st-item" id="st-item" hidden>
+            <p class="st-fname" id="st-item-name"></p>
+            <div class="st-trim"><label>Size <input type="range" id="st-item-size" min="40" max="320" step="2" value="110"></label></div>
+            <p class="st-len" id="st-item-when"></p>
+            <div class="st-row">
+              <button type="button" class="dash-btn dash-small" id="st-item-from">Show from here</button>
+              <button type="button" class="dash-btn dash-small" id="st-item-to">Hide from here</button>
+              <button type="button" class="dash-btn dash-small" id="st-item-del">Delete</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="dash-card st-out" aria-labelledby="st8-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 8</p><h2 id="st8-h">Preview and export</h2></div></div>
           <p class="dash-note">Paused, you can drag the <b>hook</b>, the <b>captions</b> and <b>Pluto</b> around. The dashed outlines don&rsquo;t show in the video.</p>
           <div class="st-preview-wrap"><canvas id="st-canvas" width="540" height="960" role="img" aria-label="Preview of the vertical clip"></canvas></div>
           <div class="st-row">
@@ -124,7 +190,12 @@
           </div>
           <div class="dash-cm-bar st-bar" id="st-bar" hidden><span></span></div>
           <p class="dash-msg" id="st-xmsg" role="status"></p>
-          <div id="st-result" hidden>
+        </section>
+      </div>
+
+      <section class="dash-card" id="st-result" aria-labelledby="str-h" hidden>
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Ready</p><h2 id="str-h">Your finished video</h2></div></div>
+
             <video id="st-out" controls playsinline></video>
             <div class="st-row">
               <a class="dash-btn dash-primary" id="st-dl" download>Download</a>
@@ -132,11 +203,43 @@
               <select id="st-slot"><option value="1">Clip 1</option><option value="2">Clip 2</option><option value="3">Clip 3</option><option value="4">Clip 4</option><option value="5">Clip 5</option><option value="6">Clip 6</option><option value="7">Clip 7</option><option value="8">Clip 8</option></select>
               <button type="button" class="dash-btn dash-small" id="st-put">Put on the home page</button>
             </div>
+        <p class="dash-msg" id="st-rmsg" role="status"></p>
+      </section>
+
+      <section class="dash-card" aria-labelledby="stm-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Extra</p><h2 id="stm-h">Montage maker</h2></div></div>
+        <p class="dash-note">Stitch finished vertical clips into one video, in order. Use clips you made here, or any vertical videos.</p>
+        <div class="st-row">
+          <button type="button" class="dash-btn dash-small" id="st-mont-pick">Add clips</button><input type="file" id="st-mont-files" accept="video/*" multiple hidden>
+          <button type="button" class="dash-btn dash-small" id="st-mont-add-result">Add the video I just made</button>
+        </div>
+        <ol class="st-list" id="st-mont-list"></ol>
+        <label for="st-mont-title">Intro title <span>(optional)</span></label><input id="st-mont-title" maxlength="50" placeholder="Best of November">
+        <label class="st-check"><input type="checkbox" id="st-mont-flash" checked> Quick flash between clips</label>
+        <div class="st-row"><button type="button" class="dash-btn dash-primary" id="st-mont-go" disabled>Make the montage</button></div>
+        <div class="dash-cm-bar st-bar" id="st-mbar" hidden><span></span></div>
+        <p class="dash-msg" id="st-montmsg" role="status"></p>
+      </section>
+
+      <section class="dash-card" aria-labelledby="ste-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Extra</p><h2 id="ste-h">Emote maker</h2></div></div>
+        <p class="dash-note">Pause the video above on a good face, then grab the frame. Drag the square onto it. You get PNGs sized for Twitch (112, 56, 28) and for 7TV and BetterTTV (128).</p>
+        <div class="st-row"><button type="button" class="dash-btn dash-small" id="st-emo-grab">Grab the paused frame</button></div>
+        <div id="st-emo-wrap" hidden>
+          <div class="st-src st-emo-src" id="st-emo-src">
+            <canvas id="st-emo-frame"></canvas>
+            <div class="st-box st-box-game" id="st-emo-box"><span>Emote</span><i class="st-handle" aria-hidden="true"></i></div>
           </div>
-        </section>
-      </div>
+          <div class="st-row">
+            <canvas id="st-emo-prev" class="st-emo-prev" width="112" height="112" role="img" aria-label="Emote preview"></canvas>
+            <label class="st-inline">Label <input id="st-emo-text" maxlength="8" placeholder="GG"></label>
+            <button type="button" class="dash-btn dash-primary" id="st-emo-dl">Download the emote</button>
+          </div>
+        </div>
+        <p class="dash-msg" id="st-emomsg" role="status"></p>
+      </section>
     </div>
   </main>
-  <script src="/dashboard/studio/studio.js?v=2"></script>
+  <script src="/dashboard/studio/studio.js?v=5"></script>
 </body>
 </html>

@@ -641,6 +641,7 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .ins-quick p, .ins-installed p{ margin: 0 0 0.7rem; }
 .ins-installed p{ margin: 0; }
 .extras-grid{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
 .hall-optin input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
 .hall-optin a{ color: var(--mustard); font-weight: 600; }
 .hall-status{ font-family: var(--typed); color: var(--paper-dim); }

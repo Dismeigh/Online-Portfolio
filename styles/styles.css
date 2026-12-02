@@ -1960,19 +1960,6 @@ a.extra-card:hover { transform: translate(-3px, -3px) rotate(-0.5deg); box-shado
 /* Bonus Features: 4 cards */
 .extras-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
-/* Accounts: Sign in with Twitch, footer controls */
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 2.75rem;
-  padding: 0.45rem 1rem;
-  border: 2px solid var(--paper);
-  background: #6441a5;
-  color: #fff;
-  font: 800 0.9rem var(--body);
-  cursor: pointer;
-  box-shadow: 4px 4px 0 var(--ink-3);
-}
 .hall-optin { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
 .hall-optin input { width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
 .hall-optin a { color: var(--mustard); font-weight: 600; }
