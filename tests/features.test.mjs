@@ -738,3 +738,16 @@ test('Clip manager: swap a home page clip, refuse videos with a location, put th
   assert.equal((await S.visitor().get('/api/clipslots')).json.slots.length, 0);
   assert.equal((await fetch(S.url + pub[0].src)).status, 404);
 });
+
+test('Clip Studio: presets are cleaned, captions and hook ideas come back, signed-in only', async () => {
+  assert.equal((await S.visitor().get('/api/admin/studio')).status, 401);
+  const g = await A.get('/api/admin/studio'); assert.equal(g.status, 200); assert.equal(g.json.ai, true);
+  const saved = await A.post('/api/admin/studio', { action: 'presets', presets: [{ name: 'Phasmo <b>', layout: 'nope', game: { x: 0.9, y: -2, w: 0.5, h: 5 }, cam: { x: 0.7, y: 0.6, w: 0.3, h: 0.4 } }, { name: 'phasmo <b>' }, { name: '' }] });
+  assert.equal(saved.json.presets.length, 1); const p = saved.json.presets[0];
+  assert.equal(p.name, 'Phasmo b'); assert.equal(p.layout, 'split'); assert.ok(p.game.x + p.game.w <= 1 && p.game.y >= 0 && p.game.h <= 1);
+  // 2 seconds of 16 kHz mono silence as a WAV
+  const n = 32000, wav = Buffer.alloc(44 + n * 2); wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVE', 8);
+  const cap = await A.raw('/api/admin/studio', wav, 'audio/wav'); assert.equal(cap.status, 200); assert.ok(cap.json.words.length > 0 && cap.json.words.every(w => w.e >= w.s));
+  assert.equal((await A.raw('/api/admin/studio', Buffer.from('not audio at all'), 'audio/wav')).status, 400);
+  const hooks = await A.post('/api/admin/studio', { action: 'hooks', text: cap.json.text }); assert.equal(hooks.json.ideas.length, 3); assert.ok(hooks.json.ideas.every(h => !/^\d/.test(h)));
+});

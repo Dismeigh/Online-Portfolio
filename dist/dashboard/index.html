@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=75f1bbe1b0"><link rel="stylesheet" href="/css/dashboard.css?v=584c02201a">
-  <link rel="stylesheet" href="/dashboard.css?v=30">
+  <link rel="stylesheet" href="/dashboard.css?v=31">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -29,6 +29,7 @@
       <div class="dash-hero-bar" id="hero-bar" hidden>
         <span class="dash-chip dash-chip-ok"><span class="dash-dot" aria-hidden="true"></span>Signed in</span>
         <a href="/" class="dash-link">Back to the site</a>
+        <a href="/dashboard/studio/" class="dash-link">Clip Studio</a>
         <button type="button" class="dash-btn dash-small" id="sx-open" aria-keyshortcuts="Control+K /">Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="dash-btn dash-small" id="logout">Log out</button>
       </div>
@@ -811,6 +812,7 @@
         <section class="dash-card" aria-labelledby="cm-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page</p><h2 id="cm-h">Clip manager</h2></div></div>
           <p class="dash-note">Swap any of the 8 clips in the home page carousel. Upload the clean export from your editor (MP4 or WEBM, up to 60 MB, vertical works best). A new clip starts with fresh reactions. &ldquo;Put back the original&rdquo; brings back the clip that came with the site.</p>
+          <p><a class="dash-btn dash-small" href="/dashboard/studio/">Make a clip in Clip Studio &rarr;</a></p>
           <ol class="dash-cm-list" id="cm-list"></ol>
           <p class="dash-msg" id="cm-msg" role="status"></p>
         </section>

@@ -1,0 +1,43 @@
+/* Clip Studio (dashboard only) */
+@font-face { font-family: "Anton"; src: url("/fonts/anton.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "Special Elite"; src: url("/fonts/special-elite.woff") format("woff"); font-display: swap; }
+@font-face { font-family: "Work Sans"; src: url("/fonts/work-sans.woff") format("woff"); font-weight: 400 800; font-display: swap; }
+.st .dash-card { margin-bottom: 1rem; }
+.st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.7rem; margin-top: 0.7rem; }
+.st-fname { font-family: "Special Elite", monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.st-layouts, .st-styles, .st-ideas { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.8rem; }
+.st-chip { min-height: 2.6rem; padding: 0.35rem 0.8rem; font: 600 0.9rem "Work Sans", system-ui, sans-serif; color: #efe6d2; background: transparent; border: 2px solid rgba(239, 230, 210, 0.3); cursor: pointer; }
+.st-chip[aria-checked="true"] { background: #e3a92b; border-color: #e3a92b; color: #14110f; }
+.st-chip:focus-visible, .st-word:focus-visible { outline: 3px solid #e3a92b; outline-offset: 2px; }
+.st-chip-pop { font-family: Anton, Impact, sans-serif; letter-spacing: 0.04em; }
+.st-chip-typed { font-family: "Special Elite", monospace; }
+.st-chip-neon { text-shadow: 0 0 8px #3df2ff; }
+.st-tip { margin-top: 0.9rem; }
+.st-k-game { color: #f0a030; } .st-k-cam { color: #9ccf3c; }
+.st-src { position: relative; width: 100%; max-width: 46rem; margin-top: 0.6rem; aspect-ratio: 16 / 9; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; }
+.st-src video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.st-box { position: absolute; border: 3px solid #f0a030; background: rgba(240, 160, 48, 0.12); cursor: move; touch-action: none; }
+.st-box-cam { border-color: #9ccf3c; background: rgba(156, 207, 60, 0.14); }
+.st-box[hidden] { display: none; }
+.st-box span { position: absolute; top: -1.55rem; left: 50%; transform: translateX(-50%); padding: 0.05rem 0.5rem; font: 700 0.78rem "Work Sans", sans-serif; color: #14110f; background: #f0a030; white-space: nowrap; pointer-events: none; }
+.st-box-cam span { background: #9ccf3c; top: auto; bottom: -1.55rem; }
+.st-box.is-drag { background: rgba(255, 255, 255, 0.18); }
+.st-handle { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; background: #efe6d2; border: 3px solid #14110f; border-radius: 50%; cursor: nwse-resize; }
+.st-trim { display: grid; gap: 0.6rem; margin-top: 0.8rem; max-width: 34rem; }
+.st-trim label { display: grid; gap: 0.25rem; font-weight: 600; }
+.st-trim output { font-family: "Special Elite", monospace; font-weight: 400; margin-left: 0.4rem; }
+.st-trim input[type="range"] { width: 100%; accent-color: #e3a92b; min-height: 2rem; }
+.st-len { font-family: "Special Elite", monospace; font-size: 0.88rem; }
+.st-check { display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.8rem; font-weight: 600; }
+.st-check input { width: 1.2rem; height: 1.2rem; accent-color: #e3a92b; }
+.st-inline { display: inline-flex; align-items: center; gap: 0.4rem; }
+.st-inline input { width: 4rem; }
+.st-words { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.7rem; max-height: 16rem; overflow: auto; padding: 0.2rem; }
+.st-word { padding: 0.25rem 0.5rem; font: 0.9rem "Work Sans", sans-serif; color: #efe6d2; background: rgba(239, 230, 210, 0.08); border: 1px solid rgba(239, 230, 210, 0.2); cursor: pointer; }
+.st-word.is-censored { background: #b73b2c; border-color: #b73b2c; text-decoration: line-through; }
+.st-preview-wrap { display: flex; justify-content: center; margin-top: 0.4rem; }
+#st-canvas { width: min(100%, 300px); height: auto; aspect-ratio: 9 / 16; background: #0d0b0a; border: 2px solid rgba(239, 230, 210, 0.25); }
+#st-out { display: block; width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0.8rem auto 0; background: #000; }
+.st-bar { margin-top: 0.7rem; }
+.st .dash-card label > span { font-weight: 400; opacity: 0.75; }
+.st #st-hook { width: 100%; max-width: 34rem; }

@@ -1,0 +1,5 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+#login-form .dash-btn{ margin-top: 1rem; }
+html:has(.dash-body){ background: var(--ink); }
+#setup-form .dash-btn, #code-wrap + .dash-btn{ margin-top: 0.8rem; }
+.dash-body, html:has(.dash-body){ background: var(--ink) none !important; }

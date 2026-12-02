@@ -110,7 +110,17 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
   const r2 = new Map();
   const UPLOADS = { put: async (k, v) => { r2.set(k, new Uint8Array(v instanceof ArrayBuffer ? v : v.buffer ? v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength) : await new Response(v).arrayBuffer())); return {}; },
     get: async k => (r2.has(k) ? { body: new Blob([r2.get(k)]).stream(), size: r2.get(k).length } : null), delete: async k => { r2.delete(k); }, _keys: () => [...r2.keys()] };
-  const env = { ASSETS, ARCADE: DB, UPLOADS, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...extraEnv };
+  // Stand-in for Workers AI (Clip Studio): fake timed words for any audio, and three fake hook titles
+  const AI = { run: async (model, input) => {
+    if (/whisper/.test(model)) {
+      const b = Uint8Array.from(input.audio || []), secs = b.length > 44 ? (b.length - 44) / 32000 : 0;
+      const said = 'okay okay what was that noise oh no no no run run why is it chasing me what the hell'.split(' ');
+      const words = []; for (let t = 0.3, i = 0; t < secs - 0.3 && i < 200; t += 0.42, i++) words.push({ word: said[i % said.length], start: +t.toFixed(2), end: +(t + 0.36).toFixed(2) });
+      return { text: words.map(w => w.word).join(' '), word_count: words.length, words };
+    }
+    return { response: '1. It Was Behind Me The Whole Time\n2. Why Is It Chasing ME\n3. Run First, Ask Later' };
+  } };
+  const env = { ASSETS, ARCADE: DB, UPLOADS, AI, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...extraEnv };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host}`);

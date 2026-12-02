@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Clip Studio | Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=75f1bbe1b0"><link rel="stylesheet" href="/css/dashboard-studio.css?v=1bbf76d737">
+  <link rel="stylesheet" href="/dashboard.css?v=31">
+  <link rel="stylesheet" href="/dashboard/studio/studio.css?v=1">
+</head>
+<body class="dash-body">
+  <main class="dash st" id="main">
+    <header class="dash-hero">
+      <span class="dash-slab dash-slab-a" aria-hidden="true"></span>
+      <span class="dash-slab dash-slab-b" aria-hidden="true"></span>
+      <p class="dash-kicker">Captain&rsquo;s quarters</p>
+      <h1 class="dash-title">Clip Studio</h1>
+      <div class="dash-hero-bar"><a href="/dashboard/" class="dash-link">&larr; Back to the dashboard</a></div>
+    </header>
+
+    <section class="dash-card" id="st-gate" hidden>
+      <h2>Sign in first</h2>
+      <p>Clip Studio is part of your dashboard. <a class="dash-link" href="/dashboard/">Sign in on the dashboard</a>, then come back here.</p>
+    </section>
+
+    <div id="st-app" hidden>
+      <section class="dash-card" aria-labelledby="st1-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Step 1</p><h2 id="st1-h">Pick a clip</h2></div></div>
+        <p class="dash-note">A Twitch clip you downloaded, or a recording. Everything happens on this device: the video is never uploaded unless you put the finished clip on the home page. Only the clip&rsquo;s sound goes out, to make captions.</p>
+        <div class="st-row">
+          <button type="button" class="dash-btn dash-primary" id="st-pick">Choose a video</button>
+          <input type="file" id="st-file" accept="video/*" hidden>
+          <span class="st-fname" id="st-fname"></span>
+        </div>
+        <p class="dash-msg" id="st-msg" role="status"></p>
+      </section>
+
+      <div id="st-work" hidden>
+        <section class="dash-card" aria-labelledby="st2-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 2</p><h2 id="st2-h">Layout</h2></div></div>
+          <div class="st-row st-presets">
+            <label class="dash-sr" for="st-preset">Saved layouts</label>
+            <select id="st-preset"><option value="">Saved layouts&hellip;</option></select>
+            <button type="button" class="dash-btn dash-small" id="st-psave">Save as preset</button>
+            <button type="button" class="dash-btn dash-small" id="st-pdel" hidden>Delete preset</button>
+          </div>
+          <div class="st-layouts" id="st-layouts" role="radiogroup" aria-label="Layout"></div>
+          <p class="dash-note st-tip">Drag the boxes on your video: <b class="st-k-game">Gameplay</b> and <b class="st-k-cam">Facecam</b>. Drag the corner to resize.</p>
+          <div class="st-src" id="st-src">
+            <video id="st-video" playsinline preload="auto"></video>
+            <div class="st-box st-box-game" id="st-box-game" data-box="game"><span>Gameplay</span><i class="st-handle" aria-hidden="true"></i></div>
+            <div class="st-box st-box-cam" id="st-box-cam" data-box="cam"><span>Facecam</span><i class="st-handle" aria-hidden="true"></i></div>
+          </div>
+        </section>
+
+        <section class="dash-card" aria-labelledby="st3-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 3</p><h2 id="st3-h">Trim</h2></div></div>
+          <div class="st-trim">
+            <label>Start <output id="st-a-out">0:00.0</output><input type="range" id="st-a" min="0" max="1" step="0.1" value="0"></label>
+            <label>End <output id="st-b-out">0:00.0</output><input type="range" id="st-b" min="0" max="1" step="0.1" value="1"></label>
+          </div>
+          <div class="st-row">
+            <button type="button" class="dash-btn dash-small" id="st-play">Play</button>
+            <button type="button" class="dash-btn dash-small" id="st-seta">Start here</button>
+            <button type="button" class="dash-btn dash-small" id="st-setb">End here</button>
+            <span class="st-len" id="st-len"></span>
+          </div>
+        </section>
+
+        <section class="dash-card" aria-labelledby="st4-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 4</p><h2 id="st4-h">Captions</h2></div></div>
+          <p class="dash-note" id="st-ai-note" hidden>Captions and hook ideas need Workers AI. In Cloudflare: your Pages project &rarr; Settings &rarr; Bindings &rarr; Add &rarr; Workers AI, name it <code>AI</code>, then redeploy. It&rsquo;s free up to a daily allowance.</p>
+          <div class="st-row">
+            <button type="button" class="dash-btn dash-primary" id="st-cap">Make captions</button>
+            <label class="st-check"><input type="checkbox" id="st-capon" checked> Show captions</label>
+          </div>
+          <div class="st-styles" id="st-styles" role="radiogroup" aria-label="Caption style"></div>
+          <div class="st-trim">
+            <label>Height on screen <input type="range" id="st-capy" min="0.1" max="0.9" step="0.01" value="0.62"></label>
+            <label>Words at a time <input type="range" id="st-per" min="1" max="4" step="1" value="3"></label>
+          </div>
+          <div id="st-words-wrap" hidden>
+            <div class="st-row">
+              <span class="st-modes" role="radiogroup" aria-label="Tapping a word will">
+                <button type="button" class="dash-btn dash-small" data-mode="edit" aria-pressed="true">Tap to fix a word</button>
+                <button type="button" class="dash-btn dash-small" data-mode="censor" aria-pressed="false">Tap to censor</button>
+              </span>
+              <button type="button" class="dash-btn dash-small" id="st-swears">Censor swears</button>
+            </div>
+            <div class="st-words" id="st-words"></div>
+          </div>
+        </section>
+
+        <section class="dash-card" aria-labelledby="st5-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 5</p><h2 id="st5-h">Hook title and extras</h2></div></div>
+          <label for="st-hook">Hook title <span>(shows for the first few seconds)</span></label>
+          <input id="st-hook" maxlength="60" placeholder="It was behind me the whole time">
+          <div class="st-row">
+            <button type="button" class="dash-btn dash-small" id="st-ideas">Suggest hooks</button>
+            <label class="st-inline">Seconds <input type="number" id="st-hooks" min="1" max="10" value="3"></label>
+          </div>
+          <div class="st-ideas" id="st-ideas-list"></div>
+          <label class="st-check"><input type="checkbox" id="st-pluto"> Pluto in the corner</label>
+        </section>
+
+        <section class="dash-card st-out" aria-labelledby="st6-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Step 6</p><h2 id="st6-h">Preview and export</h2></div></div>
+          <div class="st-preview-wrap"><canvas id="st-canvas" width="540" height="960" role="img" aria-label="Preview of the vertical clip"></canvas></div>
+          <div class="st-row">
+            <button type="button" class="dash-btn dash-small" id="st-play2">Play preview</button>
+            <button type="button" class="dash-btn dash-primary" id="st-export">Make the video</button>
+          </div>
+          <div class="dash-cm-bar st-bar" id="st-bar" hidden><span></span></div>
+          <p class="dash-msg" id="st-xmsg" role="status"></p>
+          <div id="st-result" hidden>
+            <video id="st-out" controls playsinline></video>
+            <div class="st-row">
+              <a class="dash-btn dash-primary" id="st-dl" download>Download</a>
+              <label class="dash-sr" for="st-slot">Home page clip spot</label>
+              <select id="st-slot"><option value="1">Clip 1</option><option value="2">Clip 2</option><option value="3">Clip 3</option><option value="4">Clip 4</option><option value="5">Clip 5</option><option value="6">Clip 6</option><option value="7">Clip 7</option><option value="8">Clip 8</option></select>
+              <button type="button" class="dash-btn dash-small" id="st-put">Put on the home page</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <script src="/dashboard/studio/studio.js?v=1"></script>
+</body>
+</html>
