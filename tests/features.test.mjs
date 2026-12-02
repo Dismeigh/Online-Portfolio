@@ -584,6 +584,9 @@ test('ship’s cat writes about real stream days (logged streams and going live)
   assert.equal(catDiary(Date.parse('2026-12-06T17:00:00Z'), 60, st).entries[3].text, page('2026-12-03').text);   // stable
   // Logged in the dashboard + going live both count
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  // start clean for today (other tests may have logged a stream on today's date)
+  await S.db.prepare('DELETE FROM stream_stats WHERE day = ?').bind(today).run();
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:live', 'cat:streaminfo')").run();
   assert.ok(!(await streamDays(S.db))[today]);
   await markLiveDay(S.db); await markLiveDay(S.db);
   assert.deepEqual((await streamDays(S.db))[today], { minutes: 0, follows: 0, subs: 0 });
