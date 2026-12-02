@@ -1219,3 +1219,4 @@ html[data-welcome] .tour-offer{ display: none !important; }
 .client-timeline li.is-now{ color: var(--mustard); }
 .client-timeline li.is-now::before{ border-color: var(--mustard); background: var(--mustard); }
 .client-intake .social-btn{ justify-self: start; margin-top: 0.6rem; cursor: pointer; }
+.yt-row .yt-card.is-short .yt-thumb.is-playing{ aspect-ratio: 9 / 16; max-height: 460px; }

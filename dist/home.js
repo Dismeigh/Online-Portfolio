@@ -1000,6 +1000,15 @@ if (!window.__dismeighErrors) {
   }).catch(() => {});
   
 
+  // Reminders: calendar links, go-live alerts and game-night pings live behind one "Get reminders" button
+  (() => {
+    const btn = document.getElementById('remind-btn'), panel = document.getElementById('remind-panel');
+    if (!btn || !panel) return;
+    const set = open => { panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+    btn.addEventListener('click', () => set(panel.hidden));
+    if (/^#(remind|golive|calendar)/.test(location.hash)) { set(true); requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView()); }  // links straight to the reminders open them
+  })();
+
   // Go-live alerts for viewers: a notification on this phone or computer when the stream starts (lib/golive.js)
   (() => {
     const box = document.getElementById('golive'), btn = document.getElementById('golive-btn'), label = document.getElementById('golive-label'), note = document.getElementById('golive-note');

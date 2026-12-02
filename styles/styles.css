@@ -375,21 +375,6 @@ main { flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
   align-items: center;
 }
 
-.live-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.1rem; }
-.live-actions a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2.6rem;
-  padding: 0.4rem 0.85rem;
-  border: 2px solid var(--teal);
-  color: var(--paper);
-  font-size: 0.85rem;
-  font-weight: 800;
-  text-decoration: none;
-  transition: background 0.12s ease, color 0.12s ease;
-}
-.live-actions a:hover { background: var(--teal); color: var(--ink); }
 
 .status-console {
   display: grid;
@@ -4428,3 +4413,19 @@ html[data-welcome] .tour-offer { display: none !important; }
 .quiz-preview { display: block; width: 100%; height: auto; margin-top: 1rem; border: 2px solid rgba(239, 230, 210, 0.2); }
 .quiz-all { margin-top: 1.4rem; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
 @media (prefers-reduced-motion: reduce) { .quiz-answer, .quiz-bar span { transition: none; } .quiz-answer:hover { transform: none; } }
+
+/* Home page tidy-up: reminders behind one button, clip actions on one line, a smaller YouTube row */
+.remind-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.remind-sub { font-family: var(--typed); font-size: 0.88rem; color: var(--paper-dim); }
+.remind-btn[aria-expanded="true"] { background: var(--mustard); color: var(--ink); }
+.remind-panel { margin-top: 1rem; }
+.clip-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1rem; margin-top: 0.9rem; }
+.clip-actions .clip-reacts, .clip-actions .clip-vote { margin: 0; }
+.clip-actions .suggest-box { margin: 0; max-width: none; }
+.clip-actions .suggest-box[open] { flex-basis: 100%; max-width: 40rem; }
+.clip-actions .suggest-box summary { min-height: 2.75rem; }
+.yt-row .yt-card .yt-thumb, .yt-row .yt-card.is-short .yt-thumb { aspect-ratio: 16 / 9; max-height: none; }
+.yt-row .yt-card .yt-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.yt-row { gap: 0.9rem; }
+.yt-row .yt-card h4 { margin-top: 0.5rem; font-size: 0.9rem; }
+.yt-row .yt-card.is-short .yt-thumb.is-playing { aspect-ratio: 9 / 16; max-height: 460px; }  /* a Short grows back to tall once it plays */

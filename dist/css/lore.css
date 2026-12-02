@@ -48,3 +48,6 @@
 .suggest-box button[type="submit"]:hover, .suggest-box button[type="submit"]:focus-visible{ background: var(--red); color: var(--paper); }
 .suggest-box .suggest-msg{ margin: 0.2rem 0 0; font-weight: 700; color: #9e3326; }
 .suggest-box .suggest-fine{ margin: 0; font-size: 0.8rem; color: #4a3e35; }
+.clip-actions .suggest-box{ margin: 0; max-width: none; }
+.clip-actions .suggest-box[open]{ flex-basis: 100%; max-width: 40rem; }
+.clip-actions .suggest-box summary{ min-height: 2.75rem; }

@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=c02ae42137"><link rel="stylesheet" href="/css/home.css?v=73d4bf3cbf">
+  <link rel="stylesheet" href="/core.css?v=449389be55"><link rel="stylesheet" href="/css/home.css?v=0349086cb7">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -384,17 +384,6 @@
               A quick pulse check on whatever lane I’m drifting through today: stream plans, car brain, voice work,
               and whatever side quest stole my attention.
             </p>
-            <div class="live-actions">
-              <a href="https://twitch.tv/dismeigh" target="_blank" rel="noopener noreferrer">
-                <svg class="icon icon-twitch" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M359.4 103.5h-38.6v109.7h38.6zm-106.2-.5h-38.6v109.8h38.6zM89 0-7.5 91.4v329.2h115.8V512l96.5-91.4h77.3L455.9 256V0zm328.3 237.8-77.2 73.1h-77.2l-67.6 64v-64h-86.9V36.6h308.9z"/></svg> Twitch
-              </a>
-              <a href="https://youtube.com/@dismeigh" target="_blank" rel="noopener noreferrer">
-                <svg class="icon icon-youtube" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M549.7 124.1c-6.2-23.7-24.8-42.3-48.3-48.6C458.9 64 288.1 64 288.1 64S117.3 64 74.7 75.5c-23.5 6.3-42 24.9-48.3 48.6C15 167 15 256.4 15 256.4s0 89.4 11.4 132.3c6.3 23.6 24.8 41.5 48.3 47.8C117.3 448 288.1 448 288.1 448s170.8 0 213.4-11.5c23.5-6.3 42-24.2 48.3-47.8 11.4-42.9 11.4-132.3 11.4-132.3s0-89.4-11.4-132.3zM232.2 337.6V175.2l142.7 81.2z"/></svg> YouTube
-              </a>
-              <a href="https://tiktok.com/@denizen.dismeigh" target="_blank" rel="noopener noreferrer">
-                <svg class="icon icon-tiktok" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M448.5 209.9c-44 .1-87-13.6-122.8-39.2v178.7c0 33.1-10.1 65.4-29 92.6s-45.6 48-76.6 59.6-64.8 13.5-96.9 5.3-60.9-25.9-82.7-50.8-35.3-56-39-88.9 2.9-66.1 18.6-95.2 40-52.7 69.6-67.7 62.9-20.5 95.7-16v89.9c-15-4.7-31.1-4.6-46 .4s-27.9 14.6-37 27.3-14 28.1-13.9 43.9 5.2 31 14.5 43.7 22.4 22.1 37.4 26.9 31.1 4.8 46-.1 28-14.4 37.2-27.1 14.2-28.1 14.2-43.8V0h88c-.1 7.4.6 14.9 1.9 22.2 3.1 16.3 9.4 31.9 18.7 45.7s21.3 25.6 35.2 34.6c19.9 13.1 43.2 20.1 67 20.1V210z"/></svg> TikTok
-              </a>
-            </div>
           </div>
 
           <div class="status-console" aria-label="Creator status">
@@ -493,7 +482,12 @@
         </p>
         <p class="schedule-note" id="schedule-note">All times Eastern. This board updates itself from the stream calendar.</p>
 
-        <div class="calendar-subscribe" aria-label="Add the stream schedule to your calendar">
+        <div class="calendar-subscribe" aria-label="Stream reminders">
+          <div class="remind-row">
+            <button type="button" class="subscribe-btn remind-btn" id="remind-btn" aria-expanded="false" aria-controls="remind-panel"><span aria-hidden="true">&#128276;</span> Get reminders</button>
+            <span class="remind-sub">Calendar, go-live alerts and game nights</span>
+          </div>
+          <div class="remind-panel" id="remind-panel" hidden>
           <p class="subscribe-title">Never miss a session: put the schedule in your own calendar. It stays in sync when times change.</p>
           <div class="subscribe-buttons">
             <a class="subscribe-btn" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fwww.denizen-dismeigh.com%2Fcalendar.ics" target="_blank" rel="noopener noreferrer">
@@ -514,6 +508,7 @@
               <label><input type="checkbox" value="news"> Big news <small>(once a week at most)</small></label>
             </fieldset>
             <p class="golive-note" id="golive-note"></p>
+          </div>
           </div>
           <div class="gnights" id="gnights" hidden>
             <h3 class="gnights-h">Crew game nights</h3>
@@ -630,24 +625,26 @@
             <button class="clip-dot" type="button" aria-label="Show clip 8"></button>
           </div>
           <p class="clip-swipe-hint">Swipe clips</p>
-          <div class="clip-reacts" id="clip-reacts" role="group" aria-label="React to this clip" hidden>
-            <button type="button" class="clip-react" data-kind="laugh" aria-pressed="false"><span aria-hidden="true">😂</span><b>0</b><span class="sr-only"> laughing reactions</span></button>
-            <button type="button" class="clip-react" data-kind="fire" aria-pressed="false"><span aria-hidden="true">🔥</span><b>0</b><span class="sr-only"> fire reactions</span></button>
-            <button type="button" class="clip-react" data-kind="skull" aria-pressed="false"><span aria-hidden="true">💀</span><b>0</b><span class="sr-only"> skull reactions</span></button>
+          <div class="clip-actions">
+            <div class="clip-reacts" id="clip-reacts" role="group" aria-label="React to this clip" hidden>
+              <button type="button" class="clip-react" data-kind="laugh" aria-pressed="false"><span aria-hidden="true">😂</span><b>0</b><span class="sr-only"> laughing reactions</span></button>
+              <button type="button" class="clip-react" data-kind="fire" aria-pressed="false"><span aria-hidden="true">🔥</span><b>0</b><span class="sr-only"> fire reactions</span></button>
+              <button type="button" class="clip-react" data-kind="skull" aria-pressed="false"><span aria-hidden="true">💀</span><b>0</b><span class="sr-only"> skull reactions</span></button>
+            </div>
+            <div class="clip-vote" id="clip-vote" hidden><button type="button" class="clip-vote-btn" id="clip-vote-btn" aria-pressed="false">Vote for Clip of the Month</button><span class="clip-vote-msg" id="clip-vote-msg" role="status"></span></div>
+            <details class="suggest-box suggest-clip">
+              <summary>Got a clip that belongs here? Suggest it</summary>
+              <form data-suggest="clip" novalidate>
+                <label for="sc-link">Clip link</label><input id="sc-link" name="link" type="url" maxlength="300" required placeholder="https://clips.twitch.tv/...">
+                <label for="sc-note">Why it&rsquo;s a banger <span>(optional)</span></label><input id="sc-note" name="note" maxlength="160">
+                <label for="sc-name">Your name <span>(optional, only Dismeigh sees it)</span></label><input id="sc-name" name="name" maxlength="20" autocomplete="nickname">
+                <label class="log-trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
+                <button type="submit">Send it in</button>
+                <p class="suggest-msg" role="alert"></p>
+                <p class="suggest-fine">Twitch clips, YouTube and TikTok links work. Dismeigh picks the ones that make it.</p>
+              </form>
+            </details>
           </div>
-          <div class="clip-vote" id="clip-vote" hidden><button type="button" class="clip-vote-btn" id="clip-vote-btn" aria-pressed="false">Vote for Clip of the Month</button><span class="clip-vote-msg" id="clip-vote-msg" role="status"></span></div>
-          <details class="suggest-box suggest-clip">
-            <summary>Got a clip that belongs here? Suggest it</summary>
-            <form data-suggest="clip" novalidate>
-              <label for="sc-link">Clip link</label><input id="sc-link" name="link" type="url" maxlength="300" required placeholder="https://clips.twitch.tv/...">
-              <label for="sc-note">Why it&rsquo;s a banger <span>(optional)</span></label><input id="sc-note" name="note" maxlength="160">
-              <label for="sc-name">Your name <span>(optional, only Dismeigh sees it)</span></label><input id="sc-name" name="name" maxlength="20" autocomplete="nickname">
-              <label class="log-trap" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off"></label>
-              <button type="submit">Send it in</button>
-              <p class="suggest-msg" role="alert"></p>
-              <p class="suggest-fine">Twitch clips, YouTube and TikTok links work. Dismeigh picks the ones that make it.</p>
-            </form>
-          </details>
         </div>
 
         <div class="yt-latest" id="yt-latest" hidden>
@@ -723,7 +720,7 @@
     </footer>
   </div>
 
-  <script src="/home.js?v=10" defer></script>
+  <script src="/home.js?v=11" defer></script>
   <script src="/log.js?v=10" defer></script>
   <script src="/crew.js?v=7" defer></script>
   <script src="/suggest.js?v=1" defer></script>
