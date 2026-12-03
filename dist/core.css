@@ -227,6 +227,7 @@ main{ flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 .stream-status.is-offline{ border-left-color: var(--red); }
 .stream-status.is-offline .status-dot{ background: var(--red); animation: none; }
 @keyframes statusBlink{ 50% { opacity: 0.35; } }
+.stream-cancelled .icon{ color: var(--red) !important; }
 .upcoming-streams{ padding: 0.3rem 0.2rem 0.1rem; }
 .upcoming-title{ margin: 0 0 0.45rem 0.5rem; color: var(--mustard); font-size: 0.85rem; }
 .upcoming-streams ol{ display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
@@ -236,6 +237,7 @@ main{ flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 .show{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2rem 1rem; }
 .day-row.is-on{ border-left-color: var(--mustard); }
 .day-row.is-done{ opacity: 0.55; }
+.day-row.is-done .show-cancelled .show-time::before{ content: none; }
 .day-row.is-done .show-time::before{ content: "Played · "; font-family: var(--typed); font-size: 0.8rem; letter-spacing: 0; }
 .day-row.is-today{ outline: 2px solid var(--mustard); outline-offset: -2px; }
 .day-row.is-live{ border-left-color: var(--red); background: linear-gradient(90deg, rgba(196, 64, 47, 0.35), var(--ink-3) 60%); }

@@ -415,6 +415,11 @@ main { flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 @keyframes statusBlink { 50% { opacity: 0.35; } }
 
 .next-stream strong { display: grid; gap: 0.15rem; justify-items: end; }
+.stream-cancelled { border-left-color: var(--red); background: linear-gradient(90deg, rgba(196, 64, 47, 0.28), var(--ink-2) 70%); }
+.stream-cancelled .icon { color: var(--red) !important; }
+.stream-cancelled > span { color: var(--paper); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.stream-cancelled strong { display: grid; gap: 0.15rem; justify-items: end; }
+.stream-cancelled small { color: var(--paper-dim); font-size: 0.78rem; font-style: italic; }
 .next-stream small { color: var(--mustard); font-size: 0.78rem; }
 .upcoming-streams { padding: 0.3rem 0.2rem 0.1rem; }
 .upcoming-title { margin: 0 0 0.45rem 0.5rem; color: var(--mustard); font-size: 0.85rem; }
@@ -490,6 +495,12 @@ main { flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 .day-row.is-off .show-title { font-family: var(--typed); font-weight: 400; color: var(--paper-dim); }
 .day-row.is-off .day-name { color: var(--paper-dim); }
 .day-row.is-done { opacity: 0.55; }
+.day-row.is-cancelled { border-left-color: var(--red); }
+.show-cancelled .show-title { color: var(--paper-dim); font-weight: 400; }
+.show-cancelled .show-title s { text-decoration-thickness: 2px; text-decoration-color: var(--red); }
+.show-cancelled .show-time { color: var(--red); }
+.day-row.is-done .show-cancelled .show-time::before { content: none; }
+.show-cancel-note { flex-basis: 100%; font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
 .day-row.is-done .show-time::before { content: "Played · "; font-family: var(--typed); font-size: 0.8rem; letter-spacing: 0; }
 .day-row.is-today { outline: 2px solid var(--mustard); outline-offset: -2px; }
 .day-row.is-live { border-left-color: var(--red); background: linear-gradient(90deg, rgba(196, 64, 47, 0.35), var(--ink-3) 60%); }
@@ -1302,6 +1313,7 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
   .garage-meter { margin-bottom: 1rem; }
   .status-row { grid-template-columns: 1.1rem 1fr; }
   .status-row strong { grid-column: 2; text-align: left; }
+  .stream-cancelled strong { justify-items: start; }
   .next-stream strong { justify-items: start; }
   .clip-frame { min-height: 540px; }
   .garage-gallery { grid-template-columns: 1fr 1fr; grid-auto-rows: 180px; }

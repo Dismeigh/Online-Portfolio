@@ -150,13 +150,20 @@ if (!window.__dismeighErrors) {
       weekLabel.textContent = `Week of ${days[0].short} to ${days[6].short}`;
 
       board.innerHTML = days.map(day => {
-        const events = week.events.filter(e => dayKey(new Date(e.start)) === day.key);
-        const state = events.some(e => e.live) ? 'is-live'
-          : events.length && events.every(e => e.done) ? 'is-done'
-          : events.length ? 'is-on' : 'is-off';
+        const off = cancelledList.filter(e => dayKey(new Date(e.start)) === day.key).map(e => ({ ...e, cancelled: true }));
+        const events = [...week.events.filter(e => dayKey(new Date(e.start)) === day.key), ...off].sort((a, b) => a.start.localeCompare(b.start));
+        const kept = events.filter(e => !e.cancelled);
+        const state = kept.some(e => e.live) ? 'is-live'
+          : kept.length && kept.every(e => e.done) ? 'is-done'
+          : kept.length ? 'is-on' : off.length ? 'is-cancelled' : 'is-off';
         const isToday = day.key === todayKey ? ' is-today' : '';
         const shows = events.length
-          ? events.map(e => `
+          ? events.map(e => e.cancelled ? `
+              <span class="show show-cancelled">
+                <span class="show-title"><s>${escapeHtml(e.title)}</s></span>
+                <span class="show-time">Cancelled</span>
+                ${e.note ? `<span class="show-cancel-note">${escapeHtml(e.note)}</span>` : ''}
+              </span>` : `
               <span class="show">
                 <span class="show-title">${escapeHtml(e.title)}</span>
                 <span class="show-time">${e.live ? 'On air now' : e.allDay ? 'All day' : isEastern(new Date(e.start)) ? clockTime(new Date(e.start)) : `${localTime(new Date(e.start))}<small class="show-et">${clockTime(new Date(e.start))}</small>`}</span>
@@ -174,9 +181,28 @@ if (!window.__dismeighErrors) {
       }).join('');
     }
 
+    // Cancelled streams (marked in the dashboard): crossed out on the board, plus a notice when one was coming up soon
+    let cancelledList = [];
+    function cancelWhose(e) {
+      const start = new Date(e.start), key = d => new Intl.DateTimeFormat('en-CA', { timeZone: viewerZone }).format(d);
+      if (key(start) === key(new Date())) return Number(new Intl.DateTimeFormat('en-US', { timeZone: viewerZone, hour: 'numeric', hourCycle: 'h23' }).format(start)) >= 17 ? 'Tonight\u2019s' : 'Today\u2019s';
+      if (key(start) === key(new Date(Date.now() + 86400000))) return 'Tomorrow\u2019s';
+      return `${new Intl.DateTimeFormat('en-US', { timeZone: viewerZone, weekday: 'long' }).format(start)}\u2019s`;
+    }
+    function showCancelled() {
+      const row = document.getElementById('stream-cancelled'); if (!row) return;
+      const soon = cancelledList.find(e => !e.allDay && Date.parse(e.end) > Date.now() && Date.parse(e.start) - Date.now() < 36 * 3600000);
+      row.hidden = !soon; if (!soon) return;
+      document.getElementById('cancel-title').textContent = `${cancelWhose(soon)} stream (${soon.title}) is cancelled`;
+      const note = document.getElementById('cancel-note');
+      note.textContent = soon.note || ''; note.hidden = !soon.note;
+    }
+
     function showSchedule(data, isSample = false) {
       const events = Array.isArray(data.upcoming) ? data.upcoming : [];
       const next = events[0];
+      cancelledList = (Array.isArray(data.cancelled) ? data.cancelled : []).filter(e => e && typeof e.start === 'string' && typeof e.title === 'string');
+      showCancelled();
 
       document.getElementById('next-stream-label').textContent = next?.live ? 'On Now' : 'Next Stream';
       document.getElementById('next-stream-title').textContent = next ? next.title : 'Nothing on the calendar yet';
@@ -270,6 +296,7 @@ if (!window.__dismeighErrors) {
       } catch {
         if (window.SCHEDULE_SAMPLE) return showSchedule(window.SCHEDULE_SAMPLE(), true);
         nextStreamRow.hidden = true;
+        document.getElementById('stream-cancelled').hidden = true;
         board.hidden = true;
         weekLabel.textContent = '';
         scheduleFallback.hidden = false;

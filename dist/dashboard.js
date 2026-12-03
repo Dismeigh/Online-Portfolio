@@ -1410,6 +1410,7 @@
     <label for="sf-note">Description <span>(optional, shows in calendar apps)</span></label><textarea id="sf-note" rows="2" maxlength="400">${esc(s.note || '')}</textarea>
     <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button><button type="button" class="dash-btn" data-st-cancel>Cancel</button></div></form>`;
   };
+  let stCancel = null;
   function drawStreams() {
     const b = stBoard, today = todayET();
     if (!b) return;
@@ -1431,7 +1432,17 @@
       + (soon.length ? `<h3 class="dash-h3">One-time</h3><ul class="dash-list">${soon.map(item).join('')}</ul>` : '')
       + (old.length ? `<details class="dash-job-more"><summary>Past one-time streams (${old.length})</summary><ul class="dash-list">${old.map(item).join('')}</ul></details>` : '')
       + (!b.streams.length && stEdit !== 'new' ? '<p class="dash-note">No streams yet. Tap &ldquo;Add a stream&rdquo; to set up your schedule.</p>' : '');
-    $('st-up').innerHTML = b.upcoming.length ? `<ul class="dash-pays">${b.upcoming.slice(0, 20).map(e => `<li><b>${esc(etWhen(e.start))}</b> · ${esc(e.title)}</li>`).join('')}</ul>` : '<p class="dash-note">Nothing in the next few weeks. The home page shows &ldquo;no streams scheduled&rdquo; until you add some.</p>';
+    // Coming up: each night can be cancelled (viewers see "Cancelled" and your note) or put back
+    const upRow = e => {
+      const key = `${e.sid}|${e.date}`, open = stCancel === key;
+      return `<li class="st-up-row"><span><b>${esc(etWhen(e.start))}</b> · ${esc(e.title)}</span>${e.sid && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-x="${esc(key)}"${open ? ' hidden' : ''}>Cancel</button>` : ''}
+        ${open ? `<form class="st-x-form" data-st-xform="${esc(key)}"><label for="stx-note">Note for viewers <span>(optional, shows on the home page)</span></label>
+          <input id="stx-note" maxlength="140" placeholder="Something came up. See you Friday!" autocomplete="off">
+          ${b.alertCount ? `<label class="dash-check"><input type="checkbox" id="stx-tell"> Also send a heads-up to the ${b.alertCount} ${b.alertCount === 1 ? 'person' : 'people'} with live alerts on</label>` : ''}
+          <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Cancel this stream</button><button type="button" class="dash-btn" data-st-xno>Never mind</button></div></form>` : ''}</li>`;
+    };
+    $('st-up').innerHTML = (b.upcoming.length ? `<ul class="dash-pays st-up-list">${b.upcoming.slice(0, 20).map(upRow).join('')}</ul>` : '<p class="dash-note">Nothing in the next few weeks. The home page shows &ldquo;no streams scheduled&rdquo; until you add some.</p>')
+      + ((b.cancelled || []).length ? `<h3 class="dash-h3">Cancelled</h3><ul class="dash-pays st-up-list">${b.cancelled.map(c => `<li class="st-up-row"><span><b>${esc(fmtDay(c.date))}</b> · <s>${esc(c.title)}</s>${c.note ? `<small class="dash-note-text">&ldquo;${esc(c.note)}&rdquo;</small>` : ''}</span><button type="button" class="dash-btn dash-small" data-st-back="${c.id}" data-date="${esc(c.date)}">Put it back</button></li>`).join('')}</ul>` : '');
   }
   const stAct = async body => {
     const { status, data } = await api('streams', body);
@@ -1836,10 +1847,25 @@
   $('st-body').addEventListener('click', async e => {
     if (e.target.closest('[data-st-cancel]')) { stEdit = null; return drawStreams(); }
     const ed = e.target.closest('[data-st-edit]'); if (ed) { stEdit = Number(ed.dataset.stEdit); drawStreams(); return $('sf-title').focus(); }
-    const del = e.target.closest('[data-st-del]'); if (del && confirm('Delete this stream? (To cancel just one night, use "Skip a date" instead.)')) { await stAct({ action: 'delete', id: Number(del.dataset.stDel) }); return flash($('st-msg'), 'Deleted.'); }
+    const del = e.target.closest('[data-st-del]'); if (del && confirm('Delete this stream? (To cancel just one night, use "Cancel" under Coming up instead.)')) { await stAct({ action: 'delete', id: Number(del.dataset.stDel) }); return flash($('st-msg'), 'Deleted.'); }
     const sk = e.target.closest('[data-st-skip]');
     if (sk) { const v = $(`sk-${sk.dataset.stSkip}`).value; if (!v) return flash($('st-msg'), 'Pick the date to skip first.'); if (await stAct({ action: 'skip', id: Number(sk.dataset.stSkip), date: v })) flash($('st-msg'), `Skipping ${fmtDay(v)}. It’s off the schedule.`); return; }
     const un = e.target.closest('[data-st-unskip]'); if (un && await stAct({ action: 'unskip', id: Number(un.dataset.stUnskip), date: un.dataset.date })) flash($('st-msg'), `${fmtDay(un.dataset.date)} is back on.`);
+  });
+  $('st-up').addEventListener('click', async e => {
+    const x = e.target.closest('[data-st-x]'); if (x) { stCancel = x.dataset.stX; drawStreams(); return $('stx-note')?.focus(); }
+    if (e.target.closest('[data-st-xno]')) { stCancel = null; return drawStreams(); }
+    const bk = e.target.closest('[data-st-back]');
+    if (bk && await stAct({ action: 'uncancel', id: Number(bk.dataset.stBack), date: bk.dataset.date })) flash($('st-upmsg'), `${fmtDay(bk.dataset.date)} is back on the schedule.`);
+  });
+  $('st-up').addEventListener('submit', async e => {
+    const f = e.target.closest('[data-st-xform]'); if (!f) return; e.preventDefault();
+    const [id, date] = f.dataset.stXform.split('|'), tell = !!$('stx-tell')?.checked;
+    const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+    stCancel = null;
+    const d = await stAct({ action: 'cancel', id: Number(id), date, note: $('stx-note').value, tell });
+    if (!d) { btn.disabled = false; return; }
+    flash($('st-upmsg'), `${fmtDay(date)} is cancelled. The home page says so now.${tell ? (d.told?.ok ? ' The heads-up is going out.' : ` The heads-up didn\u2019t go out: ${d.told?.error || 'try again later.'}`) : ''}`);
   });
   $('st-body').addEventListener('submit', async e => {
     const f = e.target.closest('[data-st-form]'); if (!f) return; e.preventDefault();

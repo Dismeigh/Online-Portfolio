@@ -751,3 +751,41 @@ test('Clip Studio: presets are cleaned, captions and hook ideas come back, signe
   assert.equal((await A.raw('/api/admin/studio', Buffer.from('not audio at all'), 'audio/wav')).status, 400);
   const hooks = await A.post('/api/admin/studio', { action: 'hooks', text: cap.json.text }); assert.equal(hooks.json.ideas.length, 3); assert.ok(hooks.json.ideas.every(h => !/^\d/.test(h)));
 });
+
+test('cancelling a stream night: off the countdown, shown as cancelled with the note, can be put back', async () => {
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const day = et(Date.now() + 2 * 86400000), wk = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][new Date(`${day}T12:00:00Z`).getUTCDay()];
+  let r = await A.post('/api/admin/streams', { action: 'save', title: 'Cancel test weekly', repeat: 'weekly', date: day, time: '20:00', minutes: 120, days: [wk] });
+  assert.equal(r.status, 200);
+  const st = r.json.streams.find(s => s.title === 'Cancel test weekly');
+  const up = r.json.upcoming.find(e => e.title === 'Cancel test weekly' && e.date === day);
+  assert.ok(up && up.sid === st.id, 'the dashboard gets the stream id and date for each night');
+  // Not signed in: refused
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/streams', { action: 'cancel', id: st.id, date: day })).status));
+  r = await A.post('/api/admin/streams', { action: 'cancel', id: st.id, date: day, note: 'Something came up <b>sorry</b>' });
+  assert.equal(r.status, 200);
+  assert.ok(r.json.cancelled.some(c => c.id === st.id && c.date === day && c.title === 'Cancel test weekly'));
+  assert.equal(r.json.told, null, 'no heads-up unless asked');
+  const s = (await S.visitor().get('/api/schedule')).json;
+  assert.ok(!s.upcoming.some(e => e.title === 'Cancel test weekly' && et(Date.parse(e.start)) === day), 'cancelled night is off upcoming');
+  const c = s.cancelled.find(e => e.title === 'Cancel test weekly');
+  assert.ok(c && et(Date.parse(c.start)) === day && c.note === 'Something came up <b>sorry</b>', 'listed as cancelled, note kept as plain text (escaped on the page)');
+  assert.ok(s.upcoming.some(e => e.title === 'Cancel test weekly'), 'the following week is still on');
+  const ics = await (await fetch(S.url + '/calendar.ics')).text();
+  assert.match(ics, /RECURRENCE-ID;TZID=America\/New_York:\d{8}T200000\r\n[^]*?STATUS:CANCELLED/, 'calendar apps drop it too');
+  // Bad requests
+  assert.equal((await A.post('/api/admin/streams', { action: 'cancel', id: 999999, date: day })).status, 400);
+  assert.equal((await A.post('/api/admin/streams', { action: 'cancel', id: st.id, date: 'tonight' })).status, 400);
+  // Put it back
+  r = await A.post('/api/admin/streams', { action: 'uncancel', id: st.id, date: day });
+  assert.ok(!r.json.cancelled.some(x => x.id === st.id));
+  const s2 = (await S.visitor().get('/api/schedule')).json;
+  assert.ok(s2.upcoming.some(e => e.title === 'Cancel test weekly' && et(Date.parse(e.start)) === day));
+  // One-time stream
+  r = await A.post('/api/admin/streams', { action: 'save', title: 'Cancel test once', repeat: 'none', date: day, time: '18:00', minutes: 60 });
+  const once = r.json.streams.find(x => x.title === 'Cancel test once');
+  await A.post('/api/admin/streams', { action: 'cancel', id: once.id, date: day });
+  const s3 = (await S.visitor().get('/api/schedule')).json;
+  assert.ok(!s3.upcoming.some(e => e.title === 'Cancel test once') && s3.cancelled.some(e => e.title === 'Cancel test once'));
+  for (const x of [st, once]) await A.post('/api/admin/streams', { action: 'delete', id: x.id });
+});

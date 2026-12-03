@@ -230,6 +230,12 @@
 .dash-inv-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem auto; gap: 0.4rem; margin-bottom: 0.4rem; align-items: center; }
 .dash-pays { margin: 0.3rem 0; padding-left: 1rem; color: var(--paper-dim); }
 .dash-pays li { margin: 0.3rem 0; }
+.st-up-list { padding-left: 0; list-style: none; }
+.st-up-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+.st-up-row > span { display: block; }
+.st-up-row > span small { display: block; margin-top: 0.15rem; }
+.st-up-row s { text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.st-x-form { flex-basis: 100%; display: grid; gap: 0.45rem; padding: 0.6rem 0 0.3rem; }
 .dash-pay-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.5rem; align-items: end; }
 @media (max-width: 560px) {
   .dash-pay-form { grid-template-columns: 1fr 1fr; }
