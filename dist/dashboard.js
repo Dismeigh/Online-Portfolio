@@ -1436,9 +1436,9 @@
     const soonDays = [today, new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)];
     const tellBox = id => b.alertCount ? `<label class="dash-check"><input type="checkbox" id="${id}"> Also send a heads-up to the ${b.alertCount} ${b.alertCount === 1 ? 'person' : 'people'} with live alerts on</label>` : '';
     const upRow = e => {
-      const key = `${e.sid}|${e.date}`, open = stCancel === key, lateOpen = stLate === key, canLate = e.sid && !e.live && soonDays.includes(e.date);
+      const key = `${e.sid}|${e.date}`, open = stCancel === key, lateOpen = stLate === key, canLate = e.sid && soonDays.includes(e.date);
       return `<li class="st-up-row"><span><b>${esc(etWhen(e.start))}</b> · ${esc(e.title)}${e.late ? `<small class="st-late-tag">Running ${e.late} min late${e.lateNote ? `: &ldquo;${esc(e.lateNote)}&rdquo;` : ''}</small>` : ''}</span>
-        <span class="dash-row-actions">${e.late && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-ontime>Back on time</button>` : ''}${canLate && !open && !lateOpen ? `<button type="button" class="dash-btn dash-small" data-st-late="${esc(key)}">${e.late ? 'Change' : 'Running late'}</button>` : ''}${e.sid && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-x="${esc(key)}"${open || lateOpen ? ' hidden' : ''}>Cancel</button>` : ''}</span>
+        <span class="dash-row-actions">${e.late ? `<button type="button" class="dash-btn dash-small" data-st-ontime>Back on time</button>` : ''}${canLate && !open && !lateOpen ? `<button type="button" class="dash-btn dash-small" data-st-late="${esc(key)}">${e.late ? 'Change' : 'Running late'}</button>` : ''}${e.sid ? `<button type="button" class="dash-btn dash-small" data-st-x="${esc(key)}"${open || lateOpen ? ' hidden' : ''}>Cancel</button>` : ''}</span>
         ${lateOpen ? `<form class="st-x-form" data-st-lform="${esc(key)}"><label for="stl-min">How late?</label>
           <select id="stl-min">${(b.lateSteps || []).map(m => `<option value="${m}"${m === (e.late || 30) ? ' selected' : ''}>${m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours`}</option>`).join('')}</select>
           <label for="stl-note">Note for viewers <span>(optional, shows on the home page)</span></label>
