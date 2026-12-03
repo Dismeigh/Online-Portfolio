@@ -235,6 +235,7 @@
 .st-up-row > span { display: block; }
 .st-up-row > span small { display: block; margin-top: 0.15rem; }
 .st-up-row s { text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.st-late-tag { color: var(--mustard); font-weight: 700; }
 .st-x-form { flex-basis: 100%; display: grid; gap: 0.45rem; padding: 0.6rem 0 0.3rem; }
 .dash-pay-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.5rem; align-items: end; }
 @media (max-width: 560px) {

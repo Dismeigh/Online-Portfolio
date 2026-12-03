@@ -167,6 +167,7 @@ if (!window.__dismeighErrors) {
               <span class="show">
                 <span class="show-title">${escapeHtml(e.title)}</span>
                 <span class="show-time">${e.live ? 'On air now' : e.allDay ? 'All day' : isEastern(new Date(e.start)) ? clockTime(new Date(e.start)) : `${localTime(new Date(e.start))}<small class="show-et">${clockTime(new Date(e.start))}</small>`}</span>
+                ${e.late > 0 && !e.done && !e.live ? `<span class="show-late">Running ${Number(e.late)} min late${e.lateNote ? ` &middot; ${escapeHtml(e.lateNote)}` : ''}</span>` : ''}
                 ${!e.done && !e.live && !e.allDay ? `<span class="show-add"><a href="${escapeHtml(googleAdd(e))}" target="_blank" rel="noopener noreferrer" aria-label="Add ${escapeHtml(e.title)} to Google Calendar">+ Google</a> <button type="button" data-ics="${addEvents.push(e) - 1}" aria-label="Add ${escapeHtml(e.title)} to Apple or Outlook calendar">+ Apple/Outlook</button></span>` : ''}
                 ${e.done && /^https:\/\//i.test(e.link || '') ? `<a class="show-recap" href="${escapeHtml(e.link)}" target="_blank" rel="noopener noreferrer">${/clip/i.test(e.link) ? 'Clip of the night' : 'Watch the VOD'} <span aria-hidden="true">&rarr;</span></a>` : ''}
               </span>`).join('')
@@ -198,9 +199,22 @@ if (!window.__dismeighErrors) {
       note.textContent = soon.note || ''; note.hidden = !soon.note;
     }
 
+    // Running late (set in the dashboard): that night's start time has already moved; say so, with the old time
+    function showLate(next) {
+      const row = document.getElementById('stream-late'); if (!row) return;
+      const on = !!(next && next.late > 0 && !next.live && !next.allDay);
+      row.hidden = !on; if (!on) return;
+      const start = new Date(next.start), was = new Date(start.getTime() - next.late * 60000);
+      const t = d => isEastern(start) ? clockTime(d) : clockTime(d, viewerZone);
+      document.getElementById('late-title').textContent = `${cancelWhose(next)} stream starts at ${t(start)} instead of ${t(was)}`;
+      const note = document.getElementById('late-note');
+      note.textContent = next.lateNote || ''; note.hidden = !next.lateNote;
+    }
+
     function showSchedule(data, isSample = false) {
       const events = Array.isArray(data.upcoming) ? data.upcoming : [];
       const next = events[0];
+      showLate(next);
       cancelledList = (Array.isArray(data.cancelled) ? data.cancelled : []).filter(e => e && typeof e.start === 'string' && typeof e.title === 'string');
       showCancelled();
 
@@ -297,6 +311,7 @@ if (!window.__dismeighErrors) {
         if (window.SCHEDULE_SAMPLE) return showSchedule(window.SCHEDULE_SAMPLE(), true);
         nextStreamRow.hidden = true;
         document.getElementById('stream-cancelled').hidden = true;
+        document.getElementById('stream-late').hidden = true;
         board.hidden = true;
         weekLabel.textContent = '';
         scheduleFallback.hidden = false;

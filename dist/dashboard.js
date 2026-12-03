@@ -1410,7 +1410,7 @@
     <label for="sf-note">Description <span>(optional, shows in calendar apps)</span></label><textarea id="sf-note" rows="2" maxlength="400">${esc(s.note || '')}</textarea>
     <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button><button type="button" class="dash-btn" data-st-cancel>Cancel</button></div></form>`;
   };
-  let stCancel = null;
+  let stCancel = null, stLate = null;
   function drawStreams() {
     const b = stBoard, today = todayET();
     if (!b) return;
@@ -1433,12 +1433,21 @@
       + (old.length ? `<details class="dash-job-more"><summary>Past one-time streams (${old.length})</summary><ul class="dash-list">${old.map(item).join('')}</ul></details>` : '')
       + (!b.streams.length && stEdit !== 'new' ? '<p class="dash-note">No streams yet. Tap &ldquo;Add a stream&rdquo; to set up your schedule.</p>' : '');
     // Coming up: each night can be cancelled (viewers see "Cancelled" and your note) or put back
+    const soonDays = [today, new Date(Date.parse(`${today}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)];
+    const tellBox = id => b.alertCount ? `<label class="dash-check"><input type="checkbox" id="${id}"> Also send a heads-up to the ${b.alertCount} ${b.alertCount === 1 ? 'person' : 'people'} with live alerts on</label>` : '';
     const upRow = e => {
-      const key = `${e.sid}|${e.date}`, open = stCancel === key;
-      return `<li class="st-up-row"><span><b>${esc(etWhen(e.start))}</b> · ${esc(e.title)}</span>${e.sid && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-x="${esc(key)}"${open ? ' hidden' : ''}>Cancel</button>` : ''}
+      const key = `${e.sid}|${e.date}`, open = stCancel === key, lateOpen = stLate === key, canLate = e.sid && !e.live && soonDays.includes(e.date);
+      return `<li class="st-up-row"><span><b>${esc(etWhen(e.start))}</b> · ${esc(e.title)}${e.late ? `<small class="st-late-tag">Running ${e.late} min late${e.lateNote ? `: &ldquo;${esc(e.lateNote)}&rdquo;` : ''}</small>` : ''}</span>
+        <span class="dash-row-actions">${e.late && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-ontime>Back on time</button>` : ''}${canLate && !open && !lateOpen ? `<button type="button" class="dash-btn dash-small" data-st-late="${esc(key)}">${e.late ? 'Change' : 'Running late'}</button>` : ''}${e.sid && !e.live ? `<button type="button" class="dash-btn dash-small" data-st-x="${esc(key)}"${open || lateOpen ? ' hidden' : ''}>Cancel</button>` : ''}</span>
+        ${lateOpen ? `<form class="st-x-form" data-st-lform="${esc(key)}"><label for="stl-min">How late?</label>
+          <select id="stl-min">${(b.lateSteps || []).map(m => `<option value="${m}"${m === (e.late || 30) ? ' selected' : ''}>${m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours`}</option>`).join('')}</select>
+          <label for="stl-note">Note for viewers <span>(optional, shows on the home page)</span></label>
+          <input id="stl-note" maxlength="140" placeholder="Pluto knocked the mic over. Be right there!" autocomplete="off" value="${esc(e.lateNote || '')}">
+          ${tellBox('stl-tell')}
+          <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Push it back</button><button type="button" class="dash-btn" data-st-xno>Never mind</button></div></form>` : ''}
         ${open ? `<form class="st-x-form" data-st-xform="${esc(key)}"><label for="stx-note">Note for viewers <span>(optional, shows on the home page)</span></label>
           <input id="stx-note" maxlength="140" placeholder="Something came up. See you Friday!" autocomplete="off">
-          ${b.alertCount ? `<label class="dash-check"><input type="checkbox" id="stx-tell"> Also send a heads-up to the ${b.alertCount} ${b.alertCount === 1 ? 'person' : 'people'} with live alerts on</label>` : ''}
+          ${tellBox('stx-tell')}
           <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Cancel this stream</button><button type="button" class="dash-btn" data-st-xno>Never mind</button></div></form>` : ''}</li>`;
     };
     $('st-up').innerHTML = (b.upcoming.length ? `<ul class="dash-pays st-up-list">${b.upcoming.slice(0, 20).map(upRow).join('')}</ul>` : '<p class="dash-note">Nothing in the next few weeks. The home page shows &ldquo;no streams scheduled&rdquo; until you add some.</p>')
@@ -1853,12 +1862,23 @@
     const un = e.target.closest('[data-st-unskip]'); if (un && await stAct({ action: 'unskip', id: Number(un.dataset.stUnskip), date: un.dataset.date })) flash($('st-msg'), `${fmtDay(un.dataset.date)} is back on.`);
   });
   $('st-up').addEventListener('click', async e => {
-    const x = e.target.closest('[data-st-x]'); if (x) { stCancel = x.dataset.stX; drawStreams(); return $('stx-note')?.focus(); }
-    if (e.target.closest('[data-st-xno]')) { stCancel = null; return drawStreams(); }
+    const x = e.target.closest('[data-st-x]'); if (x) { stCancel = x.dataset.stX; stLate = null; drawStreams(); return $('stx-note')?.focus(); }
+    if (e.target.closest('[data-st-xno]')) { stCancel = stLate = null; return drawStreams(); }
+    const lt = e.target.closest('[data-st-late]'); if (lt) { stLate = lt.dataset.stLate; stCancel = null; drawStreams(); return $('stl-min')?.focus(); }
+    if (e.target.closest('[data-st-ontime]') && await stAct({ action: 'ontime' })) return flash($('st-upmsg'), 'Back on the normal time.');
     const bk = e.target.closest('[data-st-back]');
     if (bk && await stAct({ action: 'uncancel', id: Number(bk.dataset.stBack), date: bk.dataset.date })) flash($('st-upmsg'), `${fmtDay(bk.dataset.date)} is back on the schedule.`);
   });
   $('st-up').addEventListener('submit', async e => {
+    const lf = e.target.closest('[data-st-lform]');
+    if (lf) {
+      e.preventDefault();
+      const [id, date] = lf.dataset.stLform.split('|'), tell = !!$('stl-tell')?.checked, minutes = Number($('stl-min').value);
+      lf.querySelector('[type=submit]').disabled = true; stLate = null;
+      const d = await stAct({ action: 'late', id: Number(id), date, minutes, note: $('stl-note').value, tell });
+      if (!d) { drawStreams(); return; }
+      return flash($('st-upmsg'), `Pushed back ${minutes} minutes. The countdown and home page show the new time.${tell ? (d.told?.ok ? ' The heads-up is going out.' : ` The heads-up didn\u2019t go out: ${d.told?.error || 'try again later.'}`) : ''}`);
+    }
     const f = e.target.closest('[data-st-xform]'); if (!f) return; e.preventDefault();
     const [id, date] = f.dataset.stXform.split('|'), tell = !!$('stx-tell')?.checked;
     const btn = f.querySelector('[type=submit]'); btn.disabled = true;

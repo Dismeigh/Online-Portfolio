@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=eb3becbd67"><link rel="stylesheet" href="/css/home.css?v=c2785876ed">
+  <link rel="stylesheet" href="/core.css?v=eb3becbd67"><link rel="stylesheet" href="/css/home.css?v=c787c455a6">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -409,6 +409,11 @@
               <span>Cancelled</span>
               <strong><span id="cancel-title"></span><small id="cancel-note" hidden></small></strong>
             </div>
+            <div class="status-row stream-late" id="stream-late" role="status" hidden>
+              <svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M464 256a208 208 0 1 1-416 0 208 208 0 1 1 416 0M0 256a256 256 0 1 0 512 0 256 256 0 1 0-512 0m232-136v136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2V120c0-13.3-10.7-24-24-24s-24 10.7-24 24"/></svg>
+              <span>Running Late</span>
+              <strong><span id="late-title"></span><small id="late-note" hidden></small></strong>
+            </div>
             <div class="status-row next-stream" id="next-stream" hidden>
               <svg class="icon icon-calendar-days" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M128 0c17.7 0 32 14.3 32 32v32h128V32c0-17.7 14.3-32 32-32s32 14.3 32 32v32h32c35.3 0 64 28.7 64 64v288c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V128c0-35.3 28.7-64 64-64h32V32c0-17.7 14.3-32 32-32M64 240v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16H80c-8.8 0-16 7.2-16 16m128 0v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16h-32c-8.8 0-16 7.2-16 16m144-16c-8.8 0-16 7.2-16 16v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16zM64 368v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16H80c-8.8 0-16 7.2-16 16m144-16c-8.8 0-16 7.2-16 16v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16zm112 16v32c0 8.8 7.2 16 16 16h32c8.8 0 16-7.2 16-16v-32c0-8.8-7.2-16-16-16h-32c-8.8 0-16 7.2-16 16"/></svg>
               <span id="next-stream-label">Next Stream</span>
@@ -728,7 +733,7 @@
     </footer>
   </div>
 
-  <script src="/home.js?v=14" defer></script>
+  <script src="/home.js?v=15" defer></script>
   <script src="/log.js?v=10" defer></script>
   <script src="/crew.js?v=7" defer></script>
   <script src="/suggest.js?v=1" defer></script>

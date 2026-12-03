@@ -19,5 +19,14 @@ export const onRequestPost = adminOnly(async ({ env, request }) => {
     told = await startPing(env, 'cancel', { message: `${day}\u2019s stream (${st?.title || 'stream'}) is cancelled.${note ? ` ${note}` : ''}` });
     if (told.ok) await workAlert(env).catch(() => {});
   }
+  if (b.action === 'late' && b.tell === true) {
+    await goliveTables(env.ARCADE);
+    const st = await env.ARCADE.prepare('SELECT title, start FROM streams WHERE id = ?').bind(Math.round(Number(b.id)) || 0).first();
+    const t = (st?.start || 'T20:00').split('T')[1], at = new Date(Date.parse(`${b.date}T${t}:00Z`) + Number(b.minutes) * 60000);
+    const clock = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).replace(':00', '');
+    const note = String(b.note ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+    told = await startPing(env, 'late', { message: `Running ${b.minutes} minutes late: ${st?.title || 'the stream'} starts at ${clock} Eastern.${note ? ` ${note}` : ''}` });
+    if (told.ok) await workAlert(env).catch(() => {});
+  }
   return noStore({ ...r, told, ...(await streamBoard(env)), alertCount: await alertCount(env) });
 });

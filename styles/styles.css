@@ -415,6 +415,10 @@ main { flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 @keyframes statusBlink { 50% { opacity: 0.35; } }
 
 .next-stream strong { display: grid; gap: 0.15rem; justify-items: end; }
+.stream-late { border-left-color: var(--mustard); background: linear-gradient(90deg, rgba(224, 170, 50, 0.2), var(--ink-2) 70%); }
+.stream-late > span { color: var(--mustard); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+.stream-late strong { display: grid; gap: 0.15rem; justify-items: end; }
+.stream-late small { color: var(--paper-dim); font-size: 0.78rem; font-style: italic; }
 .stream-cancelled { border-left-color: var(--red); background: linear-gradient(90deg, rgba(196, 64, 47, 0.28), var(--ink-2) 70%); }
 .stream-cancelled .icon { color: var(--red) !important; }
 .stream-cancelled > span { color: var(--paper); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -500,6 +504,7 @@ main { flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
 .show-cancelled .show-title s { text-decoration-thickness: 2px; text-decoration-color: var(--red); }
 .show-cancelled .show-time { color: var(--red); }
 .day-row.is-done .show-cancelled .show-time::before { content: none; }
+.show-late { flex-basis: 100%; font-family: var(--typed); font-size: 0.82rem; color: var(--mustard); }
 .show-cancel-note { flex-basis: 100%; font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
 .day-row.is-done .show-time::before { content: "Played · "; font-family: var(--typed); font-size: 0.8rem; letter-spacing: 0; }
 .day-row.is-today { outline: 2px solid var(--mustard); outline-offset: -2px; }
@@ -1313,7 +1318,7 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
   .garage-meter { margin-bottom: 1rem; }
   .status-row { grid-template-columns: 1.1rem 1fr; }
   .status-row strong { grid-column: 2; text-align: left; }
-  .stream-cancelled strong { justify-items: start; }
+  .stream-cancelled strong, .stream-late strong { justify-items: start; }
   .next-stream strong { justify-items: start; }
   .clip-frame { min-height: 540px; }
   .garage-gallery { grid-template-columns: 1fr 1fr; grid-auto-rows: 180px; }

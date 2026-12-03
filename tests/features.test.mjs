@@ -789,3 +789,35 @@ test('cancelling a stream night: off the countdown, shown as cancelled with the 
   assert.ok(!s3.upcoming.some(e => e.title === 'Cancel test once') && s3.cancelled.some(e => e.title === 'Cancel test once'));
   for (const x of [st, once]) await A.post('/api/admin/streams', { action: 'delete', id: x.id });
 });
+
+test('running late: moves that night later everywhere, says so, and can go back on time', async () => {
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const today = et(Date.now() + 86400000), later = et(Date.now() + 3 * 86400000);
+  const wk = d => ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][new Date(`${d}T12:00:00Z`).getUTCDay()];
+  let r = await A.post('/api/admin/streams', { action: 'save', title: 'Late test weekly', repeat: 'weekly', date: today, time: '23:50', minutes: 120, days: [wk(today)] });
+  const st = r.json.streams.find(s => s.title === 'Late test weekly');
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/streams', { action: 'late', id: st.id, date: today, minutes: 30 })).status));
+  assert.equal((await A.post('/api/admin/streams', { action: 'late', id: st.id, date: later, minutes: 30 })).status, 400, 'only today or tomorrow');
+  assert.equal((await A.post('/api/admin/streams', { action: 'late', id: st.id, date: today, minutes: 7 })).status, 400, 'only the listed steps');
+  r = await A.post('/api/admin/streams', { action: 'late', id: st.id, date: today, minutes: 30, note: 'Pluto knocked the mic over' });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.late.minutes, 30);
+  const s = (await S.visitor().get('/api/schedule')).json;
+  const e = s.upcoming.find(x => x.title === 'Late test weekly' && x.late);
+  assert.ok(e, 'tonight is marked late');
+  assert.equal(e.late, 30); assert.equal(e.lateNote, 'Pluto knocked the mic over');
+  const hm = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(e.start));
+  assert.equal(hm, '00:20', 'start moved 30 minutes later, past midnight');
+  assert.equal(s.upcoming.filter(x => x.title === 'Late test weekly' && x.late).length, 1, 'only that night');
+  const board = (await A.get('/api/admin/streams')).json;
+  assert.ok(board.upcoming.some(x => x.title === 'Late test weekly' && x.late === 30 && x.date === today), 'dashboard keeps the original date');
+  assert.match(await (await fetch(S.url + '/calendar.ics')).text(), /X-DISMEIGH-LATE:30/);
+  // Cancelling the same night wins over running late
+  await A.post('/api/admin/streams', { action: 'cancel', id: st.id, date: today });
+  assert.ok(!(await S.visitor().get('/api/schedule')).json.upcoming.some(x => x.title === 'Late test weekly' && x.late));
+  await A.post('/api/admin/streams', { action: 'uncancel', id: st.id, date: today });
+  r = await A.post('/api/admin/streams', { action: 'ontime' });
+  assert.equal(r.json.late, null);
+  assert.ok(!(await S.visitor().get('/api/schedule')).json.upcoming.some(x => x.title === 'Late test weekly' && x.late));
+  await A.post('/api/admin/streams', { action: 'delete', id: st.id });
+});
