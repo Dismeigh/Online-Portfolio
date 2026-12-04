@@ -823,59 +823,72 @@ test('running late: moves that night later everywhere, says so, and can go back 
   await A.post('/api/admin/streams', { action: 'delete', id: st.id });
 });
 
-test('This or that: one vote each (switchable), results after voting, totals kept and votes deleted on close', async () => {
-  const v1 = S.visitor(), v2 = S.visitor();
-  let r = await v1.get('/api/thisorthat');
+test('Your Choice vote: scheduled times, 2-4 games, one switchable vote, closes itself, renames the stream, ties wait for a pick', async () => {
+  const v1 = S.visitor(), v2 = S.visitor(), v3 = S.visitor();
+  assert.equal((await v1.get('/api/thisorthat')).json.poll, null, 'no starter questions');
+  assert.ok([401, 403].includes((await v1.post('/api/admin/thisorthat', { action: 'save' })).status));
+  // A stream night to tie it to (tomorrow, so it's always upcoming)
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const day = et(Date.now() + 86400000);
+  let r = await A.post('/api/admin/streams', { action: 'save', title: 'Your Choice night', repeat: 'weekly', date: day, time: '20:00', minutes: 120, days: [['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'][new Date(`${day}T12:00:00Z`).getUTCDay()]] });
+  const st = r.json.streams.find(x => x.title === 'Your Choice night');
+  const board = (await A.get('/api/admin/thisorthat')).json;
+  assert.ok(board.nights.some(n => n.id === st.id && n.date === day), 'upcoming stream nights are offered');
+  const now = Date.now();
+  // Validation
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'save', options: ['Only one'], opens: now, closes: now + 3600000 })).status, 400);
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'save', options: ['A', 'B', 'C', 'D', 'E'], opens: now, closes: now + 3600000 })).status, 400);
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'save', options: ['A', 'B'], opens: now, closes: now - 1000 })).status, 400);
+  // Scheduled for later: not open yet
+  r = await A.post('/api/admin/thisorthat', { action: 'save', prompt: 'Later?', options: ['X', 'Y'], opens: now + 86400000, closes: now + 2 * 86400000 });
   assert.equal(r.status, 200);
-  assert.ok(r.json.poll && r.json.poll.prompt, 'a starter question is live');
-  // Dashboard adds one and starts it now
-  r = await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'Test question?', a: 'Left <b>', b: 'Right', now: true });
-  assert.equal(r.status, 200);
-  assert.equal(r.json.live.prompt, 'Test question?');
-  assert.equal(r.json.live.a, 'Left <b>'); assert.equal(r.json.live.a_n, 0, 'choice names and counts kept apart');
-  assert.ok(r.json.done.length >= 1, 'the starter question closed with its totals');
-  const id = r.json.live.id;
-  r = await v1.get('/api/thisorthat');
-  assert.equal(r.json.poll.id, id); assert.equal(r.json.poll.mine, null); assert.equal(r.json.poll.result, null, 'no results before voting');
-  assert.equal(r.json.poll.a, 'Left <b>', 'stored as plain text (escaped on the page)');
-  // Voting
-  assert.equal((await v1.post('/api/thisorthat', { poll: id, pick: 2 })).status, 400);
-  assert.equal((await v1.post('/api/thisorthat', { poll: id + 999, pick: 0 })).status, 400);
-  r = await v1.post('/api/thisorthat', { poll: id, pick: 0 });
-  assert.equal(r.status, 200); assert.equal(r.json.poll.mine, 0); assert.deepEqual(r.json.poll.result, { a: 100, b: 0, total: 1 });
-  r = await v1.post('/api/thisorthat', { poll: id, pick: 1 });
-  assert.deepEqual(r.json.poll.result, { a: 0, b: 100, total: 1 }, 'switching changes the vote, not adds one');
-  r = await v2.post('/api/thisorthat', { poll: id, pick: 0 });
-  assert.deepEqual(r.json.poll.result, { a: 50, b: 50, total: 2 });
-  // Other sites can't vote
-  const bad = await fetch(S.url + '/api/thisorthat', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', 'x-fake-ip': '203.0.113.77' }, body: JSON.stringify({ poll: id, pick: 0 }) });
-  assert.equal(bad.status, 403);
-  // Not signed in: no dashboard
-  assert.ok([401, 403].includes((await v1.post('/api/admin/thisorthat', { action: 'close' })).status));
-  // Bad questions
-  assert.equal((await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'x', a: '', b: 'y' })).status, 400);
-  assert.equal((await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'x', a: 'Same', b: 'same' })).status, 400);
-  // The page's link preview shows the live question
-  const page = await (await fetch(S.url + '/vote/?q=' + id)).text();
-  assert.match(page, /<meta property="og:title" content="This or that: Left &lt;b&gt; or Right\?">/);
-  // Closing keeps totals and deletes the individual votes
-  await A.post('/api/admin/thisorthat', { action: 'auto', on: false });
-  r = await A.post('/api/admin/thisorthat', { action: 'close' });
-  assert.equal(r.json.live, null, 'with auto off, nothing starts by itself');
-  const done = r.json.done.find(x => x.id === id);
-  assert.equal(done.a_n, 1); assert.equal(done.b_n, 1);
-  assert.equal((await v1.get('/api/thisorthat')).json.poll, null);
-  assert.ok((await v1.get('/api/thisorthat')).json.past.some(x => x.id === id && x.result.total === 2));
-  const left = await S.db.prepare('SELECT COUNT(*) AS n FROM tot_votes WHERE poll = ?').bind(id).first();
-  assert.equal(left.n, 0);
-  // Start the next one from the line
-  const q = (await A.get('/api/admin/thisorthat')).json.queue;
-  r = await A.post('/api/admin/thisorthat', { action: 'start', id: q[0].id });
-  assert.equal(r.json.live.id, q[0].id);
-  // Auto back on: ending a vote starts the next one in line
-  await A.post('/api/admin/thisorthat', { action: 'auto', on: true });
-  r = await A.post('/api/admin/thisorthat', { action: 'close' });
-  assert.equal(r.json.live.id, q[1].id);
+  const later = r.json.polls.find(p => p.prompt === 'Later?');
+  assert.equal(later.state, 'scheduled');
+  let pub = (await v1.get('/api/thisorthat')).json;
+  assert.equal(pub.poll, null); assert.equal(pub.next.prompt, 'Later?');
+  // Overlapping votes are refused
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'save', options: ['A', 'B'], opens: now + 90000000, closes: now + 100000000 })).status, 400);
+  // An open vote tied to the stream
+  r = await A.post('/api/admin/thisorthat', { action: 'save', prompt: 'What should I stream?', options: ['R.E.P.O.', 'Phasmophobia', 'Lethal <Company>'], opens: now - 1000, closes: now + 3600000, streamId: st.id, streamDate: day, streamTitle: 'Your Choice night' });
+  const p = r.json.polls.find(x => x.prompt === 'What should I stream?');
+  assert.equal(p.state, 'open');
+  pub = (await v1.get('/api/thisorthat')).json;
+  assert.equal(pub.poll.id, p.id); assert.equal(pub.poll.options.length, 3); assert.equal(pub.poll.result, null, 'no results before voting');
+  assert.equal((await v1.post('/api/thisorthat', { poll: p.id, pick: 3 })).status, 400);
+  r = await v1.post('/api/thisorthat', { poll: p.id, pick: 1 });
+  assert.deepEqual(r.json.poll.result, { pct: [0, 100, 0], total: 1 });
+  r = await v1.post('/api/thisorthat', { poll: p.id, pick: 0 });
+  assert.deepEqual(r.json.poll.result, { pct: [100, 0, 0], total: 1 }, 'switching, not adding');
+  await v2.post('/api/thisorthat', { poll: p.id, pick: 0 });
+  await v3.post('/api/thisorthat', { poll: p.id, pick: 2 });
+  // Games can't change once people voted
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'save', id: p.id, options: ['A', 'B'], opens: p.opens, closes: p.closes })).status, 400);
+  // The link preview shows the vote
+  assert.match(await (await fetch(S.url + `/vote/?q=${p.id}`)).text(), /og:title" content="Your Choice vote: R\.E\.P\.O\., Phasmophobia or Lethal &lt;Company&gt;\?"/);
+  // Time's up: it closes by itself, picks the winner, renames the stream, deletes the votes
+  await S.db.prepare('UPDATE tot_polls SET closes = ? WHERE id = ?').bind(Date.now() - 1, p.id).run();
+  pub = (await v1.get('/api/thisorthat')).json;
+  assert.equal(pub.poll, null); assert.equal(pub.picked.winner, 'R.E.P.O.'); assert.equal(pub.picked.streamDate, day);
+  assert.equal((await S.db.prepare('SELECT COUNT(*) AS n FROM tot_votes WHERE poll = ?').bind(p.id).first()).n, 0);
+  const sched = (await v1.get('/api/schedule')).json;
+  assert.ok(sched.upcoming.some(e => e.title === 'Your Choice: R.E.P.O.'), 'the stream is renamed to the winner');
+  assert.ok(sched.upcoming.some(e => e.title === 'Your Choice night'), 'only that night');
+  assert.deepEqual(pub.past.find(x => x.id === p.id).pct, [67, 0, 33]);
+  // A tie waits for a pick
+  await A.post('/api/admin/thisorthat', { action: 'delete', id: later.id });
+  r = await A.post('/api/admin/thisorthat', { action: 'save', prompt: 'Tie?', options: ['T1', 'T2'], opens: Date.now() - 1000, closes: Date.now() + 3600000, streamId: st.id, streamDate: day });
+  const t = r.json.polls.find(x => x.prompt === 'Tie?');
+  await v1.post('/api/thisorthat', { poll: t.id, pick: 0 }); await v2.post('/api/thisorthat', { poll: t.id, pick: 1 });
+  r = await A.post('/api/admin/thisorthat', { action: 'close', id: t.id });
+  assert.equal(r.json.polls.find(x => x.id === t.id).state, 'tie');
+  r = await A.post('/api/admin/thisorthat', { action: 'pick', id: t.id, option: 1 });
+  assert.equal(r.json.polls.find(x => x.id === t.id).winner, 'T2');
+  assert.ok((await v1.get('/api/schedule')).json.upcoming.some(e => e.title === 'Your Choice: T2'));
+  // Deleting a decided vote gives the stream its name back
+  await A.post('/api/admin/thisorthat', { action: 'delete', id: t.id });
+  await A.post('/api/admin/thisorthat', { action: 'delete', id: p.id });
+  assert.ok(!(await v1.get('/api/schedule')).json.upcoming.some(e => /^Your Choice: /.test(e.title)));
+  await A.post('/api/admin/streams', { action: 'delete', id: st.id });
 });
 
 test('credits overlay: listed in the dashboard, names only shown as text', async () => {

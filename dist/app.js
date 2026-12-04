@@ -1119,7 +1119,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
     ['Site settings', '#settings', 'Setting', 'Turn Pluto, animations, falling snow and holiday hats on or off.', 'settings options preferences motion animation reduce snow confetti hide cat pluto hats accessibility'],
     ['Find your spot on the ship', '/quiz/', 'Page', 'Six quick questions to find your role on the crew, plus a crew card.', 'quiz crew role personality which am i card navigator mechanic snack lookout comms handler'],
-    ['This or that', '/vote/', 'Page', 'The weekly two-choice vote. Pick one and see how the crew voted.', 'vote poll this or that choose pick weekly which better results'],
+    ['Your Choice vote', '/vote/', 'Page', 'Vote on what Dismeigh streams on the next Your Choice night.', 'vote poll your choice pick game stream choose this or that results'],
     ['Ghost tracker', '/ghosts/', 'Page', 'Every Phasmophobia hunt: the real ghost, Dismeigh\u2019s guess, chat\u2019s guesses and the leaderboard.', 'phasmophobia ghost tracker guess leaderboard demon wraith hunt stats chat'],
     ['Pluto\u2019s diary', '/cat/', 'Page', 'What Pluto, the ship\u2019s cat, got up to each day.', 'cat kitty pet diary ship cat journal pluto'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],

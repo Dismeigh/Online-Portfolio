@@ -9,8 +9,8 @@
     },
     {
       "date": "2026-12-04",
-      "title": "This or that",
-      "text": "A quick weekly vote: pick one of two and see how the crew voted. It's on the home page and at /vote/.",
+      "title": "Your Choice vote",
+      "text": "Once a week, chat picks what I stream. Vote for a game on the home page or at /vote/ and see how everyone else is voting.",
       "link": "/vote/"
     },
     {

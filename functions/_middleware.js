@@ -5,7 +5,7 @@ import { maintenanceState, isPage, shopPage } from '../lib/maintenance.js';
 import { gearOn, readContent } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
 import { migrate, skipSchema } from '../lib/schema.js';
-import { totTables, rotate } from '../lib/thisorthat.js';
+import { totTables, settle } from '../lib/thisorthat.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
 const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, check: gearOn }, debut: { at: 0, on: false, test: /^\/debut(\/|\/index\.html)?$/, check: debutOn } };
 // Content Security Policy: the browser only runs scripts this site shipped. Inline scripts are allowed by their exact
@@ -58,14 +58,17 @@ async function withNotices(res, ctx, path) {
     return new Response(html, res);
   } catch { return res; }
 }
-// This or that page: the link preview (Discord, texts) shows the current question instead of a general title
+// Your Choice vote page: the link preview (Discord, texts) shows the current vote instead of a general title
 async function withVoteCard(res, ctx, path) {
   if (!/^\/vote\/(index\.html)?$/.test(path) || res.status !== 200 || !ctx.env.ARCADE || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
   try {
-    await totTables(ctx.env.ARCADE); await rotate(ctx.env.ARCADE);
-    const p = await ctx.env.ARCADE.prepare("SELECT prompt, a, b FROM tot_polls WHERE status = 'live' ORDER BY id DESC LIMIT 1").first();
+    await totTables(ctx.env.ARCADE); await settle(ctx.env.ARCADE);
+    const now = Date.now();
+    const p = await ctx.env.ARCADE.prepare("SELECT prompt, options, stream_date FROM tot_polls WHERE status = 'set' AND started <= ? AND closes > ? ORDER BY closes LIMIT 1").bind(now, now).first();
     if (!p) return res;
-    const title = escHtml(`This or that: ${p.a} or ${p.b}?`), desc = escHtml(`${p.prompt} Tap to vote and see how the crew picked.`);
+    let opts = []; try { opts = JSON.parse(p.options); } catch {}
+    const list = opts.length > 2 ? `${opts.slice(0, -1).join(', ')} or ${opts.at(-1)}` : opts.join(' or ');
+    const title = escHtml(`Your Choice vote: ${list}?`), desc = escHtml(`${p.prompt} Tap to vote for what Dismeigh streams.`);
     const html = (await res.text())
       .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`).replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
       .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${desc}$2`).replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${desc}$2`);

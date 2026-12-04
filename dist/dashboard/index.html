@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=e80c3a537e"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
-  <link rel="stylesheet" href="/dashboard.css?v=35">
+  <link rel="stylesheet" href="/dashboard.css?v=36">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -278,19 +278,24 @@
           <div id="sug-body"></div>
         </section>
         <section class="dash-card dash-card-tot" aria-labelledby="tot-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">Home page &amp; /vote/</p><h2 id="tot-h">This or that</h2></div><button type="button" class="dash-btn dash-small" id="tot-reload">Refresh</button></div>
-          <p class="dash-note">A two-choice vote on the home page and its own page. Visitors see the results after they vote. Line up questions below; with auto on, the next one starts a week after the current one did.</p>
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Home page &amp; /vote/</p><h2 id="tot-h">Your Choice votes</h2></div><button type="button" class="dash-btn dash-small" id="tot-reload">Refresh</button></div>
+          <p class="dash-note">Chat votes on what you stream on a Your Choice night. Set when voting opens and closes; it runs on its own. When it closes, that stream is renamed to the winner (&ldquo;Your Choice: R.E.P.O.&rdquo;) on the schedule and in calendars. Only one vote runs at a time.</p>
           <div id="tot-body"></div>
           <form id="tot-form" class="tot-add">
-            <h3 class="dash-h3">Add a question</h3>
+            <h3 class="dash-h3" id="tot-form-h">New vote</h3>
+            <label for="tot-night">For which stream?</label>
+            <select id="tot-night"></select>
             <label for="tot-prompt">Question</label>
-            <input id="tot-prompt" maxlength="80" placeholder="Which wasteland?" autocomplete="off">
+            <input id="tot-prompt" maxlength="80" placeholder="What should I stream on Friday?" autocomplete="off">
+            <fieldset class="dash-checks"><legend>Games <span class="dash-meta">(2 to 4)</span></legend>
+              <div class="dash-2col"><input id="tot-o0" maxlength="40" placeholder="Game 1" autocomplete="off" aria-label="Game 1"><input id="tot-o1" maxlength="40" placeholder="Game 2" autocomplete="off" aria-label="Game 2"><input id="tot-o2" maxlength="40" placeholder="Game 3 (optional)" autocomplete="off" aria-label="Game 3"><input id="tot-o3" maxlength="40" placeholder="Game 4 (optional)" autocomplete="off" aria-label="Game 4"></div>
+            </fieldset>
             <div class="dash-2col">
-              <div><label for="tot-a">Choice 1</label><input id="tot-a" maxlength="40" placeholder="Fallout: New Vegas" autocomplete="off" required></div>
-              <div><label for="tot-b">Choice 2</label><input id="tot-b" maxlength="40" placeholder="Fallout 4" autocomplete="off" required></div>
+              <div><label for="tot-opens">Voting opens</label><input id="tot-opens" type="datetime-local" required></div>
+              <div><label for="tot-closes">Voting closes</label><input id="tot-closes" type="datetime-local" required></div>
             </div>
-            <label class="dash-check"><input type="checkbox" id="tot-now"> Start it now (closes the current one)</label>
-            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Add</button></div>
+            <p class="dash-hint" id="tot-hint">Tip: close it at least an hour before the stream so you have time to get the game ready.</p>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary" id="tot-save">Schedule vote</button><button type="button" class="dash-btn" id="tot-cancel-edit" hidden>Cancel editing</button></div>
           </form>
           <p class="dash-msg" id="tot-msg" role="status"></p>
         </section>
@@ -900,7 +905,7 @@
           <label for="help-find" class="sr-only">Search help</label>
           <input id="help-find" type="search" placeholder="Search help, like &ldquo;invoice&rdquo; or &ldquo;banner&rdquo;" autocomplete="off">
           <h3 class="dash-h3">Getting around</h3>
-          <details class="dash-help-item"><summary>What's on each tab?</summary><p><b>Overview</b>: the Today card (next stream, what&rsquo;s waiting on you), today's numbers, site health, activity, where visitors come from and what they search. <b>Ko-fi goal</b>: your goal bar and past goals. <b>Content</b>: quotes, lore, verdicts, crew, rates, Work FAQ, pinned clip, Clip of the Month votes, This or that, YouTube row and special event. <b>Ship's Log</b>: answer Ask the Captain questions and moderate log entries. <b>Arcade</b>: scores, targets and weekly resets. <b>Clients</b>: quote requests, collab requests, client reviews, commissions and collab settings (including open nights), jobs, auditions, calendar and income. <b>Streams</b>: pre-stream checklist, death counter, go-live alerts, your stream schedule (repeats, skipped nights, one-time streams), the schedule graphic, OBS overlays and the QR code (with booth mode). <b>Notes</b>: private notes. <b>Alerts</b>: phone notifications. <b>Site</b>: banner, right-now line, maintenance mode and site look. <b>Security &amp; backups</b>: your devices, backup codes, login history, link check and site backups.</p></details>
+          <details class="dash-help-item"><summary>What's on each tab?</summary><p><b>Overview</b>: the Today card (next stream, what&rsquo;s waiting on you), today's numbers, site health, activity, where visitors come from and what they search. <b>Ko-fi goal</b>: your goal bar and past goals. <b>Content</b>: quotes, lore, verdicts, crew, rates, Work FAQ, pinned clip, Clip of the Month votes, Your Choice votes, YouTube row and special event. <b>Ship's Log</b>: answer Ask the Captain questions and moderate log entries. <b>Arcade</b>: scores, targets and weekly resets. <b>Clients</b>: quote requests, collab requests, client reviews, commissions and collab settings (including open nights), jobs, auditions, calendar and income. <b>Streams</b>: pre-stream checklist, death counter, go-live alerts, your stream schedule (repeats, skipped nights, one-time streams), the schedule graphic, OBS overlays and the QR code (with booth mode). <b>Notes</b>: private notes. <b>Alerts</b>: phone notifications. <b>Site</b>: banner, right-now line, maintenance mode and site look. <b>Security &amp; backups</b>: your devices, backup codes, login history, link check and site backups.</p></details>
           <details class="dash-help-item"><summary>Can I use this on my phone?</summary><p>Yes. Open the dashboard in Safari, tap Share, then Add to Home Screen. It works like an app, and phone alerts only work from the home-screen app on iPhone.</p></details>
           <details class="dash-help-item"><summary>Find anything fast</summary><p>Press <b>Ctrl K</b> (or <b>/</b>), or tap Search at the top. Type a name, an email, a word from a note or a site item, and it finds clients, jobs, quote and collab requests, sponsor deals, case studies, questions and site content. Use the arrow keys and Enter, or tap a result to jump right to it.</p></details>
           <details class="dash-help-item"><summary>Free check-ups page (and the optional Google key)</summary><p>Your site has free check-up tools at <b>/checkup/</b>: people paste their Discord invite or website and get a score with the top fixes, then can tap a button that fills in your quote form with what it found. Share the link in your Discord, bios and DMs; the Check-ups card on Overview shows how many people use it and how many ask for a quote.</p><p>The website check uses Google&rsquo;s free PageSpeed test from the visitor&rsquo;s own browser. If Google ever says it&rsquo;s busy, you can add a free key so the site can ask Google itself: in Google Cloud, create a project, turn on the <b>PageSpeed Insights API</b>, make an <b>API key</b>, then in Cloudflare open the site, Settings, Variables and Secrets, and add it as <b>PAGESPEED_KEY</b> (type it in yourself; it&rsquo;s a secret). It&rsquo;s optional: without it, the check still works most of the time.</p></details>
@@ -1037,6 +1042,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=97" defer></script>
+  <script src="/dashboard.js?v=98" defer></script>
 </body>
 </html>

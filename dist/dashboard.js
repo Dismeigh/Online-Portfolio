@@ -581,21 +581,38 @@
       ${d.winners.length ? `<h3 class="dash-h3">Past winners</h3><ul class="dash-pays">${d.winners.map(w => `<li>${esc(monthName(w.month))}: <b>Clip ${w.clip}</b> (${w.votes} of ${w.total} votes)</li>`).join('')}</ul>` : ''}`;
   }
   $('cv-reload').addEventListener('click', loadVotes);
-  // This or that: the live question with counts, the line of upcoming questions, past results, and the Discord link
-  let tot = null;
+  // Your Choice votes: schedule a vote for a stream night, watch it live, copy Discord posts, settle ties
+  let tot = null, totEdit = 0;
   const totLink = id => `https://denizen-dismeigh.com/vote/${id ? `?q=${id}` : ''}`;
+  const etFmt = t => new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '');
+  const nightName = d => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
+  const toLocalInput = t => { const d = new Date(t - new Date(t).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+  const totPct = c => { const t = c.reduce((a, b) => a + b, 0); return { t, p: c.map(n => (t ? Math.round(n / t * 100) : 0)) }; };
+  function totPost(p, kind) {
+    const night = p.streamDate ? nightName(p.streamDate) : '';
+    if (kind === 'open') return `**Your Choice vote!** ${p.prompt}\n${p.options.map((o, i) => `${['1️⃣', '2️⃣', '3️⃣', '4️⃣'][i]} ${o}`).join('\n')}\nVote here: ${totLink(p.id)}\nVoting closes ${etFmt(p.closes)} ET.`;
+    const { t, p: pc } = totPct(p.counts);
+    return `**Your Choice results are in!** 🎮\nChat picked **${p.winner}**${night ? ` for ${night}’s stream` : ''}.\n${p.options.map((o, i) => `${o} ${pc[i]}%`).join(' · ')} (${t} vote${t === 1 ? '' : 's'})\nSee you there! ${totLink()}`;
+  }
   function drawTot() {
     const d = tot; if (!d) return;
-    const L = d.live, tl = L ? L.a_n + L.b_n : 0, pc = n => (tl ? Math.round(n / tl * 100) : 0);
-    $('tot-body').innerHTML = (L ? `<h3 class="dash-h3">Up now: ${esc(L.prompt)} <span class="dash-meta">(${tl} vote${tl === 1 ? '' : 's'})</span></h3>
-        <ul class="dash-bars"><li><span>${esc(L.a)}</span><span class="dash-bar"><i style="width:${pc(L.a_n)}%"></i></span><b>${L.a_n}</b></li><li><span>${esc(L.b)}</span><span class="dash-bar"><i style="width:${pc(L.b_n)}%"></i></span><b>${L.b_n}</b></li></ul>
-        <p class="dash-hint">${L.nextAt ? `The next question starts ${esc(new Date(L.nextAt).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}.` : d.auto ? 'Nothing is lined up next, so this one stays up until you add more.' : 'Auto is off: this stays up until you start another.'}</p>
-        <p class="dash-hint">Link for Discord:</p><code class="dash-code">${esc(totLink(L.id))}</code>
-        <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-tot-copy="link">Copy link</button><button type="button" class="dash-btn" data-tot-copy="post">Copy Discord post</button><a class="dash-btn" href="/vote/" target="_blank" rel="noopener">Open page</a><button type="button" class="dash-btn" data-tot="close">End this vote</button></div>`
-      : '<p class="dash-note">No vote is running. Start one from the line below, or add one with &ldquo;Start it now&rdquo; ticked.</p>')
-      + `<label class="dash-check"><input type="checkbox" id="tot-auto"${d.auto ? ' checked' : ''}> Auto: start the next question a week after the current one</label>`
-      + `<h3 class="dash-h3">Up next (${d.queue.length})</h3>${d.queue.length ? `<ol class="dash-pays st-up-list">${d.queue.map((x, i) => `<li class="st-up-row"><span><b>${esc(x.prompt)}</b> ${esc(x.a)} <i>or</i> ${esc(x.b)}</span><span class="dash-row-actions">${i ? `<button type="button" class="dash-btn dash-small" data-tot="up" data-id="${x.id}" aria-label="Move up">&uarr;</button>` : ''}<button type="button" class="dash-btn dash-small" data-tot="start" data-id="${x.id}">Start now</button><button type="button" class="dash-btn dash-small" data-tot="delete" data-id="${x.id}">Delete</button></span></li>`).join('')}</ol>` : '<p class="dash-note">Nothing lined up.</p>'}`
-      + (d.done.length ? `<h3 class="dash-h3">Past results</h3><ul class="dash-pays">${d.done.map(x => { const t = x.a_n + x.b_n; return `<li class="st-up-row"><span><b>${esc(x.prompt)}</b> ${esc(x.a)} ${t ? Math.round(x.a_n / t * 100) : 0}% vs ${esc(x.b)} ${t ? 100 - Math.round(x.a_n / t * 100) : 0}% <span class="dash-meta">(${t} votes)</span></span><button type="button" class="dash-btn dash-small" data-tot="delete" data-id="${x.id}">Delete</button></li>`; }).join('')}</ul>` : '');
+    const row = p => {
+      const { t, p: pc } = totPct(p.counts), top = Math.max(1, ...p.counts);
+      const badge = { scheduled: `Opens ${etFmt(p.opens)}`, open: `Open · closes ${etFmt(p.closes)}`, done: `Ended · winner: ${p.winner}`, tie: 'Ended in a tie — you pick' }[p.state];
+      const bars = `<ul class="dash-bars">${p.options.map((o, i) => `<li><span>${esc(o)}</span><span class="dash-bar"><i style="width:${Math.round(p.counts[i] / top * 100) || 0}%"></i></span><b>${p.counts[i] || 0}</b></li>`).join('')}</ul>`;
+      const btn = (a, label, primary) => `<button type="button" class="dash-btn dash-small${primary ? ' dash-primary' : ''}" data-tot="${a}" data-id="${p.id}">${label}</button>`;
+      return `<li class="tot-row tot-${p.state}"><p class="tot-row-h"><b>${esc(p.prompt)}</b> <span class="dash-chip tot-chip">${esc(badge)}</span></p>
+        <p class="dash-meta">${p.streamDate ? `For ${esc(nightName(p.streamDate))}${p.streamTitle ? ` (${esc(p.streamTitle)})` : ''}` : 'Not tied to a stream'} · ${esc(etFmt(p.opens))} to ${esc(etFmt(p.closes))}${p.state !== 'scheduled' ? ` · ${t} vote${t === 1 ? '' : 's'}` : ''}</p>
+        ${p.state === 'scheduled' ? `<p class="dash-meta">Games: ${p.options.map(esc).join(', ')}</p>` : bars}
+        ${p.state === 'tie' ? `<p class="dash-hint">Pick the winner (the stream gets renamed to it):</p><div class="dash-actions">${p.options.filter((_, i) => p.counts[i] === Math.max(...p.counts) && p.counts[i] > 0 || Math.max(...p.counts) === 0).map(o => `<button type="button" class="dash-btn dash-small dash-primary" data-tot="pick" data-id="${p.id}" data-opt="${p.options.indexOf(o)}">${esc(o)}</button>`).join('')}</div>` : ''}
+        <div class="dash-actions">${p.state === 'open' ? `${btn('copy-link', 'Copy link', true)}${btn('copy-open', 'Copy Discord post')}${btn('edit', 'Edit')}${btn('close', 'End now')}`
+          : p.state === 'scheduled' ? `${btn('edit', 'Edit')}${btn('open', 'Open now')}${btn('copy-link', 'Copy link')}`
+          : p.state === 'done' ? `${btn('copy-done', 'Copy results post', true)}${t ? btn('change', 'Change winner') : ''}` : ''}${btn('delete', 'Delete')}</div></li>`;
+    };
+    $('tot-body').innerHTML = d.polls.length ? `<ul class="tot-list">${d.polls.map(row).join('')}</ul>` : '<p class="dash-note">No votes yet. Schedule one below.</p>';
+    const cur = $('tot-night').value;
+    $('tot-night').innerHTML = '<option value="">(not tied to a stream)</option>' + (d.nights || []).map(n => `<option value="${n.id}|${esc(n.date)}" data-start="${esc(n.start)}" data-title="${esc(n.title)}">${esc(etFmt(Date.parse(n.start)))} · ${esc(n.title)}</option>`).join('');
+    if (cur) $('tot-night').value = cur;
   }
   async function loadTot() { const { status, data } = await api('thisorthat'); if (status === 200) { tot = data; drawTot(); } }
   async function totAct(body, done) {
@@ -603,27 +620,46 @@
     if (status !== 200) { flash($('tot-msg'), data.error || 'Couldn’t save.'); return false; }
     tot = data; drawTot(); if (done) flash($('tot-msg'), done); return true;
   }
+  function totFormReset() {
+    totEdit = 0; $('tot-form').reset(); $('tot-form-h').textContent = 'New vote'; $('tot-save').textContent = 'Schedule vote'; $('tot-cancel-edit').hidden = true;
+    $('tot-opens').value = toLocalInput(Date.now()); $('tot-closes').value = toLocalInput(Date.now() + 3 * 86400000);
+  }
+  totFormReset();
+  $('tot-cancel-edit').addEventListener('click', totFormReset);
+  // Picking a stream fills in the question and sets voting to close an hour before it starts
+  $('tot-night').addEventListener('change', () => {
+    const o = $('tot-night').selectedOptions[0]; if (!o?.dataset.start) return;
+    const start = Date.parse(o.dataset.start);
+    $('tot-closes').value = toLocalInput(start - 3600000);
+    if (!$('tot-prompt').value) $('tot-prompt').value = `What should I stream on ${new Date(start).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/New_York' })}?`;
+  });
   $('tot-reload').addEventListener('click', loadTot);
-  $('tot-body').addEventListener('change', e => { if (e.target.id === 'tot-auto') totAct({ action: 'auto', on: e.target.checked }, e.target.checked ? 'Auto is on.' : 'Auto is off.'); });
   $('tot-body').addEventListener('click', async e => {
-    const c = e.target.closest('[data-tot-copy]');
-    if (c && tot?.live) {
-      const L = tot.live, txt = c.dataset.totCopy === 'post' ? `**This or that:** ${L.prompt}\n\u{1F170}️ ${L.a}  or  \u{1F171}️ ${L.b}\nVote here: ${totLink(L.id)}` : totLink(L.id);
-      try { await navigator.clipboard.writeText(txt); flash($('tot-msg'), c.dataset.totCopy === 'post' ? 'Copied. Paste it in the Discord.' : 'Link copied. Paste it in the Discord.'); } catch { flash($('tot-msg'), 'Couldn’t copy. Press and hold the link to copy it.'); }
-      return;
-    }
     const b = e.target.closest('[data-tot]'); if (!b) return;
-    const act = b.dataset.tot, id = Number(b.dataset.id);
-    if (act === 'close' && !confirm(`End this vote now? Its results are saved.${tot?.auto && tot.queue.length ? ' The next question in line starts right away.' : ''}`)) return;
-    if (act === 'delete' && !confirm('Delete this question? This can’t be undone.')) return;
-    if (act === 'start' && tot?.live && !confirm('Start this one now? The current vote ends and its results are saved.')) return;
-    await totAct({ action: act, id }, { close: tot?.auto && tot.queue.length ? 'Vote ended and results saved. The next one is live.' : 'Vote ended. Results saved.', start: 'It’s live now. Copy the link for Discord above.', delete: 'Deleted.', up: '' }[act]);
+    const act = b.dataset.tot, id = Number(b.dataset.id), p = tot.polls.find(x => x.id === id); if (!p) return;
+    const copy = async txt => { try { await navigator.clipboard.writeText(txt); flash($('tot-msg'), 'Copied. Paste it in the Discord.'); } catch { flash($('tot-msg'), 'Couldn’t copy on this device.'); } };
+    if (act === 'copy-link') return copy(totLink(id));
+    if (act === 'copy-open') return copy(totPost(p, 'open'));
+    if (act === 'copy-done') return copy(totPost(p, 'done'));
+    if (act === 'edit') {
+      totEdit = id; $('tot-form-h').textContent = 'Edit vote'; $('tot-save').textContent = 'Save changes'; $('tot-cancel-edit').hidden = false;
+      $('tot-prompt').value = p.prompt; for (let i = 0; i < 4; i++) $(`tot-o${i}`).value = p.options[i] || '';
+      $('tot-night').value = p.streamId ? `${p.streamId}|${p.streamDate}` : ''; $('tot-opens').value = toLocalInput(p.opens); $('tot-closes').value = toLocalInput(p.closes);
+      return $('tot-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    if (act === 'change') { b.closest('.tot-row').insertAdjacentHTML('beforeend', `<div class="dash-actions">${p.options.map((o, i) => `<button type="button" class="dash-btn dash-small" data-tot="pick" data-id="${id}" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`); b.remove(); return; }
+    if (act === 'pick') return totAct({ action: 'pick', id, option: Number(b.dataset.opt) }, `Winner set to ${p.options[Number(b.dataset.opt)]}.${p.streamDate ? ' The stream is renamed on the schedule.' : ''}`);
+    if (act === 'close' && !confirm('End this vote now and count the votes?')) return;
+    if (act === 'delete' && !confirm(`Delete this vote?${p.winner && p.streamDate ? ' The stream goes back to its normal name.' : ''} This can’t be undone.`)) return;
+    await totAct({ action: act, id }, { open: 'It’s open now. Copy the Discord post to share it.', close: 'Vote ended and counted.', delete: 'Deleted.' }[act]);
   });
   $('tot-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const now = $('tot-now').checked;
-    if (now && tot?.live && !confirm('Start it now? The current vote ends and its results are saved.')) return;
-    if (await totAct({ action: 'add', prompt: $('tot-prompt').value, a: $('tot-a').value, b: $('tot-b').value, now }, now ? 'It’s live now. Copy the link for Discord above.' : 'Added to the line.')) { $('tot-form').reset(); }
+    const [sid, sdate] = ($('tot-night').value || '|').split('|'), o = $('tot-night').selectedOptions[0];
+    const body = { action: 'save', id: totEdit || undefined, prompt: $('tot-prompt').value, options: [0, 1, 2, 3].map(i => $(`tot-o${i}`).value),
+      opens: new Date($('tot-opens').value).getTime(), closes: new Date($('tot-closes').value).getTime(), streamId: Number(sid) || null, streamDate: sdate || '', streamTitle: o?.dataset.title || '' };
+    if (o?.dataset.start && body.closes > Date.parse(o.dataset.start)) { if (!confirm('Voting closes after that stream starts. Save anyway?')) return; }
+    if (await totAct(body, totEdit ? 'Saved.' : body.opens <= Date.now() ? 'It’s open now. Copy the Discord post to share it.' : `Scheduled. Voting opens ${etFmt(body.opens)}.`)) totFormReset();
   });
   async function loadClips() {
     const { data } = await api('clips'); clips = data.settings; feed = data.feed || []; drawClips();
