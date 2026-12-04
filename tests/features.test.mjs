@@ -3,6 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { site } from './helpers.mjs';
+import fs from 'node:fs';
 let S, A;
 before(async () => { S = await site(); A = await S.admin(); });
 after(() => S.close());
@@ -820,4 +821,67 @@ test('running late: moves that night later everywhere, says so, and can go back 
   assert.equal(r.json.late, null);
   assert.ok(!(await S.visitor().get('/api/schedule')).json.upcoming.some(x => x.title === 'Late test weekly' && x.late));
   await A.post('/api/admin/streams', { action: 'delete', id: st.id });
+});
+
+test('This or that: one vote each (switchable), results after voting, totals kept and votes deleted on close', async () => {
+  const v1 = S.visitor(), v2 = S.visitor();
+  let r = await v1.get('/api/thisorthat');
+  assert.equal(r.status, 200);
+  assert.ok(r.json.poll && r.json.poll.prompt, 'a starter question is live');
+  // Dashboard adds one and starts it now
+  r = await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'Test question?', a: 'Left <b>', b: 'Right', now: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.live.prompt, 'Test question?');
+  assert.equal(r.json.live.a, 'Left <b>'); assert.equal(r.json.live.a_n, 0, 'choice names and counts kept apart');
+  assert.ok(r.json.done.length >= 1, 'the starter question closed with its totals');
+  const id = r.json.live.id;
+  r = await v1.get('/api/thisorthat');
+  assert.equal(r.json.poll.id, id); assert.equal(r.json.poll.mine, null); assert.equal(r.json.poll.result, null, 'no results before voting');
+  assert.equal(r.json.poll.a, 'Left <b>', 'stored as plain text (escaped on the page)');
+  // Voting
+  assert.equal((await v1.post('/api/thisorthat', { poll: id, pick: 2 })).status, 400);
+  assert.equal((await v1.post('/api/thisorthat', { poll: id + 999, pick: 0 })).status, 400);
+  r = await v1.post('/api/thisorthat', { poll: id, pick: 0 });
+  assert.equal(r.status, 200); assert.equal(r.json.poll.mine, 0); assert.deepEqual(r.json.poll.result, { a: 100, b: 0, total: 1 });
+  r = await v1.post('/api/thisorthat', { poll: id, pick: 1 });
+  assert.deepEqual(r.json.poll.result, { a: 0, b: 100, total: 1 }, 'switching changes the vote, not adds one');
+  r = await v2.post('/api/thisorthat', { poll: id, pick: 0 });
+  assert.deepEqual(r.json.poll.result, { a: 50, b: 50, total: 2 });
+  // Other sites can't vote
+  const bad = await fetch(S.url + '/api/thisorthat', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', 'x-fake-ip': '203.0.113.77' }, body: JSON.stringify({ poll: id, pick: 0 }) });
+  assert.equal(bad.status, 403);
+  // Not signed in: no dashboard
+  assert.ok([401, 403].includes((await v1.post('/api/admin/thisorthat', { action: 'close' })).status));
+  // Bad questions
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'x', a: '', b: 'y' })).status, 400);
+  assert.equal((await A.post('/api/admin/thisorthat', { action: 'add', prompt: 'x', a: 'Same', b: 'same' })).status, 400);
+  // The page's link preview shows the live question
+  const page = await (await fetch(S.url + '/vote/?q=' + id)).text();
+  assert.match(page, /<meta property="og:title" content="This or that: Left &lt;b&gt; or Right\?">/);
+  // Closing keeps totals and deletes the individual votes
+  await A.post('/api/admin/thisorthat', { action: 'auto', on: false });
+  r = await A.post('/api/admin/thisorthat', { action: 'close' });
+  assert.equal(r.json.live, null, 'with auto off, nothing starts by itself');
+  const done = r.json.done.find(x => x.id === id);
+  assert.equal(done.a_n, 1); assert.equal(done.b_n, 1);
+  assert.equal((await v1.get('/api/thisorthat')).json.poll, null);
+  assert.ok((await v1.get('/api/thisorthat')).json.past.some(x => x.id === id && x.result.total === 2));
+  const left = await S.db.prepare('SELECT COUNT(*) AS n FROM tot_votes WHERE poll = ?').bind(id).first();
+  assert.equal(left.n, 0);
+  // Start the next one from the line
+  const q = (await A.get('/api/admin/thisorthat')).json.queue;
+  r = await A.post('/api/admin/thisorthat', { action: 'start', id: q[0].id });
+  assert.equal(r.json.live.id, q[0].id);
+  // Auto back on: ending a vote starts the next one in line
+  await A.post('/api/admin/thisorthat', { action: 'auto', on: true });
+  r = await A.post('/api/admin/thisorthat', { action: 'close' });
+  assert.equal(r.json.live.id, q[1].id);
+});
+
+test('credits overlay: listed in the dashboard, names only shown as text', async () => {
+  const html = await (await fetch(S.url + '/overlay/?w=credits')).text();
+  assert.match(html, /function credits\(\)/);
+  assert.ok(!/innerHTML = [^;]*\$\{n\}/.test(html), 'names go through esc()');
+  const dash = fs.readFileSync(new URL('../dist/dashboard.js', import.meta.url), 'utf8');
+  assert.match(dash, /\['credits', 'End-of-stream credits'/);
 });

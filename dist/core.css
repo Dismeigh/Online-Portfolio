@@ -1185,6 +1185,7 @@ html.search-open{ overflow: hidden; }
 .backlog-col.is-playing{ border-top-color: var(--red); }
 .client-needs-list .is-done label{ border-left-color: var(--teal); color: var(--paper-dim); }
 .client-needs-list .is-done span{ text-decoration: line-through; }
+.tot-msg{ margin: 0.7rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
 .teaser-card .social-btn{ align-self: flex-start; margin-top: auto; }
 .teaser-card .log-empty{ margin: 0; color: var(--paper-dim); }
 .offline-arcade .run-head h2{ font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.2rem); text-transform: uppercase; margin: 0 0 0.3rem; }

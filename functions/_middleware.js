@@ -5,6 +5,7 @@ import { maintenanceState, isPage, shopPage } from '../lib/maintenance.js';
 import { gearOn, readContent } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
 import { migrate, skipSchema } from '../lib/schema.js';
+import { totTables, rotate } from '../lib/thisorthat.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
 const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, check: gearOn }, debut: { at: 0, on: false, test: /^\/debut(\/|\/index\.html)?$/, check: debutOn } };
 // Content Security Policy: the browser only runs scripts this site shipped. Inline scripts are allowed by their exact
@@ -57,11 +58,25 @@ async function withNotices(res, ctx, path) {
     return new Response(html, res);
   } catch { return res; }
 }
+// This or that page: the link preview (Discord, texts) shows the current question instead of a general title
+async function withVoteCard(res, ctx, path) {
+  if (!/^\/vote\/(index\.html)?$/.test(path) || res.status !== 200 || !ctx.env.ARCADE || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+  try {
+    await totTables(ctx.env.ARCADE); await rotate(ctx.env.ARCADE);
+    const p = await ctx.env.ARCADE.prepare("SELECT prompt, a, b FROM tot_polls WHERE status = 'live' ORDER BY id DESC LIMIT 1").first();
+    if (!p) return res;
+    const title = escHtml(`This or that: ${p.a} or ${p.b}?`), desc = escHtml(`${p.prompt} Tap to vote and see how the crew picked.`);
+    const html = (await res.text())
+      .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`).replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
+      .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${desc}$2`).replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${desc}$2`);
+    const out = new Response(html, res); out.headers.set('Cache-Control', 'no-cache'); return out;
+  } catch { return res; }
+}
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
   const res = await route(ctx);
   if (res?.headers?.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
-  const out = await withCSP(await withNotices(res, ctx, path), path);
+  const out = await withCSP(await withVoteCard(await withNotices(res, ctx, path), ctx, path), path);
   return ctx.edgeKey && out ? edgeStore(ctx, out) : out;
 }
 // ---------- Edge cache ----------

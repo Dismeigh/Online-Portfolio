@@ -525,7 +525,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -581,6 +581,50 @@
       ${d.winners.length ? `<h3 class="dash-h3">Past winners</h3><ul class="dash-pays">${d.winners.map(w => `<li>${esc(monthName(w.month))}: <b>Clip ${w.clip}</b> (${w.votes} of ${w.total} votes)</li>`).join('')}</ul>` : ''}`;
   }
   $('cv-reload').addEventListener('click', loadVotes);
+  // This or that: the live question with counts, the line of upcoming questions, past results, and the Discord link
+  let tot = null;
+  const totLink = id => `https://denizen-dismeigh.com/vote/${id ? `?q=${id}` : ''}`;
+  function drawTot() {
+    const d = tot; if (!d) return;
+    const L = d.live, tl = L ? L.a_n + L.b_n : 0, pc = n => (tl ? Math.round(n / tl * 100) : 0);
+    $('tot-body').innerHTML = (L ? `<h3 class="dash-h3">Up now: ${esc(L.prompt)} <span class="dash-meta">(${tl} vote${tl === 1 ? '' : 's'})</span></h3>
+        <ul class="dash-bars"><li><span>${esc(L.a)}</span><span class="dash-bar"><i style="width:${pc(L.a_n)}%"></i></span><b>${L.a_n}</b></li><li><span>${esc(L.b)}</span><span class="dash-bar"><i style="width:${pc(L.b_n)}%"></i></span><b>${L.b_n}</b></li></ul>
+        <p class="dash-hint">${L.nextAt ? `The next question starts ${esc(new Date(L.nextAt).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}.` : d.auto ? 'Nothing is lined up next, so this one stays up until you add more.' : 'Auto is off: this stays up until you start another.'}</p>
+        <p class="dash-hint">Link for Discord:</p><code class="dash-code">${esc(totLink(L.id))}</code>
+        <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-tot-copy="link">Copy link</button><button type="button" class="dash-btn" data-tot-copy="post">Copy Discord post</button><a class="dash-btn" href="/vote/" target="_blank" rel="noopener">Open page</a><button type="button" class="dash-btn" data-tot="close">End this vote</button></div>`
+      : '<p class="dash-note">No vote is running. Start one from the line below, or add one with &ldquo;Start it now&rdquo; ticked.</p>')
+      + `<label class="dash-check"><input type="checkbox" id="tot-auto"${d.auto ? ' checked' : ''}> Auto: start the next question a week after the current one</label>`
+      + `<h3 class="dash-h3">Up next (${d.queue.length})</h3>${d.queue.length ? `<ol class="dash-pays st-up-list">${d.queue.map((x, i) => `<li class="st-up-row"><span><b>${esc(x.prompt)}</b> ${esc(x.a)} <i>or</i> ${esc(x.b)}</span><span class="dash-row-actions">${i ? `<button type="button" class="dash-btn dash-small" data-tot="up" data-id="${x.id}" aria-label="Move up">&uarr;</button>` : ''}<button type="button" class="dash-btn dash-small" data-tot="start" data-id="${x.id}">Start now</button><button type="button" class="dash-btn dash-small" data-tot="delete" data-id="${x.id}">Delete</button></span></li>`).join('')}</ol>` : '<p class="dash-note">Nothing lined up.</p>'}`
+      + (d.done.length ? `<h3 class="dash-h3">Past results</h3><ul class="dash-pays">${d.done.map(x => { const t = x.a_n + x.b_n; return `<li class="st-up-row"><span><b>${esc(x.prompt)}</b> ${esc(x.a)} ${t ? Math.round(x.a_n / t * 100) : 0}% vs ${esc(x.b)} ${t ? 100 - Math.round(x.a_n / t * 100) : 0}% <span class="dash-meta">(${t} votes)</span></span><button type="button" class="dash-btn dash-small" data-tot="delete" data-id="${x.id}">Delete</button></li>`; }).join('')}</ul>` : '');
+  }
+  async function loadTot() { const { status, data } = await api('thisorthat'); if (status === 200) { tot = data; drawTot(); } }
+  async function totAct(body, done) {
+    const { status, data } = await api('thisorthat', body);
+    if (status !== 200) { flash($('tot-msg'), data.error || 'Couldn’t save.'); return false; }
+    tot = data; drawTot(); if (done) flash($('tot-msg'), done); return true;
+  }
+  $('tot-reload').addEventListener('click', loadTot);
+  $('tot-body').addEventListener('change', e => { if (e.target.id === 'tot-auto') totAct({ action: 'auto', on: e.target.checked }, e.target.checked ? 'Auto is on.' : 'Auto is off.'); });
+  $('tot-body').addEventListener('click', async e => {
+    const c = e.target.closest('[data-tot-copy]');
+    if (c && tot?.live) {
+      const L = tot.live, txt = c.dataset.totCopy === 'post' ? `**This or that:** ${L.prompt}\n\u{1F170}️ ${L.a}  or  \u{1F171}️ ${L.b}\nVote here: ${totLink(L.id)}` : totLink(L.id);
+      try { await navigator.clipboard.writeText(txt); flash($('tot-msg'), c.dataset.totCopy === 'post' ? 'Copied. Paste it in the Discord.' : 'Link copied. Paste it in the Discord.'); } catch { flash($('tot-msg'), 'Couldn’t copy. Press and hold the link to copy it.'); }
+      return;
+    }
+    const b = e.target.closest('[data-tot]'); if (!b) return;
+    const act = b.dataset.tot, id = Number(b.dataset.id);
+    if (act === 'close' && !confirm(`End this vote now? Its results are saved.${tot?.auto && tot.queue.length ? ' The next question in line starts right away.' : ''}`)) return;
+    if (act === 'delete' && !confirm('Delete this question? This can’t be undone.')) return;
+    if (act === 'start' && tot?.live && !confirm('Start this one now? The current vote ends and its results are saved.')) return;
+    await totAct({ action: act, id }, { close: tot?.auto && tot.queue.length ? 'Vote ended and results saved. The next one is live.' : 'Vote ended. Results saved.', start: 'It’s live now. Copy the link for Discord above.', delete: 'Deleted.', up: '' }[act]);
+  });
+  $('tot-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const now = $('tot-now').checked;
+    if (now && tot?.live && !confirm('Start it now? The current vote ends and its results are saved.')) return;
+    if (await totAct({ action: 'add', prompt: $('tot-prompt').value, a: $('tot-a').value, b: $('tot-b').value, now }, now ? 'It’s live now. Copy the link for Discord above.' : 'Added to the line.')) { $('tot-form').reset(); }
+  });
   async function loadClips() {
     const { data } = await api('clips'); clips = data.settings; feed = data.feed || []; drawClips();
   }
@@ -1105,9 +1149,9 @@
   });
 
   // ---------- Stream overlays ----------
-  const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.']];
+  const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Put it in your ending scene. In its OBS settings, untick \u201cShutdown source when not visible\u201d and \u201cRefresh browser when scene becomes active\u201d. It quietly collects tonight\u2019s chatters, raiders, subs and cheers, then rolls the credits when you switch to that scene. Preview shows sample names (click to replay).']];
   $('ovl-list').innerHTML = OVERLAYS.map(([k, name, size, note]) => `<li class="dash-row"><div class="dash-row-main"><b>${name}</b> <span class="dash-meta">${size}</span><p>${note}</p><code class="dash-code">${location.origin}/overlay/?w=${k}</code></div>
-    <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-ovl="${k}">Copy link</button><a class="dash-btn dash-small" href="/overlay/?w=${k}&bg=1${k === 'tips' ? '&test=1' : ''}" target="_blank" rel="noopener">Preview</a></div></li>`).join('');
+    <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-ovl="${k}">Copy link</button><a class="dash-btn dash-small" href="/overlay/?w=${k}&bg=1${k === 'tips' || k === 'credits' ? '&test=1' : ''}" target="_blank" rel="noopener">Preview</a></div></li>`).join('');
   $('ovl-list').addEventListener('click', async e => {
     const b = e.target.closest('[data-ovl]'); if (!b) return;
     try { await navigator.clipboard.writeText(`${location.origin}/overlay/?w=${b.dataset.ovl}`); flash($('ovl-msg'), 'Copied. Paste it into an OBS Browser source.'); } catch { flash($('ovl-msg'), 'Couldn\u2019t copy. Press and hold the link to copy it.'); }

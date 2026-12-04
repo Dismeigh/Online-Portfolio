@@ -1,8 +1,8 @@
 {
- "core.css": "eb3becbd67",
+ "core.css": "c0db9e2e69",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "10779bf5f5",
- "css/home.css": "c787c455a6",
+ "css/home.css": "ffc47c47f9",
  "css/maintenance.css": "156e054760",
  "css/newyear.css": "fe93c94f55",
  "css/log.css": "029e60839c",
@@ -11,6 +11,7 @@
  "css/giveaway.css": "fca56bf8b3",
  "css/voice.css": "a0cf4401af",
  "css/event.css": "4cb5f86127",
+ "css/vote.css": "31c486f0eb",
  "css/ask.css": "b469aed025",
  "css/spotted-eb8b2f.css": "6d5451363e",
  "css/checkup.css": "c9ae46c28e",

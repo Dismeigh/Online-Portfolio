@@ -18,6 +18,9 @@
                            wanders, grooms, stretches and naps now and then on his own; busy chat keeps him up, a burst of
                            messages makes him swat, chat can wake him (&chat=off to stop; only counts messages);
                            welcomes first-time chatters by name (&welcome=off to stop, &test=welcome to preview))
+       /overlay/?w=credits End-of-stream credits  (1920 x 1080; collects tonight's chatters, raiders, subs and bits from public
+                           chat while it runs, then rolls when its scene comes on in OBS. Names stay in this source's memory
+                           only. &skip=name1,name2 leaves people out, &speed=40-200 sets scroll speed, &test=1 previews it)
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -70,6 +73,24 @@
     .cat-heart { position: absolute; font: 700 34px/1 "Work Sans", sans-serif; color: var(--mustard); animation: heart 1.6s ease-out forwards; }
     @keyframes heart { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-50px); } }
     @media (prefers-reduced-motion: reduce) { .cat-walker.hop, .cat-heart { animation: none; } }
+    /* End-of-stream credits */
+    .cr-stage { position: fixed; inset: 0; overflow: hidden; text-align: center; text-shadow: 0 3px 0 #000, 0 0 18px rgba(0, 0, 0, 0.9); }
+    body.cr-dim { background: rgba(10, 8, 7, 0.78); }
+    body.solid.cr-dim { background: var(--ink); }
+    .cr-roll { position: absolute; left: 0; right: 0; top: 100%; padding: 0 8%; will-change: transform; }
+    .cr-sec { margin: 0 auto 96px; max-width: 1400px; }
+    .cr-h { display: inline-block; margin: 0 0 22px; padding: 4px 18px 1px; background: var(--mustard); color: var(--ink); font: 400 30px/1.3 Anton, Impact, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: none; transform: rotate(-1.5deg); }
+    .cr-big { margin: 0; font: 400 96px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.02em; }
+    .cr-role { margin: 0 0 6px; font: 400 26px/1.2 "Special Elite", monospace; color: var(--dim); }
+    .cr-name { margin: 0; font: 400 58px/1.1 Anton, Impact, sans-serif; text-transform: uppercase; }
+    .cr-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 48px; margin: 0; padding: 0; list-style: none; font: 600 36px/1.3 "Work Sans", sans-serif; }
+    .cr-names small { color: var(--mustard); font-size: 24px; }
+    .cr-line { margin: 0; font: 600 34px/1.35 "Work Sans", sans-serif; }
+    .cr-line b { color: var(--mustard); }
+    .cr-end { position: absolute; inset: 0; display: grid; place-content: center; gap: 18px; opacity: 0; transition: opacity 2s ease; }
+    .cr-end.on { opacity: 1; }
+    .cr-end .cr-big { font-size: 120px; }
+    .cr-end .cr-line { font-family: "Special Elite", monospace; color: var(--dim); }
     @keyframes pop { 0% { transform: scale(0.96); } 50% { transform: scale(1.02); } 100% { transform: none; } }
   </style>
 </head>
@@ -303,7 +324,99 @@
       tipCheck(); setInterval(tipCheck, 15000);
     }
 
+    // End-of-stream credits. While this source runs (keep it in your ending scene with "Shutdown source when not visible"
+    // off), it reads Dismeigh's public Twitch chat anonymously (read-only, no account) and keeps tonight's chatters, raiders,
+    // subs, gifted subs and cheers in memory. Nothing is saved or sent anywhere. When its scene comes on in OBS, the
+    // credits roll once, then hold on the end card. The list empties after a roll, or after 4 quiet hours (a new stream).
+    function credits() {
+      document.body.classList.add('cr-dim');
+      const skip = new Set(['dismeigh', 'nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'sery_bot', 'soundalerts', 'wizebot', 'kofistreambot', 'commanderroot',
+        ...String(q.get('skip') || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean)]);
+      const speed = Math.min(200, Math.max(40, Number(q.get('speed')) || 70));
+      const clean = v => String(v || '').replace(/\\s/g, ' ').replace(/\\(.)/g, '$1').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 25);
+      const tag = (tags, k) => { const m = new RegExp(`(?:^|;)${k}=([^;]*)`).exec(tags || ''); return m ? m[1] : ''; };
+      let chat, raids, subs, gifts, pending, cheers, newbies, games, tipCount, memberCount, seenTip, lastMsg = 0, rolling = false, rolled = false;
+      function reset() { chat = new Map(); raids = new Map(); subs = new Set(); gifts = new Map(); pending = new Map(); cheers = new Map(); newbies = new Set(); games = []; tipCount = 0; memberCount = 0; seenTip = seenTip || new Set(); rolled = false; }
+      reset();
+      const who = (tags, login) => { const l = String(login || '').toLowerCase(); return skip.has(l) ? '' : (clean(tag(tags, 'display-name')) || clean(login)); };
+      function heard(line) {
+        let m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #dismeigh /.exec(line);
+        if (m) {
+          const now = Date.now(); if (now - lastMsg > 4 * 3600000 && !rolling) reset(); lastMsg = now;
+          const name = who(m[1], m[2]); if (!name) return;
+          chat.set(name.toLowerCase(), name);
+          if (tag(m[1], 'first-msg') === '1') newbies.add(name);
+          const bits = Number(tag(m[1], 'bits')) || 0; if (bits > 0) cheers.set(name, (cheers.get(name) || 0) + bits);
+          return;
+        }
+        m = /^@(\S+) :tmi\.twitch\.tv USERNOTICE #dismeigh/.exec(line); if (!m) return;
+        const id = tag(m[1], 'msg-id'), name = who(m[1], tag(m[1], 'login')); if (!name) return;
+        if (id === 'raid') raids.set(name, Number(tag(m[1], 'msg-param-viewerCount')) || 0);
+        else if (id === 'sub' || id === 'resub') subs.add(name);
+        else if (id === 'submysterygift') { const n = Number(tag(m[1], 'msg-param-mass-gift-count')) || 1; gifts.set(name, (gifts.get(name) || 0) + n); pending.set(name, (pending.get(name) || 0) + n); }
+        else if (id === 'subgift') { const left = pending.get(name) || 0; if (left > 0) pending.set(name, left - 1); else gifts.set(name, (gifts.get(name) || 0) + 1); }  // a mystery gift is followed by one notice per sub
+        lastMsg = Date.now();
+      }
+      let wait = 5000;
+      function connect() {
+        if (!('WebSocket' in window) || q.get('test') === '1') return;
+        let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
+        ws.onopen = () => { wait = 5000; ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else if (line) heard(line); } };
+        ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
+      }
+      connect();
+      // Tonight's games (from the live status) and Ko-fi support (counts only; the site never keeps supporters' names)
+      async function poll() {
+        const l = await get('/api/live'); if (l?.live && l.game && !games.includes(l.game)) games.push(String(l.game).slice(0, 60));
+        const t = await get('/api/tips');
+        for (const x of t?.tips || []) if (!seenTip.has(x.id)) { seenTip.add(x.id); if (x.kind === 'member') memberCount++; else tipCount++; }
+      }
+      if (q.get('test') !== '1') { poll(); setInterval(poll, 90000); }
+
+      const stage = document.createElement('div'); stage.className = 'cr-stage'; document.body.append(stage);
+      const sec = (head, inner) => `<section class="cr-sec"><span class="cr-h">${esc(head)}</span>${inner}</section>`;
+      const list = items => `<ul class="cr-names">${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+      async function roll() {
+        if (rolling) return; rolling = true;
+        const [deaths, sched] = await Promise.all([get('/api/deaths'), get('/api/schedule')]);
+        const next = sched?.next, whenNext = next ? new Date(next.start).toLocaleString('en-US', { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' }).replace(':00', '') : '';
+        const crew = [...chat.values()].filter(n => !raids.has(n)).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+        const giftList = [...gifts];
+        let html = `<section class="cr-sec"><p class="cr-big">Dismeigh</p><p class="cr-role" style="margin-top:14px">${games.length ? esc(games.join(' · ')) : 'Tonight’s stream'}</p></section>`
+          + sec('Starring', '<p class="cr-name">Dismeigh</p>')
+          + sec('Executive Producer', '<p class="cr-name">Pluto</p><p class="cr-role">the ship’s cat</p>');
+        if (raids.size) html += sec('Raided by', list([...raids].map(([n, v]) => `${esc(n)}${v ? ` <small>+${esc(v)}</small>` : ''}`)));
+        if (subs.size) html += sec('New & returning subs', list([...subs].map(esc)));
+        if (giftList.length) html += sec('Gifted subs', list(giftList.map(([n, c]) => `${esc(n)} <small>×${esc(c)}</small>`)));
+        if (cheers.size) html += sec('Cheered', list([...cheers].sort((a, b) => b[1] - a[1]).map(([n, c]) => `${esc(n)} <small>${esc(c)} bits</small>`)));
+        if (newbies.size) html += sec('New to the crew', list([...newbies].map(esc)));
+        html += sec('The crew in chat', crew.length ? list(crew.map(esc)) : '<p class="cr-line">Everyone who lurked quietly. We see you.</p>');
+        if (tipCount || memberCount) html += sec('Ko-fi', `<p class="cr-line">${[tipCount ? `<b>${tipCount}</b> tip${tipCount === 1 ? '' : 's'}` : '', memberCount ? `<b>${memberCount}</b> new member${memberCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')} tonight. Thank you for refueling the ship!</p>`);
+        if (deaths?.on && deaths.count > 0) html += sec('Casualties', `<p class="cr-line"><b>${esc(Number(deaths.count).toLocaleString('en-US'))}</b> deaths${deaths.game ? ` in ${esc(deaths.game)}` : ''}. No regrets.</p>`);
+        html += sec('Catering', '<p class="cr-line">Whatever was in the fridge</p>');
+        stage.innerHTML = `<div class="cr-roll">${html}</div><div class="cr-end"><p class="cr-big">See you, space cowboy&hellip;</p>${whenNext ? `<p class="cr-line">Next stream: ${esc(whenNext)}</p>` : ''}<p class="cr-line">denizen-dismeigh.com</p></div>`;
+        const r = stage.querySelector('.cr-roll'), dist = r.offsetHeight + innerHeight, secs = dist / speed;
+        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        r.style.transition = still ? 'none' : `transform ${secs}s linear`;
+        requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transform = `translateY(-${dist}px)`; }));
+        roll.timer = setTimeout(() => { stage.querySelector('.cr-end').classList.add('on'); rolled = true; roll.clear = setTimeout(() => { if (q.get('test') !== '1') reset(); }, 15 * 60000); }, (still ? 1 : secs) * 1000);
+      }
+      function stop() { rolling = false; clearTimeout(roll.timer); stage.replaceChildren(); }
+      // OBS tells the page when its scene comes on (active) or goes off; outside OBS a click starts it
+      const obsOn = e => { if (e.detail?.active || e.detail?.visible) { clearTimeout(roll.clear); stop(); roll(); } else stop(); };
+      window.addEventListener('obsSourceActiveChanged', obsOn);
+      if (!window.obsstudio) document.addEventListener('click', () => { stop(); roll(); });
+      if (q.get('test') === '1') {
+        ['SpaceCowgirl', 'EmberlitKnight', 'scooptheavenger', 'LurkingLarry', 'GhostBait99', 'PixelPilot', 'TeaAndTrouble', 'NightOwlNico', 'Bebop_Fan', 'xX_Spike_Xx'].forEach(n => chat.set(n.toLowerCase(), n));
+        raids.set('EmberlitKnight', 12); subs.add('SpaceCowgirl'); gifts.set('PixelPilot', 5); cheers.set('GhostBait99', 300); newbies.add('NightOwlNico');
+        games.push('Phasmophobia'); tipCount = 2;
+        setTimeout(roll, 1500);
+      }
+    }
+
     if (w === 'cat') cat();
+    else if (w === 'credits') credits();
     else if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
     else if (w === 'tips') { if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }); next(); } tips(); setInterval(tips, 10000); }
     else if (w === 'log') { log(); setInterval(log, 30000); setInterval(() => { at++; showLog(); }, 9000); }

@@ -2,6 +2,12 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-04",
+      "title": "This or that",
+      "text": "A quick weekly vote: pick one of two and see how the crew voted. It's on the home page and at /vote/.",
+      "link": "/vote/"
+    },
+    {
       "date": "2026-12-01",
       "title": "Find your spot on the ship",
       "text": "A six-question quiz that gives you your role on the crew, from Navigator to Pluto's Handler, plus a crew card to post in the Discord.",

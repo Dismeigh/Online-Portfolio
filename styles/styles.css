@@ -4035,6 +4035,37 @@ html:has(.dash-body) { background: var(--ink); }
 
 
 /* Home: More aboard teaser cards */
+/* This or that (home page card and /vote/) */
+.teaser-tot { border-top-color: var(--red); }
+.tot-q { margin: 0.1rem 0 0.7rem; font-family: var(--display, Anton, Impact, sans-serif); font-size: 1.35rem; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.01em; color: var(--paper); }
+.tot-full .tot-q { font-size: clamp(1.6rem, 4vw, 2.3rem); }
+.tot-picks { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; gap: 0.6rem; }
+.tot-or { align-self: center; font-family: var(--typed); color: var(--paper-dim); font-size: 0.9rem; }
+.tot-pick { position: relative; display: grid; align-content: center; justify-items: center; gap: 0.2rem; min-height: 4.4rem; padding: 0.7rem 0.6rem; overflow: hidden;
+  background: rgba(239, 230, 210, 0.05); border: 2px solid rgba(239, 230, 210, 0.3); color: var(--paper); font: 700 1rem/1.25 var(--body, "Work Sans", sans-serif); text-align: center; cursor: pointer;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45); transition: transform 0.15s ease, border-color 0.15s ease; }
+.tot-pick:hover:not(:disabled) { transform: translate(-1px, -1px); border-color: var(--mustard); }
+.tot-pick:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.tot-pick.is-mine { border-color: var(--mustard); background: rgba(227, 169, 47, 0.12); }
+.tot-fill { position: absolute; inset: 0 auto 0 0; background: rgba(227, 169, 47, 0.18); transition: width 0.8s ease; }
+.tot-pick.is-mine .tot-fill { background: rgba(227, 169, 47, 0.32); }
+.tot-label, .tot-pct { position: relative; }
+.tot-pct { font-family: var(--display, Anton, Impact, sans-serif); font-weight: 400; font-size: 1.5rem; color: var(--mustard); }
+.tot-full .tot-pick { min-height: 6.5rem; font-size: 1.15rem; }
+.tot-msg { margin: 0.7rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.tot-empty { margin: 0; font-family: var(--typed); color: var(--paper-dim); }
+.tot-box.tot-full { max-width: 44rem; margin-top: 1.4rem; padding: 1.4rem 1.4rem 1.6rem; background: rgba(20, 17, 15, 0.72); border: 2px solid rgba(239, 230, 210, 0.18); border-top: 6px solid var(--mustard); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.4); }
+.tot-past { max-width: 44rem; margin-top: 1.8rem; }
+.tot-past-h { margin: 0 0 0.6rem; font-family: var(--display, Anton, Impact, sans-serif); font-size: 1.3rem; text-transform: uppercase; }
+.tot-past ol { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.55rem; }
+.tot-past li b { display: block; }
+.tot-past li span { color: var(--paper-dim); }
+.tot-past li span.is-win { color: var(--mustard); font-weight: 700; }
+.tot-vs { font-family: var(--typed); font-size: 0.85rem; }
+.tot-past small { color: var(--paper-dim); }
+.tot-note { max-width: 44rem; margin-top: 1.4rem; font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+@media (max-width: 420px) { .tot-picks { grid-template-columns: 1fr; } .tot-or { justify-self: center; } }
+@media (prefers-reduced-motion: reduce) { .tot-pick, .tot-fill { transition: none; } }
 .teaser-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1.2rem; margin-top: 0.6rem; }
 .teaser-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.2rem 1.3rem 1.3rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--mustard); box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.5); }
 .teaser-log { border-top-color: var(--teal); }
