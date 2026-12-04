@@ -19,8 +19,9 @@
                            messages makes him swat, chat can wake him (&chat=off to stop; only counts messages);
                            welcomes first-time chatters by name (&welcome=off to stop, &test=welcome to preview))
        /overlay/?w=credits End-of-stream credits  (1920 x 1080; collects tonight's chatters, raiders, subs and bits from public
-                           chat while it runs, then rolls when its scene comes on in OBS. Names stay in this source's memory
-                           only. &skip=name1,name2 leaves people out, &speed=40-200 sets scroll speed, &test=1 previews it)
+                           chat while it runs, kept only on the streaming PC. Rolls when you tap "Roll credits" in the
+                           dashboard (Streams tab), when its OBS scene comes on, or when you click it (Meld interactive layer).
+                           &skip=name1,name2 leaves people out, &speed=40-200 sets scroll speed, &test=1 previews it)
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -336,8 +337,21 @@
       const clean = v => String(v || '').replace(/\\s/g, ' ').replace(/\\(.)/g, '$1').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 25);
       const tag = (tags, k) => { const m = new RegExp(`(?:^|;)${k}=([^;]*)`).exec(tags || ''); return m ? m[1] : ''; };
       let chat, raids, subs, gifts, pending, cheers, newbies, games, tipCount, memberCount, seenTip, lastMsg = 0, rolling = false, rolled = false;
-      function reset() { chat = new Map(); raids = new Map(); subs = new Set(); gifts = new Map(); pending = new Map(); cheers = new Map(); newbies = new Set(); games = []; tipCount = 0; memberCount = 0; seenTip = seenTip || new Set(); rolled = false; }
-      reset();
+      function reset() { chat = new Map(); raids = new Map(); subs = new Set(); gifts = new Map(); pending = new Map(); cheers = new Map(); newbies = new Set(); games = []; tipCount = 0; memberCount = 0; seenTip = seenTip || new Set(); rolled = false; save(); }
+      // Kept in this browser layer's own storage on the streaming PC (never sent anywhere), so a reload mid-stream
+      // (some apps reload a layer when its scene comes on) doesn't lose the list
+      const KEY = 'dm-credits';
+      function save() { if (q.get('test') === '1') return; try { localStorage.setItem(KEY, JSON.stringify({ lastMsg, chat: [...chat.values()], raids: [...raids], subs: [...subs], gifts: [...gifts], pending: [...pending], cheers: [...cheers], newbies: [...newbies], games, tipCount, memberCount, seenTip: [...seenTip].slice(-50) })); } catch {} }
+      function load() {
+        try {
+          const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d || Date.now() - (d.lastMsg || 0) > 4 * 3600000) return false;
+          lastMsg = d.lastMsg; chat = new Map(d.chat.map(n => [String(n).toLowerCase(), String(n)])); raids = new Map(d.raids); subs = new Set(d.subs); gifts = new Map(d.gifts); pending = new Map(d.pending);
+          cheers = new Map(d.cheers); newbies = new Set(d.newbies); games = d.games || []; tipCount = d.tipCount || 0; memberCount = d.memberCount || 0; seenTip = new Set(d.seenTip || []);
+          return true;
+        } catch { return false; }
+      }
+      let saveTimer = 0; const saveSoon = () => { clearTimeout(saveTimer); saveTimer = setTimeout(save, 3000); };
+      if (!load()) reset();
       const who = (tags, login) => { const l = String(login || '').toLowerCase(); return skip.has(l) ? '' : (clean(tag(tags, 'display-name')) || clean(login)); };
       function heard(line) {
         let m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #dismeigh /.exec(line);
@@ -362,7 +376,7 @@
         if (!('WebSocket' in window) || q.get('test') === '1') return;
         let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
         ws.onopen = () => { wait = 5000; ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands'); ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
-        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else if (line) heard(line); } };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else if (line) { heard(line); saveSoon(); } } };
         ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
       }
       connect();
@@ -371,6 +385,7 @@
         const l = await get('/api/live'); if (l?.live && l.game && !games.includes(l.game)) games.push(String(l.game).slice(0, 60));
         const t = await get('/api/tips');
         for (const x of t?.tips || []) if (!seenTip.has(x.id)) { seenTip.add(x.id); if (x.kind === 'member') memberCount++; else tipCount++; }
+        save();
       }
       if (q.get('test') !== '1') { poll(); setInterval(poll, 90000); }
 
@@ -400,13 +415,21 @@
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         r.style.transition = still ? 'none' : `transform ${secs}s linear`;
         requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transform = `translateY(-${dist}px)`; }));
-        roll.timer = setTimeout(() => { stage.querySelector('.cr-end').classList.add('on'); rolled = true; roll.clear = setTimeout(() => { if (q.get('test') !== '1') reset(); }, 15 * 60000); }, (still ? 1 : secs) * 1000);
+        roll.timer = setTimeout(() => { stage.querySelector('.cr-end').classList.add('on'); rolled = true; roll.clear = setTimeout(() => { if (q.get('test') !== '1') reset(); }, 15 * 60000); save(); }, (still ? 1 : secs) * 1000);
       }
       function stop() { rolling = false; clearTimeout(roll.timer); stage.replaceChildren(); }
-      // OBS tells the page when its scene comes on (active) or goes off; outside OBS a click starts it
-      const obsOn = e => { if (e.detail?.active || e.detail?.visible) { clearTimeout(roll.clear); stop(); roll(); } else stop(); };
-      window.addEventListener('obsSourceActiveChanged', obsOn);
-      if (!window.obsstudio) document.addEventListener('click', () => { stop(); roll(); });
+      const go = () => { clearTimeout(roll.clear); stop(); roll(); };
+      // Ways to start it: the dashboard's "Roll credits" button (checked every 4 seconds; works with any streaming app),
+      // OBS telling the page its scene came on, or a click (Meld's interactive browser layer, or the preview)
+      let lastRoll = null;
+      async function rollCheck() {
+        const d = await get('/api/credits'); const at = Number(d?.roll) || 0;
+        if (lastRoll !== null && at > lastRoll && Date.now() - at < 120000) go();
+        if (d) lastRoll = Math.max(lastRoll || 0, at);
+      }
+      if (q.get('test') !== '1') { rollCheck(); setInterval(rollCheck, 4000); }
+      window.addEventListener('obsSourceActiveChanged', e => { if (e.detail?.active) go(); else stop(); });
+      if (!window.obsstudio) document.addEventListener('click', go);
       if (q.get('test') === '1') {
         ['SpaceCowgirl', 'EmberlitKnight', 'scooptheavenger', 'LurkingLarry', 'GhostBait99', 'PixelPilot', 'TeaAndTrouble', 'NightOwlNico', 'Bebop_Fan', 'xX_Spike_Xx'].forEach(n => chat.set(n.toLowerCase(), n));
         raids.set('EmberlitKnight', 12); subs.add('SpaceCowgirl'); gifts.set('PixelPilot', 5); cheers.set('GhostBait99', 300); newbies.add('NightOwlNico');

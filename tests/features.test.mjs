@@ -885,3 +885,12 @@ test('credits overlay: listed in the dashboard, names only shown as text', async
   const dash = fs.readFileSync(new URL('../dist/dashboard.js', import.meta.url), 'utf8');
   assert.match(dash, /\['credits', 'End-of-stream credits'/);
 });
+
+test('Roll credits button: signed-in only, overlay reads the time', async () => {
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/credits', {})).status));
+  const before = (await S.visitor().get('/api/credits')).json.roll;
+  const r = await A.post('/api/admin/credits', {});
+  assert.equal(r.status, 200);
+  const after = (await S.visitor().get('/api/credits')).json.roll;
+  assert.ok(after > before && after === r.json.roll);
+});
