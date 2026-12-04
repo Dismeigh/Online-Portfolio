@@ -1,10 +1,6 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
 .ev-schedule li.is-past{ opacity: 0.55; }
-#login-form .dash-btn{ margin-top: 1rem; }
-html:has(.dash-body){ background: var(--ink); }
 #setup-form input{ max-width: 12rem; letter-spacing: 0.3em; font-size: 1.3rem; }
-#setup-form .dash-btn, #code-wrap + .dash-btn{ margin-top: 0.8rem; }
-.dash-body, html:has(.dash-body){ background: var(--ink) none !important; }
 #tu-target{ max-width: 10rem; }
 #bk-form{ margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
 #bk-file{ padding: 0.6rem; width: 100%; color: var(--paper); }

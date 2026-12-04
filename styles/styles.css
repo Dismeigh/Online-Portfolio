@@ -4035,6 +4035,41 @@ html:has(.dash-body) { background: var(--ink); }
 
 
 /* Home: More aboard teaser cards */
+/* Ghost tracker page (/ghosts/) */
+.gh-how { max-width: 48rem; margin: 1.2rem 0 1.4rem; padding: 1rem 1.2rem; background: rgba(63, 143, 140, 0.12); border-left: 6px solid var(--teal); }
+.gh-how h2 { margin: 0 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; }
+.gh-how p { margin: 0; }
+.gh-how code { padding: 0 0.3rem; background: rgba(0, 0, 0, 0.35); font-family: var(--typed); color: var(--mustard); }
+.gh-empty { font-family: var(--typed); color: var(--paper-dim); }
+.gh-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.8rem; margin: 0 0 1.4rem; padding: 0; list-style: none; }
+.gh-tiles li { display: grid; gap: 0.2rem; padding: 0.9rem 1rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 5px solid var(--mustard); box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45); }
+.gh-tiles b { font-family: var(--display); font-weight: 400; font-size: 2.2rem; line-height: 1; color: var(--paper); }
+.gh-tiles span { font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.gh-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.gh-card { padding: 1rem 1.2rem 1.1rem; background: var(--ink-2); border: 2px solid var(--line); box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45); }
+.gh-card h2 { margin: 0 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.35rem; text-transform: uppercase; color: var(--paper); }
+.gh-wide { margin-bottom: 1rem; }
+.gh-score { display: flex; align-items: baseline; justify-content: center; gap: 1rem; margin: 0.4rem 0; font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; }
+.gh-score b { font-size: 3rem; color: var(--mustard); font-weight: 400; }
+.gh-score i { font-family: var(--typed); font-style: normal; color: var(--paper-dim); }
+.gh-small { margin: 0.5rem 0 0; font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.gh-lb { margin: 0; padding-left: 1.6rem; display: grid; gap: 0.35rem; }
+.gh-lb li { display: grid; grid-template-columns: 1fr auto auto; gap: 0.6rem; align-items: baseline; }
+.gh-lb li::marker { font-family: var(--display); color: var(--mustard); }
+.gh-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.gh-lb b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; color: var(--mustard); }
+.gh-of, .gh-x, .gh-meta { font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.gh-none { list-style: none; margin-left: -1.6rem; font-family: var(--typed); color: var(--paper-dim); }
+.gh-list { margin: 0 0 0.5rem; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
+.gh-list .gh-none { margin-left: 0; }
+.gh-table-wrap { overflow-x: auto; }
+.gh-table { width: 100%; border-collapse: collapse; }
+.gh-table th, .gh-table td { padding: 0.35rem 0.5rem; border-bottom: 1px dashed var(--line); text-align: left; }
+.gh-table thead th { font-family: var(--typed); font-weight: 400; font-size: 0.85rem; color: var(--paper-dim); }
+.gh-recent { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.5rem; }
+.gh-recent .gh-meta { display: block; }
+.gh-ok { color: var(--teal); font-weight: 700; }
+.gh-no { color: var(--red); }
 /* This or that (home page card and /vote/) */
 .teaser-tot { border-top-color: var(--red); }
 .tot-q { margin: 0.1rem 0 0.7rem; font-family: var(--display, Anton, Impact, sans-serif); font-size: 1.35rem; line-height: 1.15; text-transform: uppercase; letter-spacing: 0.01em; color: var(--paper); }

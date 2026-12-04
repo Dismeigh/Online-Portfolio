@@ -1,0 +1,29 @@
+/* Ghost logger (/dashboard/ghosts/) */
+.gl-pill { display: inline-block; margin-left: 0.4rem; padding: 0.15rem 0.6rem 0.05rem; font-size: 0.95rem; vertical-align: middle; background: rgba(239, 230, 210, 0.12); color: var(--paper-dim); letter-spacing: 0.04em; }
+.gl-pill[data-state="open"] { background: var(--mustard); color: var(--ink); }
+.gl-pill[data-state="locked"] { background: var(--red); color: var(--paper); }
+.gl-chat { font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.gl-chat[data-ok] { color: var(--teal); }
+.gl-window select { width: auto; min-height: 2rem; padding: 0 0.4rem; display: inline-block; }
+.gl-tally { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 0.8rem; padding: 0; list-style: none; }
+.gl-tally li { padding: 0.35rem 0.7rem; background: rgba(239, 230, 210, 0.06); border: 1px solid var(--line); }
+.gl-tally li b { color: var(--mustard); margin-right: 0.3rem; }
+.gl-tally .gl-total { border: 0; background: none; color: var(--paper-dim); font-family: var(--typed); }
+.gl-set { margin: 0 0 1rem; padding: 0; border: 0; }
+.gl-set legend { margin-bottom: 0.45rem; font-weight: 700; }
+.gl-set legend span { font-weight: 400; color: var(--paper-dim); font-size: 0.9rem; }
+.gl-ghosts { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.4rem; }
+.gl-g { min-height: 3rem; padding: 0.3rem; border: 2px solid rgba(239, 230, 210, 0.25); background: rgba(239, 230, 210, 0.04); color: var(--paper); font: 400 1.05rem/1.1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; cursor: pointer; }
+.gl-small .gl-g { min-height: 2.4rem; font-size: 0.92rem; }
+.gl-g:hover, .gl-g:focus-visible { border-color: var(--mustard); }
+.gl-g:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.gl-g.is-on { background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+#gl-guess .gl-g.is-on { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+.gl-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0 0.8rem; margin-bottom: 0.6rem; }
+@media (max-width: 640px) { .gl-row { grid-template-columns: 1fr; } }
+.gl-died { margin: 0.2rem 0 1rem; font-size: 1.05rem; }
+.gl-crew { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.gl-c { min-height: 2.4rem; padding: 0 0.8rem; border: 2px solid rgba(239, 230, 210, 0.25); background: none; color: var(--paper); font-weight: 600; cursor: pointer; }
+.gl-c[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); }
+.gl-save { min-height: 3.4rem; padding: 0 2rem; font-size: 1.25rem; }
+.gl-sum { margin: 0 0 0.6rem; font-family: var(--typed); color: var(--mustard); }

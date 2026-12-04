@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-04",
+      "title": "Ghost tracker",
+      "text": "Every Phasmophobia hunt on stream gets logged: the real ghost, my guess, and chat's guesses. Type a ghost's name in chat while guessing is open to get on the leaderboard.",
+      "link": "/ghosts/"
+    },
+    {
+      "date": "2026-12-04",
       "title": "This or that",
       "text": "A quick weekly vote: pick one of two and see how the crew voted. It's on the home page and at /vote/.",
       "link": "/vote/"

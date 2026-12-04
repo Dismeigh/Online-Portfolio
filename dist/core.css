@@ -919,7 +919,11 @@ html.search-open{ overflow: hidden; }
 .goal-foot{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; color: var(--paper-dim); font-size: 0.95rem; }
 .goal-foot b{ color: var(--paper); }
 @media (prefers-reduced-motion: reduce){.goal-bar span{ transition: none; }}
+#login-form .dash-btn{ margin-top: 1rem; }
+html:has(.dash-body){ background: var(--ink); }
+#setup-form .dash-btn, #code-wrap + .dash-btn{ margin-top: 0.8rem; }
 #login, #setup{ border-top-color: var(--red); max-width: 34rem; }
+.dash-body, html:has(.dash-body){ background: var(--ink) none !important; }
 .site-banner{ position: relative; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.45rem 3.2rem 0.45rem 1rem; background: var(--mustard); color: var(--ink); text-align: center; font-weight: 600; }
 .site-banner p{ margin: 0; }
 .site-banner a{ color: var(--ink); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }

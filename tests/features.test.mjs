@@ -894,3 +894,65 @@ test('Roll credits button: signed-in only, overlay reads the time', async () => 
   const after = (await S.visitor().get('/api/credits')).json.roll;
   assert.ok(after > before && after === r.json.roll);
 });
+
+test('ghost tracker: ghost lists match, chat matching rules', async () => {
+  const { GHOSTS } = await import('../lib/ghosts.js');
+  await import('../dist/ghostmatch.js');
+  const M = globalThis.GhostMatch;
+  assert.deepEqual(M.GHOSTS, GHOSTS, 'dist/ghostmatch.js and lib/ghosts.js list the same ghosts');
+  assert.equal(M.match('demon'), 'Demon'); assert.equal(M.match('WRAITH!!'), 'Wraith'); assert.equal(M.match('mimic'), 'The Mimic');
+  assert.equal(M.match('obaki'), 'Obake', 'close misspelling'); assert.equal(M.match('Kappa demon', '25:0-4'), 'Demon', 'emotes ignored');
+  assert.equal(M.match('that demon last round was wild'), null, 'only a bare ghost name counts');
+  assert.equal(M.match('onii'), null, 'short names must be exact');
+});
+
+test('ghost tracker: window, logging with chat guesses, scoring, leaderboard, hiding and deleting', async () => {
+  const v = S.visitor();
+  assert.ok([401, 403].includes((await v.post('/api/admin/ghosts', { action: 'open' })).status), 'only Dismeigh can run it');
+  let r = await A.post('/api/admin/ghosts', { action: 'open' });
+  assert.equal(r.status, 200); assert.equal(r.json.window.state, 'open');
+  assert.equal((await v.get('/api/ghosts')).json.window.state, 'open', 'the overlay sees it');
+  // Bad rounds
+  assert.equal((await A.post('/api/admin/ghosts', { action: 'log', ghost: 'Casper' })).status, 400);
+  // Log a round with chat guesses (one bad login and one bad ghost are dropped)
+  r = await A.post('/api/admin/ghosts', { action: 'log', ghost: 'Demon', guess: 'Oni', map: 'Prison', level: 'Professional', died: true, money: 140, crew: ['EmberlitKnight'],
+    guesses: { spacecowgirl: { name: 'SpaceCowgirl', ghost: 'Demon' }, pixelpilot: { name: 'PixelPilot', ghost: 'Oni' }, 'bad login!': { name: 'x', ghost: 'Demon' }, ghostbait: { name: 'GhostBait', ghost: 'Casper' } } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.chatN, 2); assert.equal(r.json.chatRight, 1);
+  assert.equal(r.json.window.state, 'open', 'next round opens by itself');
+  r = await A.post('/api/admin/ghosts', { action: 'log', ghost: 'Wraith', guess: 'Wraith', guesses: { spacecowgirl: { name: 'SpaceCowgirl', ghost: 'Wraith' }, pixelpilot: { name: 'PixelPilot', ghost: 'Wraith' } }, next: false });
+  assert.equal(r.json.window.state, 'closed');
+  // Guesses sent while guessing is closed don't count
+  r = await A.post('/api/admin/ghosts', { action: 'log', ghost: 'Jinn', guesses: { latecomer: { name: 'Latecomer', ghost: 'Jinn' } } });
+  assert.equal(r.json.chatN, 0);
+  const late = r.json.id;
+  let s = (await v.get('/api/ghosts?stats=1')).json.stats;
+  assert.equal(s.total, 3); assert.equal(s.guessed, 2); assert.equal(s.right, 1); assert.equal(s.accuracy, 50); assert.equal(s.best, 1);
+  assert.equal(s.deaths, 1); assert.equal(s.money, 140);
+  assert.deepEqual(s.vs, { rounds: 2, dismeigh: 1, chat: 2 });
+  assert.deepEqual(s.board[0], { name: 'SpaceCowgirl', right: 2, total: 2, pct: 100 });
+  assert.ok(s.mixups.some(m => m.ghost === 'Demon' && m.as === 'Oni'));
+  assert.deepEqual(s.recent.find(x => x.ghost === 'Demon').crew, ['EmberlitKnight']);
+  // Hide someone from the board
+  await A.post('/api/admin/ghosts', { action: 'hide', login: 'spacecowgirl' });
+  s = (await v.get('/api/ghosts?stats=1')).json.stats;
+  assert.ok(!s.board.some(x => x.name === 'SpaceCowgirl'));
+  assert.equal(s.vs.chat, 2, 'hidden names still count for chat');
+  await A.post('/api/admin/ghosts', { action: 'unhide', login: 'spacecowgirl' });
+  // Lock happens by time
+  await A.post('/api/admin/ghosts', { action: 'lockmins', minutes: 1 });
+  await A.post('/api/admin/ghosts', { action: 'open' });
+  await S.db.prepare("UPDATE site_settings SET value = json_set(value, '$.lockAt', 1) WHERE key = 'ghost:window'").run();
+  assert.equal((await v.get('/api/ghosts')).json.window.state, 'locked');
+  await A.post('/api/admin/ghosts', { action: 'stop' });
+  // Delete a round
+  r = await A.post('/api/admin/ghosts', { action: 'delete', id: late });
+  assert.equal(r.json.stats.total, 2);
+  // Pages
+  assert.equal((await fetch(S.url + '/ghosts/')).status, 200);
+  const ov = await (await fetch(S.url + '/overlay/?w=ghost')).text();
+  assert.match(ov, /function ghost\(\)/);
+  const lg = await fetch(S.url + '/dashboard/ghosts/');
+  assert.match(lg.headers.get('Content-Security-Policy'), /wss:\/\/irc-ws\.chat\.twitch\.tv/, 'the logger may read chat');
+  assert.doesNotMatch((await fetch(S.url + '/ghosts/')).headers.get('Content-Security-Policy'), /irc-ws/, 'the public page may not');
+});

@@ -22,6 +22,9 @@
                            chat while it runs, kept only on the streaming PC. Rolls when you tap "Roll credits" in the
                            dashboard (Streams tab), when its OBS scene comes on, or when you click it (Meld interactive layer).
                            &skip=name1,name2 leaves people out, &speed=40-200 sets scroll speed, &test=1 previews it)
+       /overlay/?w=ghost   Ghost guessing strip   (suggested 440 x 130 in the top-left corner; shows chat's top ghost guesses while
+                           guessing is open, one line once it locks, and the result for 10 seconds after a round is logged.
+                           Hidden otherwise. Reads public chat (read-only). &test=1 previews it)
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -92,11 +95,24 @@
     .cr-end.on { opacity: 1; }
     .cr-end .cr-big { font-size: 120px; }
     .cr-end .cr-line { font-family: "Special Elite", monospace; color: var(--dim); }
+    /* Ghost guessing strip */
+    .ov-ghost { display: inline-block; min-width: 300px; max-width: calc(100% - 24px); padding: 10px 16px 12px; border-left-color: var(--teal); }
+    .ov-ghost .k { font-size: 15px; }
+    .ov-ghost .gt { float: right; margin-left: 14px; font: 400 18px/1.6 "Special Elite", monospace; color: var(--dim); }
+    .ov-ghost .gl { margin: 6px 0 0; font: 600 22px/1.25 "Work Sans", sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ov-ghost .gl b { color: var(--mustard); font: 400 24px Anton, Impact, sans-serif; letter-spacing: 0.02em; text-transform: uppercase; }
+    .ov-ghost .gl i { font-style: normal; color: var(--dim); margin: 0 6px; }
+    .ov-ghost.small { padding: 6px 14px 7px; }
+    .ov-ghost.small .gl { margin: 0; font-size: 19px; }
+    .ov-ghost.result { border-left-color: var(--mustard); animation: tipIn 0.6s cubic-bezier(.2, 1.4, .4, 1); }
+    .ov-ghost.result .t { margin-top: 4px; font-size: 32px; }
+    .ov-ghost .tick { animation: pop 0.6s ease; }
     @keyframes pop { 0% { transform: scale(0.96); } 50% { transform: scale(1.02); } 100% { transform: none; } }
   </style>
 </head>
 <body>
   <div class="ov" id="ov" hidden></div>
+  <script src="/ghostmatch.js?v=1"></script>
   <script>
   (() => {
     const q = new URLSearchParams(location.search), w = q.get('w') || 'goal', box = document.getElementById('ov');
@@ -438,8 +454,70 @@
       }
     }
 
+    // Ghost guessing strip (top-left). While guessing is open (started from the ghost logger), chat types a ghost name to
+    // guess; this shows chat's top picks, then one line once guesses lock, then the answer for 10 seconds after the round
+    // is logged. It reads public chat anonymously (read-only) just to count guesses; the real scores come from the logger.
+    function ghost() {
+      const match = window.GhostMatch?.match; if (!match) return;
+      const test = q.get('test') === '1';
+      let win = { state: 'closed' }, lastId = null, showUntil = 0, result = null, S = { opened: 0, g: {} };
+      try { S = JSON.parse(localStorage.getItem('dm-ghost-strip') || 'null') || S; } catch {}
+      const keep = () => { try { if (!test) localStorage.setItem('dm-ghost-strip', JSON.stringify(S)); } catch {} };
+      const open = () => win.state === 'open' && Date.now() < win.lockAt;
+      const tallyOf = () => { const t = new Map(); for (const v of Object.values(S.g)) t.set(v, (t.get(v) || 0) + 1); return [...t].sort((a, b) => b[1] - a[1]); };
+      const name = g => esc(String(g).replace(/^The /, ''));
+      let lastHtml = '';
+      function draw() {
+        const now = Date.now(); let cls = 'ov ov-ghost', html = '';
+        if (result && now < showUntil) {
+          const r = result; cls += ' result';
+          html = `<span class="k">It was&hellip;</span><p class="t">${esc(r.ghost)}!</p><p class="gl">Chat: <b>${r.chatRight}</b> of ${r.chatN} right${r.guess ? `<i>&middot;</i>Dismeigh ${r.right ? '&#10003;' : `&#10007; (${name(r.guess)})`}` : ''}</p>`;
+        } else if (open()) {
+          const left = Math.max(0, win.lockAt - now), t = tallyOf().slice(0, 3);
+          html = `<span class="gt">${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}</span><span class="k">Chat: guess the ghost</span><p class="gl">${t.length ? t.map(([g, n]) => `<b>${name(g)}</b> ${n}`).join('<i>&middot;</i>') : 'Type a ghost name in chat!'}</p>`;
+        } else if (win.state === 'locked' || (win.state === 'open' && !open())) {
+          const t = tallyOf(), total = Object.keys(S.g).length; cls += ' small';
+          html = `<p class="gl">${t.length ? `Chat locked in: <b>${name(t[0][0])}</b> (${t[0][1]} of ${total})` : 'Guesses locked'}</p>`;
+        }
+        if (!html) { box.hidden = true; lastHtml = ''; return; }
+        if (html !== lastHtml) { box.className = cls; box.innerHTML = html; lastHtml = html; }
+        box.hidden = false;
+      }
+      async function poll() {
+        const d = test ? null : await get('/api/ghosts'); if (!d) return;
+        win = d.window || { state: 'closed' };
+        if (win.state !== 'closed' && win.opened !== S.opened) { S = { opened: win.opened, g: {} }; keep(); }
+        const L = d.last;
+        if (L && lastId !== null && L.id !== lastId) { result = L; showUntil = Date.now() + 10000; }
+        if (L && lastId === null && Date.now() - L.at < 15000) { result = L; showUntil = L.at + 15000; }
+        lastId = L ? L.id : 0;
+        draw();
+      }
+      const tag = (tags, k) => { const m = new RegExp(`(?:^|;)${k}=([^;]*)`).exec(tags || ''); return m ? m[1] : ''; };
+      let wait = 5000;
+      function connect() {
+        if (test || !('WebSocket' in window)) return;
+        let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
+        ws.onopen = () => { wait = 5000; ws.send('CAP REQ :twitch.tv/tags'); ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) {
+          if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
+          const m = /^@(\S+) :(\w+)!\S+ PRIVMSG #dismeigh :(.*)$/.exec(line); if (!m || !open() || m[2].toLowerCase() === 'dismeigh') continue;
+          const g = match(m[3], tag(m[1], 'emotes')); if (!g) continue;
+          S.g[m[2].toLowerCase()] = g; keep(); draw();
+        } };
+        ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
+      }
+      if (test) {
+        win = { state: 'open', opened: 1, lockAt: Date.now() + 272000 }; S = { opened: 1, g: { a: 'Demon', b: 'Demon', c: 'Demon', d: 'Wraith', e: 'Wraith', f: 'Jinn' } };
+        setTimeout(() => { win.lockAt = Date.now() - 1; win.state = 'locked'; draw(); }, 6000);
+        setTimeout(() => { result = { ghost: 'Demon', guess: 'Wraith', right: false, chatN: 6, chatRight: 3 }; showUntil = Date.now() + 10000; draw(); }, 11000);
+      }
+      poll(); setInterval(poll, 3000); setInterval(draw, 1000); connect(); draw();
+    }
+
     if (w === 'cat') cat();
     else if (w === 'credits') credits();
+    else if (w === 'ghost') ghost();
     else if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
     else if (w === 'tips') { if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }); next(); } tips(); setInterval(tips, 10000); }
     else if (w === 'log') { log(); setInterval(log, 30000); setInterval(() => { at++; showLog(); }, 9000); }
