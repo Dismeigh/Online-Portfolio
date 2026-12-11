@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
-  <link rel="stylesheet" href="/dashboard.css?v=37">
+  <link rel="stylesheet" href="/dashboard.css?v=38">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -658,6 +658,13 @@
           <p class="dash-hint">Made from your Streams tab. Skipped nights show as off.</p>
         </section>
       
+        <section class="dash-card dash-card-sk" aria-labelledby="sk-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Consistency</p><h2 id="sk-h">Streaming streak</h2></div></div>
+          <div class="sk-row"><p class="sk-num"><b id="sk-cur">0</b><span>week streak</span></p><p class="sk-num sk-small"><b id="sk-best">0</b><span>best</span></p></div>
+          <p class="dash-note" id="sk-week"></p>
+          <label class="dash-check"><input type="checkbox" id="sk-public"> Show it on the home page (only from 2 weeks up)</label>
+          <p class="dash-msg" id="sk-msg" role="status"></p>
+        </section>
         <section class="dash-card dash-card-cp" aria-labelledby="cp-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">With the Crew</p><h2 id="cp-h">Collab planner</h2></div><button type="button" class="dash-btn dash-small" id="cp-reload">Refresh</button></div>
           <p class="dash-note">List a few possible nights and who you want to collab with. Each friend gets their own private link to tap yes, maybe or no. You see where everyone overlaps, then pick a night and add it to your schedule in one tap. Plans clear themselves 2 weeks after their last night.</p>
@@ -765,7 +772,7 @@
             <label><input type="checkbox" value="health" checked> <span>Something on the site breaks <small>(YouTube feed, stream calendar, Twitch check)</small></span></label>
             <label><input type="checkbox" value="quote" checked> <span>New quote requests <small>(from the Work page form)</small></span></label>
             <label><input type="checkbox" value="ask" checked> <span>New questions for the captain <small>(from the Ask page)</small></span></label>
-            <label><input type="checkbox" value="collab" checked> <span>New collab requests <small>(from the press kit page)</small></span></label>
+            <label><input type="checkbox" value="collab" checked> <span>New collab requests <small>(from the press kit page, and friends answering a collab plan)</small></span></label>
             <label><input type="checkbox" value="suggest" checked> <span>New quote and clip suggestions <small>(from viewers)</small></span></label>
             <label><input type="checkbox" value="feedback" checked> <span>New site feedback <small>(bugs and ideas from the footer)</small></span></label>
             <label><input type="checkbox" value="milestone" checked> <span>Visitor milestones <small>(1,000 visitors and so on)</small></span></label>
@@ -799,7 +806,7 @@
             <label><input type="checkbox" value="goal"> <span>Goal milestones</span></label>
             <label><input type="checkbox" value="health"> <span>Something on the site breaks</span></label>
             <label><input type="checkbox" value="quote"> <span>New quote requests</span></label>
-            <label><input type="checkbox" value="collab"> <span>Collab requests and game night sign-ups</span></label>
+            <label><input type="checkbox" value="collab"> <span>Collab requests, collab plan answers and game night sign-ups</span></label>
           </fieldset>
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="qh-save">Save quiet hours</button></div>
           <p class="dash-msg" id="qh-msg" role="status"></p>
@@ -1070,6 +1077,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=102" defer></script>
+  <script src="/dashboard.js?v=103" defer></script>
 </body>
 </html>

@@ -238,6 +238,11 @@
 .dash-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
 @media (max-width: 560px) { .dash-2col { grid-template-columns: 1fr; } }
 .dash-card-tot .dash-bars li { grid-template-columns: minmax(6rem, 13rem) 1fr 2.5rem; }
+.sk-row { display: flex; gap: 2rem; align-items: baseline; margin: 0.2rem 0 0.4rem; }
+.sk-num { margin: 0; display: grid; }
+.sk-num b { font-family: var(--display); font-weight: 400; font-size: 3.6rem; line-height: 1; color: var(--mustard); }
+.sk-small b { font-size: 2rem; color: var(--paper); }
+.sk-num span { font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
 .cp-new { margin-top: 0.8rem; }
 .cp-new > summary { display: inline-flex; list-style: none; cursor: pointer; }
 .cp-new > summary::-webkit-details-marker { display: none; }

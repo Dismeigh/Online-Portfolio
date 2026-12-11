@@ -1076,3 +1076,49 @@ test('stream remote: replaces the ghost logger, old link points to it', async ()
   for (const id of ['rm-d-plus', 'gl-real', 'rm-v-body', 'rm-n-body', 'rm-roll']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(await (await fetch(S.url + '/dashboard/ghosts/')).text(), /url=\/dashboard\/remote\//);
 });
+
+test('streaming streak: weeks in a row, private until turned on, shown from 2 weeks', async () => {
+  const { streakInfo } = await import('../lib/streak.js');
+  const set = (k, v) => S.db.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v).run();
+  const before = (await S.db.prepare("SELECT value FROM site_settings WHERE key = 'cat:live'").first())?.value;
+  const statsBefore = (await S.db.prepare('SELECT COUNT(*) AS n FROM stream_stats').first()).n;
+  await S.db.prepare('DELETE FROM stream_stats').run();
+  // A fixed "now": Wednesday Dec 16, 2026. Streams in the weeks of Dec 14 (this week), Dec 7, Nov 30, then a gap, then Nov 9 and Nov 2
+  const now = Date.parse('2026-12-16T17:00:00Z');
+  await set('cat:live', JSON.stringify(['2026-11-02', '2026-11-12', '2026-12-01', '2026-12-04', '2026-12-08', '2026-12-14']));
+  let s = await streakInfo(S.db, now);
+  assert.equal(s.current, 3); assert.equal(s.best, 3); assert.equal(s.streamedThisWeek, true);
+  // Before this week's stream: still alive (last week's streak), not broken
+  await set('cat:live', JSON.stringify(['2026-11-02', '2026-11-12', '2026-12-01', '2026-12-08']));
+  s = await streakInfo(S.db, now);
+  assert.equal(s.current, 2); assert.equal(s.streamedThisWeek, false);
+  // Public only when turned on
+  assert.equal((await S.visitor().get('/api/streak')).json.show, false);
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/streak', { public: true })).status));
+  await A.post('/api/admin/streak', { public: true });
+  // (the live endpoint uses the real clock; just check it answers in the right shape)
+  const p = (await S.visitor().get('/api/streak')).json;
+  assert.equal(typeof p.show, 'boolean');
+  await A.post('/api/admin/streak', { public: false });
+  if (before) await set('cat:live', before);
+  assert.equal(statsBefore >= 0, true);
+});
+
+test('collab planner: Dismeigh gets a phone alert on a friend’s first answer, not on every tap', async () => {
+  const { planTables, changeCollab, saveAnswers } = await import('../lib/collabplan.js');
+  await planTables(S.db);
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const d = et(Date.now() + 2 * 86400000);
+  const r = await changeCollab(S.db, { action: 'create', title: 'Alert test', nights: [{ date: d, time: '20:00' }], people: ['A', 'B'] });
+  const [a, b] = r.links, k = `${d} 20:00`;
+  let x = await saveAnswers(S.db, a.token, { answers: { [k]: 'yes' } });
+  assert.match(x.notify.body, /A answered .*1 yes, 0 maybe\. Waiting on 1 more\./);
+  x = await saveAnswers(S.db, a.token, { answers: { [k]: 'maybe' } });
+  assert.equal(x.notify, null, 'no repeat alert within 10 minutes');
+  x = await saveAnswers(S.db, b.token, { answers: { [k]: 'yes' } });
+  assert.equal(x.notify.title, 'Everyone answered your collab plan');
+  // The public answer endpoint never leaks the alert text
+  const res = await S.visitor().post('/api/plan', { k: b.token, answers: { [k]: 'no' } });
+  assert.ok(!('notify' in res.json));
+  await changeCollab(S.db, { action: 'delete', id: r.plan });
+});

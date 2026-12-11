@@ -131,6 +131,7 @@
   animation: statusBlink 1.8s ease-in-out infinite;
 }
 .next-stream strong{ display: grid; gap: 0.15rem; justify-items: end; }
+.streak-row b{ color: var(--mustard); }
 .stream-late{ border-left-color: var(--mustard); background: linear-gradient(90deg, rgba(224, 170, 50, 0.2), var(--ink-2) 70%); }
 .stream-late > span{ color: var(--mustard); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 .stream-late strong{ display: grid; gap: 0.15rem; justify-items: end; }

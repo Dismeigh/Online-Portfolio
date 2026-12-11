@@ -53,6 +53,13 @@ if (!window.__dismeighErrors) {
     refreshStreamStatus();
     window.setInterval(refreshStreamStatus, 120000);
 
+    // Streaming streak (only when Dismeigh chose to show it, from 2 weeks up)
+    fetch('/api/streak').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d?.show) return;
+      document.getElementById('streak-weeks').textContent = String(Number(d.weeks) || 0);
+      document.getElementById('streak-row').hidden = false;
+    }).catch(() => {});
+
     // Stream schedule from the calendar (served by functions/api/schedule.js on Cloudflare Pages).
     // Fills the "Next Stream" console row and the weekly Episode Guide board.
     const nextStreamRow = document.getElementById('next-stream');
