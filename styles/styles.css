@@ -4050,6 +4050,8 @@ html:has(.dash-body) { background: var(--ink); }
 .dp-early { margin: 0.8rem 0 0; padding: 0.4rem 0.7rem; background: rgba(196, 64, 47, 0.12); border-left: 4px solid var(--red); font-family: var(--typed); font-size: 0.85rem; }
 .dp-head { margin: 1rem 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.02; text-transform: uppercase; text-align: center; }
 .dp-deck { margin: 0 auto 1rem; max-width: 42rem; text-align: center; font-family: var(--typed); font-size: 1.02rem; }
+.dp-paper.is-print .dp-cols { columns: 3; }
+.dp-paper.is-print { max-width: none; box-shadow: none; }
 .dp-cols { columns: 3 15rem; column-gap: 1.6rem; column-rule: 1px solid rgba(29, 25, 21, 0.35); border-top: 2px solid #1d1915; padding-top: 0.8rem; }
 .dp-story { break-inside: avoid; margin: 0 0 1.1rem; }
 .dp-k { margin: 0 0 0.2rem; font-family: var(--typed); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--red); }
@@ -4084,7 +4086,8 @@ html:has(.dash-body) { background: var(--ink); }
   html:has(.dp-paper), body:has(.dp-paper) { background: #fff !important; color-scheme: light; }
   body:has(.dp-paper) > :not(.site-wrapper), body:has(.dp-paper) .site-nav, body:has(.dp-paper) .footer, .dp-share, .dp-write, .dp-archive { display: none !important; }
   body:has(.dp-paper) .split-main, .dp-section { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
-  .dp-paper { max-width: none; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .dp-paper { max-width: none; box-shadow: none; margin: 0 auto !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }
+  .dp-paper .dp-story, .dp-puzzle { break-inside: avoid; }
 }
 .dp-write a { color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
 .dp-archive { max-width: 60rem; margin: 1.6rem auto 0; }
@@ -4694,3 +4697,17 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .split-main .rec-kind-tag { margin: 0 0 0.25rem; font-family: var(--typed); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mustard); }
 .watch-item.is-next { border-top-color: var(--red); }
 .is-next .watch-badge { background: var(--red); color: var(--paper); }
+
+/* Dispatch: the covers wall (every issue as a little front page) */
+.dp-covers { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 1rem !important; }
+.dp-cover a { position: relative; display: flex; flex-direction: column; gap: 0.35rem; height: 100%; min-height: 13rem; padding: 0.6rem 0.65rem 0.75rem; background: #efe6d2; color: #1d1915; text-decoration: none; box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45); transition: transform 0.15s ease; }
+.dp-cover a:hover, .dp-cover a:focus-visible { transform: translateY(-3px) rotate(-0.6deg); }
+.dp-cover a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+.dp-cover-mast { padding-bottom: 0.2rem; border-bottom: 3px double #1d1915; font-family: var(--display); font-size: 0.95rem; line-height: 1; text-transform: uppercase; text-align: center; }
+.dp-cover-line { font-family: var(--typed); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; color: #4a3e35; }
+.dp-cover img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border: 2px solid #1d1915; filter: sepia(0.15); }
+.dp-cover-head { font-family: var(--display); font-size: 1.35rem; line-height: 1.05; text-transform: uppercase; overflow-wrap: anywhere; }
+.has-photo .dp-cover-head { font-size: 1rem; }
+.dp-cover-ribbon { align-self: center; padding: 0.05rem 0.45rem; background: var(--red); color: #fff; font-family: var(--typed); font-size: 0.65rem; text-transform: uppercase; }
+.dp-cover-here { margin-top: auto; font-family: var(--typed); font-size: 0.72rem; text-transform: uppercase; color: var(--red); }
+.dp-cover.is-here a { outline: 3px solid var(--mustard); outline-offset: 3px; }

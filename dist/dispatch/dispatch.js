@@ -38,7 +38,18 @@
     S.push(story('Classifieds', '', `<p class="dp-ad">${esc(d.classified)}</p><p class="dp-ad">NOW PLAYING on the ship&rsquo;s speakers: music by <b>Xssy</b>.</p>`));
     $('dp-cols').innerHTML = S.join('');
     puzzle(d);
-    if (d.months.length > 1) { $('dp-archive').hidden = false; $('dp-issues').innerHTML = d.months.map(x => `<li>${x === d.month ? `<b>${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</b>` : `<a href="/dispatch/?m=${x}">${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</a>`}</li>`).join(''); }
+    // The covers wall: every issue as a little front page (photo, or the headline in big type), newest first
+    const covers = (d.covers || []).filter(c => /^\d{4}-\d{2}$/.test(c.month));
+    if (covers.length) {
+      $('dp-archive').hidden = false;
+      $('dp-issues').innerHTML = covers.map(c => {
+        const here = c.month === d.month, photo = /^\/api\/dispatchphoto\?m=\d{4}-\d{2}&v=\d+$/.test(c.photo || '') ? c.photo : '';
+        return `<li class="dp-cover${here ? ' is-here' : ''}${photo ? ' has-photo' : ''}"><a href="/dispatch/?m=${c.month}"${here ? ' aria-current="page"' : ''}>
+          <span class="dp-cover-mast">The Dismeigh Dispatch</span><span class="dp-cover-line">No. ${Number(c.issue) || ''} &middot; ${esc(c.name)}</span>
+          ${c.early ? '<span class="dp-cover-ribbon">Early edition</span>' : ''}${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async">` : ''}<span class="dp-cover-head">${esc(c.headline)}</span>
+          ${here ? '<span class="dp-cover-here">Reading now</span>' : ''}</a></li>`;
+      }).join('');
+    }
   }).catch(() => { $('dp-date').textContent = 'The presses jammed. Try again in a bit.'; });
 
   // Word search: tap a word's first letter, then its last. Found words are remembered on this device for that issue.
@@ -85,7 +96,18 @@
     $('dp-native').hidden = false;
     $('dp-native').addEventListener('click', () => { if (issue) navigator.share({ title: `The Dismeigh Dispatch, ${issue.name}`, text: issue.headline, url: link() }).catch(() => {}); });
   }
-  $('dp-pdf')?.addEventListener('click', () => { say('In the print window, pick “Save as PDF” as the printer.'); setTimeout(() => window.print(), 50); });
+  // Save as PDF / print: the whole issue is scaled to fit on one US Letter page (8.5 x 11 in, 0.4 in margins)
+  const PAGE_W = 7.7 * 96, PAGE_H = 9.9 * 96;  // a little room to spare
+  const fitPage = () => {
+    const p = $('dp-paper'); if (!p) return;
+    p.classList.add('is-print'); let z = 1;
+    for (let i = 0; i < 4; i++) { p.style.zoom = ''; p.style.width = `${PAGE_W / z}px`; z = Math.min(1, PAGE_H / p.scrollHeight); }
+    p.style.width = `${PAGE_W / z}px`; p.style.zoom = String(z);
+  };
+  const unfit = () => { const p = $('dp-paper'); if (p) { p.style.zoom = ''; p.style.width = ''; p.classList.remove('is-print'); } };
+  addEventListener('beforeprint', fitPage); addEventListener('afterprint', unfit);
+  window.dismeighFitPage = fitPage;  // also used by the site's own page check
+  $('dp-pdf')?.addEventListener('click', () => { say('In the print window, pick “Save as PDF” as the printer. It fits on one page.'); fitPage(); setTimeout(() => window.print(), 50); });
 
   // The front page as a 1080 x 1350 picture (fits Discord, Instagram and texts)
   const W = 1080, H = 1350, M = 60, C = { paper: '#efe6d2', ink: '#1d1915', red: '#b73b2c', dim: '#5b5146' };

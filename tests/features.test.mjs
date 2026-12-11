@@ -1353,3 +1353,13 @@ test('anime recommendations: their own answers, and "added" goes to Currently wa
   await A.post('/api/admin/recs', { action: 'delete', id: r.id });
   await A.post('/api/admin/content', { key: 'watching', data: w.filter(x => x.title !== 'Frieren') });
 });
+
+test('Dispatch covers wall: every issue with its number, month, headline and photo link, newest first', async () => {
+  const d = (await S.visitor().get('/api/dispatch')).json;
+  assert.equal(d.covers.length, d.months.length);
+  assert.deepEqual(d.covers.map(c => c.month), d.months);
+  const c = d.covers.find(x => x.month === d.month);
+  assert.equal(c.headline, d.headline); assert.equal(c.issue, d.issue);
+  assert.ok(d.covers.every(x => x.photo === '' || /^\/api\/dispatchphoto\?m=\d{4}-\d{2}&v=\d+$/.test(x.photo)));
+  assert.ok(!JSON.stringify(d.covers).includes('rkey'), 'storage keys never leave the server');
+});
