@@ -36,3 +36,12 @@
 .ask-about-card{ margin: 0.7rem 0 0; padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 .build-col .ask-about{ color: #5a4a33; border-color: rgba(20, 17, 15, 0.35); min-height: 26px; line-height: 22px; padding: 0 0.55rem; }
 .build-col .ask-about:hover, .build-col .ask-about:focus-visible{ color: var(--ink); background: var(--mustard); border-color: var(--ink); }
+.rec-form{ margin-top: 0.8rem; }
+.rec-list{ display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.8rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.rec-item{ padding: 0.8rem 0.9rem; background: var(--ink-2); border: 2px solid var(--line); border-left: 6px solid var(--mustard); }
+.rec-item.is-played{ border-left-color: var(--teal, #3f8f8c); }
+.rec-item.is-nope{ border-left-color: var(--red); }
+.rec-head b{ font-family: var(--display); font-weight: 400; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.rec-badge{ padding: 0.05rem 0.5rem; background: var(--mustard); color: var(--ink); font-family: var(--typed); font-size: 0.8rem; }
+.is-played .rec-badge{ background: var(--teal, #3f8f8c); color: var(--paper); }
+.is-nope .rec-badge{ background: var(--red); color: var(--paper); }

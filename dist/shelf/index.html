@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=f8b0645dee"><link rel="stylesheet" href="/css/shelf.css?v=831b019af8">
+  <link rel="stylesheet" href="/core.css?v=fed50cb592"><link rel="stylesheet" href="/css/shelf.css?v=976d3bb0ab">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Dismeigh's Shelf", "item": "https://www.denizen-dismeigh.com/shelf/"}]}</script>
 </head>
@@ -220,6 +220,31 @@
           <div class="backlog-cols" id="backlog-cols"></div>
         </section>
 
+        <section class="shelf-row recs log-section" id="recs" aria-labelledby="recs-heading">
+          <h2 class="shelf-row-title" id="recs-heading"><svg class="icon icon-gamepad" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M448 64c106 0 192 86 192 192s-86 192-192 192H192C86 448 0 362 0 256S86 64 192 64zM192 176c-13.3 0-24 10.7-24 24v32h-32c-13.3 0-24 10.7-24 24s10.7 24 24 24h32v32c0 13.3 10.7 24 24 24s24-10.7 24-24v-32h32c13.3 0 24-10.7 24-24s-10.7-24-24-24h-32v-32c0-13.3-10.7-24-24-24m240 96a32 32 0 1 0 0 64 32 32 0 1 0 0-64m64-96a32 32 0 1 0 0 64 32 32 0 1 0 0-64"/></svg> Recommend a game</h2>
+          <p class="verdicts-lede">Think there&rsquo;s a game I&rsquo;d love? Tell me. Answered recommendations show up below, and the good ones go straight into the backlog.</p>
+          <form class="log-form rec-form" id="rec-form" novalidate>
+            <div class="log-fields">
+              <label class="log-field"><span>Game</span>
+                <input id="rec-game" maxlength="60" autocomplete="off" spellcheck="false" placeholder="The game&rsquo;s name" required>
+              </label>
+              <label class="log-field log-field-msg"><span>Why I&rsquo;d like it <small>(optional)</small></span>
+                <textarea id="rec-why" maxlength="200" rows="2" placeholder="Great story, plays well with friends, and chat would love it&hellip;"></textarea>
+              </label>
+              <label class="log-field"><span>Your name <small>(optional)</small></span>
+                <input id="rec-name" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Leave empty to stay anonymous">
+              </label>
+              <label class="log-trap" aria-hidden="true">Website <input id="rec-website" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div class="log-submit-row">
+              <button type="submit" class="game-start log-submit" id="rec-submit">Recommend it</button>
+              <p class="log-msg" id="rec-msg" role="status"></p>
+            </div>
+            <p class="log-rules">No links, nothing personal. Recommendations stay private until they&rsquo;re answered.</p>
+          </form>
+          <ul class="rec-list" id="rec-list" aria-live="polite"></ul>
+        </section>
+
         <section class="shelf-row verdicts" id="verdicts" aria-labelledby="verdicts-heading" hidden>
           <h2 class="shelf-row-title" id="verdicts-heading"><svg class="icon icon-gavel" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M318.6 9.4c-12.5-12.5-32.8-12.5-45.3 0l-120 120c-12.5 12.5-12.5 32.8 0 45.3l16 16c12.5 12.5 32.8 12.5 45.3 0l4-4 106.8 106.7-4 4c-12.5 12.5-12.5 32.8 0 45.3l16 16c12.5 12.5 32.8 12.5 45.3 0l120-120c12.5-12.5 12.5-32.8 0-45.3l-16-16c-12.5-12.5-32.8-12.5-45.3 0l-4 4L330.6 74.6l4-4c12.5-12.5 12.5-32.8 0-45.3zm-152 288c-12.5-12.5-32.8-12.5-45.3 0l-112 112c-12.5 12.5-12.5 32.8 0 45.3l48 48c12.5 12.5 32.8 12.5 45.3 0l112-112c12.5-12.5 12.5-32.8 0-45.3l-1.4-1.4 58.8-58.7-45.3-45.3-58.7 58.7z"/></svg><span>Dismeigh&rsquo;s Verdicts</span></h2>
           <p class="verdicts-lede">Games I&rsquo;ve played, rated out of five. The good, the bad, and the uninstalled.</p>
@@ -303,6 +328,36 @@
 
   }
   </script>
-  <script src="/app.js?v=106" defer></script>
+  <script>
+  {
+    // Recommend a game: send one in, and show the ones Dismeigh answered (lib/gamerecs.js)
+    const form = document.getElementById('rec-form'), msg = document.getElementById('rec-msg'), list = document.getElementById('rec-list'), opened = Date.now();
+    const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+    const draw = recs => {
+      list.replaceChildren(...recs.map(r => {
+        const li = el('li', `rec-item is-${r.status}`);
+        const head = el('p', 'rec-head'); head.append(el('b', '', r.game), el('span', 'rec-badge', r.label));
+        li.append(head);
+        if (r.why) li.append(el('p', 'rec-why', `“${r.why}”`));
+        li.append(el('p', 'rec-by', `Recommended by ${r.name}${r.also ? ` and ${r.also} more` : ''}`));
+        if (r.reply) li.append(el('p', 'rec-reply', `Dismeigh: ${r.reply}`));
+        return li;
+      }));
+    };
+    const load = () => fetch('/api/recs').then(r => (r.ok ? r.json() : null)).then(d => d && draw(d.recs || [])).catch(() => {});
+    load();
+    form.addEventListener('submit', async e => {
+      e.preventDefault(); msg.textContent = ''; const btn = document.getElementById('rec-submit'); btn.disabled = true;
+      try {
+        const r = await fetch('/api/recs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: document.getElementById('rec-game').value, why: document.getElementById('rec-why').value, name: document.getElementById('rec-name').value, website: document.getElementById('rec-website').value, elapsed: Date.now() - opened }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { msg.textContent = d.error || 'Couldn’t send that. Try again.'; if (d.field) document.getElementById(d.field)?.focus(); }
+        else { msg.textContent = d.dup ? (d.answered ? 'That one’s already been answered below. Your vote still counts!' : 'Someone already recommended that one. Your vote was added!') : 'Sent! If it gets answered, it shows up below.'; form.reset(); }
+      } catch { msg.textContent = 'Couldn’t send that. Check your connection.'; }
+      btn.disabled = false;
+    });
+  }
+  </script>
+  <script src="/app.js?v=107" defer></script>
 </body>
 </html>

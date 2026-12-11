@@ -755,9 +755,18 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .crew-chip-status.live{ color: #ff9a8a; }
 .crew-chip-status.live::before{ content: "\25CF  "; }
 .title-intro .skip-hint{ position: absolute; bottom: 1.4rem; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); opacity: 0; animation: fadeUp 0.3s ease-out 1.2s forwards; }
+.log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
 .log-form{ max-width: 44rem; margin-bottom: 2rem; padding: 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 var(--red); }
+.log-fields{ display: grid; gap: 0.8rem; }
+.log-field{ display: grid; gap: 0.3rem; }
+.log-field > span{ display: flex; justify-content: space-between; font-family: var(--typed); color: #5a4c41; }
+.log-field small{ font-size: 0.8rem; }
+.log-field input, .log-field textarea{ width: 100%; padding: 0.6rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; resize: vertical; }
+.log-field input:focus, .log-field textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
 .log-trap{ position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.log-submit-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-top: 0.9rem; }
 .log-section .log-msg{ margin: 0; font-weight: 600; color: #9e3326; }
+.log-section .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
 .log-list{ margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; max-width: 44rem; }
 .log-entry{ padding: 0.8rem 1rem; background: var(--ink-2); border-left: 5px solid var(--mustard); }
 .log-section .log-entry-head, .log-strip .log-entry-head{ display: flex; justify-content: space-between; gap: 1rem; margin: 0; }
@@ -969,6 +978,7 @@ html:has(.dash-body){ background: var(--ink); }
 .quote .log-msg{ margin: 0; font-weight: 600; color: #9e3326; }
 .quote .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
 .quote .rates-intro a{ color: var(--mustard); }
+.quote-form .log-field > span{ flex-wrap: wrap; justify-content: flex-start; gap: 0 0.5rem; }
 .site-banner.is-party{ background: repeating-linear-gradient(-45deg, var(--mustard) 0 16px, #d89a20 16px 32px); color: var(--ink); }
 .site-banner.is-party a{ color: var(--ink); }
 .footer-est{ margin: 0.1rem 0 0; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); letter-spacing: 0.04em; }
@@ -1240,3 +1250,7 @@ html[data-welcome] .tour-offer{ display: none !important; }
 .ss-done{ min-height: 2.6rem; padding: 0 1.3rem; font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); background: var(--mustard); border: 0; cursor: pointer; }
 html.less-motion *, html.less-motion *::before, html.less-motion *::after{ animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cursor-glow{ display: none !important; }
+.split-main .rec-head{ display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.8rem; margin: 0; color: var(--paper); }
+.split-main .rec-why{ margin: 0.4rem 0 0; color: var(--paper); font-style: italic; }
+.split-main .rec-by{ margin: 0.3rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.split-main .rec-reply{ margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; background: rgba(0, 0, 0, 0.25); color: var(--paper); }

@@ -1119,6 +1119,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Dismeigh Rewind', '/rewind/', 'Page', 'The year in streams: hours, games and busiest nights.', 'rewind year review stats hours top games wrapped'],
     ['Events', '/event/', 'Page', 'Special streams and their run of show.', 'event special stream charity marathon'],
     ['Ask the Captain', '/mail/#ask', 'Page', 'On Crew mail: send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq crew mail'],
+    ['Recommend a game', '/shelf/#recs', 'Page', 'Suggest a game for Dismeigh to play, and see the answers.', 'recommend recommendation suggest game play backlog'],
     ['All pages', '/map/', 'Page', 'The Ship map: every page on the site in one place.', 'all pages map sitemap everything directory list'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],

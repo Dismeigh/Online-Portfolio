@@ -694,7 +694,6 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .highlight-section .pinned-info p{ margin: 0.5rem 0 0; color: #3a312a; }
 .highlight-section .pinned-until{ font-family: var(--typed); font-size: 0.9rem; color: #5a4c41 !important; }
 @media (max-width: 760px){.pinned-body{ grid-template-columns: 1fr; }}
-.log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
 .log-list-mini{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: none; margin-bottom: 1.2rem; }
 .log-sign{ display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
 .show-time .show-et{ display: block; color: var(--paper-dim); font-size: 0.8em; }

@@ -4629,3 +4629,18 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 /* Home: On this day */
 .otd-row > span:nth-child(2) { white-space: nowrap; }
 .otd-row strong a { color: var(--paper); font-weight: 400; line-height: 1.4; text-decoration-color: var(--mustard); text-underline-offset: 3px; }
+
+/* Shelf: Recommend a game */
+.rec-form { margin-top: 0.8rem; }
+.rec-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.8rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.rec-item { padding: 0.8rem 0.9rem; background: var(--ink-2); border: 2px solid var(--line); border-left: 6px solid var(--mustard); }
+.rec-item.is-played { border-left-color: var(--teal, #3f8f8c); }
+.rec-item.is-nope { border-left-color: var(--red); }
+.split-main .rec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 0.8rem; margin: 0; color: var(--paper); }
+.rec-head b { font-family: var(--display); font-weight: 400; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.rec-badge { padding: 0.05rem 0.5rem; background: var(--mustard); color: var(--ink); font-family: var(--typed); font-size: 0.8rem; }
+.is-played .rec-badge { background: var(--teal, #3f8f8c); color: var(--paper); }
+.is-nope .rec-badge { background: var(--red); color: var(--paper); }
+.split-main .rec-why { margin: 0.4rem 0 0; color: var(--paper); font-style: italic; }
+.split-main .rec-by { margin: 0.3rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.split-main .rec-reply { margin: 0.5rem 0 0; padding: 0.4rem 0.6rem; background: rgba(0, 0, 0, 0.25); color: var(--paper); }

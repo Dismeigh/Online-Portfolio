@@ -525,7 +525,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(loadLetters); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(loadLetters); loadRecs(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -619,6 +619,33 @@
         <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-lt-act="approve">Print it</button><button type="button" class="dash-btn" data-lt-act="decline">Not this one</button><button type="button" class="dash-btn" data-lt-act="delete">Delete</button></div></li>`).join('') : '<li class="dash-note">No new letters.</li>')
       + (printed.length ? `<li><h4 class="dash-h3">Printed</h4></li>${printed.slice(0, 20).map(l => `<li class="tot-row" data-lt="${l.id}"><p><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">${l.to_pluto ? 'Dear Pluto · ' : ''}in ${esc(dpName(l.issue))}</span></p><p class="dash-meta">${esc(l.body.slice(0, 160))}</p><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-lt-act="unprint">Unprint</button><button type="button" class="dash-btn dash-small" data-lt-act="delete">Delete</button></div></li>`).join('')}` : '');
   }
+  // Game recommendations (Shelf page)
+  let recs = [];
+  const RC_ANS = { added: 'Added to the backlog', played: 'Played it', nope: 'Not for me' };
+  function drawRecs() {
+    const fresh = recs.filter(r => r.status === 'new'), done = recs.filter(r => r.status !== 'new');
+    $('rc-count').textContent = fresh.length ? `(${fresh.length} new)` : '';
+    const more = r => (r.also ? ` <span class="dash-meta">+${r.also} more asked</span>` : '');
+    $('rc-list').innerHTML = (fresh.length ? fresh.map(r => `<li class="tot-row tot-open" data-rc="${r.id}"><p class="tot-row-h"><b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${esc(r.name || 'Anonymous')} · ${esc(new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span></p>
+        ${r.why ? `<p>${esc(r.why)}</p>` : ''}
+        <label>Reply <span class="dash-meta">(optional, shows on the Shelf)</span><textarea rows="2" maxlength="200" data-rc-reply placeholder="Heard great things. Adding it!"></textarea></label>
+        <div class="dash-actions">${Object.entries(RC_ANS).map(([k, v]) => `<button type="button" class="dash-btn${k === 'added' ? ' dash-primary' : ''}" data-rc-act="answer" data-rc-status="${k}">${esc(v)}</button>`).join('')}<button type="button" class="dash-btn" data-rc-act="decline">Hide it</button></div></li>`).join('') : '<li class="dash-note">No new recommendations.</li>')
+      + (done.length ? `<li><h4 class="dash-h3">Answered</h4></li>${done.slice(0, 30).map(r => `<li class="tot-row" data-rc="${r.id}"><p><b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${esc(RC_ANS[r.status] || '')}</span></p>${r.reply ? `<p class="dash-meta">${esc(r.reply)}</p>` : ''}<div class="dash-actions"><button type="button" class="dash-btn dash-small" data-rc-act="reopen">Take it down</button><button type="button" class="dash-btn dash-small" data-rc-act="delete">Delete</button></div></li>`).join('')}` : '');
+  }
+  async function loadRecs() { const { status, data } = await api('recs'); if (status === 200) { recs = data.recs || []; drawRecs(); } }
+  $('rc-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-rc-act]'); if (!b) return;
+    const li = b.closest('[data-rc]'), act = b.dataset.rcAct;
+    if (act === 'delete' && !confirm('Delete this recommendation for good?')) return;
+    const body = { action: act, id: Number(li.dataset.rc) };
+    if (act === 'answer') Object.assign(body, { status: b.dataset.rcStatus, reply: li.querySelector('[data-rc-reply]')?.value || '' });
+    b.disabled = true;
+    const { status, data } = await api('recs', body);
+    b.disabled = false;
+    if (status !== 200) return flash($('rc-msg'), data.error || 'Couldn’t save.');
+    recs = data.recs || []; drawRecs();
+    flash($('rc-msg'), act === 'answer' ? (data.backlog ? 'Answered, and added to your Game backlog.' : 'Answered. It shows on the Shelf now.') : { decline: 'Hidden. It stays private.', reopen: 'Taken down. It’s back in the new pile.', delete: 'Deleted.' }[act]);
+  });
   async function loadLetters() { const { status, data } = await api('letters'); if (status === 200) { letters = data.letters; drawLetters(); } }
   $('lt-list').addEventListener('click', async e => {
     const b = e.target.closest('[data-lt-act]'); if (!b) return;

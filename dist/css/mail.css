@@ -8,16 +8,6 @@
 }
 .wanted[hidden]{ display: none; }
 @media (max-width: 600px){.wanted{ grid-template-columns: 1fr; gap: 1.2rem; }}
-.log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
-.log-fields{ display: grid; gap: 0.8rem; }
-.log-field{ display: grid; gap: 0.3rem; }
-.log-field > span{ display: flex; justify-content: space-between; font-family: var(--typed); color: #5a4c41; }
-.log-field small{ font-size: 0.8rem; }
-.log-field input, .log-field textarea{ width: 100%; padding: 0.6rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; resize: vertical; }
-.log-field input:focus, .log-field textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
-.log-submit-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-top: 0.9rem; }
-.log-section .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
-.quote-form .log-field > span{ flex-wrap: wrap; justify-content: flex-start; gap: 0 0.5rem; }
 .ask-h{ margin: 0.5rem 0 1rem; font-family: var(--display); font-weight: 400; font-size: 1.8rem; text-transform: uppercase; color: var(--mustard); }
 .ask-list{ margin: 0; padding: 0; list-style: none; display: grid; gap: 1.1rem; max-width: 44rem; }
 .ask-item{ padding: 1rem 1.1rem; background: var(--ink-2); border-left: 5px solid var(--mustard); }

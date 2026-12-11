@@ -1268,3 +1268,29 @@ test('link checker: checks only public outside links, sorts broken from blocked,
   const g = await A.get('/api/admin/linkcheck'); assert.equal(g.status, 200); assert.ok(Array.isArray(g.json.content));
   assert.ok(g.json.content.every(c => outside(c.url)));
 });
+
+test('game recommendations: private until answered, duplicates counted, "added" goes to the backlog', async () => {
+  const v = S.visitor(), send = b => v.post('/api/recs', { elapsed: 5000, ...b });
+  assert.equal((await send({ game: 'Hades', elapsed: 100 })).status, 400, 'too fast');
+  assert.equal((await send({ game: 'Play it at https://spam.example' })).status, 400, 'no links');
+  const bad = await fetch(S.url + '/api/recs', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ game: 'Hades', elapsed: 5000 }) });
+  assert.equal(bad.status, 403);
+  assert.equal((await send({ game: 'Outer Wilds', why: 'Space and mystery!', name: 'Jet' })).status, 200);
+  assert.equal((await v.get('/api/recs')).json.recs.some(r => r.game === 'Outer Wilds'), false, 'nothing shows before an answer');
+  const w = S.visitor();
+  const dup = await w.post('/api/recs', { elapsed: 5000, game: 'outer  wilds!' });
+  assert.equal(dup.json.dup, true);
+  let board = (await A.get('/api/admin/recs')).json.recs;
+  const r = board.find(x => x.game === 'Outer Wilds');
+  assert.equal(r.also, 1);
+  assert.ok([401, 403].includes((await v.post('/api/admin/recs', { action: 'answer', id: r.id, status: 'added' })).status));
+  const a = await A.post('/api/admin/recs', { action: 'answer', id: r.id, status: 'added', reply: 'On the list!' });
+  assert.equal(a.status, 200); assert.equal(a.json.backlog, true);
+  const shown = (await v.get('/api/recs')).json.recs.find(x => x.game === 'Outer Wilds');
+  assert.deepEqual(shown, { game: 'Outer Wilds', why: 'Space and mystery!', name: 'Jet', status: 'added', label: 'Added to the backlog', reply: 'On the list!', also: 1 });
+  assert.equal((await S.db.prepare('SELECT visitor FROM game_recs WHERE id = ?').bind(r.id).first()).visitor, null, 'visitor code wiped once answered');
+  const backlog = (await v.get('/api/content/backlog')).json.backlog;
+  assert.ok(backlog.some(g => g.game === 'Outer Wilds' && g.status === 'next' && /Jet/.test(g.note)));
+  await A.post('/api/admin/recs', { action: 'delete', id: r.id });
+  await A.post('/api/admin/content', { key: 'backlog', data: backlog.filter(g => g.game !== 'Outer Wilds') });
+});

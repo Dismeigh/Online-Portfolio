@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Recommend a game",
+      "text": "Think there's a game I'd love? Recommend it on the Shelf. Answered ones show up there, and the good ones go straight into the backlog.",
+      "link": "/shelf/#recs"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Crew mail and Dear Pluto",
       "text": "The Ship's Log and Ask the Captain now live together on Crew mail. The Dispatch has a new advice column, Dear Pluto, answered by the cat himself. The menu is shorter too: everything else is under All pages.",
       "link": "/mail/"

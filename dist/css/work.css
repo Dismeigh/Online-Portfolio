@@ -64,14 +64,6 @@
 .card-tag{ margin-bottom: 0.3rem; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
 .side-quest-card .card-tag{ color: var(--ink); }
 .rw-tile strong.is-text{ font-size: clamp(1.25rem, 2.6vw, 1.9rem); }
-.log-fields{ display: grid; gap: 0.8rem; }
-.log-field{ display: grid; gap: 0.3rem; }
-.log-field > span{ display: flex; justify-content: space-between; font-family: var(--typed); color: #5a4c41; }
-.log-field small{ font-size: 0.8rem; }
-.log-field input, .log-field textarea{ width: 100%; padding: 0.6rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; resize: vertical; }
-.log-field input:focus, .log-field textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
-.log-submit-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-top: 0.9rem; }
-.log-section .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
 .rates-intro{ margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
 .rate-groups{ display: grid; gap: 1.6rem; }
 @media (min-width: 900px){.rate-groups{ grid-template-columns: 1fr 1fr; align-items: start; }}
@@ -99,7 +91,6 @@
 .quote-form select{ width: 100%; padding: 0.6rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; }
 .quote-form select:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
 .quote-done{ margin: 0; font-size: 1.05rem; color: var(--ink); }
-.quote-form .log-field > span{ flex-wrap: wrap; justify-content: flex-start; gap: 0 0.5rem; }
 .quote-est{ margin: -0.3rem 0 0; padding: 0.5rem 0.7rem; background: #f3e7c9; border-left: 4px solid var(--mustard); color: var(--ink); font-weight: 600; font-size: 0.95rem; }
 .quote-est[hidden]{ display: none; }
 @media (min-width: 720px){.quote-est{ grid-column: 1 / -1; }}
