@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=d5f648d23f"><link rel="stylesheet" href="/css/dashboard.css?v=a826800921">
-  <link rel="stylesheet" href="/dashboard.css?v=42">
+  <link rel="stylesheet" href="/dashboard.css?v=43">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -298,6 +298,13 @@
           <p class="dash-hint">Letters wait here until you pick them. Approve one to print it in an issue, with an optional reply from you or Pluto.</p>
           <ul class="tot-list" id="lt-list"></ul>
           <p class="dash-msg" id="lt-msg" role="status"></p>
+        </section>
+        <section class="dash-card" aria-labelledby="wp-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">The Dispatch word search</p><h2 id="wp-h">Word search words <span class="dash-meta" id="wp-count"></span></h2></div></div>
+          <p class="dash-hint">The puzzle picks from a starter list of ship words plus words the site learns as you stream: every game you play, Your Choice winners, lore terms, and standout words from the Quote Board (common words and rude ones are skipped). New words join puzzles from the next month on, and no word shows up two months in a row. Remove any you don&rsquo;t want in a puzzle; removed words never come back on their own.</p>
+          <ul class="wp-list" id="wp-list"></ul>
+          <details class="wp-removed" id="wp-removed-box" hidden><summary>Removed words</summary><ul class="wp-list" id="wp-removed"></ul></details>
+          <p class="dash-msg" id="wp-msg" role="status"></p>
         </section>
         <section class="dash-card" aria-labelledby="rc-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From the Shelf page</p><h2 id="rc-h">Game and anime recommendations <span class="dash-meta" id="rc-count"></span></h2></div><a class="dash-btn dash-small" href="/shelf/#recs" target="_blank" rel="noopener">Open</a></div>
@@ -1111,6 +1118,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=113" defer></script>
+  <script src="/dashboard.js?v=114" defer></script>
 </body>
 </html>

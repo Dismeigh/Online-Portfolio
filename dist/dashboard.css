@@ -540,3 +540,11 @@
 .dpp-now img { width: 100%; height: auto; border: 2px solid #3a322b; }
 .dpp-form input[type="file"] { display: block; margin: 0.3rem 0 0.4rem; }
 @media (max-width: 520px) { .dpp-now { grid-template-columns: 1fr; } }
+/* Word search words */
+.wp-list { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.wp-list li { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.2rem 0.15rem 0.6rem; border: 1px solid #4a4038; background: rgba(0, 0, 0, 0.2); }
+.wp-word { font-family: "Special Elite", "Courier New", monospace; letter-spacing: 0.04em; }
+.wp-x { min-width: 2.2rem; min-height: 2.2rem; border: 0; background: none; color: #e3a92b; font-size: 1.3rem; cursor: pointer; }
+.wp-x:hover, .wp-x:focus-visible { color: #fff; }
+.wp-removed { margin-top: 0.8rem; }
+.wp-removed summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }

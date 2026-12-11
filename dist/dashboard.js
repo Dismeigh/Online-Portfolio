@@ -530,7 +530,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -656,6 +656,22 @@
         <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-lt-act="approve">Print it</button><button type="button" class="dash-btn" data-lt-act="decline">Not this one</button><button type="button" class="dash-btn" data-lt-act="delete">Delete</button></div></li>`).join('') : '<li class="dash-note">No new letters.</li>')
       + (printed.length ? `<li><h4 class="dash-h3">Printed</h4></li>${printed.slice(0, 20).map(l => `<li class="tot-row" data-lt="${l.id}"><p><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">${l.to_pluto ? 'Dear Pluto · ' : ''}in ${esc(dpName(l.issue))}</span></p><p class="dash-meta">${esc(l.body.slice(0, 160))}</p><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-lt-act="unprint">Unprint</button><button type="button" class="dash-btn dash-small" data-lt-act="delete">Delete</button></div></li>`).join('')}` : '');
   }
+  // Word search words (the Dispatch puzzle pool)
+  function drawWords(d) {
+    $('wp-count').textContent = `(${d.base + d.learned.length} in the pool: ${d.base} starter, ${d.learned.length} learned)`;
+    $('wp-list').innerHTML = d.learned.length ? d.learned.map(l => `<li><span class="wp-word">${esc(l.word)}</span> <span class="dash-meta">${esc(l.from)}</span> <button type="button" class="wp-x" data-wp="remove" data-word="${esc(l.word)}" aria-label="Remove ${esc(l.word)}">&times;</button></li>`).join('') : '<li class="dash-note">Nothing learned yet. Words show up here as you stream and add quotes.</li>';
+    $('wp-removed-box').hidden = !d.removed.length;
+    $('wp-removed').innerHTML = d.removed.map(w => `<li><span class="wp-word">${esc(w)}</span> <button type="button" class="dash-btn dash-small" data-wp="restore" data-word="${esc(w)}">Put back</button></li>`).join('');
+  }
+  async function loadWords() { const { status, data } = await api('wordpool'); if (status === 200) drawWords(data); }
+  document.querySelector('[aria-labelledby="wp-h"]').addEventListener('click', async e => {
+    const b = e.target.closest('[data-wp]'); if (!b) return;
+    b.disabled = true;
+    const { status, data } = await api('wordpool', { action: b.dataset.wp, word: b.dataset.word });
+    if (status !== 200) { b.disabled = false; return flash($('wp-msg'), data.error || 'Couldn’t save.'); }
+    drawWords(data); flash($('wp-msg'), b.dataset.wp === 'remove' ? `Removed ${b.dataset.word}. It won’t be used in puzzles.` : `${b.dataset.word} is back in the pool.`);
+  });
+
   // Game recommendations (Shelf page)
   let recs = [];
   const RC_ANS = { added: 'Added to the backlog', played: 'Played it', nope: 'Not for me' }, RC_ANIME = { added: 'Added to my watch list', played: 'Watched it', nope: 'Not for me' };

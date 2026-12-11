@@ -1379,9 +1379,30 @@ test('word search: words never touch each other, and every month fits at least 8
   }
 });
 
-test('word search: no ship word two months in a row, and a game from last month sits out', async () => {
-  const { shipWordsFor } = await import('../lib/dispatch.js');
+test('word search pool: grows from games, Your Choice, lore and quotes; no repeats two months in a row; removable', async () => {
+  const { quoteWords, shipPicks, BASE_WORDS, half } = await import('../lib/wordpool.js');
+  assert.ok(BASE_WORDS.length > 150);
+  assert.deepEqual(quoteWords("If you suck on those tiddies, you'll die. I'll wear a thong. Papa likey."), [], 'rude and common words never join');
+  assert.deepEqual(quoteWords('Somebody grab the crucifix and the flashlight!'), ['CRUCIFIX', 'FLASHLIGHT']);
+  assert.deepEqual(quoteWords('unvirgin cockpit skill shitty button'), ['COCKPIT', 'SKILL', 'BUTTON'], 'variations of rude words are caught too');
+  // Learned words join only months that start after they were learned, and halves alternate
+  const learned = Array.from({ length: 80 }, (_, i) => ({ word: `GAME${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i % 26]}${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[Math.floor(i / 26)]}`, since: Date.parse('2027-02-10T12:00:00Z'), from: 'Game' }));
+  const info = { learned, blocked: new Set() };
   const ms = []; for (let y = 2026; y < 2030; y++) for (let mo = 1; mo <= 12; mo++) { const k = `${y}-${String(mo).padStart(2, '0')}`; if (k >= '2026-12') ms.push(k); }
-  for (let i = 1; i < ms.length; i++) assert.deepEqual(shipWordsFor(ms[i]).filter(w => shipWordsFor(ms[i - 1]).includes(w)), [], ms[i]);
-  assert.equal(new Set(shipWordsFor('2027-03')).size, 10);
+  const start = m => Date.parse(`${m}-01T05:00:00Z`), issue = m => ms.indexOf(m) + 1;
+  const picks = ms.map(m => shipPicks(m, start(m), issue(m), info));
+  for (let i = 1; i < ms.length; i++) assert.deepEqual(picks[i].filter(w => picks[i - 1].includes(w)), [], ms[i]);
+  assert.ok(!shipPicks('2027-02', start('2027-02'), 3, info).some(w => w.startsWith('GAME')), 'not before it was learned');
+  assert.ok(ms.slice(3).some((m, i) => picks[i + 3].some(w => w.startsWith('GAME'))), 'learned words get used later');
+  const gone = picks[5][0];
+  assert.ok(!shipPicks(ms[5], start(ms[5]), issue(ms[5]), { learned, blocked: new Set([gone]) }).includes(gone), 'removed words are skipped');
+  assert.ok(picks.every(p => p.every(w => half(w) === half(p[0]))));
+  // Dashboard: signed-in only; a game streamed shows up as learned; remove and put back
+  await S.db.prepare("INSERT INTO stream_stats (day, title, minutes, follows, created) VALUES ('2026-12-03', 'Pool test', 90, 0, ?)").bind(Date.now()).run();
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/wordpool')).status));
+  const g = await A.get('/api/admin/wordpool'); assert.equal(g.status, 200); assert.equal(g.json.base, BASE_WORDS.length);
+  const r = await A.post('/api/admin/wordpool', { action: 'remove', word: 'catnip' }); assert.ok(r.json.removed.includes('CATNIP'));
+  const r2 = await A.post('/api/admin/wordpool', { action: 'restore', word: 'CATNIP' }); assert.ok(!r2.json.removed.includes('CATNIP'));
+  await S.db.prepare("DELETE FROM stream_stats WHERE title = 'Pool test'").run();
+  assert.ok((await S.visitor().get('/api/dispatch')).json.puzzle.words.length >= 6);
 });

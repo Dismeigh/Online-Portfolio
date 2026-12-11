@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "A word search that grows",
+      "text": "The Dispatch word search now picks from 170 ship words, plus new ones the site learns from games I stream, Your Choice winners and the Quote Board. No word shows up two months in a row.",
+      "link": "/dispatch/#dp-puzzle"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Recommend an anime",
       "text": "The recommendation box on the Shelf takes anime now too. The good ones land in my Currently watching row as Up next.",
       "link": "/shelf/#recs"
