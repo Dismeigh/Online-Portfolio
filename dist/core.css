@@ -1189,6 +1189,10 @@ html:has(.dash-body){ background: var(--ink); }
 .backlog-col.is-playing{ border-top-color: var(--red); }
 .client-needs-list .is-done label{ border-left-color: var(--teal); color: var(--paper-dim); }
 .client-needs-list .is-done span{ text-decoration: line-through; }
+.pl-night.is-picked{ border-color: var(--mustard); }
+.pl-yes.is-on{ background: var(--teal); border-color: var(--teal); }
+.pl-maybe.is-on{ background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+.pl-no.is-on{ background: var(--red); border-color: var(--red); }
 .tot-msg{ margin: 0.7rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
 .teaser-card .social-btn{ align-self: flex-start; margin-top: auto; }
 .teaser-card .log-empty{ margin: 0; color: var(--paper-dim); }
@@ -1221,6 +1225,7 @@ html[data-welcome] .tour-offer{ display: none !important; }
 .site-nav.site-nav-minimal{ justify-content: flex-start; padding-inline: 0.75rem; }
 .site-nav.site-nav-minimal .nav-brand{ display: inline-flex; font-size: 1.3rem; padding-inline: 0.2rem; min-height: 2.75rem; align-items: center; }
 .site-nav-minimal .nav-search{ display: none; }
+.pp-opt input:checked + .pp-card, .pp-opt.is-picked .pp-card{ border-color: #14110f; box-shadow: 5px 5px 0 #e3a92b; }
 @media print{.pp-opt input, .proposal .ag-form{ display: none; }}
 .client-timeline li.is-done{ color: var(--paper); }
 .client-timeline li.is-done::before{ background: #6fbf73; border-color: #6fbf73; }

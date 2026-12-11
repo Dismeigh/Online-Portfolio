@@ -1,4 +1,22 @@
-/* Ghost logger (/dashboard/ghosts/) */
+/* Stream remote (/dashboard/remote/) */
+.rm-bar { position: sticky; top: 0; z-index: 5; padding: 0.7rem 1rem; }
+.rm-status { margin: 0 0 0.4rem; }
+.rm-dot { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--paper-dim); vertical-align: middle; }
+.rm-dot[data-live="1"] { background: var(--red); box-shadow: 0 0 0 4px rgba(196, 64, 47, 0.3); }
+.rm-jump { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-family: var(--typed); font-size: 0.9rem; }
+.rm-jump a { color: var(--mustard); }
+.rm-count { display: grid; grid-template-columns: 1fr auto 2fr; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem; }
+.rm-num { font-family: var(--display); font-size: 4rem; line-height: 1; text-align: center; min-width: 4ch; }
+.rm-plus { min-height: 5rem; font-size: 1.8rem; }
+.rm-minus { min-height: 5rem; font-size: 1.4rem; }
+.rm-inline { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rm-inline input { flex: 1 1 14rem; }
+.rm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rm-big { min-height: 3.6rem; padding: 0 2rem; font-size: 1.3rem; }
+.rm-danger { border-color: var(--red); color: var(--paper); }
+.rm-danger:hover { background: var(--red); }
+:target { scroll-margin-top: 6rem; }
+
 .gl-pill { display: inline-block; margin-left: 0.4rem; padding: 0.15rem 0.6rem 0.05rem; font-size: 0.95rem; vertical-align: middle; background: rgba(239, 230, 210, 0.12); color: var(--paper-dim); letter-spacing: 0.04em; }
 .gl-pill[data-state="open"] { background: var(--mustard); color: var(--ink); }
 .gl-pill[data-state="locked"] { background: var(--red); color: var(--paper); }

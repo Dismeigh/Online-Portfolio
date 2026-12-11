@@ -1188,6 +1188,64 @@
   const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.'], ['ghost', 'Ghost guessing (Phasmophobia)', '440 \u00d7 130', 'Put it in the top-left corner of your game scene. It\u2019s hidden until you start guessing on the ghost logger, shows chat\u2019s top guesses with a countdown, shrinks to one line when guesses lock, and shows the answer for 10 seconds after you save the round. Preview shows a sample.'], ['previously', '\u201cPreviously on\u201d slideshow', '1920 \u00d7 1080', 'For your starting-soon scene. Recaps your last stream with only the slides that fit it (what you played, Pluto\u2019s diary, time on air and new crew, the Your Choice winner, ghost hunts if there were any) and what\u2019s up next. Add &secs=12 for slower slides. Preview shows a sample.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Add it as a browser layer in your ending scene. It quietly collects tonight\u2019s chatters, raiders, subs and cheers while your streaming app is open. Switch to the ending scene and tap Roll credits (here, from your phone or laptop). Preview shows sample names (click to replay).']];
   $('ovl-list').innerHTML = OVERLAYS.map(([k, name, size, note]) => `<li class="dash-row"><div class="dash-row-main"><b>${name}</b> <span class="dash-meta">${size}</span><p>${note}</p><code class="dash-code">${location.origin}/overlay/?w=${k}</code></div>
     <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-ovl="${k}">Copy link</button><a class="dash-btn dash-small" href="/overlay/?w=${k}&bg=1${['tips', 'credits', 'ghost', 'previously'].includes(k) ? '&test=1' : ''}" target="_blank" rel="noopener">Preview</a>${k === 'credits' ? '<button type="button" class="dash-btn dash-small dash-primary" data-ovl-roll>Roll credits</button>' : ''}</div></li>`).join('');
+  // Collab planner. Friends' links are only shown when made; this browser keeps a copy so they can be copied again later.
+  let cp = null;
+  const cpLinks = (() => { try { return JSON.parse(localStorage.getItem('dm-collab-links') || '{}') || {}; } catch { return {}; } })();
+  const cpKeep = () => { try { localStorage.setItem('dm-collab-links', JSON.stringify(cpLinks)); } catch {} };
+  const cpUrl = t => `https://denizen-dismeigh.com/plan/?k=${t}`;
+  const cpWhen = n => new Date(`${n.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }) + ' ' + new Date(`2000-01-01T${n.time}:00Z`).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).replace(':00', '');
+  const cpNightRow = (d = '', t = '20:00') => `<div class="cp-night"><input type="date" value="${esc(d)}" aria-label="Date"><input type="time" value="${esc(t)}" step="900" aria-label="Start time"><button type="button" class="dash-btn dash-small" data-cp-rm aria-label="Remove this night">&times;</button></div>`;
+  function drawPlans() {
+    const plans = cp?.plans || [];
+    $('cp-body').innerHTML = plans.length ? plans.map(p => {
+      const score = n => p.people.reduce((s, x) => s + ({ yes: 2, maybe: 1 }[x.answers[`${n.date} ${n.time}`]] || 0), 0);
+      const best = Math.max(0, ...p.nights.map(score)), answered = p.people.filter(x => x.updated).length;
+      const cell = a => ({ yes: '<span class="cp-y" title="Yes">&#10003;</span>', maybe: '<span class="cp-m" title="Maybe">~</span>', no: '<span class="cp-n" title="No">&#10007;</span>' }[a] || '<span class="cp-q" title="No answer yet">&middot;</span>');
+      const links = cpLinks[p.id] || {};
+      return `<article class="cp-plan"><p class="tot-row-h"><b>${esc(p.title)}</b> <span class="dash-chip tot-chip">${p.decided ? `Locked in: ${esc(cpWhen(p.decided))}` : `${answered} of ${p.people.length} answered`}</span></p>
+        <div class="cp-wrap"><table class="cp-grid"><thead><tr><th scope="col">Night (ET)</th>${p.people.map(x => `<th scope="col">${esc(x.name)}</th>`).join('')}<th scope="col"><span class="rm-sr">Pick</span></th></tr></thead><tbody>
+        ${p.nights.map(n => { const sc = score(n), pick = p.decided && p.decided.date === n.date && p.decided.time === n.time; return `<tr class="${pick ? 'is-picked' : sc && sc === best ? 'is-best' : ''}"><th scope="row">${esc(cpWhen(n))}${sc && sc === best && !p.decided ? ' <span class="cp-best">best</span>' : ''}</th>${p.people.map(x => `<td>${cell(x.answers[`${n.date} ${n.time}`])}</td>`).join('')}<td>${pick ? '' : `<button type="button" class="dash-btn dash-small" data-cp="decide" data-id="${p.id}" data-date="${esc(n.date)}" data-time="${esc(n.time)}">Pick</button>`}</td></tr>`; }).join('')}
+        </tbody></table></div>
+        ${p.people.filter(x => x.note).map(x => `<p class="dash-meta"><b>${esc(x.name)}:</b> &ldquo;${esc(x.note)}&rdquo;</p>`).join('')}
+        <ul class="cp-people">${p.people.map(x => `<li><span>${esc(x.name)}</span>${links[x.id] ? `<button type="button" class="dash-btn dash-small" data-cp-copy="${esc(links[x.id])}" data-name="${esc(x.name)}" data-title="${esc(p.title)}">Copy invite</button>` : ''}<button type="button" class="dash-btn dash-small" data-cp="relink" data-person="${x.id}" data-plan="${p.id}">${links[x.id] ? 'New link' : 'Make a link'}</button></li>`).join('')}</ul>
+        <div class="dash-actions">${p.decided ? `<button type="button" class="dash-btn dash-small" data-cp="undecide" data-id="${p.id}">Unpick the night</button>` : ''}<button type="button" class="dash-btn dash-small" data-cp="delete" data-id="${p.id}">Delete plan</button></div></article>`;
+    }).join('') : '<p class="dash-note">No collab plans right now.</p>';
+  }
+  async function loadPlans() { const { status, data } = await api('collabplan'); if (status === 200) { cp = data; drawPlans(); } }
+  function keepLinks(d) { if (!d.links) return; const plan = d.plan, people = (d.plans || []).find(x => x.id === plan)?.people || []; cpLinks[plan] = cpLinks[plan] || {}; for (const l of d.links) { const person = people.filter(x => x.name === l.name).at(-1); if (person) cpLinks[plan][person.id] = cpUrl(l.token); } for (const k of Object.keys(cpLinks)) if (!(d.plans || []).some(x => String(x.id) === k)) delete cpLinks[k]; cpKeep(); }
+  async function cpAct(body, done) {
+    const { status, data } = await api('collabplan', body);
+    if (status !== 200) { flash($('cp-msg'), data.error || 'Couldn’t save.'); return null; }
+    cp = data; keepLinks(data); drawPlans(); if (done) flash($('cp-msg'), done); return data;
+  }
+  $('cp-nights').innerHTML = cpNightRow();
+  $('cp-add-night').addEventListener('click', () => { const last = [...$('cp-nights').querySelectorAll('.cp-night')].at(-1); $('cp-nights').insertAdjacentHTML('beforeend', cpNightRow('', last?.querySelectorAll('input')[1].value || '20:00')); });
+  $('cp-nights').addEventListener('click', e => { if (e.target.closest('[data-cp-rm]') && $('cp-nights').children.length > 1) e.target.closest('.cp-night').remove(); });
+  $('cp-new').addEventListener('toggle', async () => {
+    if (!$('cp-new').open || $('cp-crew').dataset.done) return;
+    const crew = await fetch('/api/content/crew').then(r => r.json()).then(x => (x.crew || []).map(c => String(c.name || '').slice(0, 30)).filter(Boolean)).catch(() => []);
+    $('cp-crew').innerHTML = crew.map(n => `<button type="button" class="gl-c" data-c="${esc(n)}" aria-pressed="false">${esc(n)}</button>`).join(''); $('cp-crew').dataset.done = '1';
+  });
+  $('cp-crew').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+  $('cp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const nights = [...$('cp-nights').querySelectorAll('.cp-night')].map(r => { const [d, t] = r.querySelectorAll('input'); return { date: d.value, time: t.value }; }).filter(n => n.date && n.time);
+    const people = [...$('cp-crew').querySelectorAll('[aria-pressed="true"]')].map(b => b.dataset.c).concat($('cp-others').value.split(',').map(x => x.trim()).filter(Boolean));
+    const d = await cpAct({ action: 'create', title: $('cp-title').value, note: $('cp-note').value, minutes: Number($('cp-min').value), nights, people, showAll: $('cp-showall').checked }, 'Plan made. Copy each friend’s invite below and send it to them.');
+    if (d) { $('cp-form').reset(); $('cp-nights').innerHTML = cpNightRow(); $('cp-crew').querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('cp-new').open = false; }
+  });
+  $('cp-reload').addEventListener('click', loadPlans);
+  $('cp-body').addEventListener('click', async e => {
+    const c = e.target.closest('[data-cp-copy]');
+    if (c) { const msg = `Hey ${c.dataset.name}! Want to collab on stream? Pick the nights that work for you for "${c.dataset.title}": ${c.dataset.cpCopy}\n(This link is just for you.)`; try { await navigator.clipboard.writeText(msg); flash($('cp-msg'), `Invite for ${c.dataset.name} copied. Send it to them privately.`); } catch { flash($('cp-msg'), c.dataset.cpCopy); } return; }
+    const b = e.target.closest('[data-cp]'); if (!b) return;
+    const a = b.dataset.cp;
+    if (a === 'decide') { const sched = confirm(`Pick ${cpWhen({ date: b.dataset.date, time: b.dataset.time })}?\n\nOK also adds it to your stream schedule. Cancel to stop.`); if (!sched) return; const d = await cpAct({ action: 'decide', id: Number(b.dataset.id), date: b.dataset.date, time: b.dataset.time, schedule: true }); if (d) flash($('cp-msg'), d.scheduled?.ok ? 'Locked in and added to your schedule. Friends see it on their links.' : `Locked in, but it couldn’t be added to the schedule: ${d.scheduled?.error || ''}`); return; }
+    if (a === 'relink' && !confirm('Make a new link for this friend? Any link they already have stops working.')) return;
+    if (a === 'delete' && !confirm('Delete this plan and everyone’s answers?')) return;
+    await cpAct(a === 'relink' ? { action: 'relink', person: Number(b.dataset.person) } : { action: a, id: Number(b.dataset.id) }, { relink: 'New link made. Copy the invite.', delete: 'Deleted.', undecide: 'Unpicked.' }[a]);
+  });
+
   // Weekly Discord digest
   const dgCount = () => { $('dg-count').textContent = `(${$('dg-text').value.length} / 2,000 characters)`; };
   $('dg-make').addEventListener('click', async () => {
@@ -1938,7 +1996,7 @@
     if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
     if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); };
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

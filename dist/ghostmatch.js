@@ -1,5 +1,5 @@
 // Ghost names for the ghost tracker, and the rule for turning a chat message into a guess. Shared by the overlay
-// (/overlay/?w=ghost) and the logger (/dashboard/ghosts/). lib/ghosts.js keeps the same list (a test checks they match).
+// (/overlay/?w=ghost) and the stream remote (/dashboard/remote/). lib/ghosts.js keeps the same list (a test checks they match).
 // A message counts only when it's just a ghost name: Twitch emotes, capitals and punctuation are ignored, and close
 // misspellings of longer names count ("wraithe", "obaki"). Add new ghosts here and in lib/ghosts.js.
 (g => {

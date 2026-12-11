@@ -23,7 +23,7 @@ export async function cspFor(html, path) {
   for (const m of html.matchAll(INLINE)) if (m[1].trim()) hashes.push(`'sha256-${b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1])))}'`);
   return [
     "default-src 'self'", `script-src 'self' ${SCRIPTS.join(' ')} ${[...new Set(hashes)].join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
-    "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${[...CONNECT, ...(/^\/checkup(\/|$)/.test(path) ? CHECKUP_CONNECT : []), ...(/^\/(overlay|dashboard\/ghosts)(\/|$)/.test(path) ? OVERLAY_CONNECT : [])].join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
+    "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${[...CONNECT, ...(/^\/checkup(\/|$)/.test(path) ? CHECKUP_CONNECT : []), ...(/^\/(overlay|dashboard\/remote)(\/|$)/.test(path) ? OVERLAY_CONNECT : [])].join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/dashboard(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
     'report-uri /api/csp', 'report-to csp',
   ].join('; ');

@@ -1,4 +1,4 @@
-// Dashboard: the ghost tracker logger (/dashboard/ghosts/). Signed-in only.
+// Dashboard: the ghost tracker logger (the stream remote, /dashboard/remote/). Signed-in only.
 import { adminOnly, noStore } from '../../../lib/admin.js';
 import { ghostTables, ghostBoard, changeGhosts } from '../../../lib/ghosts.js';
 export const onRequestGet = adminOnly(async ({ env }) => { await ghostTables(env.ARCADE); return noStore(await ghostBoard(env.ARCADE)); });

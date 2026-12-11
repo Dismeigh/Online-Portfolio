@@ -1,5 +1,5 @@
 {
- "core.css": "e80c3a537e",
+ "core.css": "cdc827ba77",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "10779bf5f5",
  "css/home.css": "960f4358c5",
@@ -14,6 +14,7 @@
  "css/event.css": "4cb5f86127",
  "css/vote.css": "3025dc8a13",
  "css/ask.css": "b469aed025",
+ "css/plan.css": "a4230ffbba",
  "css/spotted-eb8b2f.css": "6d5451363e",
  "css/checkup.css": "c9ae46c28e",
  "css/birthday.css": "0c5ced8ca6",
@@ -32,7 +33,7 @@
  "css/rewind.css": "af6096b17c",
  "css/work.css": "7645ab61f4",
  "css/map.css": "8e49ed4ba2",
- "css/proposal.css": "2a11469e76",
+ "css/proposal.css": "9614e8d23c",
  "css/casting.css": "fee0bc6ecf",
  "css/cat.css": "7ff6b17ee9",
  "css/status.css": "ef8d982950",

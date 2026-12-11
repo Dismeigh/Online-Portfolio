@@ -4035,6 +4035,29 @@ html:has(.dash-body) { background: var(--ink); }
 
 
 /* Home: More aboard teaser cards */
+/* Collab planner, friend's page (/plan/) */
+.pl-how, .pl-note, .pl-decided { max-width: 46rem; }
+.pl-note { padding: 0.7rem 1rem; background: rgba(239, 230, 210, 0.06); border-left: 4px solid var(--paper-dim); font-family: var(--typed); }
+.pl-decided { padding: 0.8rem 1rem; background: rgba(227, 169, 47, 0.15); border-left: 6px solid var(--mustard); font-weight: 700; color: var(--mustard); }
+.pl-nights { max-width: 46rem; margin: 1rem 0; padding: 0; list-style: none; display: grid; gap: 0.7rem; }
+.pl-night { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem; align-items: center; padding: 0.8rem 1rem; background: var(--ink-2); border: 2px solid var(--line); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4); }
+.pl-night.is-picked { border-color: var(--mustard); }
+.pl-when { display: grid; gap: 0.15rem; }
+.pl-when span { font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.pl-pick { display: flex; gap: 0.35rem; }
+.pl-a { min-width: 4.4rem; min-height: 2.8rem; padding: 0 0.6rem; border: 2px solid rgba(239, 230, 210, 0.3); background: none; color: var(--paper); font-weight: 700; cursor: pointer; }
+.pl-a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.pl-yes.is-on { background: var(--teal); border-color: var(--teal); }
+.pl-maybe.is-on { background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+.pl-no.is-on { background: var(--red); border-color: var(--red); }
+.pl-others { grid-column: 1 / -1; margin: 0; font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.pl-label { display: block; max-width: 46rem; margin-top: 0.4rem; font-weight: 700; }
+.pl-label span { font-weight: 400; color: var(--paper-dim); }
+#pl-msg-in { width: 100%; max-width: 46rem; min-height: 2.8rem; margin-top: 0.3rem; padding: 0 0.8rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
+.pl-actions { margin-top: 0.9rem; }
+.pl-status { font-family: var(--typed); color: var(--mustard); }
+.pl-private { max-width: 46rem; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+@media (max-width: 560px) { .pl-night { grid-template-columns: 1fr; } .pl-a { flex: 1; } }
 /* "Just got here?" panel under the live player */
 .catchup { margin-top: 0.8rem; padding: 0.8rem 1rem 0.9rem; background: rgba(20, 17, 15, 0.75); border: 2px solid var(--line); border-left: 6px solid var(--red); }
 .catchup h3 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.02em; }

@@ -1,5 +1,7 @@
-// Ghost logger (laptop page): runs the chat guessing window and logs each Phasmophobia round. Reads Dismeigh's public
-// chat anonymously (read-only) and keeps tonight's guesses for the open round in this browser until the round is saved.
+// Stream remote (/dashboard/remote/): one page for everything done mid-stream, on the laptop or phone. Death counter,
+// Phasmophobia ghost guessing and round logging, the Your Choice vote, running late or cancelling tonight, and rolling
+// the credits. For ghost guessing it reads Dismeigh's public chat anonymously (read-only) and keeps the open round's
+// guesses in this browser until the round is saved.
 (() => {
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +95,106 @@
   $('gl-recent').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b && confirm('Delete this round? Its chat guesses go too.')) act({ action: 'delete', id: Number(b.dataset.del) }, $('gl-recmsg'), 'Round deleted.'); });
   $('gl-names').addEventListener('click', e => { const b = e.target.closest('[data-hide],[data-unhide]'); if (b) act(b.dataset.hide ? { action: 'hide', login: b.dataset.hide } : { action: 'unhide', login: b.dataset.unhide }); });
 
+  // ----- the rest of the remote -----
+  const call = async (path, body) => {
+    const r = await fetch(`/api/admin/${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
+    return { status: r.status, data: await r.json().catch(() => ({})) };
+  };
+  const et = t => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '');
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+
+  // Live status
+  async function liveBar() {
+    try {
+      const l = await (await fetch('/api/live', { cache: 'no-store' })).json();
+      $('rm-dot').dataset.live = l.live ? '1' : '';
+      const mins = l.live && l.startedAt ? Math.floor((Date.now() - Date.parse(l.startedAt)) / 60000) : 0;
+      $('rm-live').textContent = l.live ? `Live${l.game ? `: ${l.game}` : ''}${mins ? ` · ${Math.floor(mins / 60)}h ${mins % 60}m` : ''}` : 'Offline';
+    } catch { $('rm-live').textContent = 'Can’t check Twitch'; }
+  }
+
+  // Death counter: taps add up and save after a short pause, so fast tapping doesn't flood the site
+  let deaths = null, pending = 0, dTimer = 0;
+  function drawDeaths() {
+    const on = !!deaths?.game;
+    $('rm-d-game').textContent = on ? deaths.game : 'No run going';
+    $('rm-d-live').hidden = !on; $('rm-d-end').hidden = !on;
+    $('rm-d-num').textContent = String((deaths?.count || 0) + pending);
+    $('rm-d-new').placeholder = on ? 'Different game? Start a new run' : 'Game for a new run';
+  }
+  async function loadDeaths() { const { status, data } = await call('deaths'); if (status === 200) { deaths = data.deaths; drawDeaths(); } }
+  const bump = n => { if (!deaths?.game) return; pending += n; if ((deaths.count || 0) + pending < 0) pending = -(deaths.count || 0); drawDeaths(); clearTimeout(dTimer); dTimer = setTimeout(saveDeaths, 700); };
+  async function saveDeaths() {
+    if (!pending) return; const n = pending; pending = 0;
+    const { status, data } = await call('deaths', { action: 'add', n });
+    if (status === 200) deaths = data.deaths || deaths; else { pending += n; flash($('rm-d-msg'), data.error || 'Couldn’t save. Tap again to retry.'); }
+    drawDeaths();
+  }
+  $('rm-d-plus').addEventListener('click', () => bump(1));
+  $('rm-d-minus').addEventListener('click', () => bump(-1));
+  $('rm-d-start').addEventListener('submit', async e => {
+    e.preventDefault(); const game = $('rm-d-new').value.trim(); if (!game) return $('rm-d-new').focus();
+    if (deaths?.game && !confirm(`Start a new run for ${game}? The ${deaths.game} run is saved to past runs.`)) return;
+    await saveDeaths(); const { status, data } = await call('deaths', { action: 'start', game });
+    if (status === 200) { deaths = data.deaths; $('rm-d-new').value = ''; drawDeaths(); flash($('rm-d-msg'), `Counting deaths in ${game}.`); } else flash($('rm-d-msg'), data.error || 'Couldn’t start it.');
+  });
+  $('rm-d-end').addEventListener('click', async () => {
+    if (!confirm('End this run? It goes into past runs and the counter hides.')) return;
+    await saveDeaths(); const { status, data } = await call('deaths', { action: 'end' }); if (status === 200) { deaths = data.deaths; drawDeaths(); flash($('rm-d-msg'), 'Run ended.'); }
+  });
+
+  // Your Choice vote
+  let tot = null;
+  function drawVote() {
+    const box = $('rm-v-body'), polls = tot?.polls || [];
+    const open = polls.find(p => p.state === 'open'), sched = polls.find(p => p.state === 'scheduled'), recent = polls.find(p => p.state === 'done' || p.state === 'tie');
+    const bars = p => { const top = Math.max(1, ...p.counts); return `<ul class="dash-bars">${p.options.map((o, i) => `<li><span>${esc(o)}</span><span class="dash-bar"><i style="width:${Math.round((p.counts[i] || 0) / top * 100)}%"></i></span><b>${p.counts[i] || 0}</b></li>`).join('')}</ul>`; };
+    if (open) box.innerHTML = `<p><b>${esc(open.prompt)}</b> <span class="dash-meta">closes ${esc(et(open.closes))}</span></p>${bars(open)}<div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-v="close" data-id="${open.id}">End vote now</button></div>`;
+    else if (recent && recent.state === 'tie') box.innerHTML = `<p><b>${esc(recent.prompt)}</b> ended in a tie. Pick the winner:</p><div class="dash-actions">${recent.options.map((o, i) => `<button type="button" class="dash-btn dash-primary" data-v="pick" data-id="${recent.id}" data-opt="${i}">${esc(o)}</button>`).join('')}</div>`;
+    else box.innerHTML = `${recent?.winner ? `<p>Last vote: chat picked <b>${esc(recent.winner)}</b>.</p>` : ''}<p class="dash-note">${sched ? `Next vote opens ${esc(et(sched.opens))}.` : 'No vote running.'} Set them up in the dashboard&rsquo;s Content tab.</p>`;
+  }
+  async function loadVote() { const { status, data } = await call('thisorthat'); if (status === 200) { tot = data; drawVote(); } }
+  $('rm-v-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-v]'); if (!b) return;
+    if (b.dataset.v === 'close' && !confirm('End the vote now and count it?')) return;
+    const { status, data } = await call('thisorthat', { action: b.dataset.v, id: Number(b.dataset.id), option: Number(b.dataset.opt) });
+    if (status === 200) { tot = data; drawVote(); flash($('rm-v-msg'), b.dataset.v === 'pick' ? 'Winner set. The stream is renamed on the schedule.' : 'Vote ended and counted.'); } else flash($('rm-v-msg'), data.error || 'Couldn’t do that.');
+  });
+
+  // Tonight's stream: running late or cancel (today's or tomorrow's next stream)
+  let sb = null;
+  function drawNight() {
+    const box = $('rm-n-body'), soon = [today(), new Date(Date.parse(`${today()}T12:00:00Z`) + 86400000).toISOString().slice(0, 10)];
+    const e = (sb?.upcoming || []).find(x => x.sid && soon.includes(x.date));
+    $('rm-tonight').textContent = e ? `· next: ${et(e.start)} ${e.title}` : '';
+    if (!e) { box.innerHTML = `<p class="dash-note">No stream today or tomorrow.${(sb?.cancelled || []).length ? ' (Some nights are cancelled; put them back in the Streams tab.)' : ''}</p>`; return; }
+    box.innerHTML = `<p><b>${esc(e.title)}</b> <span class="dash-meta">${esc(et(e.start))}${e.late ? ` · running ${e.late} min late` : ''}</span></p>
+      <p class="dash-hint">Running late? Push it back:</p>
+      <div class="dash-actions">${[10, 15, 30, 60].map(m => `<button type="button" class="dash-btn" data-n="late" data-m="${m}">${m < 60 ? `${m} min` : '1 hour'}</button>`).join('')}${e.late ? '<button type="button" class="dash-btn" data-n="ontime">Back on time</button>' : ''}</div>
+      <div class="dash-actions"><button type="button" class="dash-btn rm-danger" data-n="cancel">Cancel this stream</button></div>`;
+    box.dataset.key = `${e.sid}|${e.date}`;
+  }
+  async function loadNight() { const { status, data } = await call('streams'); if (status === 200) { sb = data; drawNight(); } }
+  $('rm-n-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-n]'); if (!b) return;
+    const [id, date] = $('rm-n-body').dataset.key.split('|'), act = b.dataset.n;
+    let body = { action: act, id: Number(id), date };
+    if (act === 'late') body = { ...body, minutes: Number(b.dataset.m) };
+    if (act === 'cancel') { const note = prompt('Cancel tonight. Note for viewers (optional, shows on the home page):', ''); if (note === null) return; body.note = note; }
+    const { status, data } = await call('streams', body);
+    if (status === 200) { sb = data; drawNight(); flash($('rm-n-msg'), act === 'late' ? `Pushed back ${body.minutes} minutes.` : act === 'ontime' ? 'Back on the normal time.' : 'Cancelled. The home page says so now.'); }
+    else flash($('rm-n-msg'), data.error || 'Couldn’t do that.');
+  });
+
+  // End of stream
+  $('rm-roll').addEventListener('click', async () => { const { status } = await call('credits', {}); flash($('rm-e-msg'), status === 200 ? 'Rolling! The credits start within a few seconds.' : 'Couldn’t reach the site. Try again?'); });
+  $('rm-stopg').addEventListener('click', () => act({ action: 'stop' }, $('rm-e-msg'), 'Ghost guessing is off until you start it again.'));
+
+  function remoteStart() {
+    liveBar(); loadDeaths(); loadVote(); loadNight();
+    setInterval(liveBar, 60000); setInterval(() => { if (!pending) loadDeaths(); loadVote(); }, 30000); setInterval(loadNight, 120000);
+  }
+
   // ----- start -----
   (async () => {
     let d; try { d = (await api()).data; } catch { return; }
@@ -105,7 +207,7 @@
     crewPicked = new Set(pick.crew || []);
     const crew = await fetch('/api/content/crew').then(r => r.json()).then(x => (x.crew || []).map(c => String(c.name || '').slice(0, 30)).filter(Boolean)).catch(() => []);
     $('gl-crew').innerHTML = crew.map(n => `<button type="button" class="gl-c" data-c="${esc(n)}" aria-pressed="${crewPicked.has(n)}">${esc(n)}</button>`).join('') || '<p class="dash-note">Add friends on the Crew list (Content tab) to pick them here.</p>';
-    take(d); connect();
+    take(d); connect(); remoteStart();
     setInterval(async () => { try { const r = await fetch('/api/ghosts', { cache: 'no-store' }); if (r.ok) syncWindow((await r.json()).window); } catch {} }, 10000);
   })();
 })();

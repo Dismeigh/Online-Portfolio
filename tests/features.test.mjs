@@ -965,7 +965,7 @@ test('ghost tracker: window, logging with chat guesses, scoring, leaderboard, hi
   assert.equal((await fetch(S.url + '/ghosts/')).status, 200);
   const ov = await (await fetch(S.url + '/overlay/?w=ghost')).text();
   assert.match(ov, /function ghost\(\)/);
-  const lg = await fetch(S.url + '/dashboard/ghosts/');
+  const lg = await fetch(S.url + '/dashboard/remote/');
   assert.match(lg.headers.get('Content-Security-Policy'), /wss:\/\/irc-ws\.chat\.twitch\.tv/, 'the logger may read chat');
   assert.doesNotMatch((await fetch(S.url + '/ghosts/')).headers.get('Content-Security-Policy'), /irc-ws/, 'the public page may not');
 });
@@ -1019,4 +1019,60 @@ test('"Just got here?" and the weekly Discord digest', async () => {
   await S.db.prepare("INSERT OR REPLACE INTO ghost_guesses (round, login, name, ghost) SELECT MAX(id), 'secretfan', 'SecretFan', 'Banshee' FROM ghost_rounds").run();
   await A.post('/api/admin/ghosts', { action: 'hide', login: 'secretfan' });
   assert.doesNotMatch((await A.get('/api/admin/digest')).json.text, /SecretFan/);
+});
+
+test('collab planner: private per-friend links, answers, overlap, pick a night and schedule it', async () => {
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const d1 = et(Date.now() + 2 * 86400000), d2 = et(Date.now() + 3 * 86400000);
+  const v = S.visitor();
+  assert.ok([401, 403].includes((await v.post('/api/admin/collabplan', { action: 'create' })).status));
+  assert.equal((await A.post('/api/admin/collabplan', { action: 'create', title: 'x', nights: [], people: ['A'] })).status, 400);
+  let r = await A.post('/api/admin/collabplan', { action: 'create', title: 'Phasmo collab', minutes: 120, nights: [{ date: d1, time: '20:00' }, { date: d2, time: '21:30' }, { date: '2001-01-01', time: '20:00' }], people: ['EmberlitKnight', 'scooptheavenger', 'EmberlitKnight'] });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.links.length, 2, 'one link per friend');
+  const plan = r.json.plans.find(p => p.id === r.json.plan);
+  assert.equal(plan.nights.length, 2, 'past nights dropped');
+  const [ember, scoop] = r.json.links;
+  // Tokens are stored scrambled, not as-is
+  const raw = await S.db.prepare('SELECT token FROM collab_people WHERE plan = ?').bind(plan.id).all();
+  assert.ok(raw.results.every(x => x.token.length === 64 && x.token !== ember.token && x.token !== scoop.token));
+  // Friend pages
+  assert.equal((await v.get('/api/plan?k=nope')).status, 404);
+  assert.equal((await v.get('/api/plan?k=' + 'A'.repeat(24))).status, 404);
+  let f = (await v.get('/api/plan?k=' + ember.token)).json;
+  assert.equal(f.me.name, 'EmberlitKnight'); assert.equal(f.plan.title, 'Phasmo collab'); assert.equal(f.others.length, 1);
+  const k1 = `${d1} 20:00`, k2 = `${d2} 21:30`;
+  r = await v.post('/api/plan', { k: ember.token, answers: { [k1]: 'yes', [k2]: 'maybe', 'bogus 99:99': 'yes' }, note: 'Fridays are best' });
+  assert.equal(r.status, 200); assert.deepEqual(r.json.me.answers, { [k1]: 'yes', [k2]: 'maybe' });
+  await v.post('/api/plan', { k: scoop.token, answers: { [k1]: 'yes', [k2]: 'no' } });
+  f = (await v.get('/api/plan?k=' + scoop.token)).json;
+  assert.equal(f.others[0].answers[k1], 'yes', 'friends see each other when allowed');
+  // Another site can't post answers
+  const bad = await fetch(S.url + '/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ k: ember.token, answers: { [k1]: 'no' } }) });
+  assert.equal(bad.status, 403);
+  // A new link replaces the old one
+  const emberId = (await A.get('/api/admin/collabplan')).json.plans.find(p => p.id === plan.id).people.find(x => x.name === 'EmberlitKnight').id;
+  r = await A.post('/api/admin/collabplan', { action: 'relink', person: emberId });
+  assert.equal((await v.get('/api/plan?k=' + ember.token)).status, 404);
+  assert.equal((await v.get('/api/plan?k=' + r.json.links[0].token)).json.me.answers[k1], 'yes', 'answers kept');
+  // Pick a night and schedule it
+  r = await A.post('/api/admin/collabplan', { action: 'decide', id: plan.id, date: d1, time: '20:00', schedule: true });
+  assert.equal(r.json.scheduled.ok, true);
+  assert.deepEqual((await v.get('/api/plan?k=' + scoop.token)).json.plan.decided, { date: d1, time: '20:00' });
+  const s = await A.get('/api/admin/streams');
+  const st = s.json.streams.find(x => x.title === 'Phasmo collab');
+  assert.ok(st && st.start === `${d1}T20:00`);
+  await A.post('/api/admin/streams', { action: 'delete', id: st.id });
+  // Delete the plan: links stop working
+  await A.post('/api/admin/collabplan', { action: 'delete', id: plan.id });
+  assert.equal((await v.get('/api/plan?k=' + scoop.token)).status, 404);
+  const page = await fetch(S.url + '/plan/?k=x');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<meta name="robots" content="noindex, nofollow">/);
+});
+
+test('stream remote: replaces the ghost logger, old link points to it', async () => {
+  const html = await (await fetch(S.url + '/dashboard/remote/')).text();
+  for (const id of ['rm-d-plus', 'gl-real', 'rm-v-body', 'rm-n-body', 'rm-roll']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(await (await fetch(S.url + '/dashboard/ghosts/')).text(), /url=\/dashboard\/remote\//);
 });

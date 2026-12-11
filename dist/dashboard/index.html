@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=e80c3a537e"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
-  <link rel="stylesheet" href="/dashboard.css?v=36">
+  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
+  <link rel="stylesheet" href="/dashboard.css?v=37">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -30,7 +30,7 @@
         <span class="dash-chip dash-chip-ok"><span class="dash-dot" aria-hidden="true"></span>Signed in</span>
         <a href="/" class="dash-link">Back to the site</a>
         <a href="/dashboard/studio/" class="dash-link">Clip Studio</a>
-        <a href="/dashboard/ghosts/" class="dash-link">Ghost logger</a>
+        <a href="/dashboard/remote/" class="dash-link">Stream remote</a>
         <button type="button" class="dash-btn dash-small" id="sx-open" aria-keyshortcuts="Control+K /">Search <kbd>Ctrl K</kbd></button>
         <button type="button" class="dash-btn dash-small" id="logout">Log out</button>
       </div>
@@ -658,6 +658,23 @@
           <p class="dash-hint">Made from your Streams tab. Skipped nights show as off.</p>
         </section>
       
+        <section class="dash-card dash-card-cp" aria-labelledby="cp-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">With the Crew</p><h2 id="cp-h">Collab planner</h2></div><button type="button" class="dash-btn dash-small" id="cp-reload">Refresh</button></div>
+          <p class="dash-note">List a few possible nights and who you want to collab with. Each friend gets their own private link to tap yes, maybe or no. You see where everyone overlaps, then pick a night and add it to your schedule in one tap. Plans clear themselves 2 weeks after their last night.</p>
+          <div id="cp-body"></div>
+          <details class="cp-new" id="cp-new"><summary class="dash-btn dash-primary">New plan</summary>
+            <form id="cp-form" class="tot-add">
+              <label for="cp-title">Stream title</label><input id="cp-title" maxlength="60" placeholder="Phasmophobia with the crew" autocomplete="off">
+              <label for="cp-note">Note for your friends <span class="dash-meta">(optional)</span></label><input id="cp-note" maxlength="300" placeholder="Thinking Nightmare difficulty, bring snacks" autocomplete="off">
+              <label for="cp-min">How long</label><select id="cp-min"><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120" selected>2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select>
+              <fieldset class="dash-checks"><legend>Possible nights <span class="dash-meta">(Eastern time)</span></legend><div id="cp-nights"></div><button type="button" class="dash-btn dash-small" id="cp-add-night">+ Add a night</button></fieldset>
+              <fieldset class="dash-checks"><legend>Who&rsquo;s invited</legend><div class="gl-crew" id="cp-crew"></div><input id="cp-others" maxlength="200" placeholder="Anyone else (names, separated by commas)" autocomplete="off" aria-label="Other friends"></fieldset>
+              <label class="dash-check"><input type="checkbox" id="cp-showall" checked> Friends can see each other&rsquo;s answers</label>
+              <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Create plan and links</button></div>
+            </form>
+          </details>
+          <p class="dash-msg" id="cp-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="dg-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">For Discord</p><h2 id="dg-h">Weekly digest</h2></div></div>
           <p class="dash-note">A ready-to-paste post about the past 7 days: streams and games, new crew, Your Choice results, ghost tracker highlights, the newest clip, an open vote, and the next week&rsquo;s schedule. Edit it here before copying if you like.</p>
@@ -1053,6 +1070,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=100" defer></script>
+  <script src="/dashboard.js?v=102" defer></script>
 </body>
 </html>
