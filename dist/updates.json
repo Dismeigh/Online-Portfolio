@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Recommend an anime",
+      "text": "The recommendation box on the Shelf takes anime now too. The good ones land in my Currently watching row as Up next.",
+      "link": "/shelf/#recs"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Word search and Currently watching",
       "text": "Every Dispatch issue now has a word search made from that month on the ship. The Shelf has a new Currently watching row, with how far along I am in each show.",
       "link": "/dispatch/"

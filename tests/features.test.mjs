@@ -1287,7 +1287,7 @@ test('game recommendations: private until answered, duplicates counted, "added" 
   const a = await A.post('/api/admin/recs', { action: 'answer', id: r.id, status: 'added', reply: 'On the list!' });
   assert.equal(a.status, 200); assert.equal(a.json.backlog, true);
   const shown = (await v.get('/api/recs')).json.recs.find(x => x.game === 'Outer Wilds');
-  assert.deepEqual(shown, { game: 'Outer Wilds', why: 'Space and mystery!', name: 'Jet', status: 'added', label: 'Added to the backlog', reply: 'On the list!', also: 1 });
+  assert.deepEqual(shown, { kind: 'game', game: 'Outer Wilds', why: 'Space and mystery!', name: 'Jet', status: 'added', label: 'Added to the backlog', reply: 'On the list!', also: 1 });
   assert.equal((await S.db.prepare('SELECT visitor FROM game_recs WHERE id = ?').bind(r.id).first()).visitor, null, 'visitor code wiped once answered');
   const backlog = (await v.get('/api/content/backlog')).json.backlog;
   assert.ok(backlog.some(g => g.game === 'Outer Wilds' && g.status === 'next' && /Jet/.test(g.note)));
@@ -1336,4 +1336,20 @@ test('Dispatch front-page photo: signed-in upload, cleaned pictures only, shown 
   assert.equal((await fetch(`${S.url}/api/dispatchphoto?m=../x`)).status, 404);
   assert.equal((await A.post('/api/admin/dispatchphoto', { month: m, action: 'remove' })).status, 200);
   assert.equal((await v.get(`/api/dispatch?m=${m}`)).json.photo, null);
+});
+
+test('anime recommendations: their own answers, and "added" goes to Currently watching as Up next', async () => {
+  const v = S.visitor(9);
+  assert.equal((await v.post('/api/recs', { elapsed: 5000, kind: 'anime', game: 'Frieren', why: 'You would cry.', name: 'Ein' })).status, 200);
+  const r = (await A.get('/api/admin/recs')).json.recs.find(x => x.game === 'Frieren');
+  assert.equal(r.kind, 'anime');
+  const a = await A.post('/api/admin/recs', { action: 'answer', id: r.id, status: 'added' });
+  assert.equal(a.json.backlog, true);
+  const shown = (await v.get('/api/recs')).json.recs.find(x => x.game === 'Frieren');
+  assert.equal(shown.kind, 'anime'); assert.equal(shown.label, 'Added to my watch list');
+  const w = (await v.get('/api/content/watching')).json.watching;
+  assert.ok(w.some(x => x.title === 'Frieren' && x.status === 'next' && /Ein/.test(x.note)));
+  assert.equal((await v.get('/api/content/backlog')).json.backlog.some(g => g.game === 'Frieren'), false, 'not in the game backlog');
+  await A.post('/api/admin/recs', { action: 'delete', id: r.id });
+  await A.post('/api/admin/content', { key: 'watching', data: w.filter(x => x.title !== 'Frieren') });
 });

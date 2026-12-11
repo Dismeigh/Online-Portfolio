@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=2200413fc7"><link rel="stylesheet" href="/css/shelf.css?v=910d629c1b">
+  <link rel="stylesheet" href="/core.css?v=d5f648d23f"><link rel="stylesheet" href="/css/shelf.css?v=07dd33ba7f">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Dismeigh's Shelf", "item": "https://www.denizen-dismeigh.com/shelf/"}]}</script>
 </head>
@@ -227,11 +227,15 @@
         </section>
 
         <section class="shelf-row recs log-section" id="recs" aria-labelledby="recs-heading">
-          <h2 class="shelf-row-title" id="recs-heading"><svg class="icon icon-gamepad" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M448 64c106 0 192 86 192 192s-86 192-192 192H192C86 448 0 362 0 256S86 64 192 64zM192 176c-13.3 0-24 10.7-24 24v32h-32c-13.3 0-24 10.7-24 24s10.7 24 24 24h32v32c0 13.3 10.7 24 24 24s24-10.7 24-24v-32h32c13.3 0 24-10.7 24-24s-10.7-24-24-24h-32v-32c0-13.3-10.7-24-24-24m240 96a32 32 0 1 0 0 64 32 32 0 1 0 0-64m64-96a32 32 0 1 0 0 64 32 32 0 1 0 0-64"/></svg> Recommend a game</h2>
-          <p class="verdicts-lede">Think there&rsquo;s a game I&rsquo;d love? Tell me. Answered recommendations show up below, and the good ones go straight into the backlog.</p>
+          <h2 class="shelf-row-title" id="recs-heading"><svg class="icon icon-gamepad" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M448 64c106 0 192 86 192 192s-86 192-192 192H192C86 448 0 362 0 256S86 64 192 64zM192 176c-13.3 0-24 10.7-24 24v32h-32c-13.3 0-24 10.7-24 24s10.7 24 24 24h32v32c0 13.3 10.7 24 24 24s24-10.7 24-24v-32h32c13.3 0 24-10.7 24-24s-10.7-24-24-24h-32v-32c0-13.3-10.7-24-24-24m240 96a32 32 0 1 0 0 64 32 32 0 1 0 0-64m64-96a32 32 0 1 0 0 64 32 32 0 1 0 0-64"/></svg> Recommend a game or anime</h2>
+          <p class="verdicts-lede">Think there&rsquo;s a game I&rsquo;d love, or a show I need to watch? Tell me. Answered recommendations show up below, and the good ones go straight onto my list.</p>
           <form class="log-form rec-form" id="rec-form" novalidate>
+            <fieldset class="rec-kind"><legend>What is it?</legend>
+              <label><input type="radio" name="rec-kind" value="game" checked> A game</label>
+              <label><input type="radio" name="rec-kind" value="anime"> An anime</label>
+            </fieldset>
             <div class="log-fields">
-              <label class="log-field"><span>Game</span>
+              <label class="log-field"><span id="rec-game-l">Game</span>
                 <input id="rec-game" maxlength="60" autocomplete="off" spellcheck="false" placeholder="The game&rsquo;s name" required>
               </label>
               <label class="log-field log-field-msg"><span>Why I&rsquo;d like it <small>(optional)</small></span>
@@ -296,7 +300,7 @@
     fetch('/api/content/watching').then(r => r.ok ? r.json() : null).then(d => {
       const list = (d && d.watching) || []; if (!list.length) return;
       const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-      const LABEL = { watching: 'Watching', paused: 'On hold', done: 'Finished' };
+      const LABEL = { watching: 'Watching', next: 'Up next', paused: 'On hold', done: 'Finished' };
       document.getElementById('watch-list').replaceChildren(...list.map(w => {
         const li = mk('li', `watch-item is-${w.status}`);
         const head = mk('p', 'watch-head'); head.append(mk('b', '', w.title), mk('span', 'watch-badge', LABEL[w.status] || 'Watching'));
@@ -362,6 +366,7 @@
     const draw = recs => {
       list.replaceChildren(...recs.map(r => {
         const li = el('li', `rec-item is-${r.status}`);
+        li.append(el('p', 'rec-kind-tag', r.kind === 'anime' ? 'Anime' : 'Game'));
         const head = el('p', 'rec-head'); head.append(el('b', '', r.game), el('span', 'rec-badge', r.label));
         li.append(head);
         if (r.why) li.append(el('p', 'rec-why', `“${r.why}”`));
@@ -370,20 +375,29 @@
         return li;
       }));
     };
+    // Game or anime: the labels and examples follow the choice
+    const kindText = () => {
+      const anime = form.querySelector('[name="rec-kind"]:checked')?.value === 'anime';
+      document.getElementById('rec-game-l').textContent = anime ? 'Anime' : 'Game';
+      document.getElementById('rec-game').placeholder = anime ? 'The show\u2019s name' : 'The game\u2019s name';
+      document.getElementById('rec-why').placeholder = anime ? 'Great story, amazing fights, and you\u2019d love the soundtrack\u2026' : 'Great story, plays well with friends, and chat would love it\u2026';
+    };
+    form.addEventListener('change', e => { if (e.target.name === 'rec-kind') kindText(); });
+    if (new URLSearchParams(location.search).get('rec') === 'anime') { form.querySelector('[value="anime"]').checked = true; kindText(); }
     const load = () => fetch('/api/recs').then(r => (r.ok ? r.json() : null)).then(d => d && draw(d.recs || [])).catch(() => {});
     load();
     form.addEventListener('submit', async e => {
       e.preventDefault(); msg.textContent = ''; const btn = document.getElementById('rec-submit'); btn.disabled = true;
       try {
-        const r = await fetch('/api/recs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: document.getElementById('rec-game').value, why: document.getElementById('rec-why').value, name: document.getElementById('rec-name').value, website: document.getElementById('rec-website').value, elapsed: Date.now() - opened }) });
+        const r = await fetch('/api/recs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: form.querySelector('[name="rec-kind"]:checked')?.value || 'game', game: document.getElementById('rec-game').value, why: document.getElementById('rec-why').value, name: document.getElementById('rec-name').value, website: document.getElementById('rec-website').value, elapsed: Date.now() - opened }) });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) { msg.textContent = d.error || 'Couldn’t send that. Try again.'; if (d.field) document.getElementById(d.field)?.focus(); }
-        else { msg.textContent = d.dup ? (d.answered ? 'That one’s already been answered below. Your vote still counts!' : 'Someone already recommended that one. Your vote was added!') : 'Sent! If it gets answered, it shows up below.'; form.reset(); }
+        else { msg.textContent = d.dup ? (d.answered ? 'That one’s already been answered below. Your vote still counts!' : 'Someone already recommended that one. Your vote was added!') : 'Sent! If it gets answered, it shows up below.'; form.reset(); kindText(); }
       } catch { msg.textContent = 'Couldn’t send that. Check your connection.'; }
       btn.disabled = false;
     });
   }
   </script>
-  <script src="/app.js?v=107" defer></script>
+  <script src="/app.js?v=108" defer></script>
 </body>
 </html>

@@ -53,3 +53,9 @@
 .is-paused .watch-badge{ background: var(--paper-dim); }
 .watch-bar{ height: 0.55rem; margin-top: 0.4rem; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); }
 .watch-bar i{ display: block; height: 100%; background: var(--mustard); }
+.rec-kind{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.6rem; padding: 0; border: 0; }
+.rec-kind legend{ padding: 0; margin-bottom: 0.2rem; font-family: var(--typed); color: #5a4c41; }
+.rec-kind label{ display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; font-weight: 700; color: var(--ink); cursor: pointer; }
+.rec-kind input{ width: 1.2rem; height: 1.2rem; accent-color: var(--ink); }
+.watch-item.is-next{ border-top-color: var(--red); }
+.is-next .watch-badge{ background: var(--red); color: var(--paper); }

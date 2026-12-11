@@ -429,7 +429,7 @@
       F('game', 'Game', 'text', { max: 60, required: true }), F('note', 'Note (optional, like \u201cchat picked this\u201d)', 'text', { max: 140 }),
     ] },
     watching: { note: 'The \u201cCurrently watching\u201d row on the Shelf page: anime (or shows) you\u2019re watching, with the episode you\u2019re on. Bump the episode number as you go; the progress bar updates on its own. Hidden until you add one.', fields: [
-      F('status', 'Status', 'select', { options: [['watching', 'Watching'], ['paused', 'On hold'], ['done', 'Finished']] }),
+      F('status', 'Status', 'select', { options: [['watching', 'Watching'], ['next', 'Up next'], ['paused', 'On hold'], ['done', 'Finished']] }),
       F('title', 'Show', 'text', { max: 80, required: true }), F('ep', 'Episode you\u2019re on', 'text', { max: 4 }), F('total', 'Total episodes (optional)', 'text', { max: 4 }),
       F('note', 'Note (optional, like \u201cno spoilers please\u201d)', 'text', { max: 120 }),
     ] },
@@ -658,16 +658,17 @@
   }
   // Game recommendations (Shelf page)
   let recs = [];
-  const RC_ANS = { added: 'Added to the backlog', played: 'Played it', nope: 'Not for me' };
+  const RC_ANS = { added: 'Added to the backlog', played: 'Played it', nope: 'Not for me' }, RC_ANIME = { added: 'Added to my watch list', played: 'Watched it', nope: 'Not for me' };
+  const rcAns = r => (r.kind === 'anime' ? RC_ANIME : RC_ANS);
   function drawRecs() {
     const fresh = recs.filter(r => r.status === 'new'), done = recs.filter(r => r.status !== 'new');
     $('rc-count').textContent = fresh.length ? `(${fresh.length} new)` : '';
     const more = r => (r.also ? ` <span class="dash-meta">+${r.also} more asked</span>` : '');
-    $('rc-list').innerHTML = (fresh.length ? fresh.map(r => `<li class="tot-row tot-open" data-rc="${r.id}"><p class="tot-row-h"><b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${esc(r.name || 'Anonymous')} · ${esc(new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span></p>
+    $('rc-list').innerHTML = (fresh.length ? fresh.map(r => `<li class="tot-row tot-open" data-rc="${r.id}"><p class="tot-row-h"><span class="dash-meta">${r.kind === 'anime' ? 'Anime' : 'Game'} ·</span> <b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${esc(r.name || 'Anonymous')} · ${esc(new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span></p>
         ${r.why ? `<p>${esc(r.why)}</p>` : ''}
         <label>Reply <span class="dash-meta">(optional, shows on the Shelf)</span><textarea rows="2" maxlength="200" data-rc-reply placeholder="Heard great things. Adding it!"></textarea></label>
-        <div class="dash-actions">${Object.entries(RC_ANS).map(([k, v]) => `<button type="button" class="dash-btn${k === 'added' ? ' dash-primary' : ''}" data-rc-act="answer" data-rc-status="${k}">${esc(v)}</button>`).join('')}<button type="button" class="dash-btn" data-rc-act="decline">Hide it</button></div></li>`).join('') : '<li class="dash-note">No new recommendations.</li>')
-      + (done.length ? `<li><h4 class="dash-h3">Answered</h4></li>${done.slice(0, 30).map(r => `<li class="tot-row" data-rc="${r.id}"><p><b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${esc(RC_ANS[r.status] || '')}</span></p>${r.reply ? `<p class="dash-meta">${esc(r.reply)}</p>` : ''}<div class="dash-actions"><button type="button" class="dash-btn dash-small" data-rc-act="reopen">Take it down</button><button type="button" class="dash-btn dash-small" data-rc-act="delete">Delete</button></div></li>`).join('')}` : '');
+        <div class="dash-actions">${Object.entries(rcAns(r)).map(([k, v]) => `<button type="button" class="dash-btn${k === 'added' ? ' dash-primary' : ''}" data-rc-act="answer" data-rc-status="${k}">${esc(v)}</button>`).join('')}<button type="button" class="dash-btn" data-rc-act="decline">Hide it</button></div></li>`).join('') : '<li class="dash-note">No new recommendations.</li>')
+      + (done.length ? `<li><h4 class="dash-h3">Answered</h4></li>${done.slice(0, 30).map(r => `<li class="tot-row" data-rc="${r.id}"><p><b>${esc(r.game)}</b>${more(r)} <span class="dash-meta">${r.kind === 'anime' ? 'Anime · ' : ''}${esc(rcAns(r)[r.status] || '')}</span></p>${r.reply ? `<p class="dash-meta">${esc(r.reply)}</p>` : ''}<div class="dash-actions"><button type="button" class="dash-btn dash-small" data-rc-act="reopen">Take it down</button><button type="button" class="dash-btn dash-small" data-rc-act="delete">Delete</button></div></li>`).join('')}` : '');
   }
   async function loadRecs() { const { status, data } = await api('recs'); if (status === 200) { recs = data.recs || []; drawRecs(); } }
   $('rc-list').addEventListener('click', async e => {
@@ -681,7 +682,7 @@
     b.disabled = false;
     if (status !== 200) return flash($('rc-msg'), data.error || 'Couldn’t save.');
     recs = data.recs || []; drawRecs();
-    flash($('rc-msg'), act === 'answer' ? (data.backlog ? 'Answered, and added to your Game backlog.' : 'Answered. It shows on the Shelf now.') : { decline: 'Hidden. It stays private.', reopen: 'Taken down. It’s back in the new pile.', delete: 'Deleted.' }[act]);
+    flash($('rc-msg'), act === 'answer' ? (data.backlog ? (recs.find(x => x.id === body.id)?.kind === 'anime' ? 'Answered, and added to Currently watching as Up next.' : 'Answered, and added to your Game backlog.') : 'Answered. It shows on the Shelf now.') : { decline: 'Hidden. It stays private.', reopen: 'Taken down. It’s back in the new pile.', delete: 'Deleted.' }[act]);
   });
   async function loadLetters() { const { status, data } = await api('letters'); if (status === 200) { letters = data.letters; drawLetters(); } }
   $('lt-list').addEventListener('click', async e => {

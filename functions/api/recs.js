@@ -13,6 +13,6 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   await recTables(env.ARCADE);
   const r = await submitRec(env.ARCADE, b, await visitorKey(request, env));
   if (r.error) return json(r, 400);
-  if (r.id) { const job = alert(env, 'suggest', { title: 'New game recommendation', body: `${r.name}: ${r.game}`, tab: 'content' }); if (waitUntil) waitUntil(job); else await job; }
+  if (r.id) { const job = alert(env, 'suggest', { title: r.kind === 'anime' ? 'New anime recommendation' : 'New game recommendation', body: `${r.name}: ${r.game}`, tab: 'content' }); if (waitUntil) waitUntil(job); else await job; }
   return json({ ok: true, dup: !!r.dup, answered: !!r.answered });
 });
