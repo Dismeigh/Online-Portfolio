@@ -1580,3 +1580,28 @@ test('Dispatch comic of the month: Pluto picks the most eventful strip, Dismeigh
   assert.equal((await S.visitor().get('/api/dispatch?m=2026-12')).json.comic.day, auto.pick, 'a hidden pick falls back to Pluto’s');
   await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'comic:edits', 'dispatch:comic')").run();
 });
+
+test('Flight jacket: patches are earned from stream records with the right day, show what is next, and land in the Dispatch', async () => {
+  const h = 3600000, nights = ['2026-12-02', '2026-12-04', '2026-12-06'];
+  const timed = {};
+  nights.forEach((d, i) => { const t = Date.parse(`${d}T23:00:00Z`); timed[new Date(t).toISOString()] = { day: d, segs: [{ game: 'Patch Test Game', from: t, to: t + (i === 2 ? 5 : 3) * h }] }; });
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(timed)).run();
+  const r = await S.visitor().get('/api/patches');
+  assert.equal(r.status, 200);
+  const by = id => r.json.earned.find(p => p.id === id);
+  assert.ok(by('streams-1'), 'first launch');
+  assert.ok(by('marathon-240'), 'a 5-hour night earns Long haul');
+  assert.equal(by('marathon-240').earned <= '2026-12-06', true);
+  assert.ok(by('hours-10'), '11 hours live passes 10');
+  assert.ok(by('years-5') && by('years-5').earned === '2026-06-10', 'channel birthdays');
+  assert.ok(!r.json.earned.some(p => p.id === 'years-6' || p.id === 'years-4'), 'only the latest birthday patch');
+  const next = r.json.next.find(p => p.track === 'marathon');
+  assert.equal(next.id, 'marathon-360'); assert.ok(next.have >= 300 && next.need === 360); assert.match(next.progress, /^Longest so far: [\d.]+ of 6 hours$/);
+  assert.ok(r.json.next.find(p => p.id === 'years-6')?.on === '2027-06-10');
+  for (const p of r.json.earned) assert.match(p.id, /^[a-z0-9-]+$/, 'ids are safe for links');
+  // hidden games never get a game patch; the Dispatch lists the month's patches
+  const d = (await S.visitor().get('/api/dispatch?m=2026-12')).json;
+  assert.ok(d.patches.some(p => p.id === 'marathon-240'));
+  assert.equal(d.patches.some(p => 'desc' in p || 'earned' in p), false, 'just what the page draws');
+  await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
+});

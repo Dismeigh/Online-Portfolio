@@ -101,3 +101,17 @@
 .dp-paper .dp-comic-more{ margin: 0.4rem 0 0; font-family: var(--typed); font-size: 0.9rem; }
 .dp-comic-more a{ color: #7a2a1f; }
 @media print{.dp-comic{ break-inside: avoid; }.dp-comic-more{ display: none; }}
+.pj-patch .mpatch{ width: 132px; height: 132px; filter: drop-shadow(0 4px 4px #0009); transition: transform .2s; }
+.pj-patch:nth-child(3n+1) .mpatch{ transform: rotate(-4deg); }
+.pj-patch:nth-child(3n+2) .mpatch{ transform: rotate(3deg); }
+.pj-patch:hover .mpatch{ transform: rotate(0) scale(1.05); }
+.pj-patch:target .mpatch{ outline: 2px dashed #f3e6c8; outline-offset: 6px; border-radius: 50%; }
+.pj-locked .mpatch{ flex: 0 0 64px; width: 64px; height: 64px; filter: grayscale(1) brightness(.6); opacity: .7; }
+@media (prefers-reduced-motion: reduce){.pj-patch .mpatch{ transition: none; }}
+.dp-patches{ margin-top: 0.4rem; padding-top: 0.8rem; border-top: 2px solid #1d1915; }
+.dp-patches h2{ margin: 0 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; }
+.dp-patches ul{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; }
+.dp-patches a{ display: flex; flex-direction: column; align-items: center; gap: 0.2rem; width: 96px; text-align: center; color: #1d1915; text-decoration: none; font-family: var(--typed); font-size: 0.78rem; }
+.dp-patches a:hover span, .dp-patches a:focus-visible span{ text-decoration: underline; }
+.dp-patches .mpatch{ width: 80px; height: 80px; filter: drop-shadow(0 2px 2px #0005); }
+@media print{.dp-patches{ break-inside: avoid; }}

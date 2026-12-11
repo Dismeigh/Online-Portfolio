@@ -1278,3 +1278,7 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .comic-nav .social-btn{ margin: 0; }
 .comic-nav .social-btn:disabled{ opacity: 0.45; cursor: default; }
 .split-main .comic-msg{ margin: 0.5rem 0 0; font-family: var(--typed); color: var(--mustard); }
+.split-main .pj-count{ margin: 0.4rem 0 1rem; font-family: var(--typed); color: var(--accent, #d4a72c); }
+.split-main .pj-patch span{ margin: 0; font-size: 0.85rem; color: #d8c9ad; }
+.split-main .pj-h{ margin: 2rem 0 0.8rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; }
+.split-main .pj-locked span{ margin: 0; font-size: 0.85rem; }

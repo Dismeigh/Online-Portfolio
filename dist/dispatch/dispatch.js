@@ -43,6 +43,11 @@
       cv.setAttribute('aria-label', `Pluto's comic of the month: ${d.comic.panels.map(p => [p.caption, p.bubble && `Pluto says: ${p.bubble}`].filter(Boolean).join(' ')).join(' Then: ')}`);
       $('dp-comic').hidden = false;
     }
+    if (d.patches?.length) {  // milestones the ship sewed on this month
+      const show = () => { $('dp-patch-list').innerHTML = d.patches.map(p => `<li><a href="/patches/#patch-${esc(p.id)}">${window.MissionPatch ? window.MissionPatch.svg(p) : ''}<span>${esc(p.name)}</span></a></li>`).join(''); };
+      if (window.MissionPatch) show(); else addEventListener('load', show, { once: true });
+      $('dp-patches').hidden = false;
+    }
     puzzle(d);
     // The covers wall: every issue as a little front page (photo, or the headline in big type), newest first
     const covers = (d.covers || []).filter(c => /^\d{4}-\d{2}$/.test(c.month));

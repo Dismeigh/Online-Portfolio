@@ -3,6 +3,18 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Flight jacket",
+      "text": "The ship now sews on a mission patch every time the channel hits a milestone: stream counts, hours live, new crew, marathons, games played and more. See what's earned and what's next.",
+      "link": "/patches/"
+    },
+    {
+      "date": "2026-12-11",
+      "title": "Comic of the month",
+      "text": "Each Dispatch issue now runs Pluto's best comic strip of the month on the front page.",
+      "link": "/dispatch/#dp-comic"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Pluto's comic",
       "text": "After every stream, Pluto draws a 3-panel comic about what happened. Find it at the top of his diary, and save any strip as an image.",
       "link": "/cat/#comic"

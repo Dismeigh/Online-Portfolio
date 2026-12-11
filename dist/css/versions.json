@@ -1,5 +1,5 @@
 {
- "core.css": "3a5046984b",
+ "core.css": "07afd73ad3",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "10779bf5f5",
  "css/home.css": "df6ba07949",
@@ -29,7 +29,7 @@
  "css/press.css": "2346c332e8",
  "css/secrets.css": "35e345968c",
  "css/sponsor.css": "6cb769eafd",
- "css/dispatch.css": "43a144aed6",
+ "css/dispatch.css": "b3253c7c3b",
  "css/rewind.css": "af6096b17c",
  "css/work.css": "7645ab61f4",
  "css/map.css": "893fe306b8",
@@ -43,5 +43,6 @@
  "css/privacy.css": "00312c54a0",
  "css/dashboard.css": "020d573a65",
  "css/games.css": "3295912468",
- "css/games-game.css": "97af3df859"
+ "css/games-game.css": "97af3df859",
+ "css/patches.css": "7ac012decd"
 }
