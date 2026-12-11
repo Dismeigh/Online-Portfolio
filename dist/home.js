@@ -60,6 +60,14 @@ if (!window.__dismeighErrors) {
       document.getElementById('streak-row').hidden = false;
     }).catch(() => {});
 
+    // On this day: today's date in earlier years (nothing until there's a past year to look back on)
+    fetch('/api/onthisday').then(r => (r.ok ? r.json() : null)).then(d => {
+      const it = d?.items?.[0]; if (!it?.text) return;
+      const a = document.getElementById('otd-text'); a.textContent = it.text;
+      a.href = /^\/[\w\-/#]*$/.test(it.link || '') ? it.link : '/cat/';
+      document.getElementById('otd-row').hidden = false;
+    }).catch(() => {});
+
     // Stream schedule from the calendar (served by functions/api/schedule.js on Cloudflare Pages).
     // Fills the "Next Stream" console row and the weekly Episode Guide board.
     const nextStreamRow = document.getElementById('next-stream');
@@ -1315,7 +1323,7 @@ if (!window.__dismeighErrors) {
       const after = t => { const ms = typeof t === 'number' ? t : Date.parse(t); return ms > since; };
       const items = [];
       const answers = (ask.answers || []).filter(a => after(a.at));
-      if (answers.length) items.push({ href: '/ask/', icon: '❓', text: answers.length === 1 ? `New answer: “${answers[0].q.slice(0, 70)}${answers[0].q.length > 70 ? '…' : ''}”` : `${answers.length} new answers on Ask the Captain` });
+      if (answers.length) items.push({ href: '/mail/#ask', icon: '❓', text: answers.length === 1 ? `New answer: “${answers[0].q.slice(0, 70)}${answers[0].q.length > 70 ? '…' : ''}”` : `${answers.length} new answers on Ask the Captain` });
       const nights = (gn.nights || []).filter(n => !seenNights.has(n.id) && n.open);
       for (const n of nights.slice(0, 2)) items.push({ href: '#gnights', icon: '🎮', text: `New game night: ${n.game}, ${new Date(n.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${n.left ? '' : ' (full, waitlist open)'}` });
       const posts = (up.updates || []).filter(u => after(u.date + 'T23:59:59'));
@@ -1323,7 +1331,7 @@ if (!window.__dismeighErrors) {
       const vids = (yt.videos || []).filter(v => after(v.published));
       if (vids.length) items.push({ href: vids.length === 1 ? vids[0].url : '#highlights', icon: '▶️', text: vids.length === 1 ? `New video: ${vids[0].title}` : `${vids.length} new videos` });
       const entries = (log.entries || []).filter(e => after(e.at));
-      if (entries.length) items.push({ href: '/log/', icon: '✍️', text: `${entries.length} new Ship’s Log ${entries.length === 1 ? 'entry' : 'entries'}` });
+      if (entries.length) items.push({ href: '/mail/', icon: '✍️', text: `${entries.length} new Ship’s Log ${entries.length === 1 ? 'entry' : 'entries'}` });
       save([...new Set([...seenNights, ...nightIds])]);
       if (!items.length) return;
       const days = Math.round((Date.now() - since) / 86400000);

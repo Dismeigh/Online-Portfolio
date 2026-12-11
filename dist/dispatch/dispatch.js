@@ -24,7 +24,9 @@
     if (d.clip) S.push(story('Clip of the month', `Clip #${d.clip.n} takes the crown`, `<p>Voted best of the month by visitors. <a href="/#clip-${encodeURIComponent(d.clip.n)}">Watch it on the home page &rarr;</a></p>`));
     if (d.ghosts) { const g = d.ghosts; S.push(story('Game night extras', '', `<p>Ghost hunts: <b>${g.hunts}</b>${g.guessed ? `, ${g.right} called right by the captain` : ''}.${g.champ ? ` Top guesser in chat: <b>${esc(g.champ.name)}</b>.` : ''} <a href="/ghosts/">Details &rarr;</a></p>`)); }
     if (d.deaths) S.push(story('Casualty report', `${n(d.deaths.total)} deaths`, `<p>The most dangerous place on the ship: <b>${esc(d.deaths.worst.game)}</b>, with ${n(d.deaths.worst.count)}. Thoughts and prayers.</p>`));
-    if (d.letters?.length) S.push(story('Letters to the editor', '', d.letters.map(l => `<div class="dp-letter"><p>${esc(l.body)}</p><p class="dp-from">&mdash; ${esc(l.name)}</p>${l.reply ? `<p class="dp-reply"><b>${esc(l.replyBy || 'Dismeigh')}:</b> ${esc(l.reply).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('')));
+    const toPluto = (d.letters || []).filter(l => l.pluto), toEditor = (d.letters || []).filter(l => !l.pluto);
+    if (toPluto.length) S.push(story('Dear Pluto', 'Advice from the ship’s cat', toPluto.map(l => `<div class="dp-letter dp-pluto"><p>${/^\s*dear pluto\b/i.test(l.body) ? '' : '<i>Dear Pluto,</i> '}${esc(l.body)}</p><p class="dp-from">&mdash; ${esc(l.name)}</p>${l.reply ? `<p class="dp-reply"><b>Pluto:</b> ${esc(l.reply).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('')));
+    if (toEditor.length) S.push(story('Letters to the editor', '', toEditor.map(l => `<div class="dp-letter"><p>${esc(l.body)}</p><p class="dp-from">&mdash; ${esc(l.name)}</p>${l.reply ? `<p class="dp-reply"><b>${esc(l.replyBy || 'Dismeigh')}:</b> ${esc(l.reply).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('')));
     if (d.news?.length) S.push(story('Ship news', '', `<ul>${d.news.map(x => `<li><b>${x.link ? `<a href="${esc(x.link)}">${esc(x.title)}</a>` : esc(x.title)}</b>: ${esc(x.text)}</li>`).join('')}</ul>`));
     if (d.next?.length) S.push(story('Coming up', '', `<ul>${d.next.map(e => `<li>${esc(new Date(e.start).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(':00', ''))}: <b>${esc(e.title)}</b></li>`).join('')}</ul><p><a href="/#schedule">Full schedule &rarr;</a></p>`));
     S.push(story('Pluto’s horoscope', '', `<p class="dp-quote">${esc(d.horoscope)}</p>`));
@@ -126,14 +128,15 @@
 
   // Letters to the editor
   const form = $('lt-form'), body = $('lt-body'), opened = Date.now();
+  if (new URLSearchParams(location.search).get('to') === 'pluto') { const r = form?.querySelector('[value="pluto"]'); if (r) r.checked = true; }
   body?.addEventListener('input', () => { $('lt-count').textContent = `${body.value.length} / 400`; });
   form?.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = form.querySelector('button'); btn.disabled = true; $('lt-status').textContent = 'Sending\u2026';
     try {
-      const r = await fetch('/api/letters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('lt-name').value, body: body.value, website: $('lt-website').value, elapsed: Date.now() - opened }) });
+      const r = await fetch('/api/letters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: form.querySelector('[name="lt-to"]:checked')?.value || 'editor', name: $('lt-name').value, body: body.value, website: $('lt-website').value, elapsed: Date.now() - opened }) });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { form.reset(); $('lt-count').textContent = '0 / 400'; $('lt-status').textContent = 'Sent! If the editor picks it, it\u2019ll be in an upcoming issue.'; }
+      if (r.ok) { const cat = form.querySelector('[name="lt-to"]:checked')?.value === 'pluto'; form.reset(); $('lt-count').textContent = '0 / 400'; $('lt-status').textContent = cat ? 'Sent to Pluto! He\u2019s thinking it over (napping). If the editor picks it, his answer prints in an upcoming issue.' : 'Sent! If the editor picks it, it\u2019ll be in an upcoming issue.'; }
       else { $('lt-status').textContent = d.error || 'Couldn\u2019t send it. Try again?'; if (d.field) $(d.field)?.focus(); }
     } catch { $('lt-status').textContent = 'Couldn\u2019t reach the site. Try again?'; }
     btn.disabled = false;

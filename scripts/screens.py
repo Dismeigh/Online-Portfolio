@@ -23,7 +23,7 @@ OUT = os.path.join(ROOT, 'screens-out')
 
 PAGES = {  # name: path
     'home': '/', 'work': '/work/', 'voice': '/voice/', 'press': '/press/', 'card': '/card/',
-    'garage': '/garage/', 'crew': '/crew/', 'shelf': '/shelf/', 'ask': '/ask/', 'arcade': '/arcade/',
+    'garage': '/garage/', 'crew': '/crew/', 'shelf': '/shelf/', 'ask': '/mail/#ask', 'arcade': '/arcade/',
 }
 SIZES = {'phone': (390, 844, 1, True), 'desktop': (1280, 800, 1, False)}  # width, height, pixel ratio, touch
 # Parts of pages that change by themselves: covered with a solid box in every picture

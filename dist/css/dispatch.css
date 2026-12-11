@@ -29,7 +29,7 @@
 .dp-write h2{ margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 1.5rem; text-transform: uppercase; }
 .dp-write label{ display: block; margin-top: 0.7rem; font-weight: 700; }
 .dp-write label span{ font-weight: 400; color: var(--paper-dim); }
-.dp-write input:not([name="website"]), .dp-write textarea{ width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
+.dp-write input:not([name="website"]):not([type="radio"]), .dp-write textarea{ width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
 .dp-write textarea{ resize: vertical; line-height: 1.45; }
 .dp-count{ margin: 0.2rem 0 0.7rem; text-align: right; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
 .dp-section .dp-status{ margin: 1.2rem 0 0; font-family: var(--typed); color: var(--mustard); }
@@ -44,3 +44,8 @@
 .dp-archive h2{ font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.4rem; }
 .dp-archive ul{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0; padding: 0; list-style: none; font-family: var(--typed); }
 @media (max-width: 560px){.dp-paper{ padding: 1rem; }.dp-ear, .dp-line{ flex-direction: column; gap: 0.1rem; }}
+.dp-to{ display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.8rem 0 0; padding: 0; border: 0; }
+.dp-to legend{ padding: 0; margin-bottom: 0.3rem; font-weight: 700; }
+.dp-write .dp-to label{ display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.dp-to input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.dp-pluto p:first-child i{ font-family: var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.03em; }

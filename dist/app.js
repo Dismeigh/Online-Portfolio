@@ -340,7 +340,7 @@ if (!window.__dismeighErrors) {
   // Secret 6: visit every main page on the site (tracked in this browser)
   {
     // Every room on the Ship map (keep in step with /map/, which reads the same list to light up rooms)
-    const PAGES = ['/', '/ask/', '/guide/', '/log/', '/lore/', '/map/', '/secrets/', '/shelf/', '/voice/', '/work/', '/crew/', '/arcade/', '/wallpapers/', '/press/', '/birthday/', '/garage/', '/rewind/'];
+    const PAGES = ['/', '/mail/', '/guide/', '/vote/', '/lore/', '/map/', '/secrets/', '/shelf/', '/voice/', '/work/', '/crew/', '/arcade/', '/dispatch/', '/press/', '/birthday/', '/garage/', '/rewind/'];
     const VKEY = 'dismeigh-explored';
     let path = location.pathname.replace(/index\.html$/, '');
     if (!path.endsWith('/')) path += '/';
@@ -349,6 +349,8 @@ if (!window.__dismeighErrors) {
       try { seen = JSON.parse(localStorage.getItem(VKEY)) || []; } catch {}
       // Fold in rooms saved by the short-lived first version of the map explorer
       try { const old = JSON.parse(localStorage.getItem('dm-rooms') || '[]'); seen = [...new Set([...seen, ...old.filter(p => PAGES.includes(p))])]; localStorage.removeItem('dm-rooms'); } catch {}
+      // The Ship's Log and Ask the Captain became Crew mail (Dec 2026); a visit to either counts for it
+      if (seen.some(p => p === '/log/' || p === '/ask/')) seen = [...new Set([...seen.filter(p => PAGES.includes(p)), '/mail/'])];
       if (!seen.includes(path)) seen.push(path);
       try { localStorage.setItem(VKEY, JSON.stringify(seen)); } catch {}
       if (PAGES.every(p => seen.includes(p)) && !(() => { try { return JSON.parse(localStorage.getItem('dismeigh-secrets')) || []; } catch { return []; } })().includes('explorer')) setTimeout(() => window.dismeighUnlock('explorer'), 1500);
@@ -472,8 +474,7 @@ if (!window.__dismeighErrors) {
       '/voice/': ['The captain does lots of voices. I do one: meow.', 'Shh. If the light’s on, the voice booth is recording.'],
       '/lore/': ['Some of this lore is about me. Not nearly enough of it.', 'I was there for most of these. I was asleep for the rest.'],
       '/crew/': ['I’ve met everyone here. I approve of most of them.', 'Say hi to the crew. They’re good people. They pet me.'],
-      '/log/': ['I sign this every week. You should too.', 'I read every message in here. Mostly for the snacks talk.'],
-      '/ask/': ['Ask the captain anything. Or ask me, I’m right here.', 'My answers are better. Just saying.'],
+      '/mail/': ['I sign this every week. You should too.', 'Ask the captain anything. Or ask me, I’m right here.', 'My answers are better. Just saying.'],
       '/quiz/': ['I already know my role. Boss.', 'Pick the windowsill answer. Trust me.'],
       '/vote/': ['I voted for both. Twice.', 'Whichever one has more snacks.'],
       '/dispatch/': ['I write the horoscopes. They are all true.', 'Read all about it. Mostly about me.'],
@@ -488,7 +489,6 @@ if (!window.__dismeighErrors) {
       '/newyear/': ['Fireworks. I’ll be under the bed if you need me.'],
       '/press/': ['Press kit? I’d like to be on the cover.'],
       '/rewind/': ['A whole year on the ship. I was here for the best parts.'],
-      '/wallpapers/': ['None of these have me on them. Rude.'],
       '/guide/': ['New here? Welcome aboard. Snacks are in the galley. Don’t tell the captain.'],
       '/birthday/': ['Cake! For me? No? Fine.'],
       '/card/': ['You found the captain’s card. Good eye. Mine are better.'],
@@ -563,7 +563,7 @@ if (!window.__dismeighErrors) {
           { title: 'The Garage', note: 'The captain’s car. I like the warm hood.', href: '/garage/', go: 'Visit the Garage' },
           { title: 'Secret hints', note: 'There are secrets hidden all over the ship. I know where they are.', href: '/secrets/', go: 'Start hunting' },
           { title: 'The Ship map', note: 'Every room on the ship. Some you might have missed.', href: '/map/', go: 'Open the map' },
-          { title: 'Ask the Captain', note: 'Ask the captain anything. They actually answer.', href: '/ask/', go: 'Ask something' },
+          { title: 'Ask the Captain', note: 'Ask the captain anything. They actually answer.', href: '/mail/#ask', go: 'Ask something' },
           { title: 'My emoji pack', note: 'Me, as Discord emoji and stickers. Obviously the best thing on the site.', href: '/cat/#pack-h', go: 'Get the pack' },
         ];
       }
@@ -741,9 +741,14 @@ if (!window.__dismeighErrors) {
   // December countdown (/advent/): a menu link from Dec 1 to Jan 6, and the snow it can switch on
   (() => {
     const [y, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date()).split('-').map(Number);
+    const menu = document.getElementById('nav-menu');
+    // Dismeigh Rewind (the year in review) is in the menu for December and January only
+    if (menu && (m === 12 || m === 1) && !menu.querySelector('a[href="/rewind/"]') && location.pathname !== '/rewind/') {
+      const a = document.createElement('a'); a.href = '/rewind/'; a.className = 'nav-advent-link'; a.textContent = 'Dismeigh Rewind';
+      const before = menu.querySelector('.nav-all-link'); if (before) before.before(a); else menu.append(a);
+    }
     const season = (m === 12) || (m === 1 && d <= 6);
     if (!season) return;
-    const menu = document.getElementById('nav-menu');
     if (menu && !menu.querySelector('a[href="/advent/"]') && location.pathname !== '/advent/') {
       const a = document.createElement('a'); a.href = '/advent/'; a.className = 'nav-advent-link'; a.textContent = 'December countdown';
       const after = menu.querySelector('.nav-new-link'); if (after) after.after(a); else menu.prepend(a);
@@ -1101,7 +1106,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Clips', '/#highlights', 'Home', 'Highlights and the latest YouTube Shorts.', 'clips highlights youtube shorts videos pinned clip'],
     ['Bounty Run', '/arcade/', 'Arcade', 'The arcade game, with a weekly leaderboard.', 'game arcade play high score leaderboard scoreboard'],
     ['Support & Shop', '/#support-heading', 'Home', 'Ways to support the stream.', 'support tip donate shop merch sponsor xssy'],
-    ['Ship’s Log', '/log/', 'Page', 'The guestbook. Leave a note for the crew.', 'guestbook log sign message note'],
+    ['Ship’s Log', '/mail/#log', 'Page', 'The guestbook, on Crew mail. Leave a note for the crew.', 'guestbook log sign message note crew mail'],
     ['The Garage', '/garage/', 'Page', 'Project Sojourn: the 2014 Ford Focus ST and its build sheet.', 'car garage sojourn st focus ford mods build sheet'],
     ['Launch Control', '/garage/#launch-control', 'Arcade', 'Drag race the Sojourn ST. Best reaction and time wins.', 'drag race game launch quarter mile reaction leaderboard'],
     ['Work', '/work/', 'Page', 'Websites, Discord servers, VTubing and creative tech.', 'work website web design discord server denizen technologies vtuber hire commission'],
@@ -1113,9 +1118,8 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Quote Board', '/lore/#quotes', 'Page', 'Things that were said out loud, on purpose, in front of chat.', 'quotes quote said'],
     ['Dismeigh Rewind', '/rewind/', 'Page', 'The year in streams: hours, games and busiest nights.', 'rewind year review stats hours top games wrapped'],
     ['Events', '/event/', 'Page', 'Special streams and their run of show.', 'event special stream charity marathon'],
-    ['Wallpapers', '/wallpapers/', 'Page', 'Free phone wallpapers with Dismeigh\u2019s art.', 'wallpaper wallpapers lock screen background download free phone'],
-    ['Wanted poster maker', '/wallpapers/#poster', 'Page', 'Make your own Bebop-style wanted poster.', 'wanted poster maker bounty profile picture pfp woolongs make generator'],
-    ['Ask the Captain', '/ask/', 'Page', 'Send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq'],
+    ['Ask the Captain', '/mail/#ask', 'Page', 'On Crew mail: send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq crew mail'],
+    ['All pages', '/map/', 'Page', 'The Ship map: every page on the site in one place.', 'all pages map sitemap everything directory list'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
     ['Site settings', '#settings', 'Setting', 'Turn Pluto, animations, falling snow and holiday hats on or off.', 'settings options preferences motion animation reduce snow confetti hide cat pluto hats accessibility'],
@@ -1289,10 +1293,10 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     { sel: '#bounty-run-heading', title: 'The arcade', text: 'Play Bounty Run, set a high score, and get your name on the board.' },
     { sel: '#log-strip-heading', title: 'Ship\u2019s Log', text: 'The guestbook. Sign it before you head out.' },
     { sel: '.site-nav a[href="/lore/"]', title: 'Channel lore', text: 'The running jokes, explained, plus the Quote Board. Start here if chat isn\u2019t making sense.',
-      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything else lives in here: the lore and Quote Board, the Garage, my voice and web work, the viewer guide, free wallpapers and more.' } },
+      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything else lives in here: the lore and Quote Board, the Garage, my voice and web work, the viewer guide, the Dispatch and more.' } },
     { sel: '.site-nav a[href="/garage/"]', title: 'The Garage', text: 'My car, the Sojourn ST, plus Launch Control: a drag race you can play.' },
     { sel: '.site-nav a[href="/voice/"]', title: 'Voice and Work', text: 'Voice is my voice acting, like Sir Ian in Alvion. Work is the websites and Discord servers I build.' },
-    { sel: '.nav-more', wide: true, title: 'More', text: 'The rest of the ship: the new viewer guide, the crew page, the Ship\u2019s Log, free wallpapers and my year in review.' },
+    { sel: '.nav-more', wide: true, title: 'More', text: 'The rest of the ship: the new viewer guide, the crew page, Crew mail, the Dispatch, and All pages for everything else.' },
     { sel: '.nav-search', title: 'Search the ship', text: 'Looking for something? Search the whole site from here. On a keyboard, just press /.' },
     { sel: null, title: 'That\u2019s the tour', text: 'One more thing: there are a few secrets hidden around the ship. Happy hunting.' },
   ];

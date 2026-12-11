@@ -2,6 +2,12 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-11",
+      "title": "Crew mail and Dear Pluto",
+      "text": "The Ship's Log and Ask the Captain now live together on Crew mail. The Dispatch has a new advice column, Dear Pluto, answered by the cat himself. The menu is shorter too: everything else is under All pages.",
+      "link": "/mail/"
+    },
+    {
       "date": "2026-12-10",
       "title": "The Dismeigh Dispatch",
       "text": "A monthly newspaper from the ship: stream news, Your Choice results, letters to the editor, the clip of the month and Pluto's horoscope. Share an issue as a link, a picture or a PDF.",
@@ -53,7 +59,7 @@
       "date": "2026-11-24",
       "title": "Ask the Captain",
       "text": "Send in a question and read the answers.",
-      "link": "/ask/"
+      "link": "/mail/#ask"
     },
     {
       "date": "2026-11-24",
@@ -71,7 +77,7 @@
       "date": "2026-11-24",
       "title": "More poster styles",
       "text": "The poster maker now does Most Wanted, Missing and Crew ID too.",
-      "link": "/wallpapers/#poster"
+      "link": ""
     }
   ]
 }

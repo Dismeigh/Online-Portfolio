@@ -3272,22 +3272,6 @@ html:has(.dash-body) { background: var(--ink); }
 }
 
 /* Wanted poster maker (wallpapers page) */
-.poster-section { margin-top: 3rem; }
-.poster-maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 2rem; align-items: start; margin-top: 1.4rem; }
-.poster-form { display: grid; gap: 0.45rem; }
-.poster-form label { font-family: var(--typed); color: var(--paper-dim); margin-top: 0.6rem; }
-.poster-form input[type="text"] { min-height: 2.75rem; padding: 0 0.8rem; background: var(--ink-2); color: var(--paper); border: 2px solid var(--line); font: inherit; font-size: 1rem; }
-.poster-form input[type="text"]:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
-.poster-form input[type="file"] { color: var(--paper-dim); font: inherit; }
-.poster-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.poster-chips button { min-height: 2.25rem; padding: 0 0.8rem; background: transparent; color: var(--paper); border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 0.85rem; cursor: pointer; }
-.poster-chips button:hover, .poster-chips button:focus-visible { border-color: var(--mustard); color: var(--mustard); }
-.poster-link { justify-self: start; min-height: 2.25rem; background: none; border: 0; color: var(--mustard); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
-.poster-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1rem; }
-.poster-actions .wp-dl { background: transparent; color: var(--mustard); font-size: 1rem; cursor: pointer; }
-.poster-actions .wp-dl:hover, .poster-actions .wp-dl:focus-visible { background: var(--mustard); color: var(--ink); }
-.poster-canvas { width: 100%; height: auto; border: 4px solid var(--paper); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); }
-@media (max-width: 760px) { .poster-maker { grid-template-columns: 1fr; } .poster-canvas { max-width: 340px; justify-self: center; order: -1; } }
 
 /* Press kit */
 .press-h { margin: 2.4rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
@@ -3456,12 +3440,6 @@ html:has(.dash-body) { background: var(--ink); }
 .ss-key { display: inline-block; width: 1.4rem; height: 0; margin: 0 0.3rem 0.2rem 0.6rem; vertical-align: middle; border-top: 3px solid var(--mustard); }
 .ss-key-peak { border-top: 2px dashed var(--teal); }
 
-.poster-styles { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; border: 0; }
-.poster-styles legend { margin-bottom: 0.4rem; padding: 0; font-family: var(--typed); color: var(--paper-dim); }
-.poster-styles label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.9rem; border: 2px solid var(--line); border-radius: 999px; color: var(--paper); cursor: pointer; }
-.poster-styles label:has(input:checked) { border-color: var(--mustard); background: var(--mustard); color: var(--ink); }
-.poster-styles input { accent-color: var(--ink); }
-.poster-styles label:has(input:focus-visible) { outline: 3px solid var(--mustard); outline-offset: 2px; }
 
 
 
@@ -4091,7 +4069,7 @@ html:has(.dash-body) { background: var(--ink); }
 .dp-write h2 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 1.5rem; text-transform: uppercase; }
 .dp-write label { display: block; margin-top: 0.7rem; font-weight: 700; }
 .dp-write label span { font-weight: 400; color: var(--paper-dim); }
-.dp-write input:not([name="website"]), .dp-write textarea { width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
+.dp-write input:not([name="website"]):not([type="radio"]), .dp-write textarea { width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
 .dp-write textarea { resize: vertical; line-height: 1.45; }
 .dp-count { margin: 0.2rem 0 0.7rem; text-align: right; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
 .dp-section .dp-status { margin: 1.2rem 0 0; font-family: var(--typed); color: var(--mustard); }
@@ -4624,3 +4602,30 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .clip-share-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.9rem; font: 600 0.9rem var(--body); color: var(--paper); background: transparent; border: 2px solid rgba(239, 230, 210, 0.35); cursor: pointer; }
 .clip-share-btn:hover, .clip-share-btn:focus-visible { border-color: var(--mustard); color: var(--mustard); outline: none; }
 .clip-share-msg { font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); overflow-wrap: anywhere; }
+
+/* Crew mail (/mail/): the Ship's Log and Ask the Captain as two tabs */
+.mail-tabs { display: flex; gap: 0.5rem; margin: 1.2rem 0 1rem; border-bottom: 3px solid var(--line); }
+.mail-tab { min-height: 2.75rem; padding: 0.4rem 1.1rem; margin-bottom: -3px; background: none; color: var(--paper-dim); border: 3px solid transparent; border-bottom: 0; font: 400 1.2rem var(--display); text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+.mail-tab[aria-selected="true"] { color: var(--paper); background: var(--ink-2); border-color: var(--line); border-bottom: 3px solid var(--ink-2); box-shadow: inset 0 4px 0 var(--mustard); }
+.mail-tab:hover { color: var(--paper); }
+.mail-tab:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.mail-panel > .log-lede:first-of-type { margin-top: 0; }
+
+/* Ship map: everything else on the site */
+.map-also { margin-top: 2rem; }
+.map-also-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.map-also-list li { display: grid; gap: 0.1rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
+.map-also-list li[hidden] { display: none; }
+.map-also-list a { color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
+.map-also-list span { color: var(--paper-dim); font-size: 0.92rem; }
+
+/* Dispatch: who a letter is for (the editor or Dear Pluto) */
+.dp-to { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.8rem 0 0; padding: 0; border: 0; }
+.dp-to legend { padding: 0; margin-bottom: 0.3rem; font-weight: 700; }
+.dp-write .dp-to label { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
+.dp-to input { width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.dp-pluto p:first-child i { font-family: var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.03em; }
+
+/* Home: On this day */
+.otd-row > span:nth-child(2) { white-space: nowrap; }
+.otd-row strong a { color: var(--paper); font-weight: 400; line-height: 1.4; text-decoration-color: var(--mustard); text-underline-offset: 3px; }

@@ -66,3 +66,9 @@
 .map-dir a.is-visited b::after{ content: " \2713"; color: var(--teal); }
 .map-room:not(.is-visited):hover rect, .map-room:not(.is-visited):focus-visible rect{ fill: var(--mustard); stroke-dasharray: none; }
 .map-room:not(.is-visited):hover text, .map-room:not(.is-visited):focus-visible text{ opacity: 1; }
+.map-also{ margin-top: 2rem; }
+.map-also-list{ display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem 1.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.map-also-list li{ display: grid; gap: 0.1rem; padding: 0.5rem 0.7rem; border-left: 3px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
+.map-also-list li[hidden]{ display: none; }
+.map-also-list a{ color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
+.map-also-list span{ color: var(--paper-dim); font-size: 0.92rem; }

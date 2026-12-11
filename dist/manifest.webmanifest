@@ -56,7 +56,7 @@
       "name": "Sign the Ship's Log",
       "short_name": "Ship's Log",
       "description": "The guestbook",
-      "url": "/log/?source=app",
+      "url": "/mail/?source=app",
       "icons": [
         {
           "src": "/assets/shortcuts/log.png",

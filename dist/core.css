@@ -482,15 +482,6 @@ body.is-onair .site-nav{ top: var(--onair-h, 0px); }
 @keyframes burstFall{ to { transform: translate(var(--drift, 0), 110vh) rotate(var(--spin, 360deg)); opacity: 0.6; } }
 .day-row.is-done .show-recap{ opacity: 1; }
 .day-row.is-done:has(.show-recap){ opacity: 0.85; }
-.wanted{
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  align-items: center;
-  gap: 1.6rem;
-  margin: 0.4rem 0 1.4rem;
-}
-.wanted[hidden]{ display: none; }
-@media (max-width: 600px){.wanted{ grid-template-columns: 1fr; gap: 1.2rem; }}
 .footer-nav{ display: grid; grid-template-columns: repeat(3, minmax(0, 11rem)); justify-content: center; gap: 1rem 2.5rem; margin: 1.2rem auto 0.8rem; text-align: left; }
 .footer-col-h{ margin: 0 0 0.4rem !important; font-family: var(--display); font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--paper); }
 .footer-col ul{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
@@ -764,18 +755,9 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .crew-chip-status.live{ color: #ff9a8a; }
 .crew-chip-status.live::before{ content: "\25CF  "; }
 .title-intro .skip-hint{ position: absolute; bottom: 1.4rem; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); opacity: 0; animation: fadeUp 0.3s ease-out 1.2s forwards; }
-.log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
 .log-form{ max-width: 44rem; margin-bottom: 2rem; padding: 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 var(--red); }
-.log-fields{ display: grid; gap: 0.8rem; }
-.log-field{ display: grid; gap: 0.3rem; }
-.log-field > span{ display: flex; justify-content: space-between; font-family: var(--typed); color: #5a4c41; }
-.log-field small{ font-size: 0.8rem; }
-.log-field input, .log-field textarea{ width: 100%; padding: 0.6rem 0.75rem; border: 3px solid var(--ink); border-radius: 0; background: #fffaf0; color: var(--ink); font: inherit; font-size: 1rem; resize: vertical; }
-.log-field input:focus, .log-field textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
 .log-trap{ position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.log-submit-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1rem; margin-top: 0.9rem; }
 .log-section .log-msg{ margin: 0; font-weight: 600; color: #9e3326; }
-.log-section .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
 .log-list{ margin: 0; padding: 0; list-style: none; display: grid; gap: 0.9rem; max-width: 44rem; }
 .log-entry{ padding: 0.8rem 1rem; background: var(--ink-2); border-left: 5px solid var(--mustard); }
 .log-section .log-entry-head, .log-strip .log-entry-head{ display: flex; justify-content: space-between; gap: 1rem; margin: 0; }
@@ -863,9 +845,13 @@ html.search-open{ overflow: hidden; }
 @media (prefers-reduced-motion: reduce){.credits-window{ overflow-y: auto; -webkit-mask-image: none; mask-image: none; }}
 @media (max-width: 389px){.site-nav{ padding-inline: 0.2rem; }.site-nav a, .site-nav .nav-more{ letter-spacing: 0.01em; padding-inline: 0.18rem; }.site-nav .nav-search{ min-width: 2.2rem; padding-inline: 0; }}
 .wp-lede{ max-width: 40rem; color: var(--paper-dim); }
-.wp-dl{ display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.2rem; border: 2px solid var(--mustard); color: var(--mustard); font-family: var(--display); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
-.wp-dl:hover, .wp-dl:focus-visible{ background: var(--mustard); color: var(--ink); }
-.wp-note{ margin-top: 1.6rem; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
+.wp-grid{ list-style: none; margin: 1.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.6rem; }
+.wp-card{ display: grid; gap: 0.6rem; justify-items: center; text-align: center; }
+.wp-card > a:first-child{ display: block; width: 100%; max-width: 240px; border: 4px solid var(--paper); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); transition: transform 0.15s ease; }
+.wp-card > a:first-child:hover, .wp-card > a:first-child:focus-visible{ transform: translateY(-4px) rotate(-1deg); }
+.wp-card > a:first-child:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 4px; }
+.wp-card img{ display: block; width: 100%; height: auto; }
+.wp-card h2{ margin: 0.4rem 0 0; font-family: var(--display); font-weight: 400; font-size: 1.5rem; text-transform: uppercase; }
 .to-top{ position: fixed; left: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 900; width: 3rem; height: 3rem; display: grid; place-items: center; border: 2px solid var(--mustard); border-radius: 50%; background: var(--ink); cursor: pointer; box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.5); }
 .to-top svg{ width: 1.5rem; height: 1.5rem; transform: rotate(45deg); transition: transform 0.6s cubic-bezier(.5, 0, .2, 1); }
 .to-top:hover, .to-top:focus-visible{ background: var(--mustard); }
@@ -983,7 +969,6 @@ html:has(.dash-body){ background: var(--ink); }
 .quote .log-msg{ margin: 0; font-weight: 600; color: #9e3326; }
 .quote .log-rules{ margin: 0.7rem 0 0; font-size: 0.85rem; color: #5a4c41; }
 .quote .rates-intro a{ color: var(--mustard); }
-.quote-form .log-field > span{ flex-wrap: wrap; justify-content: flex-start; gap: 0 0.5rem; }
 .site-banner.is-party{ background: repeating-linear-gradient(-45deg, var(--mustard) 0 16px, #d89a20 16px 32px); color: var(--ink); }
 .site-banner.is-party a{ color: var(--ink); }
 .footer-est{ margin: 0.1rem 0 0; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); letter-spacing: 0.04em; }
@@ -1032,8 +1017,6 @@ html:has(.dash-body){ background: var(--ink); }
     from { clip-path: polygon(0 0, 0 0, -12% 100%, -12% 100%); filter: saturate(1.6) brightness(1.15); }
     to { clip-path: polygon(0 0, 112% 0, 100% 100%, -12% 100%); filter: none; }
   }}
-.poster-actions .wp-dl{ background: transparent; color: var(--mustard); font-size: 1rem; cursor: pointer; }
-.poster-actions .wp-dl:hover, .poster-actions .wp-dl:focus-visible{ background: var(--mustard); color: var(--ink); }
 @keyframes mapFlame{ to { transform: scaleY(0.7); opacity: 0.6; } }
 .split-main .press-collab p, .split-main .map-secret p{ color: var(--ink); }
 .split-main .press-collab .press-collab-msg{ color: #9e3326; }

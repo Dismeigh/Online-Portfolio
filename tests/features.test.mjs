@@ -1192,10 +1192,57 @@ test('letters to the Dispatch: private until approved, printed in the chosen iss
   r = await A.post('/api/admin/letters', { action: 'approve', id: l.id, issue: cur, reply: 'It was not rigged. Pluto saw everything.', replyBy: 'Pluto' });
   assert.equal(r.status, 200);
   const printed = (await v.get(`/api/dispatch?m=${cur}`)).json.letters;
-  assert.deepEqual(printed[0], { name: 'GhostBait', body: 'Dear editor, the Demon last week was rigged. Please investigate.', reply: 'It was not rigged. Pluto saw everything.', replyBy: 'Pluto' });
+  assert.deepEqual(printed[0], { name: 'GhostBait', body: 'Dear editor, the Demon last week was rigged. Please investigate.', reply: 'It was not rigged. Pluto saw everything.', replyBy: 'Pluto', pluto: false });
   const row = await S.db.prepare('SELECT visitor FROM letters WHERE id = ?').bind(l.id).first();
   assert.equal(row.visitor, null, 'the scrambled visitor code is wiped once approved');
   await A.post('/api/admin/letters', { action: 'unprint', id: l.id });
   assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.letters.length, 0);
   await A.post('/api/admin/letters', { action: 'delete', id: l.id });
+});
+
+test('Dear Pluto: letters for Pluto print in his column, and only with his answer', async () => {
+  const v = S.visitor();
+  const r = await v.post('/api/letters', { elapsed: 6000, to: 'pluto', name: 'Faye', body: 'Dear Pluto, how do I get the captain to share snacks?' });
+  assert.equal(r.status, 200);
+  const cur = (await v.get('/api/dispatch')).json.months[0];
+  const l = (await A.get('/api/admin/letters')).json.letters.find(x => x.name === 'Faye');
+  assert.equal(l.to_pluto, 1);
+  let a = await A.post('/api/admin/letters', { action: 'approve', id: l.id, issue: cur, reply: '' });
+  assert.equal(a.status, 400, 'a Dear Pluto letter needs Pluto’s answer');
+  a = await A.post('/api/admin/letters', { action: 'approve', id: l.id, issue: cur, reply: 'Sit on the keyboard until it happens.', replyBy: 'Dismeigh' });
+  assert.equal(a.status, 200);
+  const printed = (await v.get(`/api/dispatch?m=${cur}`)).json.letters.find(x => x.name === 'Faye');
+  assert.equal(printed.pluto, true); assert.equal(printed.replyBy, 'Pluto', 'always answered by Pluto');
+  await A.post('/api/admin/letters', { action: 'delete', id: l.id });
+});
+
+test('On this day: today’s date in earlier years, from public records only', async () => {
+  const { onThisDay } = await import('../lib/onthisday.js');
+  const env = { ARCADE: S.db, ASSETS: { fetch: () => Promise.resolve(new Response('{}', { status: 404 })) } };
+  const now = Date.parse('2027-12-05T17:00:00Z');
+  assert.deepEqual((await onThisDay(env, Date.parse('2027-12-04T17:00:00Z'))).items.filter(i => /stream was/.test(i.text)), []);
+  await S.db.prepare("INSERT INTO stream_stats (day, title, minutes, follows, created) VALUES ('2026-12-05', 'OTD test', 120, 0, ?)").bind(Date.now()).run();
+  const d = await onThisDay(env, now);
+  assert.equal(d.date, '2027-12-05');
+  assert.match(d.items[0].text, /^A year ago today, (the stream was|the ship was on air)/);
+  assert.equal(d.items[0].years, 1);
+  // The channel's launch day
+  const launch = await onThisDay(env, Date.parse('2027-06-10T17:00:00Z'));
+  assert.ok(launch.items.some(i => /6 years ago today, the channel went live/.test(i.text)));
+  await S.db.prepare("DELETE FROM stream_stats WHERE title = 'OTD test'").run();
+  assert.equal((await S.visitor().get('/api/onthisday')).status, 200);
+});
+
+test('menu and pages: a short menu, Crew mail replaces the Log and Ask pages, Wallpapers is gone', async () => {
+  const fs = await import('node:fs');
+  const page = fs.readFileSync('dist/dispatch/index.html', 'utf8');
+  const menu = page.match(/<div class="nav-menu" id="nav-menu" hidden>([\s\S]*?)<\/div>/)[1];
+  assert.equal([...menu.matchAll(/<a /g)].length, 7);
+  assert.ok(menu.includes('/mail/') && menu.includes('All pages') && !menu.includes('/wallpapers/'));
+  const go = async (p) => fetch(S.url + p, { redirect: 'manual' });
+  let r = await go('/log/'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/mail\/$/);
+  r = await go('/ask/?about=turbo&from=mod-planned'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/mail\/\?about=turbo&from=mod-planned&tab=ask$/);
+  r = await go('/wallpapers/'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/map\/$/);
+  const mail = await (await fetch(S.url + '/mail/')).text();
+  assert.ok(mail.includes('id="log-form"') && mail.includes('id="ask-form"'));
 });

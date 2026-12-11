@@ -15,13 +15,12 @@ PAGES = {
     'garage': ('Cars are part of the lore', 'THE GARAGE', 'The Sojourn ST build, mods and photos', '/garage/', 'assets/cars/car-01.jpg'),
     'guide': ('First time here?', 'VIEWER GUIDE', 'Everything a new crew member should know', '/guide/', 'avatar.png'),
     'install': ('Take it with you', 'INSTALL THE APP', 'The site on your home screen', '/install/', 'avatar.png'),
-    'log': ('Sign the ship', 'SHIP’S LOG', 'Leave a message for Dismeigh', '/log/', 'avatar.png'),
+    'log': ('Sign the ship', 'SHIP’S LOG', 'Leave a message for Dismeigh', '/mail/', 'avatar.png'),
     'lore': ('Case files', 'CHANNEL LORE', 'The running jokes, explained', '/lore/', 'avatar.png'),
     'rewind': ('Year in review', 'DISMEIGH REWIND', 'A year of streams, by the numbers', '/rewind/', 'avatar.png'),
     'shelf': ('On repeat', 'DISMEIGH’S SHELF', 'Favorite anime, games and music', '/shelf/', 'avatar.png'),
     'voice': ('Voice actor', 'VOICE WORK', 'Roles, commissions and how to book', '/voice/', 'avatar.png'),
     'work': ('Websites and Discord servers', 'WORK', 'Built to order by Dismeigh', '/work/', 'avatar.png'),
-    'wallpapers': ('Free downloads', 'WALLPAPERS', 'Bebop-style art for your screens', '/wallpapers/', 'avatar.png'),
 }
 
 def font(name, size): return ImageFont.truetype(os.path.join(FONTS, name), size)

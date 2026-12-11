@@ -175,6 +175,14 @@ async function route(ctx) {
   }
   // What's new moved onto the Ship map page
   if (/^\/new(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/#new', request.url).toString(), 301);
+  // Old pages: the Ship's Log and Ask the Captain are now the two tabs of Crew mail (any #q-123 in the old link carries
+  // over on its own), and the Wallpapers page is gone
+  if (/^\/(log|ask)(\/|\/index\.html)?$/.test(path)) {
+    const u = new URL(request.url), q = new URLSearchParams(u.search);
+    if (path.startsWith('/ask')) q.set('tab', 'ask');
+    return Response.redirect(new URL(`/mail/${q.size ? `?${q}` : ''}`, request.url).toString(), 301);
+  }
+  if (/^\/wallpapers(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/', request.url).toString(), 301);
   if (request.method === 'GET' && LASTGOOD.some(r => r.test(path))) return withSavedCopy(ctx, url);
   if (!['GET', 'HEAD'].includes(request.method) || !env.ARCADE || !isPage(path)) return next();
   try {

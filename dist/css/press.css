@@ -1,4 +1,7 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.wp-dl{ display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.2rem; border: 2px solid var(--mustard); color: var(--mustard); font-family: var(--display); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.wp-dl:hover, .wp-dl:focus-visible{ background: var(--mustard); color: var(--ink); }
+.wp-note{ margin-top: 1.6rem; font-family: var(--typed); font-size: 0.9rem; color: var(--paper-dim); }
 .press-h{ margin: 2.4rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
 .press-copy{ max-width: 42rem; }
 .press-bio{ display: flex; gap: 1rem; align-items: flex-start; max-width: 46rem; padding: 1rem 1.1rem; background: var(--ink-2); border-left: 4px solid var(--mustard); }

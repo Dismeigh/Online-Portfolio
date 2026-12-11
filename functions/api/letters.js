@@ -11,6 +11,6 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   await letterTables(env.ARCADE);
   const r = await submitLetter(env.ARCADE, b, await visitorKey(request, env));
   if (r.error) return json(r, 400);
-  if (r.id) { const job = alert(env, 'ask', { title: 'New letter to the Dispatch', body: `${r.name}: ${r.body.slice(0, 120)}`, tab: 'content' }); if (waitUntil) waitUntil(job); else await job; }
+  if (r.id) { const job = alert(env, 'ask', { title: r.pluto ? 'New letter for Dear Pluto' : 'New letter to the Dispatch', body: `${r.name}: ${r.body.slice(0, 120)}`, tab: 'content' }); if (waitUntil) waitUntil(job); else await job; }
   return json({ ok: true });
 });

@@ -1,4 +1,4 @@
-// Ship's Log guestbook: full page at /log/ and the latest few on the home page.
+// Ship's Log guestbook: full page on Crew mail (/mail/) and the latest few on the home page.
 (() => {
   const fmt = iso => {
     const d = new Date(iso), s = (Date.now() - d) / 1000;

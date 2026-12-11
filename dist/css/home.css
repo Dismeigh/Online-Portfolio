@@ -506,6 +506,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.wanted{
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: center;
+  gap: 1.6rem;
+  margin: 0.4rem 0 1.4rem;
+}
+.wanted[hidden]{ display: none; }
 .wanted-poster{
   position: relative;
   padding: 1rem 1rem 1.1rem;
@@ -550,7 +558,7 @@
 .wanted-when{ margin: 0 0 0.7rem !important; color: var(--paper) !important; font-weight: 600; }
 .wanted-link{ color: var(--mustard); font-weight: 600; text-decoration: none; }
 .wanted-link:hover{ text-decoration: underline; }
-@media (max-width: 600px){.wanted-poster{ max-width: 240px; justify-self: center; }}
+@media (max-width: 600px){.wanted{ grid-template-columns: 1fr; gap: 1.2rem; }.wanted-poster{ max-width: 240px; justify-self: center; }}
 .wanted-poster.is-claimed::after{
   content: "CLAIMED";
   position: absolute;
@@ -686,6 +694,7 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .highlight-section .pinned-info p{ margin: 0.5rem 0 0; color: #3a312a; }
 .highlight-section .pinned-until{ font-family: var(--typed); font-size: 0.9rem; color: #5a4c41 !important; }
 @media (max-width: 760px){.pinned-body{ grid-template-columns: 1fr; }}
+.log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
 .log-list-mini{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); max-width: none; margin-bottom: 1.2rem; }
 .log-sign{ display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1rem; }
 .show-time .show-et{ display: block; color: var(--paper-dim); font-size: 0.8em; }
@@ -897,3 +906,5 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .clip-share-btn{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0 0.9rem; font: 600 0.9rem var(--body); color: var(--paper); background: transparent; border: 2px solid rgba(239, 230, 210, 0.35); cursor: pointer; }
 .clip-share-btn:hover, .clip-share-btn:focus-visible{ border-color: var(--mustard); color: var(--mustard); outline: none; }
 .clip-share-msg{ font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); overflow-wrap: anywhere; }
+.otd-row > span:nth-child(2){ white-space: nowrap; }
+.otd-row strong a{ color: var(--paper); font-weight: 400; line-height: 1.4; text-decoration-color: var(--mustard); text-underline-offset: 3px; }

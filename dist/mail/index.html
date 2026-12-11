@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Ask the Captain | Dismeigh</title>
+  <title>Crew mail | Dismeigh</title>
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta
     name="description"
-    content="Ask Dismeigh a question about streams, the Sojourn ST, voice work or anything else, and read the answers."
+    content="Crew mail: sign the Ship's Log guestbook, or ask Dismeigh a question and read the answers."
   >
   <meta name="author" content="Dismeigh">
-  <link rel="canonical" href="https://www.denizen-dismeigh.com/ask/">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/mail/">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -20,26 +20,26 @@
   <meta name="apple-mobile-web-app-title" content="Dismeigh">
 
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://www.denizen-dismeigh.com/ask/">
-  <meta property="og:title" content="Ask the Captain | Dismeigh">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/mail/">
+  <meta property="og:title" content="Crew mail | Dismeigh">
   <meta
     property="og:description"
-    content="Ask Dismeigh a question about streams, the Sojourn ST, voice work or anything else, and read the answers."
+    content="Crew mail: sign the Ship's Log guestbook, or ask Dismeigh a question and read the answers."
   >
-  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share/log.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Ask the Captain | Dismeigh">
+  <meta property="og:image:alt" content="Ship’s Log | Dismeigh">
   <meta property="og:site_name" content="Dismeigh">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Ask the Captain | Dismeigh">
+  <meta name="twitter:title" content="Crew mail | Dismeigh">
   <meta
     name="twitter:description"
-    content="Ask Dismeigh a question about streams, the Sojourn ST, voice work or anything else, and read the answers."
+    content="Crew mail: sign the Ship's Log guestbook, or ask Dismeigh a question and read the answers."
   >
-  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
-  <meta name="twitter:image:alt" content="Ask the Captain | Dismeigh">
+  <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share/log.jpg">
+  <meta name="twitter:image:alt" content="Ship’s Log | Dismeigh">
 
   <!-- Dark UI hints for iOS / Discord / Chrome -->
   <meta name="theme-color" content="#14110f">
@@ -48,9 +48,9 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=7efc9c0c81"><link rel="stylesheet" href="/css/ask.css?v=b469aed025">
+  <link rel="stylesheet" href="/core.css?v=f8b0645dee"><link rel="stylesheet" href="/css/mail.css?v=61a328d7b9">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Ask the Captain", "item": "https://www.denizen-dismeigh.com/ask/"}]}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Crew mail", "item": "https://www.denizen-dismeigh.com/mail/"}]}</script>
 </head>
 
 <body class="page-split page-log">
@@ -142,59 +142,85 @@
     </nav>
     <div class="nav-menu" id="nav-menu" hidden>
       <a href="/map/#new" class="nav-new-link">What&rsquo;s new</a>
-      <a href="/#support-heading">Support &amp; Shop</a>
       <a href="/guide/">New Viewer Guide</a>
-      <a href="/map/">Ship map</a>
-      <a href="/secrets/">Secret hints</a>
       <a href="/crew/">The Crew</a>
-      <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
-      <a href="/ghosts/">Ghost tracker</a>
+      <a href="/mail/">Crew mail</a>
       <a href="/dispatch/">The Dispatch</a>
-      <a href="/wallpapers/">Wallpapers</a>
-      <a href="/log/">Ship&rsquo;s Log</a>
-      <a href="/ask/">Ask the Captain</a>
-      <a href="/rewind/">Dismeigh Rewind</a>
-      <a href="/install/" data-install>Get the app</a>
+      <a href="/#support-heading">Support &amp; Shop</a>
+      <a href="/map/" class="nav-all-link">All pages</a>
     </div>
 
     <main id="main-content" class="split-main" tabindex="-1">
-      <section id="ask" class="content-section log-section ask-section sweep">
-        <div class="section-kicker"><span>Side B</span> Q&amp;A</div>
-        <h1 class="split-title">Ask the Captain</h1>
-        <p class="log-lede">Got a question about the streams, the car, voice work or anything else? Send it in. Answered questions show up below.</p>
-
-        <form class="log-form" id="ask-form" novalidate>
-          <div class="log-fields">
-            <label class="log-field"><span>Your name <small>(optional)</small></span>
-              <input id="ask-name" name="name" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Leave empty to stay anonymous">
-            </label>
-            <label class="log-field log-field-msg"><span>Question <small id="ask-count">0 / 280</small></span>
-              <textarea id="ask-q" name="q" maxlength="280" rows="3" placeholder="What&rsquo;s the next mod on the ST?" required></textarea>
-            </label>
-            <label class="log-trap" aria-hidden="true">Website <input id="ask-website" name="website" tabindex="-1" autocomplete="off"></label>
-          </div>
-          <div class="log-submit-row">
-            <button type="submit" class="game-start log-submit" id="ask-submit">Send it in</button>
-            <p class="log-msg" id="ask-msg" role="alert"></p>
-          </div>
-          <p class="log-rules">Questions are private until they&rsquo;re answered, unless the captain puts one up for votes (just the question and your name). Not every question gets posted. No links, no personal info, nothing you wouldn&rsquo;t say in chat.</p>
-        </form>
-
-        <section class="ask-up" id="ask-up" hidden aria-labelledby="ask-up-h">
-          <h2 class="ask-h" id="ask-up-h">Up for votes</h2>
-          <p class="ask-up-intro">Want to hear these answered too? Tap <b>Me too</b>. The most wanted ones get answered first.</p>
-          <ol class="ask-up-list" id="ask-up-list"></ol>
-          <p class="log-msg" id="ask-up-msg" role="status"></p>
-        </section>
-
-        <h2 class="ask-h">Answered</h2>
-        <div class="ask-search" id="ask-search-wrap" hidden>
-          <label for="ask-search" class="sr-only">Search the answers</label>
-          <input type="search" id="ask-search" placeholder="Search the answers (try &ldquo;car&rdquo; or &ldquo;anime&rdquo;)" autocomplete="off" spellcheck="false" maxlength="60">
-          <p class="ask-search-count" id="ask-search-count" role="status"></p>
+      <section id="mail" class="content-section log-section ask-section sweep">
+        <div class="section-kicker"><span>Side B</span> Guestbook + Q&amp;A</div>
+        <h1 class="split-title">Crew mail</h1>
+        <p class="log-lede">Sign the Ship&rsquo;s Log to say hi, or ask the captain a question. Both land on the ship.</p>
+        <div class="mail-tabs" role="tablist" aria-label="Crew mail">
+          <button type="button" class="mail-tab" role="tab" id="mail-tab-log" data-tab="log" aria-controls="mail-log" aria-selected="true">Ship&rsquo;s Log</button>
+          <button type="button" class="mail-tab" role="tab" id="mail-tab-ask" data-tab="ask" aria-controls="mail-ask" aria-selected="false" tabindex="-1">Ask the Captain</button>
         </div>
-        <ol class="ask-list" id="ask-list" aria-live="polite"></ol>
-        <p class="log-empty" id="ask-empty">Loading&hellip;</p>
+        <div class="mail-panel" id="mail-log" role="tabpanel" aria-labelledby="mail-tab-log">
+          <h2 class="sr-only">Ship&rsquo;s Log</h2>
+          <p class="log-lede">Swing by, leave a note, and let the crew know you were here.</p>
+          <p class="log-bday" id="log-bday" hidden><span aria-hidden="true">&#127874;</span> It&rsquo;s Dismeigh&rsquo;s birthday! Every entry signed today is kept forever on the <a href="/birthday/">Birthday Wall</a>.</p>
+          <form class="log-form" id="log-form" novalidate>
+            <div class="log-fields">
+              <label class="log-field"><span>Your name</span>
+                <input id="log-name" name="name" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Up to 20 characters" required>
+              </label>
+              <label class="log-field log-field-msg"><span>Message <small id="log-count">0 / 140</small></span>
+                <textarea id="log-message" name="message" maxlength="140" rows="3" placeholder="Say hi, drop a shoutout, rate the ST&hellip;" required></textarea>
+              </label>
+              <div class="log-field"><span id="log-stamps-l">Pick a stamp <small>(optional)</small></span><div class="log-stamps" id="log-stamps" role="group" aria-labelledby="log-stamps-l"></div></div>
+              <label class="log-trap" aria-hidden="true">Website <input id="log-website" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div class="log-submit-row">
+              <button type="submit" class="game-start log-submit" id="log-submit">Sign the log</button>
+              <p class="log-msg" id="log-msg" role="alert"></p>
+            </div>
+            <p class="log-rules">Keep it friendly: no links, no slurs, nothing you wouldn&rsquo;t say in chat. Entries stay up for 60 days, and can be removed.</p>
+          </form>
+
+          <ol class="log-list" id="log-list" aria-live="polite"></ol>
+          <p class="log-empty" id="log-empty">Loading the log&hellip;</p>
+          <p class="log-bday-link"><a href="/birthday/">Birthday Wall</a>: wishes from every April 12, kept forever.</p>
+</div>
+        <div class="mail-panel" id="mail-ask" role="tabpanel" aria-labelledby="mail-tab-ask" hidden>
+          <h2 class="sr-only">Ask the Captain</h2>
+          <p class="log-lede">Got a question about the streams, the car, voice work or anything else? Send it in. Answered questions show up below.</p>
+          <form class="log-form" id="ask-form" novalidate>
+            <div class="log-fields">
+              <label class="log-field"><span>Your name <small>(optional)</small></span>
+                <input id="ask-name" name="name" maxlength="20" autocomplete="nickname" spellcheck="false" placeholder="Leave empty to stay anonymous">
+              </label>
+              <label class="log-field log-field-msg"><span>Question <small id="ask-count">0 / 280</small></span>
+                <textarea id="ask-q" name="q" maxlength="280" rows="3" placeholder="What&rsquo;s the next mod on the ST?" required></textarea>
+              </label>
+              <label class="log-trap" aria-hidden="true">Website <input id="ask-website" name="website" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <div class="log-submit-row">
+              <button type="submit" class="game-start log-submit" id="ask-submit">Send it in</button>
+              <p class="log-msg" id="ask-msg" role="alert"></p>
+            </div>
+            <p class="log-rules">Questions are private until they&rsquo;re answered, unless the captain puts one up for votes (just the question and your name). Not every question gets posted. No links, no personal info, nothing you wouldn&rsquo;t say in chat.</p>
+          </form>
+
+          <section class="ask-up" id="ask-up" hidden aria-labelledby="ask-up-h">
+            <h2 class="ask-h" id="ask-up-h">Up for votes</h2>
+            <p class="ask-up-intro">Want to hear these answered too? Tap <b>Me too</b>. The most wanted ones get answered first.</p>
+            <ol class="ask-up-list" id="ask-up-list"></ol>
+            <p class="log-msg" id="ask-up-msg" role="status"></p>
+          </section>
+
+          <h2 class="ask-h">Answered</h2>
+          <div class="ask-search" id="ask-search-wrap" hidden>
+            <label for="ask-search" class="sr-only">Search the answers</label>
+            <input type="search" id="ask-search" placeholder="Search the answers (try &ldquo;car&rdquo; or &ldquo;anime&rdquo;)" autocomplete="off" spellcheck="false" maxlength="60">
+            <p class="ask-search-count" id="ask-search-count" role="status"></p>
+          </div>
+          <ol class="ask-list" id="ask-list" aria-live="polite"></ol>
+          <p class="log-empty" id="ask-empty">Loading&hellip;</p>
+</div>
       </section>
     </main>
 
@@ -204,8 +230,8 @@
       <p class="footer-brand">Dismeigh</p>
       <p class="footer-est">Est. June 10, 2021</p>
       <nav class="footer-nav" aria-label="All pages">
-        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/log/">Ship&rsquo;s Log</a></li><li><a href="/ask/">Ask the Captain</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/wallpapers/">Wallpapers</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
@@ -213,6 +239,22 @@
     </footer>
   </div>
 
+  <script>
+  {
+    // Two tabs: Ship's Log and Ask the Captain. #ask, #q-123, ?tab=ask or an "Ask about this" link open the questions.
+    const tabs = [...document.querySelectorAll('.mail-tab')];
+    const show = (id, focus) => {
+      for (const t of tabs) { const on = t.dataset.tab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; document.getElementById(`mail-${t.dataset.tab}`).hidden = !on; if (on && focus) t.focus(); }
+    };
+    const u = new URLSearchParams(location.search);
+    show(/^#(ask|q-\d+)$/.test(location.hash) || u.get('tab') === 'ask' || u.has('about') ? 'ask' : 'log');
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => { show(t.dataset.tab); history.replaceState(null, '', `${location.pathname}#${t.dataset.tab}`); });
+      t.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; show(n.dataset.tab, true); history.replaceState(null, '', `${location.pathname}#${n.dataset.tab}`); } });
+    });
+    addEventListener('hashchange', () => { if (/^#(ask|q-\d+)$/.test(location.hash)) show('ask'); else if (location.hash === '#log') show('log'); });
+  }
+  </script>
   <script>
   {
     document.getElementById('year').textContent = new Date().getFullYear();
@@ -273,7 +315,7 @@
         q.value = (new Map(Object.entries(START)).get(u.get('from')) || (t => `About ${t}: `))(about); count();
         msg.textContent = 'Your question is started. Change it however you like, then send it in.';
         form.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length);
-        history.replaceState(null, '', location.pathname + location.hash);
+        history.replaceState(null, '', `${location.pathname}#ask`);
       }
     }
 
@@ -325,7 +367,7 @@
       x.fillStyle = '#3f8f8c'; x.fillRect(P, y + 10, 8, aLines.length * 52);
       x.fillStyle = '#efe6d2'; x.font = '400 38px "Work Sans", sans-serif'; for (const l of aLines) { y += l.lh; x.fillText(l.t, P + 30, y); }
       x.fillStyle = '#14110f'; x.font = '400 44px Anton, Impact, sans-serif'; x.fillText('DISMEIGH', P, H - 58);
-      x.font = '400 30px "Work Sans", sans-serif'; x.textAlign = 'right'; x.fillText('denizen-dismeigh.com/ask', W - P, H - 62);
+      x.font = '400 30px "Work Sans", sans-serif'; x.textAlign = 'right'; x.fillText('denizen-dismeigh.com/mail', W - P, H - 62);
       const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
       const file = new File([blob], `dismeigh-answer-${a.id}.png`, { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
@@ -359,6 +401,8 @@
 
   }
   </script>
-  <script src="/app.js?v=105" defer></script>
+  <script>document.addEventListener('dismeigh:birthday', () => { document.getElementById('log-bday').hidden = false; });</script>
+  <script src="/log.js?v=11" defer></script>
+  <script src="/app.js?v=106" defer></script>
 </body>
 </html>
