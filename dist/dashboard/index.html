@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
-  <link rel="stylesheet" href="/dashboard.css?v=38">
+  <link rel="stylesheet" href="/core.css?v=d3f52c7e6c"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
+  <link rel="stylesheet" href="/dashboard.css?v=39">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -658,6 +658,15 @@
           <p class="dash-hint">Made from your Streams tab. Skipped nights show as off.</p>
         </section>
       
+        <section class="dash-card dash-card-cg" aria-labelledby="cg-dh">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">On /crew/</p><h2 id="cg-dh">Crew TV guide</h2></div><a class="dash-btn dash-small" href="/crew/#guide" target="_blank" rel="noopener">See it</a></div>
+          <p class="dash-note" id="cg-status"></p>
+          <div id="cg-after"></div>
+          <h3 class="dash-h3">Usual nights</h3>
+          <p class="dash-hint">For friends who don&rsquo;t keep a Twitch schedule. Leave all days unticked to remove one.</p>
+          <div id="cg-usual"></div>
+          <p class="dash-msg" id="cg-msg" role="status"></p>
+        </section>
         <section class="dash-card dash-card-sk" aria-labelledby="sk-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Consistency</p><h2 id="sk-h">Streaming streak</h2></div></div>
           <div class="sk-row"><p class="sk-num"><b id="sk-cur">0</b><span>week streak</span></p><p class="sk-num sk-small"><b id="sk-best">0</b><span>best</span></p></div>
@@ -1077,6 +1086,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=103" defer></script>
+  <script src="/dashboard.js?v=104" defer></script>
 </body>
 </html>

@@ -1189,6 +1189,7 @@ html:has(.dash-body){ background: var(--ink); }
 .backlog-col.is-playing{ border-top-color: var(--red); }
 .client-needs-list .is-done label{ border-left-color: var(--teal); color: var(--paper-dim); }
 .client-needs-list .is-done span{ text-decoration: line-through; }
+.cg-item.is-me .cg-who{ color: var(--mustard); text-decoration-color: var(--mustard); }
 .pl-night.is-picked{ border-color: var(--mustard); }
 .pl-yes.is-on{ background: var(--teal); border-color: var(--teal); }
 .pl-maybe.is-on{ background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
