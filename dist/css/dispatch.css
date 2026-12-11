@@ -15,8 +15,6 @@
 .dp-early{ margin: 0.8rem 0 0; padding: 0.4rem 0.7rem; background: rgba(196, 64, 47, 0.12); border-left: 4px solid var(--red); font-family: var(--typed); font-size: 0.85rem; }
 .dp-head{ margin: 1rem 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.02; text-transform: uppercase; text-align: center; }
 .dp-deck{ margin: 0 auto 1rem; max-width: 42rem; text-align: center; font-family: var(--typed); font-size: 1.02rem; }
-.dp-paper.is-print .dp-cols{ columns: 3; }
-.dp-paper.is-print{ max-width: none; box-shadow: none; }
 .dp-cols{ columns: 3 15rem; column-gap: 1.6rem; column-rule: 1px solid rgba(29, 25, 21, 0.35); border-top: 2px solid #1d1915; padding-top: 0.8rem; }
 .dp-story{ break-inside: avoid; margin: 0 0 1.1rem; }
 .dp-k{ margin: 0 0 0.2rem; font-family: var(--typed); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--red); }
@@ -44,7 +42,7 @@
 .dp-share{ max-width: 60rem; margin: 1.2rem auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .dp-section .dp-share-h{ flex-basis: 100%; margin: 0; font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; color: var(--paper); }
 .dp-share .dp-status{ flex-basis: 100%; }
-@media print{html:has(.dp-paper), body:has(.dp-paper){ background: #fff !important; color-scheme: light; }.dp-paper{ max-width: none; box-shadow: none; margin: 0 auto !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; }.dp-paper .dp-story, .dp-puzzle{ break-inside: avoid; }}
+@media print{html:has(.dp-paper), body:has(.dp-paper){ background: #fff !important; color-scheme: light; }.dp-paper{ max-width: none; box-shadow: none; margin: 0 auto !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }.dp-paper .dp-story, .dp-puzzle{ break-inside: avoid; }}
 .dp-write a{ color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
 .dp-archive{ max-width: 60rem; margin: 1.6rem auto 0; }
 .dp-archive h2{ font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.4rem; }

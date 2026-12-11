@@ -96,18 +96,8 @@
     $('dp-native').hidden = false;
     $('dp-native').addEventListener('click', () => { if (issue) navigator.share({ title: `The Dismeigh Dispatch, ${issue.name}`, text: issue.headline, url: link() }).catch(() => {}); });
   }
-  // Save as PDF / print: the whole issue is scaled to fit on one US Letter page (8.5 x 11 in, 0.4 in margins)
-  const PAGE_W = 7.7 * 96, PAGE_H = 9.9 * 96;  // a little room to spare
-  const fitPage = () => {
-    const p = $('dp-paper'); if (!p) return;
-    p.classList.add('is-print'); let z = 1;
-    for (let i = 0; i < 4; i++) { p.style.zoom = ''; p.style.width = `${PAGE_W / z}px`; z = Math.min(1, PAGE_H / p.scrollHeight); }
-    p.style.width = `${PAGE_W / z}px`; p.style.zoom = String(z);
-  };
-  const unfit = () => { const p = $('dp-paper'); if (p) { p.style.zoom = ''; p.style.width = ''; p.classList.remove('is-print'); } };
-  addEventListener('beforeprint', fitPage); addEventListener('afterprint', unfit);
-  window.dismeighFitPage = fitPage;  // also used by the site's own page check
-  $('dp-pdf')?.addEventListener('click', () => { say('In the print window, pick “Save as PDF” as the printer. It fits on one page.'); fitPage(); setTimeout(() => window.print(), 50); });
+  // Save as PDF / print: the full issue, on as many pages as it needs (sections don't split across pages)
+  $('dp-pdf')?.addEventListener('click', () => { say('In the print window, pick “Save as PDF” as the printer.'); setTimeout(() => window.print(), 50); });
 
   // The front page as a 1080 x 1350 picture (fits Discord, Instagram and texts)
   const W = 1080, H = 1350, M = 60, C = { paper: '#efe6d2', ink: '#1d1915', red: '#b73b2c', dim: '#5b5146' };
