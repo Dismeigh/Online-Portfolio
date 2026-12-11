@@ -530,7 +530,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -596,7 +596,21 @@
     if (cur && dp.months.includes(cur)) $('dp-month').value = cur;
     $('dp-note').value = dp.notes[$('dp-month').value] || '';
   }
-  $('dp-month').addEventListener('change', () => { $('dp-note').value = dp?.notes[$('dp-month').value] || ''; drawDpp(); });
+  $('dp-month').addEventListener('change', () => { $('dp-note').value = dp?.notes[$('dp-month').value] || ''; drawDpp(); loadDpComic(); });
+  // Comic of the month: Pluto's pick, or one you choose from that month's strips
+  async function loadDpComic() {
+    const m = $('dp-month').value; if (!m) return;
+    const { status, data } = await api(`dispatch?comics=${encodeURIComponent(m)}`); if (status !== 200) return;
+    const nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    $('dp-comic').innerHTML = `<option value="">Pluto’s pick${data.pick && !data.chosen ? ` (now: ${esc(nice(data.pick))})` : ''}</option>${data.strips.map(c => `<option value="${esc(c.day)}">${esc(nice(c.day))}: ${esc(c.caption.slice(0, 50))}</option>`).join('')}`;
+    $('dp-comic').value = data.chosen || '';
+    $('dp-comic').disabled = !data.strips.length;
+    $('dp-comic-msg').textContent = data.strips.length ? '' : 'No strips this month yet. They come after each stream.';
+  }
+  $('dp-comic').addEventListener('change', async () => {
+    const { status, data } = await api('dispatch', { action: 'comic', month: $('dp-month').value, day: $('dp-comic').value });
+    flash($('dp-comic-msg'), status === 200 ? ($('dp-comic').value ? 'Picked. It runs in that issue.' : 'Back to Pluto’s pick.') : (data.error || 'Couldn’t save.'));
+  });
   // Front-page photo for the picked issue (shrunk and re-saved in the browser first, like Pluto's photos)
   let dpp = null;
   function drawDpp() {

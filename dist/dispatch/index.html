@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=313d600a8c"><link rel="stylesheet" href="/css/dispatch.css?v=5e27980749">
+  <link rel="stylesheet" href="/core.css?v=3a5046984b"><link rel="stylesheet" href="/css/dispatch.css?v=43a144aed6">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Dismeigh Dispatch", "item": "https://www.denizen-dismeigh.com/dispatch/"}]}</script>
 </head>
@@ -163,6 +163,12 @@
           <p class="dp-deck" id="dp-deck"></p>
           <figure class="dp-photo" id="dp-photo" hidden><img id="dp-photo-img" alt="" decoding="async"><figcaption id="dp-photo-cap"></figcaption></figure>
           <div class="dp-cols" id="dp-cols"></div>
+          <section class="dp-comic" id="dp-comic" aria-labelledby="dp-comic-h" hidden>
+            <p class="dp-k">From the cartoon desk</p>
+            <h2 id="dp-comic-h">Comic of the month</h2>
+            <div class="dp-comic-scroll" tabindex="0" aria-label="Comic strip (scrolls sideways on small screens)"><canvas id="dp-comic-cv" width="1500" height="640" role="img" aria-label="Pluto's comic of the month"></canvas></div>
+            <p class="dp-comic-more"><a href="/cat/#comic">More of Pluto&rsquo;s comics &rarr;</a></p>
+          </section>
           <section class="dp-puzzle" id="dp-puzzle" aria-labelledby="dp-ws-h" hidden>
             <p class="dp-k">Puzzle corner</p>
             <h2 id="dp-ws-h">Word search</h2>
@@ -219,7 +225,8 @@
     </footer>
   </div>
 
-  <script src="/dispatch/dispatch.js?v=10" defer></script>
+  <script src="/dispatch/dispatch.js?v=11" defer></script>
+  <script src="/comic.js?v=1" defer></script>
   <script src="/gamelinks.js?v=1" defer></script>
   <script src="/app.js?v=109" defer></script>
 </body>

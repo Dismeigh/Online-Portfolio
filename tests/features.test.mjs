@@ -1558,3 +1558,25 @@ test("Pluto's comic: the night's facts pick the story, same night same strip, re
   if (old) await S.db.prepare("UPDATE site_settings SET value = ? WHERE key = 'deaths'").bind(old).run(); else await S.db.prepare("DELETE FROM site_settings WHERE key = 'deaths'").run();
   await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'comic:edits')").run();
 });
+
+test('Dispatch comic of the month: Pluto picks the most eventful strip, Dismeigh can choose another, hidden ones never run', async () => {
+  const h = 3600000, a = Date.parse('2026-12-03T01:00:00Z'), b = Date.parse('2026-12-06T01:00:00Z');
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({
+    [new Date(a).toISOString()]: { day: '2026-12-02', segs: [{ game: 'Quiet Test Game', from: a, to: a + 2 * h }] },
+    [new Date(b).toISOString()]: { day: '2026-12-05', segs: [{ game: 'Loud Test Game', from: b, to: b + 5 * h }] },  // a marathon: more eventful
+  })).run();
+  const d = (await S.visitor().get('/api/dispatch?m=2026-12')).json, auto = (await A.get('/api/admin/dispatch?comics=2026-12')).json;
+  assert.equal(d.comic.day, auto.pick, 'the issue runs Pluto’s pick');
+  assert.notEqual(auto.pick, '2026-12-02', 'a quiet two-hour night never beats a marathon');
+  assert.ok(auto.strips.some(c => c.day === '2026-12-05'));
+  assert.equal(d.comic.days, undefined, 'no extra lists in the issue');
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/dispatch', { action: 'comic', month: '2026-12', day: '2026-12-02' })).status));
+  assert.equal((await A.post('/api/admin/dispatch', { action: 'comic', month: '2026-12', day: '2026-11-30' })).status, 200, 'a day outside the month just clears the pick');
+  await A.post('/api/admin/dispatch', { action: 'comic', month: '2026-12', day: '2026-12-02' });
+  assert.equal((await S.visitor().get('/api/dispatch?m=2026-12')).json.comic.day, '2026-12-02');
+  const list = (await A.get('/api/admin/dispatch?comics=2026-12')).json;
+  assert.equal(list.chosen, '2026-12-02'); assert.ok(list.strips.length >= 2);
+  await A.post('/api/admin/comic', { day: '2026-12-02', action: 'hide' });
+  assert.equal((await S.visitor().get('/api/dispatch?m=2026-12')).json.comic.day, auto.pick, 'a hidden pick falls back to Pluto’s');
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'comic:edits', 'dispatch:comic')").run();
+});

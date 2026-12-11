@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=313d600a8c"><link rel="stylesheet" href="/css/dashboard.css?v=b25652fb6f">
+  <link rel="stylesheet" href="/core.css?v=3a5046984b"><link rel="stylesheet" href="/css/dashboard.css?v=020d573a65">
   <link rel="stylesheet" href="/dashboard.css?v=47">
 </head>
 <body class="dash-body">
@@ -285,6 +285,9 @@
           <textarea id="dp-note" rows="4" maxlength="600" placeholder="What a month. Thank you for hanging out, and thanks for flying with us."></textarea>
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dp-save">Save note</button><button type="button" class="dash-btn" id="dp-copy">Copy Discord post</button></div>
           <p class="dash-msg" id="dp-msg" role="status"></p>
+          <h3 class="dash-h3">Comic of the month <span class="dash-meta">(for the issue picked above)</span></h3>
+          <label>Strip<select id="dp-comic"><option value="">Pluto&rsquo;s pick (the month&rsquo;s most eventful strip)</option></select></label>
+          <p class="dash-msg" id="dp-comic-msg" role="status"></p>
           <h3 class="dash-h3">Front-page photo <span class="dash-meta">(optional, for the issue picked above)</span></h3>
           <p class="dash-hint">A stream screenshot or any picture from the month. It goes under the headline, in the shared picture, and in the link preview on Discord. It&rsquo;s shrunk and cleaned of hidden photo data (like location) before upload.</p>
           <div class="dpp-now" id="dpp-now" hidden><img id="dpp-img" alt="Current front-page photo"><div><label for="dpp-cap-now">Caption</label><input id="dpp-cap-now" maxlength="120"><div class="dash-actions"><button type="button" class="dash-btn dash-small" id="dpp-cap-save">Save caption</button><button type="button" class="dash-btn dash-small" id="dpp-remove">Remove photo</button></div></div></div>
@@ -1172,6 +1175,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=120" defer></script>
+  <script src="/dashboard.js?v=121" defer></script>
 </body>
 </html>

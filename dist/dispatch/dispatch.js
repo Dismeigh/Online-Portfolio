@@ -37,6 +37,12 @@
     S.push(story('Pluto’s horoscope', '', `<p class="dp-quote">${esc(d.horoscope)}</p>`));
     S.push(story('Classifieds', '', `<p class="dp-ad">${esc(d.classified)}</p><p class="dp-ad">NOW PLAYING on the ship&rsquo;s speakers: music by <b>Xssy</b>.</p>`));
     $('dp-cols').innerHTML = S.join('');
+    if (d.comic?.panels?.length) {  // Pluto's comic of the month
+      const cv = $('dp-comic-cv'), draw = () => window.PlutoComic?.draw(cv, d.comic);
+      if (window.PlutoComic) draw(); else addEventListener('load', draw, { once: true });
+      cv.setAttribute('aria-label', `Pluto's comic of the month: ${d.comic.panels.map(p => [p.caption, p.bubble && `Pluto says: ${p.bubble}`].filter(Boolean).join(' ')).join(' Then: ')}`);
+      $('dp-comic').hidden = false;
+    }
     puzzle(d);
     // The covers wall: every issue as a little front page (photo, or the headline in big type), newest first
     const covers = (d.covers || []).filter(c => /^\d{4}-\d{2}$/.test(c.month));
