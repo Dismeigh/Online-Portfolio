@@ -1297,8 +1297,9 @@ test('game recommendations: private until answered, duplicates counted, "added" 
 
 test('Dispatch word search: the same month makes the same puzzle, and every word is really in the grid', async () => {
   const { wordSearch } = await import('../lib/dispatch.js');
-  const a = wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'XSSY', 'STREAM', 'ENGINE']);
-  assert.deepEqual(a, wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'XSSY', 'STREAM', 'ENGINE']));
+  const ship = ['PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'XSSY', 'STREAM', 'ENGINE'];
+  const a = wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark'], ship);
+  assert.deepEqual(a, wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark'], ship));
   assert.equal(a.rows.length, 12); assert.ok(a.rows.every(r => /^[A-Z]{12}$/.test(r)));
   assert.ok(a.words.length >= 8 && a.words.length <= 10);
   for (const x of a.words) assert.equal([...x.w].map((_, i) => a.rows[x.r + x.dr * i][x.c + x.dc * i]).join(''), x.w);
@@ -1368,7 +1369,7 @@ test('word search: words never touch each other, and every month fits at least 8
   const { wordSearch } = await import('../lib/dispatch.js');
   const W = ['Fallout 4', 'R.E.P.O.', 'JWoods', 'Lethal Company', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'ENGINE', 'BOUNTY', 'XSSY', 'STREAM', 'BRIDGE', 'COCKPIT'];
   for (let y = 2026; y < 2031; y++) for (let mo = 1; mo <= 12; mo++) {
-    const p = wordSearch(`ws${y}-${String(mo).padStart(2, '0')}`, W);
+    const p = wordSearch(`ws${y}-${String(mo).padStart(2, '0')}`, W.slice(0, 4), W.slice(4));
     assert.ok(p.words.length >= 8, `${y}-${mo}: ${p.words.length}`);
     const own = new Map(); p.words.forEach((x, i) => [...x.w].forEach((_, k) => own.set(`${x.r + x.dr * k},${x.c + x.dc * k}`, i)));
     for (const [cell, i] of own) {
@@ -1376,4 +1377,11 @@ test('word search: words never touch each other, and every month fits at least 8
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = own.get(`${r + dy},${c + dx}`); assert.ok(o === undefined || o === i, `${y}-${mo}: words touch at ${cell}`); }
     }
   }
+});
+
+test('word search: no ship word two months in a row, and a game from last month sits out', async () => {
+  const { shipWordsFor } = await import('../lib/dispatch.js');
+  const ms = []; for (let y = 2026; y < 2030; y++) for (let mo = 1; mo <= 12; mo++) { const k = `${y}-${String(mo).padStart(2, '0')}`; if (k >= '2026-12') ms.push(k); }
+  for (let i = 1; i < ms.length; i++) assert.deepEqual(shipWordsFor(ms[i]).filter(w => shipWordsFor(ms[i - 1]).includes(w)), [], ms[i]);
+  assert.equal(new Set(shipWordsFor('2027-03')).size, 10);
 });
