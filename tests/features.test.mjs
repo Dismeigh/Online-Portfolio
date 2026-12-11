@@ -1246,3 +1246,25 @@ test('menu and pages: a short menu, Crew mail replaces the Log and Ask pages, Wa
   const mail = await (await fetch(S.url + '/mail/')).text();
   assert.ok(mail.includes('id="log-form"') && mail.includes('id="ask-form"'));
 });
+
+test('link checker: checks only public outside links, sorts broken from blocked, signed-in only', async () => {
+  const { outside, checkBatch, saveCheck, lastCheck } = await import('../lib/linkcheck.js');
+  for (const bad of ['http://localhost/x', 'https://127.0.0.1/', 'https://10.0.0.5/a', 'http://[::1]/', 'https://www.denizen-dismeigh.com/lore/', 'https://example.com:8080/', 'ftp://example.com/', 'https://intranet/', 'https://printer.local/', 'https://user:pw@example.com/'])
+    assert.equal(outside(bad), false, bad);
+  assert.equal(outside('https://www.twitch.tv/dismeigh'), true);
+  const fake = async (url, o) => {
+    if (url.includes('gone')) return new Response('', { status: 404 });
+    if (url.includes('blocks')) return new Response('', { status: 403 });
+    if (url.includes('headless')) return new Response('', { status: o.method === 'HEAD' ? 405 : 200 });
+    if (url.includes('nowhere')) throw new TypeError('fetch failed');
+    return new Response('', { status: 200 });
+  };
+  const r = Object.fromEntries((await checkBatch(['https://a.example/ok', 'https://a.example/gone', 'https://blocks.example/', 'https://headless.example/', 'https://nowhere.example/', 'http://localhost/'], fake)).map(x => [x.url, x.result]));
+  assert.deepEqual(r, { 'https://a.example/ok': 'ok', 'https://a.example/gone': 'broken', 'https://blocks.example/': 'unsure', 'https://headless.example/': 'ok', 'https://nowhere.example/': 'broken' });
+  const saved = await saveCheck(S.db, { checked: 5, broken: [{ url: 'https://a.example/gone', status: 404, where: ['Channel lore', '<b>x</b>'] }, { url: 'http://localhost/', status: 404 }], unsure: [] });
+  assert.equal(saved.broken.length, 1); assert.ok(!JSON.stringify(saved).includes('<b>'));
+  assert.equal((await lastCheck(S.db)).checked, 5);
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/linkcheck')).status));
+  const g = await A.get('/api/admin/linkcheck'); assert.equal(g.status, 200); assert.ok(Array.isArray(g.json.content));
+  assert.ok(g.json.content.every(c => outside(c.url)));
+});

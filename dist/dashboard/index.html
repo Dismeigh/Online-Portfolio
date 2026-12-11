@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=f8b0645dee"><link rel="stylesheet" href="/css/dashboard.css?v=1feb961389">
-  <link rel="stylesheet" href="/dashboard.css?v=40">
+  <link rel="stylesheet" href="/dashboard.css?v=41">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -933,6 +933,12 @@
           <div id="er-body"></div>
           <p class="dash-hint">When a page breaks for someone, the site notes what failed, the file and line, the page and the browser type. Nothing about the person is kept. Same errors are counted together. You get one phone alert for a new error (at most one every 3 hours). Mark it fixed once you've dealt with it; if it happens again, it comes back.</p>
         </section>
+        <section class="dash-card" aria-labelledby="lk-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Links to other websites</p><h2 id="lk-h">Link checker</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="lk-run">Check links</button></div>
+          <p class="dash-msg" id="lk-msg" role="status"></p>
+          <div id="lk-body"><p class="dash-note">Not checked yet.</p></div>
+          <p class="dash-hint">Checks every link to another site: the ones on your pages, and the ones in Content (lore clips, the Crew, Shelf and more). <b>Broken</b> means the page is gone or the site doesn&rsquo;t exist anymore. Some sites (Instagram, TikTok and others) block checkers, so those land under &ldquo;Couldn&rsquo;t check&rdquo;; open them yourself if you&rsquo;re not sure. Takes a minute or two.</p>
+        </section>
         <section class="dash-card" aria-labelledby="cs-h2">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Security rules</p><h2 id="cs-h2">Blocked on the site</h2></div><button type="button" class="dash-btn dash-small" id="csp-refresh">Refresh</button></div>
           <p class="dash-msg" id="csp-msg" role="status"></p>
@@ -1090,6 +1096,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=108" defer></script>
+  <script src="/dashboard.js?v=109" defer></script>
 </body>
 </html>

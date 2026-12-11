@@ -954,6 +954,45 @@
     if (status !== 200) return flash($('er-msg'), data.error || 'Couldn\u2019t save.');
     errs = data.errors || []; drawErrs();
   });
+  // ---------- Outside link checker ----------
+  // The links on the site's own pages are collected here in the browser (from the sitemap), the ones in Content come
+  // from the server, and the server checks them a batch at a time.
+  const lkAgo = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const lkRow = x => `<li class="dash-row is-bad"><div class="dash-row-main"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.url.replace(/^https?:\/\//, '').slice(0, 90))}</a> <span class="dash-meta">${x.status ? esc(String(x.status)) : esc(x.note || '')}</span><p class="dash-meta">On: ${esc((x.where || []).join(', ') || 'the site')}</p></div></li>`;
+  function drawLinks(last) {
+    if (!last) { $('lk-body').innerHTML = '<p class="dash-note">Not checked yet.</p>'; return; }
+    $('lk-body').innerHTML = `<p class="dash-note">Checked ${last.checked} links ${esc(lkAgo(last.at))}. ${last.broken.length ? `<b>${last.broken.length} broken.</b>` : 'Nothing broken.'}</p>`
+      + (last.broken.length ? `<ul class="dash-list">${last.broken.map(lkRow).join('')}</ul>` : '')
+      + (last.unsure.length ? `<details class="lk-unsure"><summary>Couldn&rsquo;t check ${last.unsure.length} (the site blocks checkers or was slow)</summary><ul class="dash-list">${last.unsure.map(lkRow).join('').replace(/ is-bad/g, '')}</ul></details>` : '');
+  }
+  const loadLinks = async () => { const { status, data } = await api('linkcheck'); if (status === 200) drawLinks(data.last); return data; };
+  $('lk-run').addEventListener('click', async () => {
+    const btn = $('lk-run'); btn.disabled = true; $('lk-msg').textContent = 'Collecting links…';
+    try {
+      const { data } = await api('linkcheck');
+      const found = new Map(), add = (url, where) => { const w = found.get(url) || new Set(); w.add(where); found.set(url, w); };
+      for (const c of data.content || []) for (const w of c.where) add(c.url, w);
+      const sm = await (await fetch('/sitemap.xml', { cache: 'no-store' })).text();
+      const pages = [...new Set(['/', ...[...sm.matchAll(/<loc>https?:\/\/[^<\/]+(\/[^<]*)<\/loc>/g)].map(m => m[1])])].slice(0, 80);
+      for (const p of pages) {
+        try {
+          const doc = new DOMParser().parseFromString(await (await fetch(p, { cache: 'no-store' })).text(), 'text/html');
+          doc.querySelectorAll('a[href], iframe[src]').forEach(el => { const u = el.getAttribute('href') || el.getAttribute('src') || ''; if (/^https?:\/\//i.test(u) && !/^https?:\/\/([\w-]+\.)*denizen-dismeigh\.com(\/|$)/i.test(u)) add(u, p === '/' ? 'Home' : p); });
+        } catch {}
+      }
+      const urls = [...found.keys()], results = [];
+      for (let i = 0; i < urls.length; i += data.batch || 15) {
+        $('lk-msg').textContent = `Checking… ${i} of ${urls.length}`;
+        const r = await api('linkcheck', { action: 'check', urls: urls.slice(i, i + (data.batch || 15)) });
+        if (r.status === 200) results.push(...r.data.results);
+      }
+      const tag = x => ({ ...x, where: [...(found.get(x.url) || [])].slice(0, 3) });
+      const { data: saved } = await api('linkcheck', { action: 'save', checked: results.length, broken: results.filter(x => x.result === 'broken').map(tag), unsure: results.filter(x => x.result === 'unsure').map(tag) });
+      drawLinks(saved.last); flash($('lk-msg'), 'Done.');
+    } catch { flash($('lk-msg'), 'The check stopped partway. Try again.'); }
+    btn.disabled = false;
+  });
+
   // ---------- VTuber debut page ----------
   const dbLocal = ms => ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
   const dbRow = (c = {}) => `<div class="dash-three dash-db-credit"><div><label>Role</label><input data-k="role" maxlength="40" value="${esc(c.role || '')}" placeholder="Model art"></div><div><label>Name</label><input data-k="name" maxlength="60" value="${esc(c.name || '')}"></div><div><label>Link</label><input data-k="url" maxlength="300" value="${esc(c.url || '')}" placeholder="https://"></div><button type="button" class="dash-btn dash-small" data-db-del aria-label="Remove this credit">Remove</button></div>`;
@@ -1102,7 +1141,7 @@
   });
   loaders.site = async () => {
     loadDebut(); loadVitals(); loadPluto(); loadClipSlots();
-    loadErrs(); loadCsp(); loadTrash();
+    loadErrs(); loadCsp(); loadTrash(); loadLinks();
     const { data } = await api('site');
     const b = data.banner;
     $('b-text').value = b?.text || ''; $('b-link').value = b?.link || ''; $('b-until').value = toLocal(b?.until);

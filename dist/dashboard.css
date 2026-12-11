@@ -531,3 +531,7 @@
 .dash-cm-pick { cursor: pointer; }
 .dash-cm-bar { height: 6px; background: rgba(255, 255, 255, 0.1); }
 .dash-cm-bar span { display: block; height: 100%; width: 0; background: var(--mustard, #e3a92b); transition: width 0.2s; }
+/* Link checker */
+#lk-body .dash-row-main a { overflow-wrap: anywhere; color: #efe6d2; text-decoration-color: #e3a92b; }
+.lk-unsure { margin-top: 0.6rem; }
+.lk-unsure summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
