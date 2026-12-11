@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dispatch.css?v=edd3e08c13">
+  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dispatch.css?v=766f6af47b">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Dismeigh Dispatch", "item": "https://www.denizen-dismeigh.com/dispatch/"}]}</script>
 </head>
@@ -170,6 +170,21 @@
           <p class="dp-deck" id="dp-deck"></p>
           <div class="dp-cols" id="dp-cols"></div>
         </article>
+        <section class="dp-write" aria-labelledby="lt-h">
+          <h2 id="lt-h">Write to the Dispatch</h2>
+          <p>Got a question, a shoutout, or a complaint about the Demon? Send a letter to the editor. The best ones get printed in the next issue, sometimes with a reply from Dismeigh or Pluto. Nothing is printed unless the editor picks it.</p>
+          <form id="lt-form" novalidate>
+            <label for="lt-name">Name to print <span>(optional, leave empty for &ldquo;Anonymous&rdquo;)</span></label>
+            <input id="lt-name" maxlength="20" autocomplete="nickname">
+            <label for="lt-body">Your letter</label>
+            <textarea id="lt-body" rows="5" maxlength="400" required></textarea>
+            <p class="dp-count" id="lt-count">0 / 400</p>
+            <label class="log-trap" aria-hidden="true">Website <input id="lt-website" name="website" tabindex="-1" autocomplete="off"></label>
+            <button type="submit" class="social-btn">Send to the editor</button>
+            <p class="dp-status" id="lt-status" role="status"></p>
+          </form>
+          <p class="dp-small">No links, please. Please don&rsquo;t include anything personal like your address or school. <a href="/privacy/">Privacy</a></p>
+        </section>
         <nav class="dp-archive" id="dp-archive" aria-label="Past issues" hidden><h2>Back issues</h2><ul id="dp-issues"></ul></nav>
       </section>
     </main>
@@ -189,7 +204,7 @@
     </footer>
   </div>
 
-  <script src="/dispatch/dispatch.js?v=1" defer></script>
+  <script src="/dispatch/dispatch.js?v=2" defer></script>
   <script src="/app.js?v=104" defer></script>
 </body>
 </html>

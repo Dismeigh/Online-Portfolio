@@ -22,6 +22,20 @@
 .dp-quote{ font-family: var(--typed); font-style: italic; }
 .dp-ad{ padding: 0.45rem 0.6rem; border: 1px dashed #1d1915; font-family: var(--typed); font-size: 0.85rem !important; }
 .dp-champ{ padding: 0.35rem 0.5rem; background: rgba(227, 169, 47, 0.3); }
+.dp-letter{ margin-bottom: 0.7rem; padding-bottom: 0.6rem; border-bottom: 1px dotted rgba(29, 25, 21, 0.4); }
+.dp-letter p{ margin: 0 0 0.3rem; font-family: var(--typed); font-size: 0.9rem !important; }
+.dp-paper .dp-from{ text-align: right; font-style: italic; }
+.dp-paper .dp-reply{ padding: 0.35rem 0.5rem; background: rgba(29, 25, 21, 0.07); font-family: var(--body); }
+.dp-write{ max-width: 60rem; margin: 1.6rem auto 0; padding: 1.2rem 1.4rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--red); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45); }
+.dp-write h2{ margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 1.5rem; text-transform: uppercase; }
+.dp-write label{ display: block; margin-top: 0.7rem; font-weight: 700; }
+.dp-write label span{ font-weight: 400; color: var(--paper-dim); }
+.dp-write input:not([name="website"]), .dp-write textarea{ width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
+.dp-write textarea{ resize: vertical; line-height: 1.45; }
+.dp-count{ margin: 0.2rem 0 0.7rem; text-align: right; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.dp-status{ font-family: var(--typed); color: var(--mustard); }
+.dp-small{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.dp-write a{ color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
 .dp-archive{ max-width: 60rem; margin: 1.6rem auto 0; }
 .dp-archive h2{ font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.4rem; }
 .dp-archive ul{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0; padding: 0; list-style: none; font-family: var(--typed); }

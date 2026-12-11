@@ -1165,3 +1165,31 @@ test('health alerts: a service must fail two checks in a row before a "down" ale
   assert.equal((await get('health:alerted')).filter(x => x === 'twitch').length, 1, 'no repeat while still down');
   } finally { globalThis.fetch = realFetch; }
 });
+
+test('letters to the Dispatch: private until approved, printed in the chosen issue with a reply, rate limited', async () => {
+  const v = S.visitor();
+  const send = (b) => v.post('/api/letters', { elapsed: 6000, ...b });
+  assert.equal((await send({ body: 'hi', elapsed: 100 })).status, 400, 'too fast');
+  assert.equal((await send({ body: 'Check out https://spam.example now' })).status, 400, 'no links');
+  assert.equal((await send({ body: 'short' })).status, 400);
+  const bad = await fetch(S.url + '/api/letters', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ body: 'A perfectly fine letter here', elapsed: 6000 }) });
+  assert.equal(bad.status, 403);
+  let r = await send({ name: 'GhostBait', body: 'Dear editor, the Demon last week was rigged. Please investigate.' });
+  assert.equal(r.status, 200);
+  assert.equal((await send({ body: 'Another letter right away, too soon' })).status, 400, 'a couple of minutes between letters');
+  const cur = (await v.get('/api/dispatch')).json.months[0];
+  assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.letters.length, 0, 'nothing shows before approval');
+  // Moderation
+  assert.ok([401, 403].includes((await v.post('/api/admin/letters', { action: 'approve', id: 1 })).status));
+  let board = (await A.get('/api/admin/letters')).json.letters;
+  const l = board.find(x => x.name === 'GhostBait');
+  r = await A.post('/api/admin/letters', { action: 'approve', id: l.id, issue: cur, reply: 'It was not rigged. Pluto saw everything.', replyBy: 'Pluto' });
+  assert.equal(r.status, 200);
+  const printed = (await v.get(`/api/dispatch?m=${cur}`)).json.letters;
+  assert.deepEqual(printed[0], { name: 'GhostBait', body: 'Dear editor, the Demon last week was rigged. Please investigate.', reply: 'It was not rigged. Pluto saw everything.', replyBy: 'Pluto' });
+  const row = await S.db.prepare('SELECT visitor FROM letters WHERE id = ?').bind(l.id).first();
+  assert.equal(row.visitor, null, 'the scrambled visitor code is wiped once approved');
+  await A.post('/api/admin/letters', { action: 'unprint', id: l.id });
+  assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.letters.length, 0);
+  await A.post('/api/admin/letters', { action: 'delete', id: l.id });
+});

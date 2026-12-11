@@ -525,7 +525,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(loadLetters); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -603,6 +603,33 @@
     if (!d) return flash($('dp-msg'), 'Couldn’t load the issue.');
     const txt = `📰 **The Dismeigh Dispatch: ${d.name}${d.early ? ' (early edition)' : ''}**\n**${d.headline}**\n${d.deck}\nRead it: https://denizen-dismeigh.com/dispatch/?m=${m}`;
     try { await navigator.clipboard.writeText(txt); flash($('dp-msg'), 'Copied. Paste it in the Discord.'); } catch { flash($('dp-msg'), txt); }
+  });
+
+  // Letters to the editor (mailbag)
+  let letters = [];
+  function drawLetters() {
+    const fresh = letters.filter(l => l.status === 'new'), printed = letters.filter(l => l.status === 'approved');
+    $('lt-count-new').textContent = fresh.length ? `(${fresh.length} new)` : '';
+    const issues = dp?.months || [];
+    const opts = sel => issues.map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${esc(dpName(m))}</option>`).join('');
+    $('lt-list').innerHTML = (fresh.length ? fresh.map(l => `<li class="tot-row tot-open" data-lt="${l.id}"><p class="tot-row-h"><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">${esc(new Date(l.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span></p>
+        <p>${esc(l.body)}</p>
+        <label>Reply <span class="dash-meta">(optional)</span><textarea rows="2" maxlength="600" data-lt-reply placeholder="Pluto would like to file a complaint about this letter."></textarea></label>
+        <div class="dash-2col"><label>Reply from<select data-lt-by><option>Dismeigh</option><option>Pluto</option></select></label><label>Print in<select data-lt-issue>${opts(issues[0])}</select></label></div>
+        <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-lt-act="approve">Print it</button><button type="button" class="dash-btn" data-lt-act="decline">Not this one</button><button type="button" class="dash-btn" data-lt-act="delete">Delete</button></div></li>`).join('') : '<li class="dash-note">No new letters.</li>')
+      + (printed.length ? `<li><h4 class="dash-h3">Printed</h4></li>${printed.slice(0, 20).map(l => `<li class="tot-row" data-lt="${l.id}"><p><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">in ${esc(dpName(l.issue))}</span></p><p class="dash-meta">${esc(l.body.slice(0, 160))}</p><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-lt-act="unprint">Unprint</button><button type="button" class="dash-btn dash-small" data-lt-act="delete">Delete</button></div></li>`).join('')}` : '');
+  }
+  async function loadLetters() { const { status, data } = await api('letters'); if (status === 200) { letters = data.letters; drawLetters(); } }
+  $('lt-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-lt-act]'); if (!b) return;
+    const li = b.closest('[data-lt]'), act = b.dataset.ltAct;
+    if (act === 'delete' && !confirm('Delete this letter for good?')) return;
+    const body = { action: act, id: Number(li.dataset.lt) };
+    if (act === 'approve') Object.assign(body, { reply: li.querySelector('[data-lt-reply]').value, replyBy: li.querySelector('[data-lt-by]').value, issue: li.querySelector('[data-lt-issue]').value });
+    const { status, data } = await api('letters', body);
+    if (status !== 200) return flash($('lt-msg'), data.error || 'Couldn’t save.');
+    letters = data.letters; drawLetters();
+    flash($('lt-msg'), { approve: `Printed in ${dpName(body.issue || '')}.`, decline: 'Declined. It stays private.', unprint: 'Taken out of the issue. It’s back in the mailbag.', delete: 'Deleted.' }[act]);
   });
 
   // Your Choice votes: schedule a vote for a stream night, watch it live, copy Discord posts, settle ties
