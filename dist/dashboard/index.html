@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=9d58ef90f6">
+  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=1feb961389">
   <link rel="stylesheet" href="/dashboard.css?v=40">
 </head>
 <body class="dash-body">
@@ -276,6 +276,15 @@
           <p class="dash-note">Quotes for the Quote Board and clips for the home page. Nothing shows on the site until you approve it. You can fix a quote&rsquo;s wording before adding it. Clips are a to-do list: add the ones you like with the clips manager below, then mark them done.</p>
           <p class="dash-msg" id="sug-msg" role="status"></p>
           <div id="sug-body"></div>
+        </section>
+        <section class="dash-card" aria-labelledby="dp-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Monthly paper</p><h2 id="dp-h">The Dismeigh Dispatch</h2></div><a class="dash-btn dash-small" href="/dispatch/" target="_blank" rel="noopener">Open</a></div>
+          <p class="dash-note">It writes itself from the month&rsquo;s streams, ghost hunts, Your Choice results and more. The current month shows as an early edition; the final edition is ready on the 1st. Add an editor&rsquo;s note to any issue if you like.</p>
+          <label for="dp-month">Issue</label><select id="dp-month"></select>
+          <label for="dp-note">Editor&rsquo;s note <span class="dash-meta">(optional, shows at the top of that issue)</span></label>
+          <textarea id="dp-note" rows="4" maxlength="600" placeholder="What a month. Thank you for hanging out, and sorry about the Demon."></textarea>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dp-save">Save note</button><button type="button" class="dash-btn" id="dp-copy">Copy Discord post</button></div>
+          <p class="dash-msg" id="dp-msg" role="status"></p>
         </section>
         <section class="dash-card dash-card-tot" aria-labelledby="tot-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page &amp; /vote/</p><h2 id="tot-h">Your Choice votes</h2></div><button type="button" class="dash-btn dash-small" id="tot-reload">Refresh</button></div>
@@ -1077,6 +1086,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=105" defer></script>
+  <script src="/dashboard.js?v=106" defer></script>
 </body>
 </html>

@@ -525,7 +525,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -581,6 +581,30 @@
       ${d.winners.length ? `<h3 class="dash-h3">Past winners</h3><ul class="dash-pays">${d.winners.map(w => `<li>${esc(monthName(w.month))}: <b>Clip ${w.clip}</b> (${w.votes} of ${w.total} votes)</li>`).join('')}</ul>` : ''}`;
   }
   $('cv-reload').addEventListener('click', loadVotes);
+  // The Dismeigh Dispatch: editor's notes and a ready-to-paste Discord post
+  let dp = null;
+  const dpName = m => new Date(`${m}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  async function loadDp() {
+    const { status, data } = await api('dispatch'); if (status !== 200) return; dp = data;
+    const cur = $('dp-month').value;
+    $('dp-month').innerHTML = dp.months.map((m, i) => `<option value="${m}">${esc(dpName(m))}${i === 0 ? ' (this month)' : ''}</option>`).join('');
+    if (cur && dp.months.includes(cur)) $('dp-month').value = cur;
+    $('dp-note').value = dp.notes[$('dp-month').value] || '';
+  }
+  $('dp-month').addEventListener('change', () => { $('dp-note').value = dp?.notes[$('dp-month').value] || ''; });
+  $('dp-save').addEventListener('click', async () => {
+    const { status, data } = await api('dispatch', { month: $('dp-month').value, note: $('dp-note').value });
+    if (status !== 200) return flash($('dp-msg'), data.error || 'Couldn’t save.');
+    dp = { ...dp, ...data }; flash($('dp-msg'), $('dp-note').value.trim() ? 'Saved. It’s at the top of that issue.' : 'Note removed.');
+  });
+  $('dp-copy').addEventListener('click', async () => {
+    const m = $('dp-month').value;
+    const d = await fetch(`/api/dispatch?m=${m}`, { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+    if (!d) return flash($('dp-msg'), 'Couldn’t load the issue.');
+    const txt = `📰 **The Dismeigh Dispatch: ${d.name}${d.early ? ' (early edition)' : ''}**\n**${d.headline}**\n${d.deck}\nRead it: https://denizen-dismeigh.com/dispatch/?m=${m}`;
+    try { await navigator.clipboard.writeText(txt); flash($('dp-msg'), 'Copied. Paste it in the Discord.'); } catch { flash($('dp-msg'), txt); }
+  });
+
   // Your Choice votes: schedule a vote for a stream night, watch it live, copy Discord posts, settle ties
   let tot = null, totEdit = 0;
   const totLink = id => `https://denizen-dismeigh.com/vote/${id ? `?q=${id}` : ''}`;

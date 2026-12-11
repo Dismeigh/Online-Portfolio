@@ -200,7 +200,7 @@
       const amt = t.currency === 'USD' ? usd(t.cents / 100) : `${(t.cents / 100).toFixed(2)} ${esc(t.currency)}`;
       box.className = 'ov ov-tip';
       box.innerHTML = t.kind === 'member' ? `<span class="k">New crew member</span><p class="t">Someone joined the crew!</p><p class="msg"><b>${amt}</b> membership on Ko-fi. Thank you!</p>`
-        : `<span class="k">Ko-fi</span><p class="t">Someone just refueled the ship!</p><p class="msg"><b>${amt}</b> tip. Thank you, space cowboy!</p>`;
+        : `<span class="k">Ko-fi</span><p class="t">Someone just refueled the ship!</p><p class="msg"><b>${amt}</b> tip. Thank you, crew!</p>`;
       box.hidden = false;
       setTimeout(() => { box.classList.add('ov-out'); setTimeout(() => { box.hidden = true; box.classList.remove('ov-out'); showing = false; next(); }, 600); }, 8000);
     }
@@ -446,7 +446,7 @@
         if (tipCount || memberCount) html += sec('Ko-fi', `<p class="cr-line">${[tipCount ? `<b>${tipCount}</b> tip${tipCount === 1 ? '' : 's'}` : '', memberCount ? `<b>${memberCount}</b> new member${memberCount === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')} tonight. Thank you for refueling the ship!</p>`);
         if (deaths?.on && deaths.count > 0) html += sec('Casualties', `<p class="cr-line"><b>${esc(Number(deaths.count).toLocaleString('en-US'))}</b> deaths${deaths.game ? ` in ${esc(deaths.game)}` : ''}. No regrets.</p>`);
         html += sec('Catering', '<p class="cr-line">Whatever was in the fridge</p>');
-        stage.innerHTML = `<div class="cr-roll">${html}</div><div class="cr-end"><p class="cr-big">See you, space cowboy&hellip;</p>${whenNext ? `<p class="cr-line">Next stream: ${esc(whenNext)}</p>` : ''}<p class="cr-line">denizen-dismeigh.com</p></div>`;
+        stage.innerHTML = `<div class="cr-roll">${html}</div><div class="cr-end"><p class="cr-big">See you next session&hellip;</p>${whenNext ? `<p class="cr-line">Next stream: ${esc(whenNext)}</p>` : ''}<p class="cr-line">denizen-dismeigh.com</p></div>`;
         const r = stage.querySelector('.cr-roll'), dist = r.offsetHeight + innerHeight, secs = dist / speed;
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         r.style.transition = still ? 'none' : `transform ${secs}s linear`;

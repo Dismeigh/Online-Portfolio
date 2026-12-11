@@ -1,0 +1,28 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.dp-paper{ max-width: 60rem; margin: 0 auto; padding: 1.6rem 1.8rem 2rem; background: #efe6d2; color: #1d1915; box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.5); }
+.dp-paper p, .dp-paper li, .dp-paper b, .dp-paper span, .dp-paper h1, .dp-paper h2{ color: #1d1915; }
+.dp-paper .dp-k{ color: var(--red); }
+.dp-paper .dp-early{ color: #4a2a20; }
+.dp-paper a{ color: #1d1915; text-decoration-color: var(--red); text-underline-offset: 3px; }
+.dp-mast{ text-align: center; border-bottom: 4px double #1d1915; padding-bottom: 0.6rem; }
+.dp-ear, .dp-line{ display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-family: var(--typed); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.dp-line{ border-top: 1px solid #1d1915; padding-top: 0.35rem; margin-top: 0.3rem; }
+.dp-name{ margin: 0.2rem 0; font-family: var(--display); font-weight: 400; font-size: clamp(2.2rem, 7vw, 4.6rem); line-height: 1; text-transform: uppercase; letter-spacing: 0.02em; }
+.dp-early{ margin: 0.8rem 0 0; padding: 0.4rem 0.7rem; background: rgba(196, 64, 47, 0.12); border-left: 4px solid var(--red); font-family: var(--typed); font-size: 0.85rem; }
+.dp-head{ margin: 1rem 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.02; text-transform: uppercase; text-align: center; }
+.dp-deck{ margin: 0 auto 1rem; max-width: 42rem; text-align: center; font-family: var(--typed); font-size: 1.02rem; }
+.dp-cols{ columns: 3 15rem; column-gap: 1.6rem; column-rule: 1px solid rgba(29, 25, 21, 0.35); border-top: 2px solid #1d1915; padding-top: 0.8rem; }
+.dp-story{ break-inside: avoid; margin: 0 0 1.1rem; }
+.dp-k{ margin: 0 0 0.2rem; font-family: var(--typed); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--red); }
+.dp-story h2{ margin: 0 0 0.35rem; font-family: var(--display); font-weight: 400; font-size: 1.35rem; line-height: 1.1; text-transform: uppercase; color: #1d1915; }
+.dp-story p, .dp-story li{ margin: 0 0 0.45rem; font-size: 0.95rem; line-height: 1.45; }
+.dp-story ul{ margin: 0 0 0.45rem; padding-left: 1.1rem; }
+.dp-note{ font-family: var(--typed); }
+.dp-sig{ text-align: right; font-family: var(--typed); }
+.dp-quote{ font-family: var(--typed); font-style: italic; }
+.dp-ad{ padding: 0.45rem 0.6rem; border: 1px dashed #1d1915; font-family: var(--typed); font-size: 0.85rem !important; }
+.dp-champ{ padding: 0.35rem 0.5rem; background: rgba(227, 169, 47, 0.3); }
+.dp-archive{ max-width: 60rem; margin: 1.6rem auto 0; }
+.dp-archive h2{ font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.4rem; }
+.dp-archive ul{ display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0; padding: 0; list-style: none; font-family: var(--typed); }
+@media (max-width: 560px){.dp-paper{ padding: 1rem; }.dp-ear, .dp-line{ flex-direction: column; gap: 0.1rem; }}

@@ -1123,3 +1123,26 @@ test('collab planner: Dismeigh gets a phone alert on a friend’s first answer, 
   await changeCollab(S.db, { action: 'delete', id: r.plan });
 });
 
+
+test('The Dismeigh Dispatch: an issue from the month’s records, editor’s notes from the dashboard only', async () => {
+  const v = S.visitor();
+  let d = (await v.get('/api/dispatch')).json;
+  assert.ok(d.months.length >= 1 && d.months.includes(d.month));
+  assert.ok(d.headline && d.deck && d.horoscope && d.classified);
+  assert.equal(typeof d.streams.count, 'number');
+  const cur = d.months[0];
+  d = (await v.get(`/api/dispatch?m=${cur}`)).json;
+  assert.equal(d.month, cur); assert.equal(d.early, true);
+  assert.equal((await v.get('/api/dispatch?m=1999-01')).json.month !== '1999-01', true, 'unknown months fall back to a real issue');
+  // Clip of the Month: the winner only, never vote counts
+  assert.ok(!JSON.stringify(d).includes('"votes"'));
+  // Editor's note
+  assert.ok([401, 403].includes((await v.post('/api/admin/dispatch', { month: cur, note: 'hi' })).status));
+  assert.equal((await A.post('/api/admin/dispatch', { month: '1999-01', note: 'x' })).status, 400);
+  const r = await A.post('/api/admin/dispatch', { month: cur, note: 'What a month.\nThanks <b>crew</b>' });
+  assert.equal(r.status, 200);
+  assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.note, 'What a month.\nThanks <b>crew</b>', 'kept as plain text (the page escapes it)');
+  await A.post('/api/admin/dispatch', { month: cur, note: '' });
+  assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.note, '');
+  assert.equal((await fetch(S.url + '/dispatch/')).status, 200);
+});

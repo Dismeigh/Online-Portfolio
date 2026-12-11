@@ -2,6 +2,12 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-10",
+      "title": "The Dismeigh Dispatch",
+      "text": "A monthly newspaper from the ship: stream news, ghost hunts, Your Choice results, the clip of the month and Pluto's horoscope. December's early edition is out now.",
+      "link": "/dispatch/"
+    },
+    {
       "date": "2026-12-04",
       "title": "Ghost tracker",
       "text": "Every Phasmophobia hunt on stream gets logged: the real ghost, my guess, and chat's guesses. Type a ghost's name in chat while guessing is open to get on the leaderboard.",
