@@ -6,6 +6,7 @@ import { gearOn, readContent } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
 import { migrate, skipSchema } from '../lib/schema.js';
 import { totTables, settle } from '../lib/thisorthat.js';
+import { dispatchIssue } from '../lib/dispatch.js';
 let cache = { at: 0, v: null }; // small per-server cache so most page loads skip the database
 const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, check: gearOn }, debut: { at: 0, on: false, test: /^\/debut(\/|\/index\.html)?$/, check: debutOn } };
 // Content Security Policy: the browser only runs scripts this site shipped. Inline scripts are allowed by their exact
@@ -75,11 +76,25 @@ async function withVoteCard(res, ctx, path) {
     const out = new Response(html, res); out.headers.set('Cache-Control', 'no-cache'); return out;
   } catch { return res; }
 }
+// The Dispatch: a shared link (?m=YYYY-MM) previews that issue's headline instead of a general title
+async function withDispatchCard(res, ctx) {
+  const url = new URL(ctx.request.url);
+  if (!/^\/dispatch\/(index\.html)?$/.test(url.pathname) || res.status !== 200 || !ctx.env.ARCADE || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
+  try {
+    const d = await dispatchIssue(ctx.env, (url.searchParams.get('m') || '').match(/^\d{4}-\d{2}$/)?.[0] || '', Date.now(), url.origin);
+    const title = escHtml(`The Dismeigh Dispatch, ${d.name}: ${d.headline}`), desc = escHtml(`${d.deck} Issue No. ${d.issue}${d.early ? ' (early edition)' : ''}.`);
+    const html = (await res.text())
+      .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`).replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
+      .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${desc}$2`).replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${desc}$2`)
+      .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${escHtml(`${url.origin}/dispatch/?m=${d.month}`)}$2`);
+    const out = new Response(html, res); out.headers.set('Cache-Control', 'no-cache'); return out;
+  } catch { return res; }
+}
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
   const res = await route(ctx);
   if (res?.headers?.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
-  const out = await withCSP(await withVoteCard(await withNotices(res, ctx, path), ctx, path), path);
+  const out = await withCSP(await withDispatchCard(await withVoteCard(await withNotices(res, ctx, path), ctx, path), ctx), path);
   return ctx.edgeKey && out ? edgeStore(ctx, out) : out;
 }
 // ---------- Edge cache ----------

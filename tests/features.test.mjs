@@ -1145,6 +1145,12 @@ test('The Dismeigh Dispatch: an issue from the month’s records, editor’s not
   await A.post('/api/admin/dispatch', { month: cur, note: '' });
   assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.note, '');
   assert.equal((await fetch(S.url + '/dispatch/')).status, 200);
+  // A shared link previews that issue's headline (Discord, texts), and the headline is never a ghost-hunt story
+  const page = await (await fetch(`${S.url}/dispatch/?m=${cur}`)).text();
+  assert.ok(page.includes(`<meta property="og:title" content="The Dismeigh Dispatch, ${d.name}:`));
+  assert.ok(page.includes(`/dispatch/?m=${cur}"`));
+  assert.doesNotMatch(d.headline + d.deck, /ghost|Phasmophobia|Demon/i);
+  assert.ok((await fetch(S.url + '/dispatch/?m=<script>')).status === 200);
 });
 
 test('health alerts: a service must fail two checks in a row before a "down" alert, and "back" only follows one', async () => {

@@ -1122,7 +1122,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Find your spot on the ship', '/quiz/', 'Page', 'Six quick questions to find your role on the crew, plus a crew card.', 'quiz crew role personality which am i card navigator mechanic snack lookout comms handler'],
     ['Your Choice vote', '/vote/', 'Page', 'Vote on what Dismeigh streams on the next Your Choice night.', 'vote poll your choice pick game stream choose this or that results'],
     ['Ghost tracker', '/ghosts/', 'Page', 'Every Phasmophobia hunt: the real ghost, Dismeigh\u2019s guess, chat\u2019s guesses and the leaderboard.', 'phasmophobia ghost tracker guess leaderboard demon wraith hunt stats chat'],
-    ['The Dismeigh Dispatch', '/dispatch/', 'Page', 'The monthly paper from the ship: stream news, ghost hunts, Your Choice results and Pluto\u2019s horoscope.', 'dispatch newspaper news monthly recap paper horoscope month report'],
+    ['The Dismeigh Dispatch', '/dispatch/', 'Page', 'The monthly paper from the ship: stream news, Your Choice results, letters and Pluto\u2019s horoscope.', 'dispatch newspaper news monthly recap paper horoscope month report'],
     ['Pluto\u2019s diary', '/cat/', 'Page', 'What Pluto, the ship\u2019s cat, got up to each day.', 'cat kitty pet diary ship cat journal pluto'],
     ['Secret hints', '/secrets/', 'Page', 'Clues for the hidden secrets around the site.', 'secret secrets hint hints achievements easter eggs clue clues license bounty hunter'],
     ['Ship map', '/map/', 'Page', 'A deck plan of the ship: every room is a page.', 'map ship deck plan rooms directory sitemap navigate'],
@@ -1184,7 +1184,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
         <button class="search-close" type="submit" aria-label="Close search">&times;</button>
       </div>
       <label class="search-label" for="site-search-input">Pages, lore, quotes and crew</label>
-      <input id="site-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Try &ldquo;Sir Ian&rdquo; or &ldquo;Phasmophobia&rdquo;" aria-controls="site-search-results">
+      <input id="site-search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Try &ldquo;Sir Ian&rdquo; or &ldquo;Pluto&rdquo;" aria-controls="site-search-results">
       <ul class="search-results" id="site-search-results" aria-live="polite"></ul>
       <p class="search-empty" hidden>Nothing on the ship matches that yet.</p>
     </form>`;

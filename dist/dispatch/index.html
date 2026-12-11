@@ -7,7 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta
     name="description"
-    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, ghost hunts, Your Choice results, the clip of the month and Pluto's horoscope."
+    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, Your Choice results, letters to the editor, the clip of the month and Pluto's horoscope."
   >
   <meta name="author" content="Dismeigh">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/dispatch/">
@@ -24,7 +24,7 @@
   <meta property="og:title" content="The Dismeigh Dispatch | Dismeigh">
   <meta
     property="og:description"
-    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, ghost hunts, Your Choice results, the clip of the month and Pluto's horoscope."
+    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, Your Choice results, letters to the editor, the clip of the month and Pluto's horoscope."
   >
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
   <meta name="twitter:title" content="The Dismeigh Dispatch | Dismeigh">
   <meta
     name="twitter:description"
-    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, ghost hunts, Your Choice results, the clip of the month and Pluto's horoscope."
+    content="The Dismeigh Dispatch: the monthly paper from the ship. Stream news, Your Choice results, letters to the editor, the clip of the month and Pluto's horoscope."
   >
   <meta name="twitter:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:image:alt" content="The Dismeigh Dispatch | Dismeigh">
@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dispatch.css?v=766f6af47b">
+  <link rel="stylesheet" href="/core.css?v=7efc9c0c81"><link rel="stylesheet" href="/css/dispatch.css?v=9d05a36bc9">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Dismeigh Dispatch", "item": "https://www.denizen-dismeigh.com/dispatch/"}]}</script>
 </head>
@@ -170,9 +170,17 @@
           <p class="dp-deck" id="dp-deck"></p>
           <div class="dp-cols" id="dp-cols"></div>
         </article>
+        <div class="dp-share" id="dp-share" hidden>
+          <p class="dp-share-h">Pass it around</p>
+          <button type="button" class="social-btn" id="dp-copy">Copy link</button>
+          <button type="button" class="social-btn" id="dp-native" hidden>Share&hellip;</button>
+          <button type="button" class="social-btn" id="dp-img">Save as image</button>
+          <button type="button" class="social-btn" id="dp-pdf">Save as PDF</button>
+          <p class="dp-status" id="dp-share-status" role="status"></p>
+        </div>
         <section class="dp-write" aria-labelledby="lt-h">
           <h2 id="lt-h">Write to the Dispatch</h2>
-          <p>Got a question, a shoutout, or a complaint about the Demon? Send a letter to the editor. The best ones get printed in the next issue, sometimes with a reply from Dismeigh or Pluto. Nothing is printed unless the editor picks it.</p>
+          <p>Got a question, a shoutout, or a complaint about the ship&rsquo;s cat? Send a letter to the editor. The best ones get printed in the next issue, sometimes with a reply from Dismeigh or Pluto. Nothing is printed unless the editor picks it.</p>
           <form id="lt-form" novalidate>
             <label for="lt-name">Name to print <span>(optional, leave empty for &ldquo;Anonymous&rdquo;)</span></label>
             <input id="lt-name" maxlength="20" autocomplete="nickname">
@@ -204,7 +212,7 @@
     </footer>
   </div>
 
-  <script src="/dispatch/dispatch.js?v=2" defer></script>
-  <script src="/app.js?v=104" defer></script>
+  <script src="/dispatch/dispatch.js?v=3" defer></script>
+  <script src="/app.js?v=105" defer></script>
 </body>
 </html>

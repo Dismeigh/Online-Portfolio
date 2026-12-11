@@ -21,7 +21,6 @@
 .dp-sig{ text-align: right; font-family: var(--typed); }
 .dp-quote{ font-family: var(--typed); font-style: italic; }
 .dp-ad{ padding: 0.45rem 0.6rem; border: 1px dashed #1d1915; font-family: var(--typed); font-size: 0.85rem !important; }
-.dp-champ{ padding: 0.35rem 0.5rem; background: rgba(227, 169, 47, 0.3); }
 .dp-letter{ margin-bottom: 0.7rem; padding-bottom: 0.6rem; border-bottom: 1px dotted rgba(29, 25, 21, 0.4); }
 .dp-letter p{ margin: 0 0 0.3rem; font-family: var(--typed); font-size: 0.9rem !important; }
 .dp-paper .dp-from{ text-align: right; font-style: italic; }
@@ -33,8 +32,13 @@
 .dp-write input:not([name="website"]), .dp-write textarea{ width: 100%; margin-top: 0.3rem; padding: 0.55rem 0.75rem; background: var(--ink); color: var(--paper); border: 2px solid var(--paper-dim); font: 16px var(--body); }
 .dp-write textarea{ resize: vertical; line-height: 1.45; }
 .dp-count{ margin: 0.2rem 0 0.7rem; text-align: right; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
-.dp-status{ font-family: var(--typed); color: var(--mustard); }
-.dp-small{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.dp-section .dp-status{ margin: 1.2rem 0 0; font-family: var(--typed); color: var(--mustard); }
+.dp-section .dp-status:empty{ margin: 0; }
+.dp-section .dp-small{ margin: 1.4rem 0 0; font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.dp-share{ max-width: 60rem; margin: 1.2rem auto 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.dp-section .dp-share-h{ flex-basis: 100%; margin: 0; font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; color: var(--paper); }
+.dp-share .dp-status{ flex-basis: 100%; }
+@media print{html:has(.dp-paper), body:has(.dp-paper){ background: #fff !important; color-scheme: light; }.dp-paper{ max-width: none; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
 .dp-write a{ color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
 .dp-archive{ max-width: 60rem; margin: 1.6rem auto 0; }
 .dp-archive h2{ font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; margin: 0 0 0.4rem; }

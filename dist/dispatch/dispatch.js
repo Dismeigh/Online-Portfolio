@@ -8,6 +8,7 @@
   const story = (kicker, title, body) => `<section class="dp-story"><p class="dp-k">${esc(kicker)}</p>${title ? `<h2>${esc(title)}</h2>` : ''}${body}</section>`;
   const m = (new URLSearchParams(location.search).get('m') || '').match(/^\d{4}-\d{2}$/)?.[0] || '';
   fetch(`/api/dispatch${m ? `?m=${m}` : ''}`).then(r => r.json()).then(d => {
+    issue = d; $('dp-share').hidden = false;
     $('dp-vol').textContent = `Vol. 1 · No. ${d.issue}`;
     $('dp-date').textContent = `${d.name}${d.early ? ' (early edition)' : ''}`;
     $('dp-early').hidden = !d.early;
@@ -19,10 +20,9 @@
     S.push(story('Stream report', s.count ? `${s.count} stream${s.count === 1 ? '' : 's'}${s.minutes ? `, ${hours(s.minutes)} on air` : ''}` : 'Off the air',
       s.count ? `${s.games.length ? `<p>On the screen: ${s.games.map(g => `<b>${esc(g.game)}</b>${g.n > 1 ? ` (${g.n} nights)` : ''}`).join(', ')}.</p>` : ''}${s.follows || s.subs ? `<p>New crew: ${[s.follows ? `<b>${n(s.follows)}</b> follow${s.follows === 1 ? '' : 's'}` : '', s.subs ? `<b>${n(s.subs)}</b> new sub${s.subs === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')}. Welcome aboard!</p>` : ''}`
         : '<p>No streams logged this month. The ship drifted quietly. Pluto approved.</p>'));
-    if (d.ghosts) { const g = d.ghosts; S.push(story('Ghost desk', `${g.hunts} hunt${g.hunts === 1 ? '' : 's'}${g.guessed ? `, ${g.right} called right` : ''}`,
-      `${g.vs ? `<p>Dismeigh vs. Chat: <b>${g.vs.me}</b> to <b>${g.vs.chat}</b>.</p>` : ''}<p>Ghost of the month: the <b>${esc(g.common)}</b>, spotted most often.</p>${g.mixup ? `<p>Most embarrassing call: a <b>${esc(g.mixup.ghost)}</b> written down as a ${esc(g.mixup.as)}.</p>` : ''}${g.champ ? `<p class="dp-champ">Guesser of the month: <b>${esc(g.champ.name)}</b>, ${g.champ.right} right of ${g.champ.total}.</p>` : ''}<p><a href="/ghosts/">The full case files &rarr;</a></p>`)); }
     if (d.choices?.length) S.push(story('Your Choice', d.choices.length === 1 ? `Chat picked ${d.choices[0].winner}` : 'Chat’s picks', `<ul>${d.choices.map(c => `<li><b>${esc(c.winner)}</b>${c.pct ? ` with ${c.pct}% of the vote` : ''}${c.date ? ` (${esc(new Date(`${c.date}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }))})` : ''}</li>`).join('')}</ul><p><a href="/vote/">Vote on the next one &rarr;</a></p>`));
     if (d.clip) S.push(story('Clip of the month', `Clip #${d.clip.n} takes the crown`, `<p>Voted best of the month by visitors. <a href="/#clip-${encodeURIComponent(d.clip.n)}">Watch it on the home page &rarr;</a></p>`));
+    if (d.ghosts) { const g = d.ghosts; S.push(story('Game night extras', '', `<p>Ghost hunts: <b>${g.hunts}</b>${g.guessed ? `, ${g.right} called right by the captain` : ''}.${g.champ ? ` Top guesser in chat: <b>${esc(g.champ.name)}</b>.` : ''} <a href="/ghosts/">Details &rarr;</a></p>`)); }
     if (d.deaths) S.push(story('Casualty report', `${n(d.deaths.total)} deaths`, `<p>The most dangerous place on the ship: <b>${esc(d.deaths.worst.game)}</b>, with ${n(d.deaths.worst.count)}. Thoughts and prayers.</p>`));
     if (d.letters?.length) S.push(story('Letters to the editor', '', d.letters.map(l => `<div class="dp-letter"><p>${esc(l.body)}</p><p class="dp-from">&mdash; ${esc(l.name)}</p>${l.reply ? `<p class="dp-reply"><b>${esc(l.replyBy || 'Dismeigh')}:</b> ${esc(l.reply).replace(/\n/g, '<br>')}</p>` : ''}</div>`).join('')));
     if (d.news?.length) S.push(story('Ship news', '', `<ul>${d.news.map(x => `<li><b>${x.link ? `<a href="${esc(x.link)}">${esc(x.title)}</a>` : esc(x.title)}</b>: ${esc(x.text)}</li>`).join('')}</ul>`));
@@ -32,6 +32,97 @@
     $('dp-cols').innerHTML = S.join('');
     if (d.months.length > 1) { $('dp-archive').hidden = false; $('dp-issues').innerHTML = d.months.map(x => `<li>${x === d.month ? `<b>${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</b>` : `<a href="/dispatch/?m=${x}">${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</a>`}</li>`).join(''); }
   }).catch(() => { $('dp-date').textContent = 'The presses jammed. Try again in a bit.'; });
+
+  // Sharing: a link to this issue, the phone's share sheet, a picture of the front page, or the browser's Save as PDF
+  let issue = null;
+  const say = t => { $('dp-share-status').textContent = t; };
+  const link = () => `${location.origin}/dispatch/?m=${issue.month}`;
+  $('dp-copy')?.addEventListener('click', async () => {
+    if (!issue) return;
+    try { await navigator.clipboard.writeText(link()); say('Link copied. Paste it anywhere.'); } catch { say(`Copy this link: ${link()}`); }
+  });
+  if (navigator.share) {
+    $('dp-native').hidden = false;
+    $('dp-native').addEventListener('click', () => { if (issue) navigator.share({ title: `The Dismeigh Dispatch, ${issue.name}`, text: issue.headline, url: link() }).catch(() => {}); });
+  }
+  $('dp-pdf')?.addEventListener('click', () => { say('In the print window, pick “Save as PDF” as the printer.'); setTimeout(() => window.print(), 50); });
+
+  // The front page as a 1080 x 1350 picture (fits Discord, Instagram and texts)
+  const W = 1080, H = 1350, M = 60, C = { paper: '#efe6d2', ink: '#1d1915', red: '#b73b2c', dim: '#5b5146' };
+  const lines = (x, text, max, n) => {
+    const out = []; let cur = '';
+    for (const w of String(text).split(/\s+/).filter(Boolean)) {
+      const t = cur ? `${cur} ${w}` : w;
+      if (x.measureText(t).width <= max || !cur) cur = t; else { out.push(cur); cur = w; }
+    }
+    if (cur) out.push(cur);
+    if (out.length > n) { out.length = n; let l = out[n - 1]; while (l && x.measureText(`${l}…`).width > max) l = l.replace(/\s*\S+$/, ''); out[n - 1] = `${l}…`; }
+    return out;
+  };
+  const briefs = d => {
+    const b = [], s = d.streams;
+    b.push(['Stream report', s.count ? `${s.count} stream${s.count === 1 ? '' : 's'}` : 'Off the air', s.count ? [s.games.length ? `On the screen: ${s.games.slice(0, 3).map(g => g.game).join(', ')}.` : '', s.follows ? `${s.follows} new crew aboard.` : ''].filter(Boolean).join(' ') : 'The ship drifted quietly. Pluto approved.']);
+    if (d.choices?.[0]) b.push(['Your Choice', `Chat picked ${d.choices[0].winner}`, d.choices[0].pct ? `${d.choices[0].pct}% of the vote.` : 'Chat has spoken.']);
+    if (d.clip) b.push(['Clip of the month', `Clip #${d.clip.n} wins`, 'Voted best of the month by visitors.']);
+    if (d.letters?.length) b.push(['Letters', `${d.letters.length} letter${d.letters.length === 1 ? '' : 's'} printed`, 'Read them in this issue.']);
+    if (d.next?.[0]) b.push(['Coming up', d.next[0].title, new Date(d.next[0].start).toLocaleString('en-US', { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: zone }).replace(':00', '')]);
+    if (d.news?.[0]) b.push(['Ship news', d.news[0].title, d.news[0].text]);
+    b.push(['Classifieds', '', d.classified]);
+    return [...b.slice(0, 3), ['Pluto’s horoscope', '', d.horoscope]];
+  };
+  const drawCard = d => {
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = C.paper; x.fillRect(0, 0, W, H);
+    x.strokeStyle = C.ink; x.lineWidth = 4; x.strokeRect(24, 24, W - 48, H - 48);
+    x.fillStyle = C.ink; x.textBaseline = 'alphabetic';
+    x.font = '24px "Special Elite", "Courier New", monospace';
+    x.textAlign = 'left'; x.fillText(`VOL. 1 · NO. ${d.issue}`, M, 92);
+    x.textAlign = 'right'; x.fillText('PRICE: ONE CAT TREAT', W - M, 92);
+    x.textAlign = 'center'; let fs = 118; do { x.font = `${fs}px Anton, Impact, sans-serif`; fs -= 4; } while (x.measureText('THE DISMEIGH DISPATCH').width > W - 2 * M && fs > 40);
+    x.fillText('THE DISMEIGH DISPATCH', W / 2, 220);
+    x.fillRect(M, 246, W - 2 * M, 2);
+    x.font = '24px "Special Elite", "Courier New", monospace';
+    x.textAlign = 'left'; x.fillText(`${d.name}${d.early ? ' (early edition)' : ''}`.toUpperCase(), M, 282);
+    x.textAlign = 'right'; x.fillText('ALL THE NEWS FROM THE SHIP', W - M, 282);
+    x.fillRect(M, 298, W - 2 * M, 2); x.fillRect(M, 306, W - 2 * M, 2);
+    let y = 330, hs = 92, hl;
+    do { x.font = `${hs}px Anton, Impact, sans-serif`; hl = lines(x, d.headline.toUpperCase(), W - 2 * M, 9); hs -= 6; } while (hl.length > 3 && hs > 50);
+    x.font = `${hs + 6}px Anton, Impact, sans-serif`; hl = lines(x, d.headline.toUpperCase(), W - 2 * M, 3);
+    x.textAlign = 'center'; for (const l of hl) { y += hs + 6; x.fillText(l, W / 2, y); }
+    x.font = '30px "Special Elite", "Courier New", monospace'; y += 24;
+    for (const l of lines(x, d.deck, W - 2 * M - 80, 3)) { y += 40; x.fillText(l, W / 2, y); }
+    y += 34; x.fillRect(M, y, W - 2 * M, 4);
+    const top = y + 30, bw = (W - 2 * M - 40) / 2, bh = (H - 130 - top - 30) / 2;
+    briefs(d).forEach(([k, t, body], i) => {
+      const bx = M + (i % 2) * (bw + 40), by = top + Math.floor(i / 2) * (bh + 30);
+      let yy = by + 26; x.textAlign = 'left';
+      x.fillStyle = C.red; x.font = '22px "Special Elite", "Courier New", monospace'; x.fillText(k.toUpperCase(), bx, yy);
+      x.fillStyle = C.ink;
+      if (t) { x.font = '42px Anton, Impact, sans-serif'; for (const l of lines(x, t.toUpperCase(), bw, 2)) { yy += 48; x.fillText(l, bx, yy); } }
+      x.font = `${t ? 27 : 30}px ${t ? '"Work Sans", system-ui, sans-serif' : '"Special Elite", "Courier New", monospace'}`;
+      yy += 12; for (const l of lines(x, body, bw, Math.max(1, Math.floor((by + bh - yy) / 38)))) { yy += 38; x.fillText(l, bx, yy); }
+      if (i % 2 === 0) { x.fillStyle = 'rgba(29, 25, 21, 0.35)'; x.fillRect(M + bw + 19, by, 2, bh); x.fillStyle = C.ink; }
+    });
+    x.fillRect(M, H - 118, W - 2 * M, 2);
+    x.textAlign = 'center'; x.fillStyle = C.dim; x.font = '26px "Special Elite", "Courier New", monospace';
+    x.fillText('Read the whole issue at denizen-dismeigh.com/dispatch', W / 2, H - 70);
+    return cv;
+  };
+  $('dp-img')?.addEventListener('click', async () => {
+    if (!issue) return;
+    say('Printing a copy…');
+    try { await Promise.all([document.fonts.load('80px Anton'), document.fonts.load('30px "Special Elite"'), document.fonts.load('27px "Work Sans"')]); } catch {}
+    const blob = await new Promise(r => drawCard(issue).toBlob(r, 'image/jpeg', 0.9));
+    if (!blob) { say('Couldn’t make the picture. Try again?'); return; }
+    const name = `dismeigh-dispatch-${issue.month}.jpg`, file = new File([blob], name, { type: 'image/jpeg' });
+    if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+      try { await navigator.share({ files: [file], title: `The Dismeigh Dispatch, ${issue.name}` }); say(''); return; } catch (e) { if (e?.name === 'AbortError') { say(''); return; } }
+    }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000); say('Saved. Check your downloads.');
+  });
 
   // Letters to the editor
   const form = $('lt-form'), body = $('lt-body'), opened = Date.now();

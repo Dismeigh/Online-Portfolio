@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=cdc827ba77"><link rel="stylesheet" href="/css/dashboard.css?v=1feb961389">
+  <link rel="stylesheet" href="/core.css?v=7efc9c0c81"><link rel="stylesheet" href="/css/dashboard.css?v=1feb961389">
   <link rel="stylesheet" href="/dashboard.css?v=40">
 </head>
 <body class="dash-body">
@@ -279,10 +279,10 @@
         </section>
         <section class="dash-card" aria-labelledby="dp-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Monthly paper</p><h2 id="dp-h">The Dismeigh Dispatch</h2></div><a class="dash-btn dash-small" href="/dispatch/" target="_blank" rel="noopener">Open</a></div>
-          <p class="dash-note">It writes itself from the month&rsquo;s streams, ghost hunts, Your Choice results and more. The current month shows as an early edition; the final edition is ready on the 1st. Add an editor&rsquo;s note to any issue if you like.</p>
+          <p class="dash-note">It writes itself from the month&rsquo;s streams, Your Choice results, letters and more. The current month shows as an early edition; the final edition is ready on the 1st. Add an editor&rsquo;s note to any issue if you like.</p>
           <label for="dp-month">Issue</label><select id="dp-month"></select>
           <label for="dp-note">Editor&rsquo;s note <span class="dash-meta">(optional, shows at the top of that issue)</span></label>
-          <textarea id="dp-note" rows="4" maxlength="600" placeholder="What a month. Thank you for hanging out, and sorry about the Demon."></textarea>
+          <textarea id="dp-note" rows="4" maxlength="600" placeholder="What a month. Thank you for hanging out, and thanks for flying with us."></textarea>
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dp-save">Save note</button><button type="button" class="dash-btn" id="dp-copy">Copy Discord post</button></div>
           <p class="dash-msg" id="dp-msg" role="status"></p>
           <h3 class="dash-h3">Mailbag <span class="dash-meta" id="lt-count-new"></span></h3>
@@ -684,7 +684,7 @@
           <div id="cp-body"></div>
           <details class="cp-new" id="cp-new"><summary class="dash-btn dash-primary">New plan</summary>
             <form id="cp-form" class="tot-add">
-              <label for="cp-title">Stream title</label><input id="cp-title" maxlength="60" placeholder="Phasmophobia with the crew" autocomplete="off">
+              <label for="cp-title">Stream title</label><input id="cp-title" maxlength="60" placeholder="Co-op night with the crew" autocomplete="off">
               <label for="cp-note">Note for your friends <span class="dash-meta">(optional)</span></label><input id="cp-note" maxlength="300" placeholder="Thinking Nightmare difficulty, bring snacks" autocomplete="off">
               <label for="cp-min">How long</label><select id="cp-min"><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120" selected>2 hours</option><option value="180">3 hours</option><option value="240">4 hours</option></select>
               <fieldset class="dash-checks"><legend>Possible nights <span class="dash-meta">(Eastern time)</span></legend><div id="cp-nights"></div><button type="button" class="dash-btn dash-small" id="cp-add-night">+ Add a night</button></fieldset>
