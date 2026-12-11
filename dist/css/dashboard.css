@@ -1,4 +1,6 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.day-row.is-off .show-title{ font-family: var(--typed); font-weight: 400; color: var(--paper-dim); }
+.day-row.is-off .day-name{ color: var(--paper-dim); }
 .ev-schedule li.is-past{ opacity: 0.55; }
 #setup-form input{ max-width: 12rem; letter-spacing: 0.3em; font-size: 1.3rem; }
 #tu-target{ max-width: 10rem; }
@@ -70,3 +72,6 @@
 .dp-note{ font-family: var(--typed); }
 .watch-item.is-paused{ border-top-color: var(--paper-dim); }
 .is-paused .watch-badge{ background: var(--paper-dim); }
+.gl-chip{ min-height: 2.75rem; padding: 0.3rem 0.9rem; background: transparent; color: var(--paper); border: 2px solid var(--line); font: 400 1rem var(--display); text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+.gl-chip[aria-pressed="true"]{ background: var(--mustard); color: var(--ink); border-color: var(--mustard); }
+.gl-chip:focus-visible, .gl-sort select:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }

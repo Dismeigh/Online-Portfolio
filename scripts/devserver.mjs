@@ -28,6 +28,8 @@ globalThis.fetch = (u, o) => {
   if (url.includes('discord.com/api')) return Promise.resolve(Response.json({ guild: { name: 'Dismeigh' }, approximate_presence_count: 14, approximate_member_count: 212 }));
   if (url.includes('calendar.test')) return Promise.resolve(new Response(ICS));
   if (url.includes('youtube.com/feeds')) return Promise.resolve(new Response(FAKE_FEED));
+  // DEV_LIVE="Game name|hours" pretends the channel is live (for trying the Game library and other live features locally)
+  if (/decapi/.test(url) && process.env.DEV_LIVE) { const [game, h] = process.env.DEV_LIVE.split('|'); return Promise.resolve(new Response(/\/game\//.test(url) ? game : `${Number(h) || 1} hours, 5 minutes`)); }
   if (/decapi|twitch/.test(url)) return Promise.resolve(new Response('offline'));
   return Promise.resolve(new Response('', { status: 201 }));  // push services, webhooks, anything else
 };

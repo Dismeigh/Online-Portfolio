@@ -1120,6 +1120,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Events', '/event/', 'Page', 'Special streams and their run of show.', 'event special stream charity marathon'],
     ['Ask the Captain', '/mail/#ask', 'Page', 'On Crew mail: send Dismeigh a question and read the answers.', 'ask question questions q&a qa answer captain faq crew mail'],
     ['Recommend a game or anime', '/shelf/#recs', 'Page', 'Suggest a game for Dismeigh to play or an anime to watch, and see the answers.', 'recommend recommendation suggest game play backlog anime show watch'],
+    ['Game library', '/games/', 'Page', 'Every game Dismeigh has streamed for 6+ hours: hours, verdicts, quotes and lore.', 'games library played hours history fallout repo phasmophobia'],
     ['All pages', '/map/', 'Page', 'The Ship map: every page on the site in one place.', 'all pages map sitemap everything directory list'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],

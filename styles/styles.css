@@ -4716,3 +4716,54 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .dp-cover-ribbon { align-self: center; padding: 0.05rem 0.45rem; background: var(--red); color: #fff; font-family: var(--typed); font-size: 0.65rem; text-transform: uppercase; }
 .dp-cover-here { margin-top: auto; font-family: var(--typed); font-size: 0.72rem; text-transform: uppercase; color: var(--red); }
 .dp-cover.is-here a { outline: 3px solid var(--mustard); outline-offset: 3px; }
+
+/* Game library (/games/) */
+.gl-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 1rem 0; }
+.gl-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gl-chip { min-height: 2.75rem; padding: 0.3rem 0.9rem; background: transparent; color: var(--paper); border: 2px solid var(--line); font: 400 1rem var(--display); text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+.gl-chip[aria-pressed="true"] { background: var(--mustard); color: var(--ink); border-color: var(--mustard); }
+.gl-chip:focus-visible, .gl-sort select:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.gl-sort { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--typed); color: var(--paper-dim); }
+.gl-sort select { min-height: 2.75rem; padding: 0.3rem 0.6rem; background: var(--ink-2); color: var(--paper); border: 2px solid var(--line); font: inherit; }
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.gl-card a { display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--mustard); color: var(--paper); text-decoration: none; box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.4); transition: transform 0.15s ease; }
+.gl-card a:hover, .gl-card a:focus-visible { transform: translateY(-3px); }
+.gl-card a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 3px; }
+.gl-name { font-family: var(--display); font-size: 1.45rem; line-height: 1.05; text-transform: uppercase; }
+.gl-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gl-tag { padding: 0.05rem 0.45rem; background: var(--paper-dim); color: var(--ink); font-family: var(--typed); font-size: 0.75rem; }
+.gl-tag.is-playing { background: var(--mustard); }
+.gl-tag.is-beaten { background: var(--teal); color: var(--paper); }
+.gl-tag.is-choice { background: var(--red); color: var(--paper); }
+.gl-hours { margin-top: auto; font-family: var(--typed); }
+.gl-hours b { font-family: var(--display); font-weight: 400; font-size: 1.8rem; color: var(--mustard); }
+.gl-meta { font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.gl-stars, .split-main .g-stars { color: var(--mustard); letter-spacing: 0.1em; }
+.split-main .g-stars { margin: 0.3rem 0 0; font-size: 1.4rem; }
+.split-main .gl-empty { margin-top: 1rem; font-family: var(--typed); color: var(--paper-dim); }
+/* One game's page */
+.game-page .section-kicker a { color: inherit; }
+.split-main .g-sub { margin: 0.4rem 0 1rem; color: var(--paper-dim); font-size: 1.05rem; }
+.g-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+.g-stat { display: flex; flex-direction: column; padding: 0.7rem 0.8rem; background: var(--ink-2); border: 2px solid var(--line); border-left: 6px solid var(--mustard); }
+.g-stat b { font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--paper); }
+.g-stat span { font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); text-transform: uppercase; }
+.g-box { margin: 0 0 1.6rem; }
+.split-main .g-take { margin: 0.3rem 0 0; font-size: 1.1rem; font-style: italic; color: var(--paper); }
+.g-pluto { font-style: normal; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.split-main .g-status { margin: 0.6rem 0 0; color: var(--paper); }
+.g-nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem 1rem; margin: 0.4rem 0 0; padding: 0; list-style: none; font-family: var(--typed); }
+.g-nights li { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); color: var(--paper); }
+.g-nights li span:last-child { color: var(--paper-dim); }
+.g-list, .g-quotes { margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.g-list li { padding: 0.35rem 0; color: var(--paper); }
+.g-when { font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.split-main .g-quotes blockquote { margin: 0.5rem 0 0.1rem; padding-left: 0.8rem; border-left: 4px solid var(--mustard); font-size: 1.1rem; color: var(--paper); }
+.g-lore dt { margin-top: 0.6rem; font-family: var(--display); text-transform: uppercase; color: var(--paper); }
+.g-lore dd { margin: 0.15rem 0 0; color: var(--paper-dim); }
+.split-main .g-more, .split-main .g-back { margin-top: 0.6rem; font-family: var(--typed); }
+.g-more a, .g-back a { color: var(--mustard); }
+
+/* Game names that have a Game library page (gamelinks.js) */
+.game-link { color: inherit; text-decoration: underline; text-decoration-color: var(--mustard); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.game-link:hover { color: var(--mustard); }

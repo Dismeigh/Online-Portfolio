@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Game library",
+      "text": "Every game I've streamed for 6+ hours now has its own page: hours played, the verdict, Your Choice wins, quotes and lore from that game.",
+      "link": "/games/"
+    },
+    {
+      "date": "2026-12-11",
       "title": "A word search that grows",
       "text": "The Dispatch word search now picks from 170 ship words, plus new ones the site learns from games I stream, Your Choice winners and the Quote Board. No word shows up two months in a row.",
       "link": "/dispatch/#dp-puzzle"

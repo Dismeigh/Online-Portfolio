@@ -530,7 +530,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadGames(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -656,6 +656,49 @@
         <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-lt-act="approve">Print it</button><button type="button" class="dash-btn" data-lt-act="decline">Not this one</button><button type="button" class="dash-btn" data-lt-act="delete">Delete</button></div></li>`).join('') : '<li class="dash-note">No new letters.</li>')
       + (printed.length ? `<li><h4 class="dash-h3">Printed</h4></li>${printed.slice(0, 20).map(l => `<li class="tot-row" data-lt="${l.id}"><p><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">${l.to_pluto ? 'Dear Pluto · ' : ''}in ${esc(dpName(l.issue))}</span></p><p class="dash-meta">${esc(l.body.slice(0, 160))}</p><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-lt-act="unprint">Unprint</button><button type="button" class="dash-btn dash-small" data-lt-act="delete">Delete</button></div></li>`).join('')}` : '');
   }
+  // Game library: off-stream hours, hide, merge names, "why I play it"
+  let gm = null;
+  function drawGames() {
+    const d = gm; if (!d) return;
+    $('gm-count').textContent = `(${d.games.filter(g => g.page).length} with a page)`;
+    const others = g => d.games.filter(x => x.key !== g.key && x.streams).map(x => `<option value="${esc(x.key)}">${esc(x.name)}</option>`).join('');
+    $('gm-list').innerHTML = d.games.length ? d.games.map(g => {
+      const need = Math.max(0, d.min - g.hours);
+      const state = g.hidden ? '<span class="gm-badge is-off">Hidden</span>' : g.page ? `<a class="gm-badge is-on" href="/games/${esc(g.slug)}/" target="_blank" rel="noopener">Has a page</a>` : !g.streams ? '<span class="gm-badge">Not streamed yet</span>' : `<span class="gm-badge">${need.toFixed(1).replace('.0', '')} more hours to a page</span>`;
+      return `<li class="gm-row" data-key="${esc(g.key)}" data-name="${esc(g.name)}"><details><summary><b>${esc(g.name)}</b> <span class="dash-meta">${g.hours} h${g.offHours ? ` (${g.streamHours} on stream + ${g.offHours} off)` : ''} · ${g.streams} stream${g.streams === 1 ? '' : 's'}</span> ${state}</summary>
+        <div class="gm-body">
+          <div class="gm-line"><label>Add off-stream hours<input type="number" min="0.5" max="200" step="0.5" inputmode="decimal" data-gm-hours placeholder="5"></label><button type="button" class="dash-btn dash-small dash-primary" data-gm="addHours">Add</button>${g.offHours ? `<button type="button" class="dash-btn dash-small" data-gm="clearHours">Clear off-stream hours</button>` : ''}</div>
+          <div class="gm-line"><label>Why I play it <span class="dash-meta">(optional, top of its page)</span><input maxlength="200" data-gm-note value="${esc(g.note)}" placeholder="The Mojave never gets old."></label><button type="button" class="dash-btn dash-small" data-gm="note">Save</button></div>
+          ${g.streams ? `<div class="gm-line"><label>Same game as<select data-gm-into><option value="">Pick one…</option>${others(g)}</select></label><button type="button" class="dash-btn dash-small" data-gm="merge">Merge</button></div>` : ''}
+          ${d.merged[g.key] ? `<p class="dash-note">Merged into another game. <button type="button" class="dash-btn dash-small" data-gm="unmerge">Undo</button></p>` : ''}
+          <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-gm="${g.hidden ? 'show' : 'hide'}">${g.hidden ? 'Show its page again' : 'Hide its page'}</button></div>
+        </div></details></li>`;
+    }).join('') : '<li class="dash-note">No streamed games yet. They show up here after your first stream.</li>';
+  }
+  async function loadGames() { const { status, data } = await api('games'); if (status === 200) { gm = data; drawGames(); } }
+  const gmSend = async (body, done) => {
+    const { status, data } = await api('games', body);
+    if (status !== 200) return flash($('gm-msg'), data.error || 'Couldn’t save.');
+    const open = [...document.querySelectorAll('#gm-list details[open]')].map(x => x.closest('[data-key]').dataset.key);
+    gm = data; drawGames(); open.forEach(k => { const r = document.querySelector(`#gm-list [data-key="${CSS.escape(k)}"] details`); if (r) r.open = true; });
+    flash($('gm-msg'), done);
+  };
+  $('gm-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-gm]'); if (!b) return;
+    const row = b.closest('[data-key]'), key = row.dataset.key, name = row.dataset.name, act = b.dataset.gm;
+    if (act === 'addHours') { const h = Number(row.querySelector('[data-gm-hours]').value); if (!(h > 0)) return flash($('gm-msg'), 'Type how many hours, like 2 or 1.5.'); return gmSend({ action: 'addHours', key, name, hours: h }, `Added ${h} off-stream hour${h === 1 ? '' : 's'} to ${name}.`); }
+    if (act === 'clearHours') return gmSend({ action: 'setHours', key, name, hours: 0 }, `Cleared off-stream hours for ${name}.`);
+    if (act === 'note') return gmSend({ action: 'note', key, note: row.querySelector('[data-gm-note]').value }, 'Saved.');
+    if (act === 'merge') { const into = row.querySelector('[data-gm-into]').value; if (!into) return flash($('gm-msg'), 'Pick the game it should join.'); return gmSend({ action: 'merge', key, into }, `Merged ${name}.`); }
+    return gmSend({ action: act, key }, { hide: `${name}’s page is hidden.`, show: `${name}’s page is back.`, unmerge: 'Unmerged.' }[act]);
+  });
+  $('gm-add').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('gm-add-name').value.trim(), h = Number($('gm-add-hours').value);
+    if (!name || !(h > 0)) return flash($('gm-msg'), 'Type the game and the hours.');
+    gmSend({ action: 'addHours', name, hours: h }, `Added ${h} off-stream hour${h === 1 ? '' : 's'} for ${name}.`).then(() => $('gm-add').reset());
+  });
+
   // Word search words (the Dispatch puzzle pool)
   function drawWords(d) {
     $('wp-count').textContent = `(${d.base + d.learned.length} in the pool: ${d.base} starter, ${d.learned.length} learned)`;

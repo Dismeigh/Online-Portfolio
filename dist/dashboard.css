@@ -548,3 +548,14 @@
 .wp-x:hover, .wp-x:focus-visible { color: #fff; }
 .wp-removed { margin-top: 0.8rem; }
 .wp-removed summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+/* Game library */
+.gm-list { margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.gm-row { border-bottom: 1px solid #3a322b; }
+.gm-row summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; min-height: 2.75rem; padding: 0.4rem 0; cursor: pointer; }
+.gm-badge { padding: 0.05rem 0.45rem; border: 1px solid #5b5146; font-size: 0.78rem; color: #c9bfae; }
+.gm-badge.is-on { background: #e3a92b; border-color: #e3a92b; color: #14110f; text-decoration: none; }
+.gm-badge.is-off { border-style: dashed; }
+.gm-body { padding: 0 0 0.8rem 0.4rem; }
+.gm-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin: 0.4rem 0; }
+.gm-line label { flex: 1 1 14rem; }
+.gm-add { margin-top: 1rem; }

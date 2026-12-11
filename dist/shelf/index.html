@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=d5f648d23f"><link rel="stylesheet" href="/css/shelf.css?v=07dd33ba7f">
+  <link rel="stylesheet" href="/core.css?v=99efa1b202"><link rel="stylesheet" href="/css/shelf.css?v=07dd33ba7f">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Dismeigh's Shelf", "item": "https://www.denizen-dismeigh.com/shelf/"}]}</script>
 </head>
@@ -270,7 +270,7 @@
       <p class="footer-est">Est. June 10, 2021</p>
       <nav class="footer-nav" aria-label="All pages">
         <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/shelf/">Shelf</a></li><li><a href="/games/">Game library</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
@@ -325,7 +325,7 @@
         const items = list.filter(g => g.status === k); if (!items.length) return null;
         const col = el('div', `backlog-col is-${k}`), ul = el('ul', 'backlog-list');
         col.append(el('h3', 'backlog-col-title', `${label} (${items.length})`));
-        items.forEach(g => { const li = el('li', 'backlog-item'); li.append(el('b', '', g.game)); if (g.note) li.append(el('span', '', g.note)); ul.append(li); });
+        items.forEach(g => { const li = el('li', 'backlog-item'); const nm = el('b', '', g.game); nm.dataset.game = g.game; li.append(nm); if (g.note) li.append(el('span', '', g.note)); ul.append(li); });
         col.append(ul); return col;
       }).filter(Boolean);
       document.getElementById('backlog-cols').replaceChildren(...cols);
@@ -343,7 +343,7 @@
         const n = Math.round(v.score);
         return `
         <article class="verdict-card">
-          <h3>${esc(v.game)}</h3>
+          <h3><span data-game="${esc(v.game)}">${esc(v.game)}</span></h3>
           <p class="verdict-score" aria-label="${n} out of 5: ${LABELS[n]}">
             <span class="verdict-pips" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>
             <span class="verdict-label" aria-hidden="true">${n}/5 &middot; ${LABELS[n]}</span>
@@ -398,6 +398,7 @@
     });
   }
   </script>
-  <script src="/app.js?v=108" defer></script>
+  <script src="/gamelinks.js?v=1" defer></script>
+  <script src="/app.js?v=109" defer></script>
 </body>
 </html>

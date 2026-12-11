@@ -1406,3 +1406,56 @@ test('word search pool: grows from games, Your Choice, lore and quotes; no repea
   await S.db.prepare("DELETE FROM stream_stats WHERE title = 'Pool test'").run();
   assert.ok((await S.visitor().get('/api/dispatch')).json.puzzle.words.length >= 6);
 });
+
+test('game time: each stream is timed per game from Twitch checks, switches split the time', async () => {
+  const { noteGameTime, minutesByDay } = await import('../lib/gametime.js');
+  const mem = new Map(), db = { prepare: sql => ({ bind: (...a) => ({ first: async () => (mem.has(a[0]) ? { value: mem.get(a[0]) } : null), run: async () => { mem.set(a[0], a[1]); } }) }) };
+  const start = Date.parse('2027-03-04T23:00:00Z'), at = m => start + m * 60000, startedAt = new Date(start).toISOString();
+  assert.equal(await noteGameTime(db, { live: true, startedAt, game: 'Fallout 4' }, at(30)), true);
+  assert.equal(await noteGameTime(db, { live: true, startedAt, game: 'Fallout 4' }, at(30.5)), false, 'no write within a minute');
+  await noteGameTime(db, { live: true, startedAt, game: 'Fallout 4' }, at(90));
+  await noteGameTime(db, { live: true, startedAt, game: 'R.E.P.O.' }, at(100));  // switched somewhere in between
+  await noteGameTime(db, { live: true, startedAt, game: 'R.E.P.O.' }, at(150));
+  assert.equal(await noteGameTime(db, { live: false }, at(160)), false);
+  await noteGameTime(db, { live: true, startedAt: new Date(start + 40000).toISOString(), game: 'R.E.P.O.' }, at(155));  // drifting start time = same stream
+  assert.equal(Object.keys(JSON.parse(mem.get('cat:gametime'))).length, 1);
+  const per = minutesByDay(JSON.parse(mem.get('cat:gametime')), { '2027-03-05': { minutes: 120, games: ['Raft', 'Fallout 4'] } })['2027-03-04'];
+  assert.deepEqual({ fo: Math.round(per['Fallout 4']), repo: Math.round(per['R.E.P.O.']) }, { fo: 95, repo: 60 });
+  const fallback = minutesByDay({}, { '2027-03-05': { minutes: 120, games: ['Raft', 'Fallout 4'] } })['2027-03-05'];
+  assert.deepEqual(fallback, { Raft: 60, 'Fallout 4': 60 }, 'untimed days split logged minutes across the games');
+});
+
+test('Game library: streamed games get a page at 6 hours (stream + off-stream), hide and merge work', async () => {
+  const start = Date.parse('2026-12-05T00:00:00Z'), iso = new Date(start).toISOString();
+  const timed = { [iso]: { day: '2026-12-04', segs: [{ game: 'Lantern Test Quest', from: start, to: start + 4 * 3600000 }, { game: 'Lantern Test Quest: Remastered', from: start + 4 * 3600000, to: start + 4.5 * 3600000 }] } };
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(timed)).run();
+  const v = S.visitor(), lib = async () => (await v.get('/api/games')).json.games.find(g => g.name === 'Lantern Test Quest');
+  assert.equal(await lib(), undefined, '4 hours is not enough');
+  assert.equal((await fetch(S.url + '/games/lantern-test-quest/')).status, 404);
+  assert.ok([401, 403].includes((await v.post('/api/admin/games', { action: 'addHours', name: 'Lantern Test Quest', hours: 2 })).status));
+  let a = await A.post('/api/admin/games', { action: 'addHours', name: 'Lantern Test Quest', hours: 2 });
+  assert.equal(a.status, 200);
+  assert.equal((await A.post('/api/admin/games', { action: 'addHours', name: 'Lantern Test Quest', hours: -3 })).status, 400);
+  const g = await lib();
+  assert.equal(g.hours, 6); assert.equal(g.offHours, 2); assert.equal(g.slug, 'lantern-test-quest');
+  const page = await fetch(S.url + '/games/lantern-test-quest/');
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(html.includes('<title>Lantern Test Quest | Game library | Dismeigh</title>') && !html.includes('noindex'));
+  assert.equal((await fetch(S.url + '/games/lantern-test-quest', { redirect: 'manual' })).status, 301);
+  assert.equal((await fetch(S.url + '/games/games.js')).status, 200, 'the page scripts still load');
+  assert.equal((await fetch(S.url + '/games/game/')).status, 404, 'the bare template has no page');
+  const one = (await v.get('/api/games?slug=lantern-test-quest')).json;
+  assert.equal(one.streams, 1); assert.equal(one.nights[0].day, '2026-12-04');
+  assert.equal((await v.get('/api/games?slug=<x>')).status, 404);
+  assert.ok((await v.get('/api/games?links=1')).json.links.some(l => l.slug === 'lantern-test-quest'));
+  // Merge the "Remastered" name into it: its half hour joins
+  await A.post('/api/admin/games', { action: 'merge', key: 'Lantern Test Quest: Remastered', into: 'Lantern Test Quest' });
+  assert.equal((await lib()).streamHours, 4.5);
+  await A.post('/api/admin/games', { action: 'hide', key: 'Lantern Test Quest' });
+  assert.equal(await lib(), undefined); assert.equal((await fetch(S.url + '/games/lantern-test-quest/?fresh=1')).status, 404);
+  await A.post('/api/admin/games', { action: 'show', key: 'Lantern Test Quest' });
+  await A.post('/api/admin/games', { action: 'unmerge', key: 'Lantern Test Quest: Remastered' });
+  await A.post('/api/admin/games', { action: 'setHours', key: 'Lantern Test Quest', hours: 0 });
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'games:prefs')").run();
+});

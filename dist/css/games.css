@@ -1,0 +1,20 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.gl-tools{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin: 1rem 0; }
+.gl-filter{ display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gl-chip{ min-height: 2.75rem; padding: 0.3rem 0.9rem; background: transparent; color: var(--paper); border: 2px solid var(--line); font: 400 1rem var(--display); text-transform: uppercase; letter-spacing: 0.03em; cursor: pointer; }
+.gl-chip[aria-pressed="true"]{ background: var(--mustard); color: var(--ink); border-color: var(--mustard); }
+.gl-chip:focus-visible, .gl-sort select:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.gl-sort{ display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--typed); color: var(--paper-dim); }
+.gl-sort select{ min-height: 2.75rem; padding: 0.3rem 0.6rem; background: var(--ink-2); color: var(--paper); border: 2px solid var(--line); font: inherit; }
+.gl-grid{ display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.gl-card a{ display: flex; flex-direction: column; gap: 0.35rem; height: 100%; padding: 1rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--mustard); color: var(--paper); text-decoration: none; box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.4); transition: transform 0.15s ease; }
+.gl-card a:hover, .gl-card a:focus-visible{ transform: translateY(-3px); }
+.gl-card a:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 3px; }
+.gl-name{ font-family: var(--display); font-size: 1.45rem; line-height: 1.05; text-transform: uppercase; }
+.gl-tags{ display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gl-tag{ padding: 0.05rem 0.45rem; background: var(--paper-dim); color: var(--ink); font-family: var(--typed); font-size: 0.75rem; }
+.gl-tag.is-beaten{ background: var(--teal); color: var(--paper); }
+.gl-tag.is-choice{ background: var(--red); color: var(--paper); }
+.gl-hours{ margin-top: auto; font-family: var(--typed); }
+.gl-hours b{ font-family: var(--display); font-weight: 400; font-size: 1.8rem; color: var(--mustard); }
+.gl-meta{ font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }

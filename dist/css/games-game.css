@@ -1,0 +1,20 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.shelf-row-title{ display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.8rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
+.gl-tag{ padding: 0.05rem 0.45rem; background: var(--paper-dim); color: var(--ink); font-family: var(--typed); font-size: 0.75rem; }
+.gl-tag.is-beaten{ background: var(--teal); color: var(--paper); }
+.gl-tag.is-choice{ background: var(--red); color: var(--paper); }
+.g-stats{ display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.6rem; margin: 0 0 1.4rem; }
+.g-stat{ display: flex; flex-direction: column; padding: 0.7rem 0.8rem; background: var(--ink-2); border: 2px solid var(--line); border-left: 6px solid var(--mustard); }
+.g-stat b{ font-family: var(--display); font-weight: 400; font-size: 2rem; line-height: 1; color: var(--paper); }
+.g-stat span{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); text-transform: uppercase; }
+.g-box{ margin: 0 0 1.6rem; }
+.g-pluto{ font-style: normal; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.g-nights{ display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.3rem 1rem; margin: 0.4rem 0 0; padding: 0; list-style: none; font-family: var(--typed); }
+.g-nights li{ display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; border-bottom: 1px dashed var(--line); color: var(--paper); }
+.g-nights li span:last-child{ color: var(--paper-dim); }
+.g-list, .g-quotes{ margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.g-list li{ padding: 0.35rem 0; color: var(--paper); }
+.g-when{ font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
+.g-lore dt{ margin-top: 0.6rem; font-family: var(--display); text-transform: uppercase; color: var(--paper); }
+.g-lore dd{ margin: 0.15rem 0 0; color: var(--paper-dim); }
+.g-more a, .g-back a{ color: var(--mustard); }

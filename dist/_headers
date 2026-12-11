@@ -15,6 +15,12 @@
   Cache-Control: public, max-age=2592000
 /suggest.js
   Cache-Control: public, max-age=2592000
+/gamelinks.js
+  Cache-Control: public, max-age=2592000
+/games/games.js
+  Cache-Control: public, max-age=2592000
+/games/game.js
+  Cache-Control: public, max-age=2592000
 /log.js
   Cache-Control: public, max-age=2592000
 /favicon-32.png
