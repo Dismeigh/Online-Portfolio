@@ -1146,3 +1146,22 @@ test('The Dismeigh Dispatch: an issue from the month’s records, editor’s not
   assert.equal((await v.get(`/api/dispatch?m=${cur}`)).json.note, '');
   assert.equal((await fetch(S.url + '/dispatch/')).status, 200);
 });
+
+test('health alerts: a service must fail two checks in a row before a "down" alert, and "back" only follows one', async () => {
+  const { maybeHealthCheck } = await import('../lib/health.js');
+  const env = { ARCADE: S.db };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (u, o) => (/decapi\.me|api\.twitch\.tv|id\.twitch\.tv/.test(String(u)) ? Promise.reject(new Error('simulated outage')) : realFetch(u, o));  // Twitch check fails
+  try {
+  const get = async k => JSON.parse((await S.db.prepare('SELECT value FROM site_settings WHERE key = ?').bind(k).first())?.value || 'null');
+  const run = async () => { await S.db.prepare("UPDATE site_settings SET value = '0' WHERE key = 'health:at'").run(); await maybeHealthCheck(env); };
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('health:fails', 'health:alerted')").run();
+  await run();
+  assert.equal((await get('health:fails')).twitch, 1);
+  assert.deepEqual(await get('health:alerted'), [], 'one failure: no alert');
+  await run();
+  assert.ok((await get('health:alerted')).includes('twitch'), 'second failure in a row: alert');
+  await run();
+  assert.equal((await get('health:alerted')).filter(x => x === 'twitch').length, 1, 'no repeat while still down');
+  } finally { globalThis.fetch = realFetch; }
+});
