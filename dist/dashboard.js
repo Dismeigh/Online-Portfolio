@@ -1188,34 +1188,6 @@
   const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.'], ['ghost', 'Ghost guessing (Phasmophobia)', '440 \u00d7 130', 'Put it in the top-left corner of your game scene. It\u2019s hidden until you start guessing on the ghost logger, shows chat\u2019s top guesses with a countdown, shrinks to one line when guesses lock, and shows the answer for 10 seconds after you save the round. Preview shows a sample.'], ['previously', '\u201cPreviously on\u201d slideshow', '1920 \u00d7 1080', 'For your starting-soon scene. Recaps your last stream with only the slides that fit it (what you played, Pluto\u2019s diary, time on air and new crew, the Your Choice winner, ghost hunts if there were any) and what\u2019s up next. Add &secs=12 for slower slides. Preview shows a sample.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Add it as a browser layer in your ending scene. It quietly collects tonight\u2019s chatters, raiders, subs and cheers while your streaming app is open. Switch to the ending scene and tap Roll credits (here, from your phone or laptop). Preview shows sample names (click to replay).']];
   $('ovl-list').innerHTML = OVERLAYS.map(([k, name, size, note]) => `<li class="dash-row"><div class="dash-row-main"><b>${name}</b> <span class="dash-meta">${size}</span><p>${note}</p><code class="dash-code">${location.origin}/overlay/?w=${k}</code></div>
     <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-ovl="${k}">Copy link</button><a class="dash-btn dash-small" href="/overlay/?w=${k}&bg=1${['tips', 'credits', 'ghost', 'previously'].includes(k) ? '&test=1' : ''}" target="_blank" rel="noopener">Preview</a>${k === 'credits' ? '<button type="button" class="dash-btn dash-small dash-primary" data-ovl-roll>Roll credits</button>' : ''}</div></li>`).join('');
-  // Crew TV guide: usual nights for friends, and who's on after you tonight (for raids)
-  let cg = null;
-  const CG_DAYS = [['MO', 'Mon'], ['TU', 'Tue'], ['WE', 'Wed'], ['TH', 'Thu'], ['FR', 'Fri'], ['SA', 'Sat'], ['SU', 'Sun']];
-  const cgClock = t => new Date(t).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '');
-  async function drawCg() {
-    const d = cg; if (!d) return;
-    $('cg-status').textContent = !d.crew ? 'Add friends with their Twitch names on the Crew list (Content tab) first.'
-      : d.hasKeys ? (d.twitch ? 'Friends’ Twitch schedules are pulled in automatically (refreshed every hour). Usual nights fill in for friends without one.' : 'Couldn’t reach Twitch just now; showing usual nights. It tries again within the hour.')
-      : 'Friends’ Twitch schedules need the free Twitch app keys (TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET in Cloudflare). Until then, set their usual nights below.';
-    // After my stream tonight: friends starting from my start time until 4 AM
-    const mine = d.items.find(x => x.me && Date.parse(x.start) < Date.now() + 20 * 3600000);
-    const after = mine ? d.items.filter(x => !x.me && Date.parse(x.start) >= Date.parse(mine.start) && Date.parse(x.start) < Date.parse(mine.start) + 10 * 3600000) : [];
-    $('cg-after').innerHTML = mine ? `<p class="dash-hint"><b>Raid ideas</b> after your ${esc(cgClock(mine.start))} stream:</p>${after.length ? `<ul class="dash-pays">${after.map(x => `<li><b>${esc(x.who)}</b> ${esc(cgClock(x.start))}${x.game || x.title ? ` · ${esc(x.game || x.title)}` : ''}</li>`).join('')}</ul>` : '<p class="dash-note">Nobody in the Crew has a stream lined up after yours.</p>'}` : '';
-    const crew = await fetch('/api/content/crew').then(r => r.json()).then(x => x.crew || []).catch(() => []);
-    $('cg-usual').innerHTML = crew.length ? crew.map(f => { const login = String(f.twitch || '').toLowerCase(), u = d.usual[login] || {}; return `<form class="cg-u" data-login="${esc(login)}"><b>${esc(f.name)}</b>
-      <span class="cg-u-days">${CG_DAYS.map(([k, l]) => `<label><input type="checkbox" value="${k}"${(u.days || []).includes(k) ? ' checked' : ''}> ${l}</label>`).join('')}</span>
-      <input type="time" value="${esc(u.time || '20:00')}" step="900" aria-label="${esc(f.name)}: start time (Eastern)"><input maxlength="60" value="${esc(u.note || '')}" placeholder="Usually plays… (optional)" aria-label="${esc(f.name)}: note">
-      <button type="submit" class="dash-btn dash-small">Save</button></form>`; }).join('') : '';
-  }
-  async function loadCg() { const { status, data } = await api('crewguide'); if (status === 200) { cg = data; drawCg(); } }
-  $('cg-usual').addEventListener('submit', async e => {
-    const f = e.target.closest('.cg-u'); if (!f) return; e.preventDefault();
-    const [time, note] = f.querySelectorAll('input:not([type=checkbox])');
-    const { status, data } = await api('crewguide', { login: f.dataset.login, days: [...f.querySelectorAll('input[type=checkbox]:checked')].map(x => x.value), time: time.value, note: note.value });
-    if (status !== 200) return flash($('cg-msg'), data.error || 'Couldn’t save.');
-    cg = data; drawCg(); flash($('cg-msg'), 'Saved. It shows on the Crew page.');
-  });
-
   // Streaming streak
   function drawStreak(d) {
     $('sk-cur').textContent = d.current; $('sk-best').textContent = d.best; $('sk-public').checked = d.public;
@@ -2033,7 +2005,7 @@
     if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
     if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadCg(); };
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

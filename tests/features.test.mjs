@@ -1123,25 +1123,3 @@ test('collab planner: Dismeigh gets a phone alert on a friend’s first answer, 
   await changeCollab(S.db, { action: 'delete', id: r.plan });
 });
 
-test('Crew TV guide: your streams plus friends’ usual nights, edited only from the dashboard', async () => {
-  await A.post('/api/admin/content', { name: 'crew', data: [{ name: 'EmberlitKnight', twitch: 'emberlitknight' }, { name: 'Scoop', twitch: 'scooptheavenger' }] }).catch(() => {});
-  const set = (k, v) => S.db.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v).run();
-  await set('content:crew', JSON.stringify([{ name: 'EmberlitKnight', twitch: 'emberlitknight', note: '' }, { name: 'Scoop', twitch: 'scooptheavenger', note: '' }]));
-  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/crewguide', { login: 'emberlitknight', days: ['MO'], time: '21:00' })).status));
-  assert.equal((await A.post('/api/admin/crewguide', { login: 'not a login!', days: ['MO'], time: '21:00' })).status, 400);
-  assert.equal((await A.post('/api/admin/crewguide', { login: 'emberlitknight', days: ['MO'], time: '25:00' })).status, 400);
-  const all = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-  let r = await A.post('/api/admin/crewguide', { login: 'emberlitknight', days: all, time: '21:00', note: 'Usually <Fallout>' });
-  assert.equal(r.status, 200);
-  assert.equal(r.json.hasKeys, false, 'no Twitch keys in tests');
-  const g = (await S.visitor().get('/api/crewguide')).json;
-  const em = g.items.filter(x => x.who === 'EmberlitKnight');
-  assert.ok(em.length >= 6 && em.length <= 8, 'every night for the next week');
-  assert.equal(em[0].title, 'Usually <Fallout>'); assert.equal(em[0].url, 'https://twitch.tv/emberlitknight');
-  assert.ok(!g.items.some(x => x.who === 'Scoop'), 'no schedule, no entries');
-  assert.deepEqual(Object.keys(g), ['items'], 'public answer has items only');
-  // Removing all days removes the friend's usual nights
-  r = await A.post('/api/admin/crewguide', { login: 'emberlitknight', days: [] });
-  assert.ok(!('emberlitknight' in r.json.usual));
-  assert.match(await (await fetch(S.url + '/crew/')).text(), /id="guide"/);
-});

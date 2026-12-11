@@ -4036,18 +4036,6 @@ html:has(.dash-body) { background: var(--ink); }
 
 
 /* Home: More aboard teaser cards */
-/* Crew TV guide (/crew/#guide) */
-.cg-title { font-size: clamp(1.8rem, 5vw, 2.8rem); }
-.cg-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1rem; margin-top: 1rem; }
-.cg-day { padding: 0.8rem 1rem 1rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 5px solid var(--teal); box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.45); }
-.cg-day h3 { margin: 0 0 0.5rem; font-family: var(--display); font-weight: 400; font-size: 1.25rem; text-transform: uppercase; }
-.cg-day ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.55rem; }
-.cg-item { display: grid; grid-template-columns: 5.2rem 1fr; gap: 0 0.6rem; }
-.cg-time { grid-row: span 2; font-family: var(--typed); color: var(--paper-dim); }
-.cg-on { display: block; color: var(--red); font-family: var(--body); font-size: 0.75rem; text-transform: uppercase; }
-.cg-who { font-weight: 700; color: var(--paper); text-decoration-color: var(--teal); text-underline-offset: 3px; }
-.cg-item.is-me .cg-who { color: var(--mustard); text-decoration-color: var(--mustard); }
-.cg-what { font-size: 0.88rem; color: var(--paper-dim); overflow-wrap: anywhere; }
 /* Collab planner, friend's page (/plan/) */
 .pl-how, .pl-note, .pl-decided { max-width: 46rem; }
 .pl-note { padding: 0.7rem 1rem; background: rgba(239, 230, 210, 0.06); border-left: 4px solid var(--paper-dim); font-family: var(--typed); }
