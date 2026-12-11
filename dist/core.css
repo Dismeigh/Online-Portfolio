@@ -1274,3 +1274,6 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .game-link{ color: inherit; text-decoration: underline; text-decoration-color: var(--mustard); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .game-link:hover{ color: var(--mustard); }
 .split-main .g-badges{ margin: 0.4rem 0 0; }
+.comic-nav .social-btn{ margin: 0; }
+.comic-nav .social-btn:disabled{ opacity: 0.45; cursor: default; }
+.split-main .comic-msg{ margin: 0.5rem 0 0; font-family: var(--typed); color: var(--mustard); }

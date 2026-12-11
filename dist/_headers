@@ -17,6 +17,8 @@
   Cache-Control: public, max-age=2592000
 /gamelinks.js
   Cache-Control: public, max-age=2592000
+/comic.js
+  Cache-Control: public, max-age=2592000
 /games/games.js
   Cache-Control: public, max-age=2592000
 /games/game.js

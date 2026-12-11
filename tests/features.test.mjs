@@ -1531,3 +1531,30 @@ test('clips on game pages: tag any clip spot with a game (built-in clips too); r
   assert.deepEqual((await v.get('/api/games?slug=clip-test-canyon')).json.clips, [], 'resetting a clip clears its game');
   await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'clips:games')").run();
 });
+
+test("Pluto's comic: the night's facts pick the story, same night same strip, reword and hide from the dashboard", async () => {
+  const { comicFor } = await import('../lib/comic.js');
+  const env = { ARCADE: S.db, ASSETS: { fetch: () => Promise.resolve(new Response('{}', { status: 404 })) } };
+  const start = Date.parse('2026-12-10T01:00:00Z'), now = Date.parse('2026-12-10T15:00:00Z');
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ [new Date(start).toISOString()]: { day: '2026-12-09', segs: [{ game: 'Comic Test Mojave', from: start, to: start + 3 * 3600000 }] } })).run();
+  let c = await comicFor(env, '2026-12-09', now);
+  assert.equal(c.panels.length, 3);
+  assert.equal(c.panels[0].caption, 'The captain played Comic Test Mojave tonight.', 'a plain night gets the everyday story');
+  // A deadly night: the death counter wins the story
+  const old = (await S.db.prepare("SELECT value FROM site_settings WHERE key = 'deaths'").first())?.value;
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('deaths', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ game: '', count: 0, runs: [{ game: 'Comic Test Mojave', count: 23, since: start, ended: start + 3 * 3600000 }] })).run();
+  c = await comicFor(env, '2026-12-09', now);
+  assert.equal(c.panels[1].screen, 'YOU DIED ×23'); assert.match(c.panels[0].caption, /for 3 hours\.$/);
+  assert.deepEqual(c, await comicFor(env, '2026-12-09', now), 'same night, same strip');
+  // Dashboard: reword, hide, show
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/comic', { day: '2026-12-09', action: 'hide' })).status));
+  const e = await A.post('/api/admin/comic', { day: '2026-12-09', action: 'edit', captions: ['Custom <b>caption</b>', null, ''], bubbles: [null, 'Mine now.', null] });
+  assert.equal(e.status, 200); assert.equal(e.json.panels[0].caption, 'Custom b caption /b'); assert.equal(e.json.panels[1].bubble, 'Mine now.'); assert.equal(e.json.panels[2].caption, '');
+  await A.post('/api/admin/comic', { day: '2026-12-09', action: 'hide' });
+  const pub = (await S.visitor().get('/api/comic?day=2026-12-09')).json;
+  assert.equal(pub.hidden, true); assert.equal(pub.panels, undefined, 'hidden strips stay off the page');
+  await A.post('/api/admin/comic', { day: '2026-12-09', action: 'show' }); await A.post('/api/admin/comic', { day: '2026-12-09', action: 'reset' });
+  assert.equal((await S.visitor().get('/api/comic?day=2026-12-09')).json.panels[1].screen, 'YOU DIED ×23');
+  if (old) await S.db.prepare("UPDATE site_settings SET value = ? WHERE key = 'deaths'").bind(old).run(); else await S.db.prepare("DELETE FROM site_settings WHERE key = 'deaths'").run();
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'comic:edits')").run();
+});

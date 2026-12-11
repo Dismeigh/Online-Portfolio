@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=a73b6cef17"><link rel="stylesheet" href="/css/cat.css?v=7ff6b17ee9">
+  <link rel="stylesheet" href="/core.css?v=313d600a8c"><link rel="stylesheet" href="/css/cat.css?v=cf68fe6184">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Pluto’s Diary", "item": "https://www.denizen-dismeigh.com/cat/"}]}</script>
 </head>
@@ -155,6 +155,18 @@
         <div class="section-kicker"><span>Side B</span> Found under the console</div>
         <h1 class="split-title">Pluto&rsquo;s diary</h1>
         <p class="wp-lede">Pluto, the ship&rsquo;s cat, keeps a diary: one page a day about life on board, written in his own words. On stream nights, he writes about those too. Newest page first. You can find Pluto on the footer of any page (press and hold him to pet him), and sometimes peeking out from behind things.</p>
+        <section class="comic" id="comic" aria-labelledby="comic-h" hidden>
+          <h2 id="comic-h">Pluto&rsquo;s comic</h2>
+          <p>After every stream, Pluto draws what happened. Mostly from memory. He was napping.</p>
+          <canvas id="comic-cv" class="comic-cv" width="1500" height="640" role="img" aria-label="Pluto's comic strip"></canvas>
+          <div class="comic-nav">
+            <button type="button" class="social-btn" id="comic-older">&larr; Older</button>
+            <span class="comic-when" id="comic-when"></span>
+            <button type="button" class="social-btn" id="comic-newer">Newer &rarr;</button>
+            <button type="button" class="social-btn" id="comic-save">Save as image</button>
+          </div>
+          <p class="comic-msg" id="comic-msg" role="status"></p>
+        </section>
         <div class="diary-today" id="diary-today" hidden><p class="diary-day" id="diary-today-day"></p><p class="diary-text" id="diary-today-text"></p></div>
         <ol class="diary-list" id="diary-list"></ol>
         <p class="log-empty" id="diary-empty">Loading&hellip;</p>
@@ -257,6 +269,33 @@
 
 
   }
+  </script>
+  <script src="/comic.js?v=1" defer></script>
+  <script>
+  addEventListener('DOMContentLoaded', () => {
+    // Pluto's comic: the latest stream's strip, with older ones a tap away (lib/comic.js, /comic.js)
+    const $ = id => document.getElementById(id), cv = $('comic-cv');
+    let days = [], cur = null;
+    const show = day => fetch(`/api/comic${day ? `?day=${day}` : ''}`).then(r => (r.ok ? r.json() : null)).then(c => {
+      if (!c?.day) return;
+      if (c.days?.length) days = c.days;
+      cur = c.day; const i = days.indexOf(cur);
+      $('comic-older').disabled = i < 0 || i >= days.length - 1; $('comic-newer').disabled = i <= 0;
+      $('comic-when').textContent = new Date(`${cur}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+      if (c.hidden || !c.panels) { cv.hidden = true; $('comic-msg').textContent = 'No strip for this one. Pluto was busy.'; }
+      else { cv.hidden = false; $('comic-msg').textContent = ''; window.PlutoComic?.draw(cv, c); cv.setAttribute('aria-label', `Pluto's comic: ${c.panels.map(p => [p.caption, p.bubble && `Pluto says: ${p.bubble}`].filter(Boolean).join(' ')).join(' Then: ')}`); }
+      $('comic').hidden = false;
+    }).catch(() => {});
+    $('comic-older').addEventListener('click', () => { const i = days.indexOf(cur); if (i >= 0 && i < days.length - 1) show(days[i + 1]); });
+    $('comic-newer').addEventListener('click', () => { const i = days.indexOf(cur); if (i > 0) show(days[i - 1]); });
+    $('comic-save').addEventListener('click', () => cv.toBlob(async b => {
+      if (!b) return; const name = `pluto-comic-${cur}.png`, file = new File([b], name, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+      const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+      $('comic-msg').textContent = 'Saved. Check your downloads.';
+    }, 'image/png'));
+    show(null);
+  });
   </script>
   <script src="/app.js?v=109" defer></script>
 </body>

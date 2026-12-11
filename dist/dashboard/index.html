@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=a73b6cef17"><link rel="stylesheet" href="/css/dashboard.css?v=e3e7cf1d60">
-  <link rel="stylesheet" href="/dashboard.css?v=46">
+  <link rel="stylesheet" href="/core.css?v=313d600a8c"><link rel="stylesheet" href="/css/dashboard.css?v=b25652fb6f">
+  <link rel="stylesheet" href="/dashboard.css?v=47">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -298,6 +298,15 @@
           <p class="dash-hint">Letters wait here until you pick them. Approve one to print it in an issue, with an optional reply from you or Pluto.</p>
           <ul class="tot-list" id="lt-list"></ul>
           <p class="dash-msg" id="lt-msg" role="status"></p>
+        </section>
+        <section class="dash-card" aria-labelledby="cx-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Pluto&rsquo;s Diary page</p><h2 id="cx-h">Pluto&rsquo;s comic</h2></div><a class="dash-btn dash-small" href="/cat/#comic" target="_blank" rel="noopener">Open</a></div>
+          <p class="dash-hint">After every stream, Pluto writes a 3-panel comic from what happened (games, deaths, Your Choice, ghost hunts, new crew). Reword any caption or bubble, or hide a strip. Leave a box empty to drop that line.</p>
+          <label>Strip<select id="cx-day"></select></label>
+          <canvas id="cx-cv" class="cx-cv" width="1500" height="640" role="img" aria-label="Comic preview"></canvas>
+          <div class="cx-panels" id="cx-panels"></div>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="cx-save">Save wording</button><button type="button" class="dash-btn" id="cx-reset">Back to Pluto&rsquo;s words</button><button type="button" class="dash-btn" id="cx-hide">Hide this strip</button></div>
+          <p class="dash-msg" id="cx-msg" role="status"></p>
         </section>
         <section class="dash-card" aria-labelledby="gm-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">The /games/ pages</p><h2 id="gm-h">Game library <span class="dash-meta" id="gm-count"></span></h2></div><a class="dash-btn dash-small" href="/games/" target="_blank" rel="noopener">Open</a></div>
@@ -1162,6 +1171,7 @@
   </dialog>
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
-  <script src="/dashboard.js?v=119" defer></script>
+  <script src="/comic.js?v=1" defer></script>
+  <script src="/dashboard.js?v=120" defer></script>
 </body>
 </html>

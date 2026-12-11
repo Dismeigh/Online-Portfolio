@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Pluto's comic",
+      "text": "After every stream, Pluto draws a 3-panel comic about what happened. Find it at the top of his diary, and save any strip as an image.",
+      "link": "/cat/#comic"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Game library",
       "text": "Every game I've streamed for 6+ hours now has its own page: hours played, the verdict, Your Choice wins, quotes and lore from that game.",
       "link": "/games/"

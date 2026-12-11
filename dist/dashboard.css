@@ -566,3 +566,8 @@
 /* Thumbnail maker */
 .th-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin: 0.6rem 0 0.8rem; border: 2px solid #3a322b; background: #0d0c10; }
 .th-clear-row { align-self: end; }
+/* Pluto's comic */
+.cx-cv { display: block; width: 100%; height: auto; aspect-ratio: 1500 / 640; margin: 0.6rem 0; border: 2px solid #3a322b; }
+.cx-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
+.cx-panel { margin: 0; padding: 0.5rem 0.7rem; border: 1px solid #3a322b; }
+.cx-panel legend { padding: 0 0.3rem; font-weight: 600; }

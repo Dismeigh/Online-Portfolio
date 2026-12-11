@@ -4783,3 +4783,12 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 /* Game library: clips on a game's page (vertical, like the home page clips) */
 .g-clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.8rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
 .g-clips video { display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: #000; border: 2px solid var(--line); }
+
+/* Pluto's comic strip (Pluto's Diary page) */
+.comic { margin: 0.6rem 0 1.6rem; }
+.comic-cv { display: block; width: 100%; height: auto; aspect-ratio: 1500 / 640; border: 3px solid var(--line); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.45); background: #efe6d2; }
+.comic-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.8rem; }
+.comic-nav .social-btn { margin: 0; }
+.comic-nav .social-btn:disabled { opacity: 0.45; cursor: default; }
+.comic-when { flex: 1 1 8rem; font-family: var(--typed); color: var(--paper-dim); text-align: center; }
+.split-main .comic-msg { margin: 0.5rem 0 0; font-family: var(--typed); color: var(--mustard); }

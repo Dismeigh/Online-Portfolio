@@ -530,7 +530,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadGames(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -656,6 +656,25 @@
         <div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-lt-act="approve">Print it</button><button type="button" class="dash-btn" data-lt-act="decline">Not this one</button><button type="button" class="dash-btn" data-lt-act="delete">Delete</button></div></li>`).join('') : '<li class="dash-note">No new letters.</li>')
       + (printed.length ? `<li><h4 class="dash-h3">Printed</h4></li>${printed.slice(0, 20).map(l => `<li class="tot-row" data-lt="${l.id}"><p><b>${esc(l.name || 'Anonymous')}</b> <span class="dash-meta">${l.to_pluto ? 'Dear Pluto · ' : ''}in ${esc(dpName(l.issue))}</span></p><p class="dash-meta">${esc(l.body.slice(0, 160))}</p><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-lt-act="unprint">Unprint</button><button type="button" class="dash-btn dash-small" data-lt-act="delete">Delete</button></div></li>`).join('')}` : '');
   }
+  // Pluto's comic strip: preview, reword, hide
+  let cx = null;
+  function drawCx(c) {
+    cx = c;
+    if (!c?.day) { $('cx-panels').innerHTML = '<p class="dash-note">No streams yet. The first strip shows up after your first stream.</p>'; $('cx-cv').hidden = true; return; }
+    const nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    $('cx-day').innerHTML = (c.days || [c.day]).map(d => `<option value="${esc(d)}"${d === c.day ? ' selected' : ''}>${esc(nice(d))}</option>`).join('');
+    $('cx-cv').hidden = false; window.PlutoComic?.draw($('cx-cv'), c);
+    $('cx-panels').innerHTML = c.panels.map((p, i) => `<fieldset class="cx-panel"><legend>Panel ${i + 1}</legend><label>Caption<input maxlength="120" data-cx-cap="${i}" value="${esc(p.caption)}"></label><label>Pluto says<input maxlength="120" data-cx-bub="${i}" value="${esc(p.bubble)}"></label></fieldset>`).join('');
+    $('cx-hide').textContent = c.hidden ? 'Show this strip' : 'Hide this strip';
+  }
+  const loadCx = day => api(`comic${day ? `?day=${encodeURIComponent(day)}` : ''}`).then(r => { if (r.status === 200) drawCx(r.data); });
+  $('cx-day').addEventListener('change', () => loadCx($('cx-day').value));
+  $('cx-panels').addEventListener('input', () => { if (!cx) return; const c = { ...cx, panels: cx.panels.map((p, i) => ({ ...p, caption: $('cx-panels').querySelector(`[data-cx-cap="${i}"]`).value, bubble: $('cx-panels').querySelector(`[data-cx-bub="${i}"]`).value })) }; window.PlutoComic?.draw($('cx-cv'), c); });
+  const cxSend = async (body, done) => { if (!cx?.day) return; const { status, data } = await api('comic', { day: cx.day, ...body }); if (status !== 200) return flash($('cx-msg'), data.error || 'Couldn’t save.'); drawCx(data); flash($('cx-msg'), done); };
+  $('cx-save').addEventListener('click', () => cxSend({ action: 'edit', captions: [0, 1, 2].map(i => $('cx-panels').querySelector(`[data-cx-cap="${i}"]`)?.value ?? ''), bubbles: [0, 1, 2].map(i => $('cx-panels').querySelector(`[data-cx-bub="${i}"]`)?.value ?? '') }, 'Saved. The strip shows your wording now.'));
+  $('cx-reset').addEventListener('click', () => cxSend({ action: 'reset' }, 'Back to Pluto’s own words.'));
+  $('cx-hide').addEventListener('click', () => cxSend({ action: cx?.hidden ? 'show' : 'hide' }, cx?.hidden ? 'The strip is back on the page.' : 'Hidden. It won’t show on the page.'));
+
   // Game library: off-stream hours, hide, merge names, "why I play it"
   let gm = null;
   function drawGames() {
