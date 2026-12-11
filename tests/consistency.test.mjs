@@ -91,3 +91,16 @@ test('every page has a Content Security Policy that allows exactly its own inlin
     }
   }
 });
+
+test('no page uses the same id twice (scripts and labels would grab the wrong element)', async () => {
+  const fs = await import('node:fs'), path = await import('node:path');
+  const files = []; const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name.endsWith('.html')) files.push(p); } };
+  walk('dist');
+  const dupes = [];
+  for (const f of files) {
+    const html = fs.readFileSync(f, 'utf8').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<template[\s\S]*?<\/template>/g, '');
+    const seen = new Map(); for (const m of html.matchAll(/\sid="([^"$`{}]+)"/g)) seen.set(m[1], (seen.get(m[1]) || 0) + 1);
+    for (const [id, n] of seen) if (n > 1) dupes.push(`${f}: #${id} x${n}`);
+  }
+  assert.deepEqual(dupes, []);
+});

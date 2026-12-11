@@ -1152,9 +1152,9 @@
   async function loadVitals() {
     const r = await api(`vitals?days=${$('rv-days').value}&dev=${$('rv-dev').value}`); if (r.status !== 200) return;
     const d = r.data, pname = p => p === '/' ? 'Home' : p.replace(/^\/|\/$/g, '').replace(/^./, c => c.toUpperCase());
-    if (!d.pages.length) { $('rv-body').innerHTML = '<p class="dash-note">No numbers yet. They start coming in as people visit (counted from today).</p>'; return; }
+    if (!d.pages.length) { $('rs-body').innerHTML = '<p class="dash-note">No numbers yet. They start coming in as people visit (counted from today).</p>'; return; }
     const worst = d.pages.filter(p => p.visits >= 10 && p.lcp.grade === 'poor')[0];
-    $('rv-body').innerHTML = `<div class="dash-rv-all">${['lcp', 'cls', 'inp', 'ttfb'].map(k => `<div class="rv-${d.all[k].grade || 'none'}"><span>${esc(d.metrics[k].label)}</span><b>${rvFmt(k, d.all[k].p75)}</b></div>`).join('')}</div>
+    $('rs-body').innerHTML = `<div class="dash-rv-all">${['lcp', 'cls', 'inp', 'ttfb'].map(k => `<div class="rv-${d.all[k].grade || 'none'}"><span>${esc(d.metrics[k].label)}</span><b>${rvFmt(k, d.all[k].p75)}</b></div>`).join('')}</div>
       ${worst ? `<p class="dash-note">Slowest busy page: <b>${esc(pname(worst.page))}</b>. Its main content takes about ${rvFmt('lcp', worst.lcp.p75)} for 1 in 4 visits.</p>` : ''}
       <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Page</th><th scope="col">Visits</th><th scope="col">Main content</th><th scope="col">Jumps</th><th scope="col">Tap response</th><th scope="col">Server</th></tr></thead>
       <tbody>${d.pages.map(p => `<tr><th scope="row">${esc(pname(p.page))}</th><td>${p.visits}</td>${rvCell('lcp', p.lcp)}${rvCell('cls', p.cls)}${rvCell('inp', p.inp)}${rvCell('ttfb', p.ttfb)}</tr>`).join('')}</tbody></table></div>`;
@@ -1383,27 +1383,6 @@
     flash($('look-msg'), data.error || ($('l-mode').value === 'auto' ? 'Back to automatic.' : 'Saved. Visitors see it on their next page load.')); loaders.site();
   });
 
-  // ---------- Link check ----------
-  $('lk-go').addEventListener('click', async () => {
-    const btn = $('lk-go'); btn.disabled = true; $('lk-body').innerHTML = '';
-    try {
-      $('lk-msg').textContent = 'Finding links\u2026';
-      const { data } = await api('links'); const links = data.links || [], results = [];
-      for (let i = 0; i < links.length; i += 10) {
-        $('lk-msg').textContent = `Checking ${Math.min(i + 10, links.length)} of ${links.length}\u2026`;
-        const { data: r } = await api('links', { urls: links.slice(i, i + 10).map(l => l.url) });
-        results.push(...(r.results || []));
-      }
-      const by = Object.fromEntries(results.map(r => [r.url, r]));
-      const rows = links.map(l => ({ ...l, ...(by[l.url] || { result: 'unknown', status: 0 }) }));
-      const broken = rows.filter(r => r.result === 'broken'), unknown = rows.filter(r => r.result === 'unknown'), ok = rows.length - broken.length - unknown.length;
-      $('lk-msg').textContent = broken.length ? `${broken.length} broken, ${ok} fine, ${unknown.length} couldn\u2019t check.` : `All good: ${ok} fine${unknown.length ? `, ${unknown.length} couldn\u2019t check` : ''}.`;
-      const item = r => `<li class="dash-row${r.result === 'broken' ? ' is-bad' : ' is-hidden'}"><div class="dash-row-main"><b>${r.result === 'broken' ? 'Broken' : 'Couldn\u2019t check'}${r.status ? ` (${r.status})` : ''}</b> <span class="dash-meta">${esc(r.where.join(', '))}</span><code class="dash-code">${esc(r.url)}</code></div>
-        <div class="dash-row-actions"><a class="dash-btn dash-small" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open</a></div></li>`;
-      $('lk-body').innerHTML = (broken.length || unknown.length) ? `<ul class="dash-list">${[...broken, ...unknown].map(item).join('')}</ul>` : '';
-    } catch { $('lk-msg').textContent = 'The check stopped partway. Try again.'; }
-    btn.disabled = false;
-  });
 
   // ---------- Stream overlays ----------
   const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.'], ['ghost', 'Ghost guessing (Phasmophobia)', '440 \u00d7 130', 'Put it in the top-left corner of your game scene. It\u2019s hidden until you start guessing on the ghost logger, shows chat\u2019s top guesses with a countdown, shrinks to one line when guesses lock, and shows the answer for 10 seconds after you save the round. Preview shows a sample.'], ['previously', '\u201cPreviously on\u201d slideshow', '1920 \u00d7 1080', 'For your starting-soon scene. Recaps your last stream with only the slides that fit it (what you played, Pluto\u2019s diary, time on air and new crew, the Your Choice winner, ghost hunts if there were any) and what\u2019s up next. Add &secs=12 for slower slides. Preview shows a sample.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Add it as a browser layer in your ending scene. It quietly collects tonight\u2019s chatters, raiders, subs and cheers while your streaming app is open. Switch to the ending scene and tap Roll credits (here, from your phone or laptop). Preview shows sample names (click to replay).']];
@@ -1487,6 +1466,25 @@
   $('dg-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText($('dg-text').value); flash($('dg-msg'), 'Copied. Paste it in the Discord.'); }
     catch { $('dg-text').select(); flash($('dg-msg'), 'Press and hold (or Ctrl+C) to copy the selected text.'); }
+  });
+  // Stream recap (one stream, for Discord)
+  const rpCount = () => { $('recap-count').textContent = `(${$('recap-text').value.length} / 2,000 characters)`; };
+  const rpDays = list => {
+    const cur = $('recap-day').value, nice = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    $('recap-day').innerHTML = `<option value="">The latest one</option>${(list || []).map(d => `<option value="${esc(d)}">${esc(nice(d))}</option>`).join('')}`;
+    $('recap-day').value = cur;
+  };
+  $('recap-make').addEventListener('click', async () => {
+    const d = $('recap-day').value, { status, data } = await api(`recap${d ? `?day=${encodeURIComponent(d)}` : ''}`);
+    if (status !== 200) return flash($('recap-msg'), 'Couldn’t write it. Try again?');
+    rpDays(data.days);
+    if (!data.text) return flash($('recap-msg'), 'No streams yet to recap.');
+    $('recap-text').value = data.text; $('recap-out').hidden = false; rpCount(); $('recap-text').focus();
+  });
+  $('recap-text').addEventListener('input', rpCount);
+  $('recap-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('recap-text').value); flash($('recap-msg'), 'Copied. Paste it in the Discord.'); }
+    catch { $('recap-text').select(); flash($('recap-msg'), 'Press and hold (or Ctrl+C) to copy the selected text.'); }
   });
   $('ovl-list').addEventListener('click', async e => {
     if (e.target.closest('[data-ovl-roll]')) { const { status } = await api('credits', {}); return flash($('ovl-msg'), status === 200 ? 'Rolling! The credits start within a few seconds.' : 'Couldn\u2019t reach the site. Try again?'); }

@@ -1497,3 +1497,21 @@ test('Game library: your own stat lines per game, cleaned and shown on its page'
   assert.deepEqual((await S.visitor().get('/api/games?slug=stat-test-wasteland')).json.stats, []);
   await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'games:prefs')").run();
 });
+
+test('stream recap: one stream as a Discord post, with game times, crew, Your Choice and library links', async () => {
+  const { recap } = await import('../lib/catchup.js');
+  const start = Date.parse('2026-12-10T01:00:00Z');  // Dec 9, 8 PM Eastern
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ [new Date(start).toISOString()]: { day: '2026-12-09', segs: [{ game: 'Recap Test Mojave', from: start, to: start + 6.5 * 3600000 }, { game: 'R.E.P.O.', from: start + 6.5 * 3600000, to: start + 7 * 3600000 }] } })).run();
+  await S.db.prepare("INSERT INTO stream_stats (day, title, minutes, follows, created) VALUES ('2026-12-09', 'Recap test', 420, 3, ?)").bind(Date.now()).run();
+  const r = await recap({ ARCADE: S.db, ASSETS: { fetch: () => Promise.resolve(new Response('{}', { status: 404 })) } }, '2026-12-09', Date.parse('2026-12-10T15:00:00Z'));
+  assert.equal(r.day, '2026-12-09');
+  assert.match(r.text, /^\*\*🌙 Last night on the ship\*\* \(Wednesday, Dec 9\)/);
+  assert.ok(r.text.includes('6 h 30 min of **Recap Test Mojave** + 30 min of **R.E.P.O.**'));
+  assert.ok(r.text.includes('+3 follows'));
+  assert.ok(r.text.includes('/games/recap-test-mojave/'), 'links the game page (6.5 hours)');
+  assert.ok(r.text.length <= 2000); assert.ok(r.days.includes('2026-12-09'));
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/recap')).status));
+  assert.equal((await A.get('/api/admin/recap?day=2026-12-09')).status, 200);
+  await S.db.prepare("DELETE FROM stream_stats WHERE title = 'Recap test'").run();
+  await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
+});

@@ -578,8 +578,8 @@
       </div>
 
       <div data-panel="streams" hidden>
-        <section class="dash-card" aria-labelledby="ck-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">Before you go live</p><h2 id="ck-h">Pre-stream checklist</h2></div><span class="dash-chip" id="ck-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ck-chip-text">0 of 0</span></span></div>
+        <section class="dash-card" aria-labelledby="pc-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Before you go live</p><h2 id="pc-h">Pre-stream checklist</h2></div><span class="dash-chip" id="ck-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ck-chip-text">0 of 0</span></span></div>
           <ul class="dash-check-list" id="ck-list"></ul>
           <div class="dash-actions"><button type="button" class="dash-btn dash-small" id="ck-reset">Start fresh</button><button type="button" class="dash-btn dash-small" id="ck-edit">Edit list</button></div>
           <div id="ck-editor" hidden>
@@ -739,6 +739,18 @@
             <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dg-copy">Copy for Discord</button></div>
           </div>
           <p class="dash-msg" id="dg-msg" role="status"></p>
+        </section>
+        <section class="dash-card" aria-labelledby="recap-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">For Discord, after a stream</p><h2 id="recap-h">Stream recap</h2></div></div>
+          <p class="dash-note">A ready-to-paste post about one stream: how long you played each game, new crew, Your Choice, ghost hunts, deaths, links to the games&rsquo; library pages, and the next stream. Great right after you end, for people who missed it. Edit it before copying.</p>
+          <div class="dash-2col"><label>Stream<select id="recap-day"><option value="">The latest one</option></select></label></div>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="recap-make">Write the recap</button></div>
+          <div id="recap-out" hidden>
+            <label for="recap-text">Your post <span class="dash-meta" id="recap-count"></span></label>
+            <textarea id="recap-text" rows="10" maxlength="2000" spellcheck="true"></textarea>
+            <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="recap-copy">Copy for Discord</button></div>
+          </div>
+          <p class="dash-msg" id="recap-msg" role="status"></p>
         </section>
         <section class="dash-card dash-card-ovl" aria-labelledby="ovl-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">For Meld or OBS</p><h2 id="ovl-h">Stream overlays</h2></div></div>
@@ -955,10 +967,10 @@
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="db-save">Save</button><a class="dash-btn" href="/debut/?preview=1" target="_blank" rel="noopener">Preview the page</a></div>
           <p class="dash-msg" id="db-msg" role="status"></p>
         </section>
-        <section class="dash-card" aria-labelledby="rv-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors&rsquo; own phones and computers</p><h2 id="rv-h">Real-world speed</h2></div>
+        <section class="dash-card" aria-labelledby="rs-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">From visitors&rsquo; own phones and computers</p><h2 id="rs-h">Real-world speed</h2></div>
             <div class="dash-actions"><select id="rv-dev" aria-label="Device"><option value="">All devices</option><option value="phone">Phones</option><option value="computer">Computers</option></select><select id="rv-days" aria-label="Time range"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div></div>
-          <div id="rv-body"><p class="dash-note">Loading&hellip;</p></div>
+          <div id="rs-body"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-hint">Each number is what 3 out of 4 visits got or better. <span class="rv-g">Green</span> is what Google calls good, <span class="rv-o">yellow</span> needs work, <span class="rv-p">red</span> is poor. Main content shows: under 2.5 s is good. Layout jumps: under 0.1. Tap response: under 200 ms.</p>
         </section>
         <section class="dash-card" aria-labelledby="er-h">
@@ -1034,7 +1046,7 @@
           <h3 class="dash-h3">Safety</h3>
           <details class="dash-help-item"><summary>I lost my phone</summary><p>On the login screen, tap Lost your phone? Use a backup code. Each code works once. Make a set in the Security &amp; backups tab ahead of time. Out of codes? Change DASHBOARD_PASSWORD in Cloudflare, which signs everyone out and resets two-step login.</p></details>
           <details class="dash-help-item"><summary>Back everything up</summary><p>Security &amp; backups tab, Backup and restore, then Download backup. Do it every month or so. Restoring keeps a copy of how things were right before, just in case.</p></details>
-          <details class="dash-help-item"><summary>Something looks broken</summary><p>Overview tab, Site health shows what's down. Security &amp; backups tab, Link check finds dead links. Turn on Something on the site breaks in Alerts to get pinged.</p></details>
+          <details class="dash-help-item"><summary>Something looks broken</summary><p>Overview tab, Site health shows what's down. Security &amp; backups tab, Link checker (Site tab) finds dead links. Turn on Something on the site breaks in Alerts to get pinged.</p></details>
           <details class="dash-help-item"><summary>Someone posted something nasty in the Ship's Log</summary><p>Ship's Log tab. Hide it or delete it. The site already blocks links and slurs.</p></details>
           <p class="dash-note" id="help-none" hidden>Nothing matches. Try another word.</p>
         </section>
@@ -1081,13 +1093,6 @@
           <button type="button" class="dash-btn dash-primary" id="install-btn" hidden>Install the dashboard</button>
         </section>
       
-        <section class="dash-card dash-card-links" aria-labelledby="lk-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">Housekeeping</p><h2 id="lk-h">Link check</h2></div></div>
-          <p class="dash-note">Tests every outside link on the site and in your content (lore, pinned clip, event, banners). Some sites, like Instagram or TikTok, block checkers, so those show as &ldquo;couldn&rsquo;t check&rdquo;.</p>
-          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="lk-go">Check all links</button></div>
-          <p class="dash-msg" id="lk-msg" role="status"></p>
-          <div id="lk-body"></div>
-        </section>
         <section class="dash-card dash-card-backup" aria-labelledby="bk-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Just in case</p><h2 id="bk-h">Backup and restore</h2></div></div>
           <p class="dash-note">One file with everything you&rsquo;ve typed in here: content, site settings, Ko-fi goals, arcade targets, notes, client jobs and Ship&rsquo;s Log entries. No passwords, login codes or visitor info.</p>
@@ -1130,6 +1135,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=116" defer></script>
+  <script src="/dashboard.js?v=118" defer></script>
 </body>
 </html>
