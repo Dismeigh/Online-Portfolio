@@ -32,8 +32,41 @@
     S.push(story('Pluto’s horoscope', '', `<p class="dp-quote">${esc(d.horoscope)}</p>`));
     S.push(story('Classifieds', '', `<p class="dp-ad">${esc(d.classified)}</p><p class="dp-ad">NOW PLAYING on the ship&rsquo;s speakers: music by <b>Xssy</b>.</p>`));
     $('dp-cols').innerHTML = S.join('');
+    puzzle(d);
     if (d.months.length > 1) { $('dp-archive').hidden = false; $('dp-issues').innerHTML = d.months.map(x => `<li>${x === d.month ? `<b>${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</b>` : `<a href="/dispatch/?m=${x}">${esc(new Date(`${x}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }))}</a>`}</li>`).join(''); }
   }).catch(() => { $('dp-date').textContent = 'The presses jammed. Try again in a bit.'; });
+
+  // Word search: tap a word's first letter, then its last. Found words are remembered on this device for that issue.
+  function puzzle(d) {
+    const P = d.puzzle; if (!P?.words?.length) return;
+    const KEY = `dm-dp-found-${d.month}`, grid = $('dp-ws-grid'), list = $('dp-ws-words'), msg = $('dp-ws-msg');
+    let found = []; try { found = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch {}
+    found = found.filter(w => P.words.some(x => x.w === w));
+    const cellsOf = x => [...x.w].map((_, i) => `${x.r + x.dr * i}-${x.c + x.dc * i}`);
+    grid.style.setProperty('--n', P.size);
+    grid.innerHTML = P.rows.map((row, r) => [...row].map((ch, c) => `<button type="button" class="dp-ws-cell" data-rc="${r}-${c}" aria-label="Row ${r + 1}, column ${c + 1}: ${ch}">${ch}</button>`).join('')).join('');
+    const draw = () => {
+      const on = new Set(P.words.filter(x => found.includes(x.w)).flatMap(cellsOf));
+      grid.querySelectorAll('.dp-ws-cell').forEach(b => b.classList.toggle('is-found', on.has(b.dataset.rc)));
+      list.innerHTML = P.words.map(x => `<li class="${found.includes(x.w) ? 'is-found' : ''}">${esc(x.w)}</li>`).join('');
+      if (found.length === P.words.length) msg.textContent = 'All found! Pluto is impressed. Mildly.';
+    };
+    let start = null;
+    grid.addEventListener('click', e => {
+      const b = e.target.closest('.dp-ws-cell'); if (!b) return;
+      if (!start) { start = b; b.classList.add('is-start'); msg.textContent = 'Now tap the last letter.'; return; }
+      start.classList.remove('is-start');
+      if (start === b) { start = null; msg.textContent = ''; return; }
+      const a = start.dataset.rc, z = b.dataset.rc; start = null;
+      const hit = P.words.find(x => { const c = cellsOf(x); return (c[0] === a && c.at(-1) === z) || (c[0] === z && c.at(-1) === a); });
+      if (!hit) { msg.textContent = 'Not a word from the list. Try again!'; return; }
+      if (found.includes(hit.w)) { msg.textContent = `Already found ${hit.w}.`; return; }
+      found.push(hit.w); try { localStorage.setItem(KEY, JSON.stringify(found)); } catch {}
+      msg.textContent = `Found ${hit.w}! ${P.words.length - found.length || 'That’s all of them.'}${P.words.length - found.length ? ' to go.' : ''}`;
+      draw();
+    });
+    draw(); $('dp-puzzle').hidden = false;
+  }
 
   // Sharing: a link to this issue, the phone's share sheet, a picture of the front page, or the browser's Save as PDF
   let issue = null;

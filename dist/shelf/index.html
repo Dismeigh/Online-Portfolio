@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=fed50cb592"><link rel="stylesheet" href="/css/shelf.css?v=976d3bb0ab">
+  <link rel="stylesheet" href="/core.css?v=2200413fc7"><link rel="stylesheet" href="/css/shelf.css?v=910d629c1b">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Dismeigh's Shelf", "item": "https://www.denizen-dismeigh.com/shelf/"}]}</script>
 </head>
@@ -168,6 +168,12 @@
             </article>
           </div>
         </section>
+
+        <section class="shelf-row watching" id="watching" aria-labelledby="watching-heading" hidden>
+          <h2 class="shelf-row-title" id="watching-heading"><svg class="icon icon-tv" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M64 96v240h448V96zM0 96c0-35.3 28.7-64 64-64h448c35.3 0 64 28.7 64 64v240c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64zm160 352h256c17.7 0 32 14.3 32 32s-14.3 32-32 32H160c-17.7 0-32-14.3-32-32s14.3-32 32-32"/></svg> Currently watching</h2>
+          <p class="verdicts-lede">What&rsquo;s on the screen between streams, and how far along I am. No spoilers in chat, please.</p>
+          <ul class="watch-list" id="watch-list"></ul>
+        </section>
         <section class="shelf-row" aria-labelledby="shelf-games">
           <h2 class="shelf-row-title" id="shelf-games"><svg class="icon icon-gamepad" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M448 64c106 0 192 86 192 192s-86 192-192 192H192C86 448 0 362 0 256S86 64 192 64zM192 176c-13.3 0-24 10.7-24 24v32h-32c-13.3 0-24 10.7-24 24s10.7 24 24 24h32v32c0 13.3 10.7 24 24 24s24-10.7 24-24v-32h32c13.3 0 24-10.7 24-24s-10.7-24-24-24h-32v-32c0-13.3-10.7-24-24-24m240 96a32 32 0 1 0 0 64 32 32 0 1 0 0-64m64-96a32 32 0 1 0 0 64 32 32 0 1 0 0-64"/></svg><span>Games</span></h2>
           <div class="shelf-grid">
@@ -285,6 +291,26 @@
       a.href = `/mail/?about=${encodeURIComponent(name.slice(0, 80))}&from=${kind}`; a.setAttribute('aria-label', `Ask Dismeigh about ${name}`);
       h.closest('.shelf-card').append(a);
     });
+
+    // Currently watching (dashboard: Content -> Currently watching): hidden until there's at least one
+    fetch('/api/content/watching').then(r => r.ok ? r.json() : null).then(d => {
+      const list = (d && d.watching) || []; if (!list.length) return;
+      const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      const LABEL = { watching: 'Watching', paused: 'On hold', done: 'Finished' };
+      document.getElementById('watch-list').replaceChildren(...list.map(w => {
+        const li = mk('li', `watch-item is-${w.status}`);
+        const head = mk('p', 'watch-head'); head.append(mk('b', '', w.title), mk('span', 'watch-badge', LABEL[w.status] || 'Watching'));
+        li.append(head);
+        if (w.ep || w.total) li.append(mk('p', 'watch-ep', w.status === 'done' && w.total ? `All ${w.total} episodes` : `Episode ${w.ep || 0}${w.total ? ` of ${w.total}` : ''}`));
+        if (w.total) {
+          const bar = mk('div', 'watch-bar'); bar.setAttribute('role', 'img'); const pct = Math.round(((w.status === 'done' ? w.total : w.ep) / w.total) * 100);
+          bar.setAttribute('aria-label', `${pct}% watched`); const fill = mk('i'); fill.style.width = `${pct}%`; bar.append(fill); li.append(bar);
+        }
+        if (w.note) li.append(mk('p', 'watch-note', w.note));
+        return li;
+      }));
+      document.getElementById('watching').hidden = false;
+    }).catch(() => {});
 
     // Game backlog (dashboard: Content -> Game backlog): hidden until there's at least one
     fetch('/api/content/backlog').then(r => r.ok ? r.json() : null).then(d => {

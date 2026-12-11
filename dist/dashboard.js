@@ -428,6 +428,11 @@
       F('status', 'Where it\u2019s at', 'select', { options: [['playing', 'Playing now'], ['next', 'Up next'], ['beaten', 'Beaten'], ['dropped', 'Dropped']] }),
       F('game', 'Game', 'text', { max: 60, required: true }), F('note', 'Note (optional, like \u201cchat picked this\u201d)', 'text', { max: 140 }),
     ] },
+    watching: { note: 'The \u201cCurrently watching\u201d row on the Shelf page: anime (or shows) you\u2019re watching, with the episode you\u2019re on. Bump the episode number as you go; the progress bar updates on its own. Hidden until you add one.', fields: [
+      F('status', 'Status', 'select', { options: [['watching', 'Watching'], ['paused', 'On hold'], ['done', 'Finished']] }),
+      F('title', 'Show', 'text', { max: 80, required: true }), F('ep', 'Episode you\u2019re on', 'text', { max: 4 }), F('total', 'Total episodes (optional)', 'text', { max: 4 }),
+      F('note', 'Note (optional, like \u201cno spoilers please\u201d)', 'text', { max: 120 }),
+    ] },
     gear: { note: 'The Gear page: what you stream with. Pick a section for each item. Links are optional (a store or product page). Nothing shows until you switch the page on below.', fields: [
       F('group', 'Section', 'select', { options: [['stream', 'Streaming (camera, capture, lights)'], ['audio', 'Audio (mic, headphones)'], ['pc', 'PC'], ['vtuber', 'VTuber setup'], ['desk', 'Desk & extras'], ['car', 'In the car']] }),
       F('name', 'What it is', 'text', { max: 80, required: true }), F('note', 'Note (optional, like why you like it)', 'text', { max: 200 }), F('link', 'Link (https://..., optional)', 'text', { max: 300 }),
@@ -437,7 +442,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. Clip of the Month)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { watching: 'watching', approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
   let kind = 'pinned', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');

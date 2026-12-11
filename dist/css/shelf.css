@@ -45,3 +45,11 @@
 .rec-badge{ padding: 0.05rem 0.5rem; background: var(--mustard); color: var(--ink); font-family: var(--typed); font-size: 0.8rem; }
 .is-played .rec-badge{ background: var(--teal, #3f8f8c); color: var(--paper); }
 .is-nope .rec-badge{ background: var(--red); color: var(--paper); }
+.watch-list{ display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.8rem; margin: 0.8rem 0 0; padding: 0; list-style: none; }
+.watch-item{ padding: 0.8rem 0.9rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 5px solid var(--mustard); }
+.watch-item.is-paused{ border-top-color: var(--paper-dim); }
+.watch-head b{ font-family: var(--display); font-weight: 400; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.watch-badge{ padding: 0.05rem 0.5rem; background: var(--mustard); color: var(--ink); font-family: var(--typed); font-size: 0.8rem; }
+.is-paused .watch-badge{ background: var(--paper-dim); }
+.watch-bar{ height: 0.55rem; margin-top: 0.4rem; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--line); }
+.watch-bar i{ display: block; height: 100%; background: var(--mustard); }

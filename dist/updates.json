@@ -3,6 +3,12 @@
   "updates": [
     {
       "date": "2026-12-11",
+      "title": "Word search and Currently watching",
+      "text": "Every Dispatch issue now has a word search made from that month on the ship. The Shelf has a new Currently watching row, with how far along I am in each show.",
+      "link": "/dispatch/"
+    },
+    {
+      "date": "2026-12-11",
       "title": "Recommend a game",
       "text": "Think there's a game I'd love? Recommend it on the Shelf. Answered ones show up there, and the good ones go straight into the backlog.",
       "link": "/shelf/#recs"

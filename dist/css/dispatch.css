@@ -1,4 +1,8 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.sh-card.is-found{ background: var(--paper); border: 2px solid var(--paper); box-shadow: 6px 6px 0 var(--mustard); }
+.sh-card.is-found .sh-more summary{ color: var(--red); }
+.sh-card.is-found .sh-more a{ color: var(--red); }
+.sh-card.is-found .sh-stamp{ display: block; }
 .dp-paper{ max-width: 60rem; margin: 0 auto; padding: 1.6rem 1.8rem 2rem; background: #efe6d2; color: #1d1915; box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.5); }
 .dp-paper p, .dp-paper li, .dp-paper b, .dp-paper span, .dp-paper h1, .dp-paper h2{ color: #1d1915; }
 .dp-paper .dp-k{ color: var(--red); }
@@ -49,3 +53,20 @@
 .dp-write .dp-to label{ display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
 .dp-to input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
 .dp-pluto p:first-child i{ font-family: var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.03em; }
+.dp-puzzle{ margin-top: 0.4rem; padding-top: 0.8rem; border-top: 2px solid #1d1915; }
+.dp-puzzle h2{ margin: 0 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; }
+.dp-paper .dp-ws-how{ margin: 0 0 0.8rem; font-size: 0.95rem; }
+.dp-ws{ display: grid; grid-template-columns: minmax(0, 26rem) minmax(10rem, 1fr); gap: 1.2rem; align-items: start; }
+.dp-ws-grid{ display: grid; grid-template-columns: repeat(var(--n, 12), 1fr); border: 2px solid #1d1915; background: #f7f0df; }
+.dp-ws-cell{ aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-right: 1px solid rgba(29, 25, 21, 0.15); border-bottom: 1px solid rgba(29, 25, 21, 0.15); background: none; color: #1d1915; font: 400 clamp(0.8rem, 2.6vw, 1.1rem) var(--typed); cursor: pointer; touch-action: manipulation; }
+.dp-ws-cell:hover{ background: rgba(227, 169, 47, 0.25); }
+.dp-ws-cell:focus-visible{ outline: 3px solid var(--red); outline-offset: -3px; }
+.dp-ws-cell.is-found{ background: rgba(227, 169, 47, 0.55); font-weight: 700; }
+.dp-ws-cell.is-start{ background: var(--red); color: #fff; }
+.dp-paper .dp-ws-h{ margin: 0 0 0.3rem; font-family: var(--typed); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--red); }
+.dp-ws-words{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin: 0; padding: 0; list-style: none; }
+.dp-paper .dp-ws-words li{ font-family: var(--typed); font-size: 0.95rem; }
+.dp-paper .dp-ws-words li.is-found{ text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; opacity: 0.6; }
+.dp-paper .dp-ws-msg{ margin: 0.7rem 0 0; min-height: 1.4em; font-family: var(--typed); font-size: 0.9rem; color: #4a2a20; }
+@media (max-width: 640px){.dp-ws{ grid-template-columns: 1fr; }}
+@media print{.dp-ws-cell{ background: none !important; color: #1d1915 !important; font-weight: 400 !important; }.dp-ws-how, .dp-ws-msg{ display: none; }}

@@ -1294,3 +1294,25 @@ test('game recommendations: private until answered, duplicates counted, "added" 
   await A.post('/api/admin/recs', { action: 'delete', id: r.id });
   await A.post('/api/admin/content', { key: 'backlog', data: backlog.filter(g => g.game !== 'Outer Wilds') });
 });
+
+test('Dispatch word search: the same month makes the same puzzle, and every word is really in the grid', async () => {
+  const { wordSearch } = await import('../lib/dispatch.js');
+  const a = wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'XSSY', 'STREAM', 'ENGINE']);
+  assert.deepEqual(a, wordSearch('ws2026-12', ['Fallout 4', 'R.E.P.O.', 'The Long Dark', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'XSSY', 'STREAM', 'ENGINE']));
+  assert.equal(a.rows.length, 12); assert.ok(a.rows.every(r => /^[A-Z]{12}$/.test(r)));
+  assert.ok(a.words.length >= 8 && a.words.length <= 10);
+  for (const x of a.words) assert.equal([...x.w].map((_, i) => a.rows[x.r + x.dr * i][x.c + x.dc * i]).join(''), x.w);
+  assert.ok(a.words.some(x => x.w === 'FALLOUT') && a.words.some(x => x.w === 'REPO'));
+  const d = (await S.visitor().get('/api/dispatch')).json;
+  assert.ok(d.puzzle.words.length >= 5);
+});
+
+test('Currently watching: saved from the dashboard, cleaned, shown on the Shelf', async () => {
+  const r = await A.post('/api/admin/content', { key: 'watching', data: [{ title: 'Cowboy <b>Bebop</b>', ep: '30', total: '26', status: 'watching' }, { title: 'Frieren', ep: 'ep 7', status: 'nope' }, { title: '' }] });
+  assert.equal(r.status, 200);
+  const w = (await S.visitor().get('/api/content/watching')).json.watching;
+  assert.equal(w.length, 2);
+  assert.equal(w[0].ep, 26, 'never past the last episode'); assert.ok(!w[0].title.includes('<'));
+  assert.deepEqual(w[1], { status: 'watching', title: 'Frieren', ep: 7, total: 0, note: '' });
+  await A.post('/api/admin/content', { key: 'watching', data: [] });
+});
