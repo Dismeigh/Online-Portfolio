@@ -1481,3 +1481,19 @@ test('Game library extras: longest stream, rank badges, and the Ghost tracker on
   await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
   await S.db.prepare("DELETE FROM ghost_rounds WHERE ghost = 'Goryo' AND at = ?").bind(t1 + h).run();
 });
+
+test('Game library: your own stat lines per game, cleaned and shown on its page', async () => {
+  const start = Date.parse('2026-12-09T00:00:00Z');
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ [new Date(start).toISOString()]: { day: '2026-12-08', segs: [{ game: 'Stat Test Wasteland', from: start, to: start + 7 * 3600000 }] } })).run();
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/games', { action: 'stats', key: 'Stat Test Wasteland', stats: [{ label: 'Level', value: '42' }] })).status));
+  const many = Array.from({ length: 12 }, (_, i) => ({ label: `Stat ${i}`, value: String(i) }));
+  const r = await A.post('/api/admin/games', { action: 'stats', key: 'Stat Test Wasteland', stats: [{ label: 'Courier level', value: '42' }, { label: 'Ending', value: '<i>NCR</i>' }, { label: '', value: 'skipped' }, ...many] });
+  assert.equal(r.status, 200);
+  const row = r.json.games.find(g => g.name === 'Stat Test Wasteland');
+  assert.equal(row.stats.length, 8, 'up to 8'); assert.ok(!JSON.stringify(row.stats).includes('<'));
+  const page = (await S.visitor().get('/api/games?slug=stat-test-wasteland')).json;
+  assert.deepEqual(page.stats[0], { label: 'Courier level', value: '42' });
+  await A.post('/api/admin/games', { action: 'stats', key: 'Stat Test Wasteland', stats: [] });
+  assert.deepEqual((await S.visitor().get('/api/games?slug=stat-test-wasteland')).json.stats, []);
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'games:prefs')").run();
+});

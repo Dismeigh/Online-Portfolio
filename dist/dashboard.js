@@ -669,12 +669,16 @@
         <div class="gm-body">
           <div class="gm-line"><label>Add off-stream hours<input type="number" min="0.5" max="200" step="0.5" inputmode="decimal" data-gm-hours placeholder="5"></label><button type="button" class="dash-btn dash-small dash-primary" data-gm="addHours">Add</button>${g.offHours ? `<button type="button" class="dash-btn dash-small" data-gm="clearHours">Clear off-stream hours</button>` : ''}</div>
           <div class="gm-line"><label>Why I play it <span class="dash-meta">(optional, top of its page)</span><input maxlength="200" data-gm-note value="${esc(g.note)}" placeholder="The Mojave never gets old."></label><button type="button" class="dash-btn dash-small" data-gm="note">Save</button></div>
+          <div class="gm-stats"><p class="gm-stats-h">Game stats on its page <span class="dash-meta">(your own, like &ldquo;Courier level: 42&rdquo; or &ldquo;Ending: NCR&rdquo;; up to 8)</span></p>
+            <div data-gm-statlist>${(g.stats.length ? g.stats : [{ label: '', value: '' }]).map(gmStatRow).join('')}</div>
+            <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-gm="addStat">Add a stat</button><button type="button" class="dash-btn dash-small dash-primary" data-gm="stats">Save stats</button></div></div>
           ${g.streams ? `<div class="gm-line"><label>Same game as<select data-gm-into><option value="">Pick one…</option>${others(g)}</select></label><button type="button" class="dash-btn dash-small" data-gm="merge">Merge</button></div>` : ''}
           ${d.merged[g.key] ? `<p class="dash-note">Merged into another game. <button type="button" class="dash-btn dash-small" data-gm="unmerge">Undo</button></p>` : ''}
           <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-gm="${g.hidden ? 'show' : 'hide'}">${g.hidden ? 'Show its page again' : 'Hide its page'}</button></div>
         </div></details></li>`;
     }).join('') : '<li class="dash-note">No streamed games yet. They show up here after your first stream.</li>';
   }
+  function gmStatRow(x) { return `<div class="gm-stat"><input maxlength="40" data-st-label placeholder="Courier level" value="${esc(x.label)}" aria-label="Stat name"><input maxlength="60" data-st-value placeholder="42" value="${esc(x.value)}" aria-label="Value"><button type="button" class="wp-x" data-gm="rmStat" aria-label="Remove this stat">&times;</button></div>`; }
   async function loadGames() { const { status, data } = await api('games'); if (status === 200) { gm = data; drawGames(); } }
   const gmSend = async (body, done) => {
     const { status, data } = await api('games', body);
@@ -687,6 +691,9 @@
     const b = e.target.closest('[data-gm]'); if (!b) return;
     const row = b.closest('[data-key]'), key = row.dataset.key, name = row.dataset.name, act = b.dataset.gm;
     if (act === 'addHours') { const h = Number(row.querySelector('[data-gm-hours]').value); if (!(h > 0)) return flash($('gm-msg'), 'Type how many hours, like 2 or 1.5.'); return gmSend({ action: 'addHours', key, name, hours: h }, `Added ${h} off-stream hour${h === 1 ? '' : 's'} to ${name}.`); }
+    if (act === 'addStat') { const l = row.querySelector('[data-gm-statlist]'); if (l.children.length >= 8) return flash($('gm-msg'), 'Up to 8 stats per game.'); l.insertAdjacentHTML('beforeend', gmStatRow({ label: '', value: '' })); l.lastElementChild.querySelector('input').focus(); return; }
+    if (act === 'rmStat') { b.closest('.gm-stat').remove(); return; }
+    if (act === 'stats') { const stats = [...row.querySelectorAll('.gm-stat')].map(x => ({ label: x.querySelector('[data-st-label]').value, value: x.querySelector('[data-st-value]').value })); return gmSend({ action: 'stats', key, stats }, `Saved ${name}’s stats.`); }
     if (act === 'clearHours') return gmSend({ action: 'setHours', key, name, hours: 0 }, `Cleared off-stream hours for ${name}.`);
     if (act === 'note') return gmSend({ action: 'note', key, note: row.querySelector('[data-gm-note]').value }, 'Saved.');
     if (act === 'merge') { const into = row.querySelector('[data-gm-into]').value; if (!into) return flash($('gm-msg'), 'Pick the game it should join.'); return gmSend({ action: 'merge', key, into }, `Merged ${name}.`); }

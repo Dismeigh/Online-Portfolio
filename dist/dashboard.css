@@ -559,3 +559,6 @@
 .gm-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin: 0.4rem 0; }
 .gm-line label { flex: 1 1 14rem; }
 .gm-add { margin-top: 1rem; }
+.gm-stats { margin: 0.6rem 0; padding: 0.6rem; border: 1px dashed #4a4038; }
+.gm-stats-h { margin: 0 0 0.4rem; font-weight: 600; }
+.gm-stat { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.4rem; margin-bottom: 0.4rem; align-items: center; }
