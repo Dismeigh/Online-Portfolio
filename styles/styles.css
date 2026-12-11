@@ -4767,3 +4767,15 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 /* Game names that have a Game library page (gamelinks.js) */
 .game-link { color: inherit; text-decoration: underline; text-decoration-color: var(--mustard); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .game-link:hover { color: var(--mustard); }
+
+/* Game library: rank badges and game-specific extras */
+.gl-badges { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gl-badge { padding: 0.1rem 0.5rem; border: 2px solid var(--mustard); color: var(--mustard); font-family: var(--typed); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.gl-badge.is-chat-favorite { border-color: var(--red); color: #ff9b8a; }
+.gl-badge.is-deadliest { border-color: var(--paper-dim); color: var(--paper); }
+.gl-badge.is-marathon { border-color: var(--teal); color: #8fd1cd; }
+.split-main .g-badges { margin: 0.4rem 0 0; }
+.g-extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.6rem; margin: 0.4rem 0 0; }
+.g-extras div { padding: 0.6rem 0.75rem; background: var(--ink-2); border: 2px solid var(--line); }
+.g-extras dt { font-family: var(--typed); font-size: 0.78rem; text-transform: uppercase; color: var(--paper-dim); }
+.g-extras dd { margin: 0.2rem 0 0; font-family: var(--display); font-size: 1.3rem; color: var(--paper); }

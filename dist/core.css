@@ -1273,3 +1273,4 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .split-main .g-more, .split-main .g-back{ margin-top: 0.6rem; font-family: var(--typed); }
 .game-link{ color: inherit; text-decoration: underline; text-decoration-color: var(--mustard); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .game-link:hover{ color: var(--mustard); }
+.split-main .g-badges{ margin: 0.4rem 0 0; }

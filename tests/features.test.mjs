@@ -1459,3 +1459,25 @@ test('Game library: streamed games get a page at 6 hours (stream + off-stream), 
   await A.post('/api/admin/games', { action: 'setHours', key: 'Lantern Test Quest', hours: 0 });
   await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'games:prefs')").run();
 });
+
+test('Game library extras: longest stream, rank badges, and the Ghost tracker on the Phasmophobia page', async () => {
+  const h = 3600000, t0 = Date.parse('2026-12-06T00:00:00Z'), t1 = Date.parse('2026-12-08T00:00:00Z');
+  const timed = {
+    [new Date(t0).toISOString()]: { day: '2026-12-05', segs: [{ game: 'Phasmophobia', from: t0, to: t0 + 3 * h }] },
+    [new Date(t1).toISOString()]: { day: '2026-12-07', segs: [{ game: 'Phasmophobia', from: t1, to: t1 + 4 * h }, { game: 'Badge Test Racer', from: t1 + 4 * h, to: t1 + 10 * h }] },
+  };
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify(timed)).run();
+  await S.db.prepare("INSERT INTO ghost_rounds (at, ghost, guess, chat_top) VALUES (?, 'Goryo', 'Goryo', 'Goryo')").bind(t1 + h).run();
+  const v = S.visitor(), lib = (await v.get('/api/games')).json.games;
+  const phas = lib.find(g => g.name === 'Phasmophobia'), racer = lib.find(g => g.name === 'Badge Test Racer');
+  assert.ok(phas && racer, 'both have 6+ hours');
+  assert.deepEqual(phas.badges.map(b => b.id), ['most-played'], '7 h beats 6 h');
+  assert.deepEqual(racer.badges.map(b => b.id), ['marathon'], 'a 6 h single stream beats 4 h');
+  const page = (await v.get(`/api/games?slug=${phas.slug}`)).json;
+  assert.equal(page.longest.minutes, 240); assert.equal(page.longest.day, '2026-12-07');
+  assert.equal(page.extras.title, 'Ghost desk');
+  assert.ok(page.extras.items.some(([k]) => k === 'Ghost hunts'));
+  assert.equal((await v.get(`/api/games?slug=${racer.slug}`)).json.extras, null, 'other games have no ghost desk');
+  await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
+  await S.db.prepare("DELETE FROM ghost_rounds WHERE ghost = 'Goryo' AND at = ?").bind(t1 + h).run();
+});

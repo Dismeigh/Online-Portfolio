@@ -15,9 +15,11 @@
   fetch(`/api/games?slug=${slug}`).then(r => (r.ok ? r.json() : null)).then(g => {
     if (!g?.name) return gone();
     $('g-name').textContent = g.name;
+    if (g.badges?.length) $('g-name').insertAdjacentHTML('afterend', `<p class="gl-badges g-badges">${g.badges.map(b => `<span class="gl-badge is-${esc(b.id)}">${esc(b.label)}</span>`).join('')}</p>`);
     $('g-sub').textContent = g.note || (g.first ? `First streamed ${day(g.first)}${g.last && g.last !== g.first ? `, most recently ${day(g.last)}` : ''}.` : '');
     const stat = (n, l) => `<div class="g-stat"><b>${n}</b><span>${l}</span></div>`;
     $('g-stats').innerHTML = stat(g.hours, 'hours in all') + stat(g.streams, `stream${g.streams === 1 ? '' : 's'}`) + (g.offHours ? stat(g.streamHours, 'on stream') + stat(g.offHours, 'off stream') : '')
+      + (g.longest?.minutes ? stat(hm(g.longest.minutes), 'longest stream') : '')
       + (g.choiceWins ? stat(g.choiceWins, `Your Choice win${g.choiceWins === 1 ? '' : 's'}`) : '') + (g.deaths ? stat(g.deaths.total, 'deaths') : '');
     const B = [];
     if (g.verdict || g.backlog) {
@@ -28,6 +30,8 @@
     if (g.choices?.length) B.push(box('choice', 'Your Choice', `<ul class="g-list">${g.choices.map(c => `<li>Chat picked it${c.pct ? ` with <b>${c.pct}%</b> of the vote` : ''}${c.against?.length ? ` over ${esc(c.against.join(', '))}` : ''} <span class="g-when">${esc(new Date(c.ended).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))}</span></li>`).join('')}</ul>`));
     if (g.quotes?.length) B.push(box('quotes', 'Said on stream', `<ul class="g-quotes">${g.quotes.map(q => `<li><blockquote>&ldquo;${esc(q.text)}&rdquo;</blockquote>${q.context ? `<p class="g-when">${esc(q.context)}</p>` : ''}</li>`).join('')}</ul><p class="g-more"><a href="/lore/#quotes">The whole Quote Board &rarr;</a></p>`));
     if (g.lore?.length) B.push(box('lore', 'Channel lore', `<dl class="g-lore">${g.lore.map(e => `<dt>${esc(e.term)}</dt><dd>${esc(e.what)}</dd>`).join('')}</dl>`));
+    if (g.extras?.items?.length) B.push(box('extras', esc(g.extras.title), `<dl class="g-extras">${g.extras.items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${/^\/[a-z0-9/-]*$/.test(g.extras.link || '') ? `<p class="g-more"><a href="${g.extras.link}">${esc(g.extras.linkText || 'More')} &rarr;</a></p>` : ''}`));
+    if (g.longest?.minutes && g.nights?.length > 1) B.push(box('longest', 'Marathon', `<p>Longest stream: <b>${esc(hm(g.longest.minutes))}</b> on ${esc(day(g.longest.day))}.</p>`));
     if (g.deaths) B.push(box('deaths', 'Casualty report', `<p>${g.deaths.total} deaths across ${g.deaths.runs} run${g.deaths.runs === 1 ? '' : 's'}. Worst run: <b>${g.deaths.worst}</b>.</p>`));
     $('g-body').innerHTML = B.join('');
   }).catch(gone);

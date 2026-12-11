@@ -18,3 +18,8 @@
 .gl-hours{ margin-top: auto; font-family: var(--typed); }
 .gl-hours b{ font-family: var(--display); font-weight: 400; font-size: 1.8rem; color: var(--mustard); }
 .gl-meta{ font-family: var(--typed); font-size: 0.82rem; color: var(--paper-dim); }
+.gl-badges{ display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.gl-badge{ padding: 0.1rem 0.5rem; border: 2px solid var(--mustard); color: var(--mustard); font-family: var(--typed); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.gl-badge.is-chat-favorite{ border-color: var(--red); color: #ff9b8a; }
+.gl-badge.is-deadliest{ border-color: var(--paper-dim); color: var(--paper); }
+.gl-badge.is-marathon{ border-color: var(--teal); color: #8fd1cd; }

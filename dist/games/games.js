@@ -15,6 +15,7 @@
     list = [...list].sort(sort === 'az' ? (a, b) => a.name.localeCompare(b.name) : sort === 'recent' ? (a, b) => (b.last || '').localeCompare(a.last || '') : (a, b) => b.hours - a.hours);
     $('gl-grid').innerHTML = list.map(g => `<li class="gl-card"><a href="/games/${esc(g.slug)}/">
       <span class="gl-name">${esc(g.name)}</span>
+      ${(g.badges || []).length ? `<span class="gl-badges">${g.badges.map(b => `<span class="gl-badge is-${esc(b.id)}">${esc(b.label)}</span>`).join('')}</span>` : ''}
       ${g.status || g.choiceWins ? `<span class="gl-tags">${g.status ? `<span class="gl-tag is-${esc(g.status)}">${esc(STATUS[g.status] || '')}</span>` : ''}${g.choiceWins ? `<span class="gl-tag is-choice">Your Choice winner</span>` : ''}</span>` : ''}
       <span class="gl-hours"><b>${g.hours}</b> hours</span>
       <span class="gl-meta">${g.streams} stream${g.streams === 1 ? '' : 's'}${g.last ? ` &middot; last played ${esc(when(g.last))}` : ''}</span>
