@@ -25,6 +25,9 @@
        /overlay/?w=ghost   Ghost guessing strip   (suggested 440 x 130 in the top-left corner; shows chat's top ghost guesses while
                            guessing is open, one line once it locks, and the result for 10 seconds after a round is logged.
                            Hidden otherwise. Reads public chat (read-only). &test=1 previews it)
+       /overlay/?w=previously "Previously on" slideshow for the starting-soon scene (1920 x 1080): recaps the last stream with
+                           only the slides that fit it (games, Pluto's diary, length and new crew, Your Choice winner, ghost
+                           hunts if there were any) and what's up next. &secs=6-30 sets time per slide (9), &test=1 previews it
        Add &bg=1 for a solid background instead of see-through. Public info only; nothing here is counted or tracked. -->
   <style>
     :root { --ink: #14110f; --ink-2: #1d1916; --paper: #efe6d2; --dim: #cfc4ad; --mustard: #e3a92f; --red: #b73b2c; --teal: #3f8f8c; }
@@ -107,6 +110,23 @@
     .ov-ghost.result { border-left-color: var(--mustard); animation: tipIn 0.6s cubic-bezier(.2, 1.4, .4, 1); }
     .ov-ghost.result .t { margin-top: 4px; font-size: 32px; }
     .ov-ghost .tick { animation: pop 0.6s ease; }
+    /* "Previously on" slideshow */
+    .pv { position: fixed; inset: 0; display: grid; place-items: center; }
+    .pv-card { position: relative; width: min(1320px, 86vw); min-height: 520px; padding: 56px 72px 64px; background: rgba(20, 17, 15, 0.9); border: 3px solid rgba(239, 230, 210, 0.22); border-top: 12px solid var(--mustard); box-shadow: 14px 14px 0 rgba(0, 0, 0, 0.55); }
+    .pv-slide { position: absolute; inset: 56px 72px 64px; display: grid; align-content: center; gap: 18px; opacity: 0; transform: translateX(40px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .pv-slide.on { opacity: 1; transform: none; }
+    .pv-k { justify-self: start; padding: 4px 16px 1px; background: var(--mustard); color: var(--ink); font: 400 30px/1.3 Anton, Impact, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; transform: rotate(-1.5deg); }
+    .pv-big { margin: 0; font: 400 104px/1 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+    .pv-big.mid { font-size: 76px; }
+    .pv-sub { margin: 0; font: 600 34px/1.35 "Work Sans", sans-serif; color: var(--dim); }
+    .pv-sub b { color: var(--mustard); }
+    .pv-diary { margin: 0; font: 400 40px/1.45 "Special Elite", monospace; color: var(--paper); }
+    .pv-sign { margin: 0; font: 400 26px "Special Elite", monospace; color: var(--dim); }
+    .pv-dots { position: absolute; left: 72px; bottom: 24px; display: flex; gap: 10px; }
+    .pv-dots i { width: 34px; height: 6px; background: rgba(239, 230, 210, 0.2); }
+    .pv-dots i.on { background: var(--mustard); }
+    .pv-site { position: absolute; right: 72px; bottom: 18px; font: 400 24px "Special Elite", monospace; color: var(--dim); }
+    @media (prefers-reduced-motion: reduce) { .pv-slide { transition: opacity 0.4s; transform: none; } }
     @keyframes pop { 0% { transform: scale(0.96); } 50% { transform: scale(1.02); } 100% { transform: none; } }
   </style>
 </head>
@@ -515,9 +535,57 @@
       poll(); setInterval(poll, 3000); setInterval(draw, 1000); connect(); draw();
     }
 
+    // "Previously on" slideshow (starting-soon scene). Slides are built from what the last stream actually had, so a
+    // stream with no ghost hunts never shows a ghost slide. Refreshes every 5 minutes.
+    function previously() {
+      const secs = Math.min(30, Math.max(6, Number(q.get('secs')) || 9)), test = q.get('test') === '1';
+      const wrap = document.createElement('div'); wrap.className = 'pv'; wrap.innerHTML = '<div class="pv-card"><div class="pv-dots"></div><span class="pv-site">denizen-dismeigh.com</span></div>'; document.body.append(wrap);
+      const card = wrap.querySelector('.pv-card');
+      const dayName = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+      const clock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York', timeZoneName: 'short' }).replace(':00', '');
+      const long = m => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
+      const slide = (k, big, sub = '', mid = false) => `<div class="pv-slide"><span class="pv-k">${k}</span>${big ? `<p class="pv-big${mid ? ' mid' : ''}">${big}</p>` : ''}${sub}</div>`;
+      function build(d) {
+        const S = [];
+        S.push(slide('Previously on', 'Dismeigh', d.day ? `<p class="pv-sub">Last time on the ship: <b>${esc(dayName(d.day))}</b></p>` : '<p class="pv-sub">Welcome aboard. Grab a seat.</p>'));
+        if (!d.day) { /* no past stream known yet: skip straight to what's next */ }
+        else {
+          if (d.games.length) S.push(slide('Last time we played', esc(d.games.join(' + ')), d.title ? `<p class="pv-sub">&ldquo;${esc(d.title)}&rdquo;</p>` : '', d.games.join(' + ').length > 22));
+          else if (d.title) S.push(slide('Last time on stream', esc(d.title), '', true));
+          if (d.choice) S.push(slide('Your Choice', `Chat picked ${esc(d.choice.winner)}`, '<p class="pv-sub">You voted. It got played.</p>', true));
+          if (d.ghosts) { const g = d.ghosts; S.push(slide('Ghost hunts', g.guessed ? `${g.right} of ${g.guessed} called` : `${g.hunts} hunt${g.hunts === 1 ? '' : 's'}`,
+            `<p class="pv-sub">${g.hunts} hunt${g.hunts === 1 ? '' : 's'}${g.chat ? ` &middot; chat got <b>${g.chatRight} of ${g.chat}</b>` : ''} &middot; last ghost: <b>${esc(g.last)}</b></p>`)); }
+          const bits = [d.follows ? `<b>+${d.follows}</b> follow${d.follows === 1 ? '' : 's'}` : '', d.subs ? `<b>${d.subs}</b> new sub${d.subs === 1 ? '' : 's'}` : ''].filter(Boolean);
+          if (d.minutes >= 10 || bits.length) S.push(slide(bits.length ? 'New crew' : 'On air', d.minutes >= 10 ? `${long(d.minutes)} on air` : 'Welcome aboard!', bits.length ? `<p class="pv-sub">${bits.join(' &middot; ')}${d.minutes >= 10 ? ' &middot; welcome aboard!' : ''}</p>` : ''));
+          if (d.diary) S.push(`<div class="pv-slide"><span class="pv-k">From Pluto&rsquo;s diary</span><p class="pv-diary">${esc(d.diary)}</p><p class="pv-sign">&mdash; Pluto, ship&rsquo;s cat</p></div>`);
+        }
+        if (d.vote) S.push(slide('Vote now', esc(d.vote.prompt), `<p class="pv-sub">${d.vote.options.map(esc).join(' &middot; ')}</p><p class="pv-sub">Vote at <b>denizen-dismeigh.com/vote</b></p>`, true));
+        if (d.tonight) S.push(slide('Up next', esc(d.tonight.title), `<p class="pv-sub">Starting at <b>${esc(clock(d.tonight.start))}</b></p>`, d.tonight.title.length > 22));
+        return S;
+      }
+      let slides = [], i = 0, timer = 0;
+      function show(n) {
+        const els = card.querySelectorAll('.pv-slide'); if (!els.length) return;
+        i = n % els.length; els.forEach((el, k) => el.classList.toggle('on', k === i));
+        card.querySelectorAll('.pv-dots i').forEach((el, k) => el.classList.toggle('on', k === i));
+      }
+      function render(d) {
+        const html = build(d).join(''); if (html === slides) return; slides = html;
+        card.querySelectorAll('.pv-slide').forEach(el => el.remove());
+        card.insertAdjacentHTML('afterbegin', html);
+        card.querySelector('.pv-dots').innerHTML = card.querySelectorAll('.pv-slide').length > 1 ? [...card.querySelectorAll('.pv-slide')].map(() => '<i></i>').join('') : '';
+        show(0); clearInterval(timer); timer = setInterval(() => show(i + 1), secs * 1000);
+      }
+      const sample = { day: '2026-12-04', games: ['R.E.P.O.'], title: 'Your Choice night: chat picked, I suffer', minutes: 192, follows: 3, subs: 1, choice: { winner: 'R.E.P.O.' }, ghosts: null,
+        diary: 'Woke up on the warm router. The captain played R.E.P.O. for chat and screamed twice. I napped through both.', vote: null, tonight: { title: 'Phasmophobia with the crew', start: new Date(Date.now() + 1800000).toISOString() } };
+      async function load() { const d = test ? sample : await get('/api/previously'); if (d) render(d); }
+      load(); if (!test) setInterval(load, 300000);
+    }
+
     if (w === 'cat') cat();
     else if (w === 'credits') credits();
     else if (w === 'ghost') ghost();
+    else if (w === 'previously') previously();
     else if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
     else if (w === 'tips') { if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }); next(); } tips(); setInterval(tips, 10000); }
     else if (w === 'log') { log(); setInterval(log, 30000); setInterval(() => { at++; showLog(); }, 9000); }

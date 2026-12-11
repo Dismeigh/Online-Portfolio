@@ -969,3 +969,27 @@ test('ghost tracker: window, logging with chat guesses, scoring, leaderboard, hi
   assert.match(lg.headers.get('Content-Security-Policy'), /wss:\/\/irc-ws\.chat\.twitch\.tv/, 'the logger may read chat');
   assert.doesNotMatch((await fetch(S.url + '/ghosts/')).headers.get('Content-Security-Policy'), /irc-ws/, 'the public page may not');
 });
+
+test('"Previously on": recaps the last stream before today, ghost slide only when there were hunts, no viewer counts', async () => {
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const y = et(Date.now() - 86400000);
+  const set = (k, v) => S.db.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v).run();
+  const live = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'cat:live'").first())?.value || '[]');
+  await set('cat:live', JSON.stringify([...new Set([...live, y])]));
+  const info = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'cat:streaminfo'").first())?.value || '{}');
+  info[y] = { games: ['R.E.P.O.'], title: 'Chat picked, I suffer' }; await set('cat:streaminfo', JSON.stringify(info));
+  await A.post('/api/admin/streamstats', { action: 'save', day: y, title: 'x', minutes: 192, avg: 6, peak: 11, follows: 3, subs: 1 });
+  let d = (await S.visitor().get('/api/previously')).json;
+  assert.equal(d.day, y); assert.deepEqual(d.games, ['R.E.P.O.']); assert.equal(d.minutes, 192); assert.equal(d.follows, 3); assert.equal(d.subs, 1);
+  assert.ok(d.diary.length > 20, 'Pluto’s diary page for that day');
+  assert.equal(d.ghosts, null, 'no ghost hunts that night, no ghost slide');
+  assert.ok(!('avg' in d) && !('peak' in d) && !JSON.stringify(d).includes('"peak"'), 'viewer counts stay private');
+  // A night with ghost hunts
+  const { ghostTables } = await import('../lib/ghosts.js'); await ghostTables(S.db);
+  const noon = Date.parse(`${y}T17:00:00Z`);
+  await S.db.prepare("INSERT INTO ghost_rounds (at, ghost, guess, chat_top) VALUES (?, 'Demon', 'Demon', 'Oni'), (?, 'Jinn', 'Wraith', 'Jinn')").bind(noon, noon + 600000).run();
+  d = (await S.visitor().get('/api/previously')).json;
+  assert.deepEqual(d.ghosts, { hunts: 2, guessed: 2, right: 1, chat: 2, chatRight: 1, last: 'Jinn' });
+  const ov = await (await fetch(S.url + '/overlay/?w=previously')).text();
+  assert.match(ov, /function previously\(\)/);
+});
