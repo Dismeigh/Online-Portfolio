@@ -28,6 +28,9 @@
     }
     if (g.nights?.length) B.push(box('nights', 'Stream history', `<ol class="g-nights">${g.nights.map(n => `<li><span>${esc(day(n.day))}</span><span>${n.minutes ? esc(hm(n.minutes)) : ''}</span></li>`).join('')}</ol>`));
     if (g.choices?.length) B.push(box('choice', 'Your Choice', `<ul class="g-list">${g.choices.map(c => `<li>Chat picked it${c.pct ? ` with <b>${c.pct}%</b> of the vote` : ''}${c.against?.length ? ` over ${esc(c.against.join(', '))}` : ''} <span class="g-when">${esc(new Date(c.ended).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }))}</span></li>`).join('')}</ul>`));
+    const clipOk = u => /^\/(api\/clipfile\?slot=\d&(poster=1&)?v=\d+|assets\/clips\/clip-0\d(-poster\.webp)?(\.mp4)?\?v=\d+)$/.test(u || '');
+    const clips = (g.clips || []).filter(c => clipOk(c.src));
+    if (clips.length) B.push(box('clips', 'Clips', `<ul class="g-clips">${clips.map(c => `<li><video controls muted playsinline preload="none"${clipOk(c.poster) ? ` poster="${esc(c.poster)}"` : ''} aria-label="${esc(c.label || `${g.name} clip`)}"><source src="${esc(c.src)}"></video>${c.label ? `<p class="g-when">${esc(c.label)}</p>` : ''}</li>`).join('')}</ul>`));
     if (g.quotes?.length) B.push(box('quotes', 'Said on stream', `<ul class="g-quotes">${g.quotes.map(q => `<li><blockquote>&ldquo;${esc(q.text)}&rdquo;</blockquote>${q.context ? `<p class="g-when">${esc(q.context)}</p>` : ''}</li>`).join('')}</ul><p class="g-more"><a href="/lore/#quotes">The whole Quote Board &rarr;</a></p>`));
     if (g.lore?.length) B.push(box('lore', 'Channel lore', `<dl class="g-lore">${g.lore.map(e => `<dt>${esc(e.term)}</dt><dd>${esc(e.what)}</dd>`).join('')}</dl>`));
     if (g.stats?.length) B.push(box('stats', 'Game stats', `<dl class="g-extras">${g.stats.map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.value)}</dd></div>`).join('')}</dl>`));

@@ -27,3 +27,5 @@
 .g-extras div{ padding: 0.6rem 0.75rem; background: var(--ink-2); border: 2px solid var(--line); }
 .g-extras dt{ font-family: var(--typed); font-size: 0.78rem; text-transform: uppercase; color: var(--paper-dim); }
 .g-extras dd{ margin: 0.2rem 0 0; font-family: var(--display); font-size: 1.3rem; color: var(--paper); }
+.g-clips{ display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.8rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.g-clips video{ display: block; width: 100%; aspect-ratio: 9 / 16; object-fit: cover; background: #000; border: 2px solid var(--line); }

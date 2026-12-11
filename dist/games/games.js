@@ -18,7 +18,7 @@
       ${(g.badges || []).length ? `<span class="gl-badges">${g.badges.map(b => `<span class="gl-badge is-${esc(b.id)}">${esc(b.label)}</span>`).join('')}</span>` : ''}
       ${g.status || g.choiceWins ? `<span class="gl-tags">${g.status ? `<span class="gl-tag is-${esc(g.status)}">${esc(STATUS[g.status] || '')}</span>` : ''}${g.choiceWins ? `<span class="gl-tag is-choice">Your Choice winner</span>` : ''}</span>` : ''}
       <span class="gl-hours"><b>${g.hours}</b> hours</span>
-      <span class="gl-meta">${g.streams} stream${g.streams === 1 ? '' : 's'}${g.last ? ` &middot; last played ${esc(when(g.last))}` : ''}</span>
+      <span class="gl-meta">${g.streams} stream${g.streams === 1 ? '' : 's'}${g.clipCount ? ` &middot; ${g.clipCount} clip${g.clipCount === 1 ? '' : 's'}` : ''}${g.last ? ` &middot; last played ${esc(when(g.last))}` : ''}</span>
       ${stars(g.verdict)}</a></li>`).join('');
     $('gl-empty').hidden = !!list.length;
     if (!list.length && games.length) $('gl-empty').textContent = 'Nothing in this group right now.';

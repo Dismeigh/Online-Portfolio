@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=a73b6cef17"><link rel="stylesheet" href="/css/dashboard.css?v=e3e7cf1d60">
-  <link rel="stylesheet" href="/dashboard.css?v=45">
+  <link rel="stylesheet" href="/dashboard.css?v=46">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -752,6 +752,32 @@
           </div>
           <p class="dash-msg" id="recap-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="th-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">For YouTube VODs and Shorts</p><h2 id="th-h">Thumbnail maker</h2></div></div>
+          <p class="dash-note">Pick a screenshot, type a title, and save a 1280&times;720 thumbnail in the ship&rsquo;s style. It all happens on this device: the screenshot isn&rsquo;t uploaded anywhere.</p>
+          <canvas id="th-canvas" class="th-canvas" width="1280" height="720" role="img" aria-label="Thumbnail preview"></canvas>
+          <div class="dash-2col">
+            <label>Screenshot<input type="file" id="th-file" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="dash-actions th-clear-row"><button type="button" class="dash-btn dash-small" id="th-clear">Use the night sky instead</button></div>
+          </div>
+          <label>Big title<input id="th-l1" maxlength="40" placeholder="The Mojave got me"></label>
+          <label>Second line <span class="dash-meta">(optional)</span><input id="th-l2" maxlength="60" placeholder="Fallout: New Vegas, part 3"></label>
+          <div class="dash-2col">
+            <label>Game tag <span class="dash-meta">(optional, top left)</span><input id="th-tag" maxlength="30" list="th-games" placeholder="Fallout: New Vegas"><datalist id="th-games"></datalist></label>
+            <label>Episode badge <span class="dash-meta">(optional, top right)</span><input id="th-ep" maxlength="12" placeholder="EP 12"></label>
+          </div>
+          <div class="dash-2col">
+            <label>Title color<select id="th-ink"><option value="gold">Gold</option><option value="white">White</option><option value="red">Red</option></select></label>
+            <label>Text position<select id="th-pos"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+          </div>
+          <div class="dash-2col">
+            <label>Darken the photo<select id="th-dark"><option value="0">No</option><option value="0.45" selected>A little</option><option value="0.75">A lot</option></select></label>
+            <label>Pluto<select id="th-pluto"><option value="right">Bottom right</option><option value="left">Bottom left</option><option value="none">No Pluto</option></select></label>
+          </div>
+          <label class="dash-check"><input type="checkbox" id="th-frame" checked> Ship frame (gold edge)</label>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="th-png">Save as PNG</button><button type="button" class="dash-btn" id="th-jpg">Save as JPG</button></div>
+          <p class="dash-msg" id="th-msg" role="status"></p>
+        </section>
         <section class="dash-card dash-card-ovl" aria-labelledby="ovl-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">For Meld or OBS</p><h2 id="ovl-h">Stream overlays</h2></div></div>
           <p class="dash-note">In OBS: Sources &rarr; + &rarr; Browser, paste a link, and set the size. They&rsquo;re see-through and update on their own.</p>
@@ -943,7 +969,7 @@
             <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Add photo</button></div>
             <p class="dash-msg" id="pp-msg" role="status"></p>
           </form>
-          <ul class="dash-pp-list" id="pp-list"></ul>
+          <ul class="dash-pp-list" id="pp-list"></ul><datalist id="cm-games"></datalist>
         </section>
         <section class="dash-card" aria-labelledby="db-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">VTuber in progress</p><h2 id="db-h">Debut page</h2></div><span class="dash-chip" id="db-chip"><span class="dash-dot" aria-hidden="true"></span><span id="db-chip-text">Hidden</span></span></div>
@@ -1135,6 +1161,7 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=118" defer></script>
+  <script src="/dashboard/thumb.js?v=1" defer></script>
+  <script src="/dashboard.js?v=119" defer></script>
 </body>
 </html>

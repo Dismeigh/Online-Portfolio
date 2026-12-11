@@ -1169,6 +1169,7 @@
         <div class="dash-cm-thumb">${poster ? `<img src="${esc(poster)}" alt="" width="72" height="128" loading="lazy">` : '<span>No poster</span>'}</div>
         <div class="dash-cm-main"><p class="dash-cm-name">Clip ${n} <span class="dash-meta">${up ? `Uploaded ${esc(new Date(up.at).toLocaleDateString())}` : 'Original'}</span></p>
           ${up ? `<label class="dash-sr" for="cm-l-${n}">Note for clip ${n}</label><input id="cm-l-${n}" data-cmlabel="${n}" maxlength="80" value="${esc(up.label || '')}" placeholder="Note (only you see it)">` : ''}
+          <label class="dash-cm-game">Game <span class="dash-meta">(shows it on that game&rsquo;s library page)</span><input data-cmgame="${n}" list="cm-games" maxlength="60" value="${esc((d.games || {})[String(n)] || '')}" placeholder="None"></label>
           <div class="dash-row-actions">
             <button type="button" class="dash-btn dash-small" data-cmpick="${n}" ${d.uploads ? '' : 'disabled'}>Replace clip ${n}</button><input type="file" accept="video/mp4,video/webm" data-cmfile="${n}" hidden>
             ${up ? `<button type="button" class="dash-btn dash-small" data-cmreset="${n}">Put back the original</button>` : ''}
@@ -1177,6 +1178,8 @@
         </div></li>`;
     }).join('');
     if (!d.uploads) $('cm-msg').textContent = 'Clip uploads need the file storage (R2) switched on.';
+    // Suggest streamed game names for the Game boxes
+    api('games').then(r => { const dl = $('cm-games'); if (dl && r.status === 200) dl.innerHTML = (r.data.games || []).filter(g => g.streams).map(g => `<option value="${esc(g.name)}">`).join(''); }).catch(() => {});
   };
   const loadClipSlots = () => api('clipslots').then(r => cmDraw(r.data)).catch(() => {});
   // A poster picture from the clip itself (1 second in), made in the browser
@@ -1216,6 +1219,8 @@
     }
     const l = e.target.closest('[data-cmlabel]');
     if (l) { const { data } = await api('clipslots', { slot: Number(l.dataset.cmlabel), action: 'label', label: l.value }); flash($('cm-msg'), data.error || 'Note saved.'); }
+    const gm = e.target.closest('[data-cmgame]');
+    if (gm) { const { data } = await api('clipslots', { slot: Number(gm.dataset.cmgame), action: 'game', game: gm.value }); flash($('cm-msg'), data.error || (gm.value.trim() ? `Clip ${gm.dataset.cmgame} is tagged ${gm.value.trim()}. It shows on that game’s page once the game has one.` : `Clip ${gm.dataset.cmgame} isn’t tied to a game now.`)); }
   });
   $('cm-list').addEventListener('click', async e => {
     const pick = e.target.closest('[data-cmpick]'); if (pick) { $('cm-list').querySelector(`[data-cmfile="${pick.dataset.cmpick}"]`)?.click(); return; }

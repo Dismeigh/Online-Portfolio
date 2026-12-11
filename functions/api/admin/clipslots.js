@@ -1,8 +1,9 @@
 // Dashboard: Clip manager. GET -> { slots, uploads }; POST multipart (slot, video, poster?, label?) swaps a clip;
-// POST JSON { slot, action: 'reset' | 'label', label } puts the built-in clip back or renames it. Signed-in only.
+// POST JSON { slot, action: 'reset' | 'label' | 'game', label, game } puts the built-in clip back, renames it, or sets
+// which game it shows (for Game library pages). Signed-in only.
 import { adminOnly, noStore } from '../../../lib/admin.js';
-import { clipTables, slotList, putSlot, resetSlot, relabel } from '../../../lib/clipslots.js';
-const board = async env => ({ slots: await slotList(env.ARCADE), uploads: !!(env.UPLOADS && typeof env.UPLOADS.put === 'function') });
+import { clipTables, slotList, putSlot, resetSlot, relabel, clipGames, setClipGame } from '../../../lib/clipslots.js';
+const board = async env => ({ slots: await slotList(env.ARCADE), games: await clipGames(env.ARCADE), uploads: !!(env.UPLOADS && typeof env.UPLOADS.put === 'function') });
 export const onRequestGet = adminOnly(async ({ env }) => { await clipTables(env.ARCADE); return noStore(await board(env)); });
 export const onRequestPost = adminOnly(async ({ env, request }) => {
   await clipTables(env.ARCADE);
@@ -15,7 +16,7 @@ export const onRequestPost = adminOnly(async ({ env, request }) => {
     r = await putSlot(env, Math.round(Number(f.get('slot'))), v && typeof v !== 'string' ? v : null, p && typeof p !== 'string' ? new Uint8Array(await p.arrayBuffer()) : null, f.get('label'));
   } else {
     const b = await request.json().catch(() => ({})), slot = Math.round(Number(b.slot));
-    r = b.action === 'reset' ? await resetSlot(env, slot) : b.action === 'label' ? await relabel(env, slot, b.label) : { error: 'Unknown action.' };
+    r = b.action === 'reset' ? await resetSlot(env, slot) : b.action === 'label' ? await relabel(env, slot, b.label) : b.action === 'game' ? await setClipGame(env, slot, b.game) : { error: 'Unknown action.' };
   }
   return noStore(r.error ? r : { ...r, ...(await board(env)) }, r.error ? 400 : 200);
 });

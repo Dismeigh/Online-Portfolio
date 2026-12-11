@@ -1515,3 +1515,19 @@ test('stream recap: one stream as a Discord post, with game times, crew, Your Ch
   await S.db.prepare("DELETE FROM stream_stats WHERE title = 'Recap test'").run();
   await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
 });
+
+test('clips on game pages: tag any clip spot with a game (built-in clips too); resetting clears it', async () => {
+  const start = Date.parse('2026-12-10T00:00:00Z');
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('cat:gametime', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ [new Date(start).toISOString()]: { day: '2026-12-09', segs: [{ game: 'Clip Test Canyon', from: start, to: start + 6 * 3600000 }] } })).run();
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/clipslots', { slot: 2, action: 'game', game: 'Clip Test Canyon' })).status));
+  const r = await A.post('/api/admin/clipslots', { slot: 2, action: 'game', game: 'Clip Test Canyon' });
+  assert.equal(r.status, 200); assert.equal(r.json.games['2'], 'Clip Test Canyon');
+  assert.equal((await A.post('/api/admin/clipslots', { slot: 9, action: 'game', game: 'x' })).status, 400);
+  const v = S.visitor();
+  assert.equal((await v.get('/api/games')).json.games.find(g => g.name === 'Clip Test Canyon').clipCount, 1);
+  const page = (await v.get('/api/games?slug=clip-test-canyon')).json;
+  assert.deepEqual(page.clips.map(c => [c.slot, c.src]), [[2, '/assets/clips/clip-02.mp4?v=2']]);
+  await A.post('/api/admin/clipslots', { slot: 2, action: 'reset' });
+  assert.deepEqual((await v.get('/api/games?slug=clip-test-canyon')).json.clips, [], 'resetting a clip clears its game');
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('cat:gametime', 'clips:games')").run();
+});
