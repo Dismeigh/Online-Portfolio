@@ -4035,6 +4035,14 @@ html:has(.dash-body) { background: var(--ink); }
 
 
 /* Home: More aboard teaser cards */
+/* "Just got here?" panel under the live player */
+.catchup { margin-top: 0.8rem; padding: 0.8rem 1rem 0.9rem; background: rgba(20, 17, 15, 0.75); border: 2px solid var(--line); border-left: 6px solid var(--red); }
+.catchup h3 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.02em; }
+.catchup ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.3rem; }
+.catchup li b { color: var(--mustard); }
+.catchup-hot { color: var(--mustard); font-weight: 700; }
+.catchup a { color: var(--paper); text-decoration-color: var(--mustard); text-underline-offset: 3px; }
+.catchup a:hover { color: var(--mustard); }
 /* Ghost tracker page (/ghosts/) */
 .gh-how { max-width: 48rem; margin: 1.2rem 0 1.4rem; padding: 1rem 1.2rem; background: rgba(63, 143, 140, 0.12); border-left: 6px solid var(--teal); }
 .gh-how h2 { margin: 0 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: 1.3rem; text-transform: uppercase; }

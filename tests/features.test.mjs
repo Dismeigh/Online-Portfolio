@@ -993,3 +993,30 @@ test('"Previously on": recaps the last stream before today, ghost slide only whe
   const ov = await (await fetch(S.url + '/overlay/?w=previously')).text();
   assert.match(ov, /function previously\(\)/);
 });
+
+test('"Just got here?" and the weekly Discord digest', async () => {
+  const et = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(ms));
+  const today = et(Date.now()), y = et(Date.now() - 86400000);
+  const set = (k, v) => S.db.prepare('INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').bind(k, v).run();
+  const info = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'cat:streaminfo'").first())?.value || '{}');
+  info[today] = { games: ['Just Chatting', 'Phasmophobia'], title: 'tonight' }; info[y] = { games: ['R.E.P.O.'], title: 'last night' };
+  await set('cat:streaminfo', JSON.stringify(info));
+  const live = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'cat:live'").first())?.value || '[]');
+  await set('cat:live', JSON.stringify([...new Set([...live, y])]));
+  const { ghostTables } = await import('../lib/ghosts.js'); await ghostTables(S.db);
+  await S.db.prepare("INSERT INTO ghost_rounds (at, ghost, guess, chat_top) VALUES (?, 'Banshee', 'Banshee', 'Banshee')").bind(Date.now() - 600000).run();
+  const c = (await S.visitor().get('/api/catchup')).json;
+  assert.deepEqual(c.games, ['Just Chatting', 'Phasmophobia']);
+  assert.ok(c.ghosts && c.ghosts.hunts >= 1 && !('ids' in c.ghosts));
+  assert.equal(typeof c.guessing, 'boolean');
+  // Digest: signed in only, under Discord's 2,000 characters, no viewer counts
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/digest')).status));
+  const d = (await A.get('/api/admin/digest')).json;
+  assert.ok(d.text.length <= 2000);
+  assert.match(d.text, /This week on the ship/); assert.match(d.text, /R\.E\.P\.O\./); assert.match(d.text, /Coming up/); assert.match(d.text, /Ghost tracker/);
+  assert.doesNotMatch(d.text, /viewers|peak|average/i);
+  // Hidden guessers never appear as top guesser
+  await S.db.prepare("INSERT OR REPLACE INTO ghost_guesses (round, login, name, ghost) SELECT MAX(id), 'secretfan', 'SecretFan', 'Banshee' FROM ghost_rounds").run();
+  await A.post('/api/admin/ghosts', { action: 'hide', login: 'secretfan' });
+  assert.doesNotMatch((await A.get('/api/admin/digest')).json.text, /SecretFan/);
+});

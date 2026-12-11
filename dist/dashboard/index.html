@@ -658,8 +658,19 @@
           <p class="dash-hint">Made from your Streams tab. Skipped nights show as off.</p>
         </section>
       
+        <section class="dash-card" aria-labelledby="dg-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">For Discord</p><h2 id="dg-h">Weekly digest</h2></div></div>
+          <p class="dash-note">A ready-to-paste post about the past 7 days: streams and games, new crew, Your Choice results, ghost tracker highlights, the newest clip, an open vote, and the next week&rsquo;s schedule. Edit it here before copying if you like.</p>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dg-make">Write this week&rsquo;s post</button></div>
+          <div id="dg-out" hidden>
+            <label for="dg-text">Your post <span class="dash-meta" id="dg-count"></span></label>
+            <textarea id="dg-text" rows="14" maxlength="2000" spellcheck="true"></textarea>
+            <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dg-copy">Copy for Discord</button></div>
+          </div>
+          <p class="dash-msg" id="dg-msg" role="status"></p>
+        </section>
         <section class="dash-card dash-card-ovl" aria-labelledby="ovl-h">
-          <div class="dash-card-head"><div><p class="dash-card-kicker">For OBS</p><h2 id="ovl-h">Stream overlays</h2></div></div>
+          <div class="dash-card-head"><div><p class="dash-card-kicker">For Meld or OBS</p><h2 id="ovl-h">Stream overlays</h2></div></div>
           <p class="dash-note">In OBS: Sources &rarr; + &rarr; Browser, paste a link, and set the size. They&rsquo;re see-through and update on their own.</p>
           <ul class="dash-list" id="ovl-list"></ul>
           <p class="dash-msg" id="ovl-msg" role="status"></p>
@@ -1042,6 +1053,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=99" defer></script>
+  <script src="/dashboard.js?v=100" defer></script>
 </body>
 </html>

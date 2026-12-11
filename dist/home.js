@@ -588,6 +588,29 @@ if (!window.__dismeighErrors) {
       document.documentElement.style.setProperty('--onair-h', on ? bar.offsetHeight + 'px' : '0px');
     };
     window.setOnAir = setOnAir;
+    // "Just got here?": tonight so far, for people joining mid-stream (games earlier tonight, stream title, the Your Choice
+    // pick, ghost hunts). Only fetched while live.
+    const cu = document.getElementById('catchup'), cuList = document.getElementById('catchup-list');
+    let cuLive = null, cuTimer = 0;
+    const cuEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function drawCatchup() {
+      if (!cuLive) { cu.hidden = true; return; }
+      let d = null; try { const r = await fetch('/api/catchup'); if (r.ok) d = await r.json(); } catch {}
+      const L = [], now = cuLive.game || '', earlier = (d?.games || []).filter(g => g && g !== now);
+      const mins = cuLive.startedAt ? Math.max(0, Math.floor((Date.now() - Date.parse(cuLive.startedAt)) / 60000)) : null;
+      if (now) L.push(`Playing <b>${cuEsc(now)}</b>${mins !== null ? ` &middot; live for ${mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`}` : ''}${earlier.length ? ` &middot; earlier tonight: ${earlier.map(cuEsc).join(', ')}` : ''}`);
+      if (cuLive.title) L.push(`Tonight&rsquo;s stream: &ldquo;${cuEsc(cuLive.title)}&rdquo;`);
+      if (d?.choice) L.push(`Your Choice night: chat picked <b>${cuEsc(d.choice)}</b>`);
+      if (d?.ghosts) { const g = d.ghosts; L.push(`Ghost hunts so far: <b>${g.hunts}</b>${g.guessed ? ` &middot; Dismeigh called ${g.right} of ${g.guessed}` : ''}${g.chat ? ` &middot; chat called ${g.chatRight} of ${g.chat}` : ''} &middot; <a href="/ghosts/">tracker</a>`); }
+      if (d?.guessing) L.push('<span class="catchup-hot">Guessing is open: type a ghost&rsquo;s name in chat!</span>');
+      L.push('New here? Say hi in chat, or read the <a href="/guide/">viewer guide</a>.');
+      cuList.innerHTML = L.map(x => `<li>${x}</li>`).join('');
+      cu.hidden = false;
+    }
+    window.addEventListener('dismeigh:uptime', e => { const first = !cuLive; cuLive = e.detail || null; if (first) { drawCatchup(); clearInterval(cuTimer); cuTimer = setInterval(drawCatchup, 120000); } });
+    new MutationObserver(() => { if (document.getElementById('stream-status').classList.contains('is-offline')) {  // not on 'checking', so it doesn't flicker every refresh
+ cuLive = null; clearInterval(cuTimer); cu.hidden = true; } })
+      .observe(document.getElementById('stream-status'), { attributes: true, attributeFilter: ['class'] });
     const status = document.getElementById('stream-status');
     new MutationObserver(() => setOnAir(status.classList.contains('is-live'))).observe(status, { attributes: true, attributeFilter: ['class'] });
 
