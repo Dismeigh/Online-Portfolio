@@ -1363,3 +1363,17 @@ test('Dispatch covers wall: every issue with its number, month, headline and pho
   assert.ok(d.covers.every(x => x.photo === '' || /^\/api\/dispatchphoto\?m=\d{4}-\d{2}&v=\d+$/.test(x.photo)));
   assert.ok(!JSON.stringify(d.covers).includes('rkey'), 'storage keys never leave the server');
 });
+
+test('word search: words never touch each other, and every month fits at least 8', async () => {
+  const { wordSearch } = await import('../lib/dispatch.js');
+  const W = ['Fallout 4', 'R.E.P.O.', 'JWoods', 'Lethal Company', 'PLUTO', 'CAPTAIN', 'CREW', 'SHIP', 'DISPATCH', 'HANGAR', 'ENGINE', 'BOUNTY', 'XSSY', 'STREAM', 'BRIDGE', 'COCKPIT'];
+  for (let y = 2026; y < 2031; y++) for (let mo = 1; mo <= 12; mo++) {
+    const p = wordSearch(`ws${y}-${String(mo).padStart(2, '0')}`, W);
+    assert.ok(p.words.length >= 8, `${y}-${mo}: ${p.words.length}`);
+    const own = new Map(); p.words.forEach((x, i) => [...x.w].forEach((_, k) => own.set(`${x.r + x.dr * k},${x.c + x.dc * k}`, i)));
+    for (const [cell, i] of own) {
+      const [r, c] = cell.split(',').map(Number);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const o = own.get(`${r + dy},${c + dx}`); assert.ok(o === undefined || o === i, `${y}-${mo}: words touch at ${cell}`); }
+    }
+  }
+});

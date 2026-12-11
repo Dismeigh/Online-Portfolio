@@ -62,9 +62,9 @@
     grid.style.setProperty('--n', P.size);
     grid.innerHTML = P.rows.map((row, r) => [...row].map((ch, c) => `<button type="button" class="dp-ws-cell" data-rc="${r}-${c}" aria-label="Row ${r + 1}, column ${c + 1}: ${ch}">${ch}</button>`).join('')).join('');
     const draw = () => {
-      const on = new Set(P.words.filter(x => found.includes(x.w)).flatMap(cellsOf));
-      grid.querySelectorAll('.dp-ws-cell').forEach(b => b.classList.toggle('is-found', on.has(b.dataset.rc)));
-      list.innerHTML = P.words.map(x => `<li class="${found.includes(x.w) ? 'is-found' : ''}">${esc(x.w)}</li>`).join('');
+      const on = new Map(); P.words.forEach((x, i) => { if (found.includes(x.w)) cellsOf(x).forEach(k => on.set(k, i % 5)); });  // each found word gets its own color
+      grid.querySelectorAll('.dp-ws-cell').forEach(b => { const c = on.get(b.dataset.rc); b.classList.toggle('is-found', c !== undefined); if (c !== undefined) b.dataset.c = c; else delete b.dataset.c; });
+      list.innerHTML = P.words.map((x, i) => `<li class="${found.includes(x.w) ? 'is-found' : ''}" data-c="${i % 5}">${esc(x.w)}</li>`).join('');
       if (found.length === P.words.length) msg.textContent = 'All found! Pluto is impressed. Mildly.';
     };
     let start = null;
