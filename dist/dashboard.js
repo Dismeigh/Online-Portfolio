@@ -530,7 +530,7 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(loadLetters); loadRecs(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); }); loadRecs(); loadSug(); };
 
   // ---------- YouTube row ----------
   let clips = { count: 3, pinned: [], hidden: [] }, feed = [];
@@ -596,7 +596,39 @@
     if (cur && dp.months.includes(cur)) $('dp-month').value = cur;
     $('dp-note').value = dp.notes[$('dp-month').value] || '';
   }
-  $('dp-month').addEventListener('change', () => { $('dp-note').value = dp?.notes[$('dp-month').value] || ''; });
+  $('dp-month').addEventListener('change', () => { $('dp-note').value = dp?.notes[$('dp-month').value] || ''; drawDpp(); });
+  // Front-page photo for the picked issue (shrunk and re-saved in the browser first, like Pluto's photos)
+  let dpp = null;
+  function drawDpp() {
+    if (!dpp) return;
+    const p = dpp.photos?.[$('dp-month').value];
+    $('dpp-now').hidden = !p; $('dpp-file-l').textContent = p ? 'Replace it with' : 'Add a photo';
+    if (p) { $('dpp-img').src = p.src; $('dpp-cap-now').value = p.caption || ''; }
+    if (!dpp.uploads) { $('dpp-form').hidden = true; $('dpp-msg').textContent = 'Photo storage isn’t switched on for the site, so photos can’t be added yet.'; }
+  }
+  const loadDpp = async () => { const { status, data } = await api('dispatchphoto'); if (status === 200) { dpp = data; drawDpp(); } };
+  $('dpp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = $('dpp-file').files[0]; if (!f) { flash($('dpp-msg'), 'Pick a photo first.'); return; }
+    $('dpp-msg').textContent = 'Cleaning and uploading…';
+    try {
+      const { b, w, h } = await cleanPhoto(f), m = $('dp-month').value;
+      const r = await fetch(`/api/admin/dispatchphoto?m=${encodeURIComponent(m)}&w=${w}&h=${h}&caption=${encodeURIComponent($('dpp-cap').value.trim())}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b, credentials: 'same-origin' });
+      if (r.status === 401) { location.reload(); return; }
+      const d = await r.json().catch(() => ({}));
+      if (d.error) { $('dpp-msg').textContent = d.error; return; }
+      dpp = d; $('dpp-form').reset(); drawDpp(); flash($('dpp-msg'), `Added to the ${dpName(m)} issue.`);
+    } catch { $('dpp-msg').textContent = 'Couldn’t read that photo. Try a JPG or PNG.'; }
+  });
+  $('dpp-cap-save').addEventListener('click', async () => {
+    const { status, data } = await api('dispatchphoto', { month: $('dp-month').value, action: 'caption', caption: $('dpp-cap-now').value });
+    if (status !== 200) return flash($('dpp-msg'), data.error || 'Couldn’t save.'); dpp = data; drawDpp(); flash($('dpp-msg'), 'Caption saved.');
+  });
+  $('dpp-remove').addEventListener('click', async () => {
+    if (!confirm('Remove the front-page photo from this issue?')) return;
+    const { status, data } = await api('dispatchphoto', { month: $('dp-month').value, action: 'remove' });
+    if (status !== 200) return flash($('dpp-msg'), data.error || 'Couldn’t remove it.'); dpp = data; drawDpp(); flash($('dpp-msg'), 'Photo removed.');
+  });
   $('dp-save').addEventListener('click', async () => {
     const { status, data } = await api('dispatch', { month: $('dp-month').value, note: $('dp-note').value });
     if (status !== 200) return flash($('dp-msg'), data.error || 'Couldn’t save.');

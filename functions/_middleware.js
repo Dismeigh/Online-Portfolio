@@ -86,7 +86,10 @@ async function withDispatchCard(res, ctx) {
     const html = (await res.text())
       .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${title}$2`).replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${title}$2`)
       .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${desc}$2`).replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/, `$1${desc}$2`)
-      .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${escHtml(`${url.origin}/dispatch/?m=${d.month}`)}$2`);
+      .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${escHtml(`${url.origin}/dispatch/?m=${d.month}`)}$2`)
+      .replace(/(<meta (?:property="og:image"|name="twitter:image") content=")[^"]*(")/g, (m, a, z) => (d.photo ? `${a}${escHtml(url.origin + d.photo.src)}${z}` : m))
+      .replace(/(<meta property="og:image:width" content=")[^"]*(")/, (m, a, z) => (d.photo ? `${a}${d.photo.w}${z}` : m))
+      .replace(/(<meta property="og:image:height" content=")[^"]*(")/, (m, a, z) => (d.photo ? `${a}${d.photo.h}${z}` : m));
     const out = new Response(html, res); out.headers.set('Cache-Control', 'no-cache'); return out;
   } catch { return res; }
 }

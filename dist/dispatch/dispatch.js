@@ -13,6 +13,11 @@
     $('dp-date').textContent = `${d.name}${d.early ? ' (early edition)' : ''}`;
     $('dp-early').hidden = !d.early;
     $('dp-head').textContent = d.headline; $('dp-deck').textContent = d.deck;
+    if (d.photo && /^\/api\/dispatchphoto\?m=\d{4}-\d{2}&v=\d+$/.test(d.photo.src)) {
+      const img = $('dp-photo-img'); img.src = d.photo.src; img.width = d.photo.w; img.height = d.photo.h;
+      img.alt = d.photo.caption || `Front-page photo for ${d.name}`; $('dp-photo-cap').textContent = d.photo.caption || ''; $('dp-photo-cap').hidden = !d.photo.caption;
+      $('dp-photo').hidden = false;
+    }
     document.title = `${d.name} | The Dismeigh Dispatch`;
     const S = [];
     if (d.note) S.push(story('From the captain’s desk', '', `<p class="dp-note">${esc(d.note).replace(/\n/g, '<br>')}</p><p class="dp-sig">&mdash; Dismeigh</p>`));
@@ -105,7 +110,7 @@
     b.push(['Classifieds', '', d.classified]);
     return [...b.slice(0, 3), ['Pluto’s horoscope', '', d.horoscope]];
   };
-  const drawCard = d => {
+  const drawCard = function (d) {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d');
     x.fillStyle = C.paper; x.fillRect(0, 0, W, H);
@@ -128,8 +133,15 @@
     x.font = '30px "Special Elite", "Courier New", monospace'; y += 24;
     for (const l of lines(x, d.deck, W - 2 * M - 80, 3)) { y += 40; x.fillText(l, W / 2, y); }
     y += 34; x.fillRect(M, y, W - 2 * M, 4);
-    const top = y + 30, bw = (W - 2 * M - 40) / 2, bh = (H - 130 - top - 30) / 2;
-    briefs(d).forEach(([k, t, body], i) => {
+    const photo = arguments[1];
+    if (photo) {  // the front-page photo, cropped to fill a wide box
+      const bx = M, by = y + 26, bwid = W - 2 * M, bht = 330, k = Math.max(bwid / photo.naturalWidth, bht / photo.naturalHeight);
+      const sw = bwid / k, sh = bht / k;
+      x.drawImage(photo, (photo.naturalWidth - sw) / 2, (photo.naturalHeight - sh) / 2, sw, sh, bx, by, bwid, bht);
+      x.lineWidth = 3; x.strokeRect(bx, by, bwid, bht); y = by + bht;
+    }
+    const rows = photo ? 1 : 2, top = y + 30, bw = (W - 2 * M - 40) / 2, bh = (H - 130 - top - 30 * (rows - 1)) / rows;
+    briefs(d).slice(0, rows * 2).forEach(([k, t, body], i) => {
       const bx = M + (i % 2) * (bw + 40), by = top + Math.floor(i / 2) * (bh + 30);
       let yy = by + 26; x.textAlign = 'left';
       x.fillStyle = C.red; x.font = '22px "Special Elite", "Courier New", monospace'; x.fillText(k.toUpperCase(), bx, yy);
@@ -148,7 +160,9 @@
     if (!issue) return;
     say('Printing a copy…');
     try { await Promise.all([document.fonts.load('80px Anton'), document.fonts.load('30px "Special Elite"'), document.fonts.load('27px "Work Sans"')]); } catch {}
-    const blob = await new Promise(r => drawCard(issue).toBlob(r, 'image/jpeg', 0.9));
+    let photo = null;
+    if (issue.photo) photo = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = issue.photo.src; });
+    let blob = null; try { blob = await new Promise(r => drawCard(issue, photo).toBlob(r, 'image/jpeg', 0.9)); } catch { blob = null; }
     if (!blob) { say('Couldn’t make the picture. Try again?'); return; }
     const name = `dismeigh-dispatch-${issue.month}.jpg`, file = new File([blob], name, { type: 'image/jpeg' });
     if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {

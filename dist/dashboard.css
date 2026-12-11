@@ -535,3 +535,8 @@
 #lk-body .dash-row-main a { overflow-wrap: anywhere; color: #efe6d2; text-decoration-color: #e3a92b; }
 .lk-unsure { margin-top: 0.6rem; }
 .lk-unsure summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; }
+/* Dispatch front-page photo */
+.dpp-now { display: grid; grid-template-columns: 9rem 1fr; gap: 0.8rem; align-items: start; margin: 0.4rem 0 0.8rem; }
+.dpp-now img { width: 100%; height: auto; border: 2px solid #3a322b; }
+.dpp-form input[type="file"] { display: block; margin: 0.3rem 0 0.4rem; }
+@media (max-width: 520px) { .dpp-now { grid-template-columns: 1fr; } }

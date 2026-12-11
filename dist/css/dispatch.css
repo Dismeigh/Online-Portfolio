@@ -70,3 +70,7 @@
 .dp-paper .dp-ws-msg{ margin: 0.7rem 0 0; min-height: 1.4em; font-family: var(--typed); font-size: 0.9rem; color: #4a2a20; }
 @media (max-width: 640px){.dp-ws{ grid-template-columns: 1fr; }}
 @media print{.dp-ws-cell{ background: none !important; color: #1d1915 !important; font-weight: 400 !important; }.dp-ws-how, .dp-ws-msg{ display: none; }}
+.dp-photo{ margin: 0 0 1rem; }
+.dp-photo img{ display: block; width: 100%; height: auto; max-height: 30rem; object-fit: cover; border: 3px solid #1d1915; filter: sepia(0.15) contrast(1.05); }
+.dp-paper .dp-photo figcaption{ margin-top: 0.35rem; font-family: var(--typed); font-size: 0.85rem; font-style: italic; color: #4a3e35; }
+@media print{.dp-photo img{ filter: none; max-height: 4.5in; }}

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=2200413fc7"><link rel="stylesheet" href="/css/dashboard.css?v=a826800921">
-  <link rel="stylesheet" href="/dashboard.css?v=41">
+  <link rel="stylesheet" href="/dashboard.css?v=42">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -285,6 +285,15 @@
           <textarea id="dp-note" rows="4" maxlength="600" placeholder="What a month. Thank you for hanging out, and thanks for flying with us."></textarea>
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="dp-save">Save note</button><button type="button" class="dash-btn" id="dp-copy">Copy Discord post</button></div>
           <p class="dash-msg" id="dp-msg" role="status"></p>
+          <h3 class="dash-h3">Front-page photo <span class="dash-meta">(optional, for the issue picked above)</span></h3>
+          <p class="dash-hint">A stream screenshot or any picture from the month. It goes under the headline, in the shared picture, and in the link preview on Discord. It&rsquo;s shrunk and cleaned of hidden photo data (like location) before upload.</p>
+          <div class="dpp-now" id="dpp-now" hidden><img id="dpp-img" alt="Current front-page photo"><div><label for="dpp-cap-now">Caption</label><input id="dpp-cap-now" maxlength="120"><div class="dash-actions"><button type="button" class="dash-btn dash-small" id="dpp-cap-save">Save caption</button><button type="button" class="dash-btn dash-small" id="dpp-remove">Remove photo</button></div></div></div>
+          <form id="dpp-form" class="dpp-form">
+            <label for="dpp-file" id="dpp-file-l">Add a photo</label><input type="file" id="dpp-file" accept="image/jpeg,image/png,image/webp">
+            <label for="dpp-cap">Caption <span class="dash-meta">(optional)</span></label><input id="dpp-cap" maxlength="120" placeholder="The crew, mid-chaos, December 12">
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Upload photo</button></div>
+          </form>
+          <p class="dash-msg" id="dpp-msg" role="status"></p>
           <h3 class="dash-h3">Mailbag <span class="dash-meta" id="lt-count-new"></span></h3>
           <p class="dash-hint">Letters wait here until you pick them. Approve one to print it in an issue, with an optional reply from you or Pluto.</p>
           <ul class="tot-list" id="lt-list"></ul>
@@ -1102,6 +1111,6 @@
     <p class="sx-tip">Esc closes · <kbd>/</kbd> or <kbd>Ctrl K</kbd> opens</p>
   </dialog>
   <script src="/qr.js?v=2" defer></script>
-  <script src="/dashboard.js?v=111" defer></script>
+  <script src="/dashboard.js?v=112" defer></script>
 </body>
 </html>

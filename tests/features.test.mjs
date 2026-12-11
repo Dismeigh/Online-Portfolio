@@ -1316,3 +1316,24 @@ test('Currently watching: saved from the dashboard, cleaned, shown on the Shelf'
   assert.deepEqual(w[1], { status: 'watching', title: 'Frieren', ep: 7, total: 0, note: '' });
   await A.post('/api/admin/content', { key: 'watching', data: [] });
 });
+
+test('Dispatch front-page photo: signed-in upload, cleaned pictures only, shown on the issue and in the link preview', async () => {
+  const crc = () => [0, 0, 0, 0];
+  const chunk = (type, data) => [0, 0, 0, data.length, ...[...type].map(c => c.charCodeAt(0)), ...data, ...crc()];
+  const png = extra => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...chunk('IHDR', [0, 0, 1, 0, 0, 0, 0, 200, 8, 2, 0, 0, 0]), ...(extra || []), ...chunk('IEND', [])]);
+  const v = S.visitor(), d0 = (await v.get('/api/dispatch')).json, m = d0.months[0];
+  const up = (bytes, q = `m=${m}&w=1280&h=720&caption=Stream%20night`) => A.raw(`/api/admin/dispatchphoto?${q}`, bytes, 'image/png');
+  assert.ok([401, 403].includes((await fetch(`${S.url}/api/admin/dispatchphoto?m=${m}&w=1280&h=720`, { method: 'POST', headers: { 'Content-Type': 'image/png', Origin: S.url }, body: png() })).status));
+  const withText = png(chunk('tEXt', [...'GPS 36.8'].map(c => c.charCodeAt(0))));
+  assert.equal((await up(withText)).status, 400, 'pictures with hidden photo data are refused');
+  assert.equal((await up(png(), 'm=1999-01&w=1280&h=720')).status, 400, 'only real issues');
+  const r = await up(png()); assert.equal(r.status, 200, JSON.stringify(r.json));
+  const d = (await v.get(`/api/dispatch?m=${m}`)).json;
+  assert.match(d.photo.src, new RegExp(`^/api/dispatchphoto\\?m=${m}&v=\\d+$`)); assert.equal(d.photo.caption, 'Stream night');
+  const img = await fetch(S.url + d.photo.src); assert.equal(img.status, 200); assert.equal(img.headers.get('Content-Type'), 'image/png');
+  const page = await (await fetch(`${S.url}/dispatch/?m=${m}`)).text();
+  assert.ok(page.includes(`/api/dispatchphoto?m=${m}&amp;v=`), 'link preview uses the photo');
+  assert.equal((await fetch(`${S.url}/api/dispatchphoto?m=../x`)).status, 404);
+  assert.equal((await A.post('/api/admin/dispatchphoto', { month: m, action: 'remove' })).status, 200);
+  assert.equal((await v.get(`/api/dispatch?m=${m}`)).json.photo, null);
+});
