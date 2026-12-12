@@ -12,6 +12,14 @@ export function totp(secret, t = Date.now()) {
 }
 export async function site() {
   const s = await startServer({ port: 0 });
+  s.env.STEPUP_LOGIN_GRACE = 3600000;
+  s.rawDb = s.db;  // the database exactly as stored
+  if (process.env.TEST_CLIENT_DATA_KEY) {  // run every test with client data encrypted, reading through the same layer the site uses
+    s.env.CLIENT_DATA_KEY = process.env.TEST_CLIENT_DATA_KEY;
+    const { withFieldCrypto } = await import('../lib/fieldcrypt.js');
+    s.db = withFieldCrypto(s.db, s.env);
+    s.env.ARCADE = s.db;  // direct calls in tests read through it too, like every request on the real site
+  }  // long test files: a sign-in stays "fresh" for an hour (tests/features: Re-verify sets 0)
   let ip = 10;
   // A "visitor": its own fake IP (so rate limits and one-per-person rules see different people)
   const visitor = (n = ip++) => {
@@ -40,7 +48,7 @@ export async function site() {
     // raw: send bytes (like a picture) instead of JSON
     const raw = async (p, body, type) => { const r = await fetch(s.url + p, { method: 'POST', headers: { Origin: s.url, 'x-fake-ip': '203.0.113.250', 'Content-Type': type, Cookie: cookie }, body }); const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch {} return { status: r.status, json }; };
     const form = async (p, fd) => { const r = await fetch(s.url + p, { method: 'POST', headers: { Origin: s.url, 'x-fake-ip': '203.0.113.250', Cookie: cookie }, body: fd }); const t = await r.text(); let json = null; try { json = JSON.parse(t); } catch {} return { status: r.status, json }; };
-    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }), raw, form };
+    return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }), raw, form, cookie: () => cookie };
   };
   return { ...s, visitor, admin };
 }

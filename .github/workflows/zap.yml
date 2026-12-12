@@ -1,0 +1,59 @@
+name: ZAP security scan
+
+# OWASP ZAP, the standard free web security scanner, against a local copy of the site (scripts/devserver.mjs, a
+# throwaway database, decoys switched off so the scanner isn't blocked):
+#   - every push: a passive scan (headers, cookies, error leaks, content security policy) of every page it can reach
+#   - Mondays and on demand: a full active scan that also tries cross-site scripting, SQL injection, path traversal,
+#     command injection, CRLF and more against every form and endpoint it finds
+# High-risk findings fail the run (see .zap/rules.tsv); the full report is kept as an artifact for 30 days.
+on:
+  push:
+  schedule:
+    - cron: '11 8 * * 1'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: 'Run the full active scan'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false  # no GitHub token left on disk for later steps
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Start a local copy of the site
+        run: |
+          DECOYS=off nohup node scripts/devserver.mjs 8790 > devserver.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs http://localhost:8790/ > /dev/null && break; sleep 1; done
+          curl -fs http://localhost:8790/ > /dev/null
+      - name: Passive scan
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !inputs.full)
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: http://localhost:8790/
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-a -I'
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: zap-passive
+      - name: Full active scan
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
+        uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        with:
+          target: http://localhost:8790/
+          rules_file_name: .zap/rules.tsv
+          cmd_options: '-a -j -I -m 5 -T 40'
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: zap-full

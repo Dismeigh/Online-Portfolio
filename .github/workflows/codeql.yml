@@ -13,17 +13,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  security-events: write
-  actions: read
+  contents: read   # read-only by default; the job below gets only what it needs
 
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false  # no GitHub token left on disk for later steps
+      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
         with:
           languages: javascript-typescript
           queries: security-extended
@@ -32,7 +36,7 @@ jobs:
               - node_modules
               - tests
               - scripts
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3.39.6
         with:
           category: /language:javascript-typescript
           output: sarif-results

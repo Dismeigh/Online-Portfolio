@@ -122,7 +122,7 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
     }
     return { response: '1. It Was Behind Me The Whole Time\n2. Why Is It Chasing ME\n3. Run First, Ask Later' };
   } };
-  const env = { ASSETS, ARCADE: DB, UPLOADS, AI, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...extraEnv };
+  const env = { ASSETS, ARCADE: DB, UPLOADS, AI, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...(process.env.DECOYS ? { DECOYS: process.env.DECOYS } : {}), ...extraEnv };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host}`);

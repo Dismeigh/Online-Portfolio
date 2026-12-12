@@ -198,12 +198,51 @@
   const pkSupported = !!(window.PublicKeyCredential && navigator.credentials);
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const api = async (path, body) => {
-    const r = await fetch(`/api/admin/${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin', cache: 'no-store' });
+  // Re-verify before risky changes (lib/admin.js, stepUpFor): the server answers 403 { stepUp: true, what }; ask for
+  // Face ID / passkey or a code, then send the same request again once.
+  const suB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const suUnb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(s + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0)); };
+  const suPost = body => fetch('/api/admin/stepup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' }).then(async r => ({ status: r.status, data: await r.json().catch(() => ({})) }));
+  function stepUpAsk(what) {
+    return new Promise(resolve => {
+      const d = document.createElement('dialog'); d.className = 'su-dialog'; d.setAttribute('aria-labelledby', 'su-h');
+      d.innerHTML = `<form method="dialog" class="su-form"><h2 id="su-h">Confirm it&rsquo;s you</h2><p>To ${esc(what)}, confirm with Face ID / your passkey or a code from your authenticator app. Good for 5 minutes on this device.</p>
+        <button type="button" class="dash-btn dash-primary su-pk" hidden>Use Face ID / passkey</button>
+        <label for="su-code">Authenticator code <span>(or a backup code)</span></label><input id="su-code" inputmode="numeric" autocomplete="one-time-code" maxlength="9">
+        <p class="dash-msg su-msg" role="status"></p>
+        <div class="dash-actions"><button type="submit" class="dash-btn dash-primary su-go">Confirm</button><button type="button" class="dash-btn su-cancel">Cancel</button></div></form>`;
+      document.body.append(d);
+      const msg = t => { d.querySelector('.su-msg').textContent = t; };
+      const done = ok => { d.close(); d.remove(); resolve(ok); };
+      d.querySelector('.su-cancel').addEventListener('click', () => done(false));
+      d.addEventListener('cancel', e => { e.preventDefault(); done(false); });
+      suPost({ action: 'options' }).then(({ data: o }) => {
+        if (!o.passkeys || !window.PublicKeyCredential) return;
+        const b = d.querySelector('.su-pk'); b.hidden = false;
+        b.addEventListener('click', async () => {
+          try {
+            const cred = await navigator.credentials.get({ publicKey: { challenge: suUnb64u(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: 'required', allowCredentials: o.allowCredentials.map(c => ({ type: 'public-key', id: suUnb64u(c.id) })) } });
+            const r = await suPost({ action: 'passkey', id: suB64u(cred.rawId), clientDataJSON: suB64u(cred.response.clientDataJSON), authenticatorData: suB64u(cred.response.authenticatorData), signature: suB64u(cred.response.signature) });
+            if (r.status === 200) done(true); else msg(r.data.error || 'That didn’t work.');
+          } catch { msg('Passkey cancelled. You can use a code instead.'); }
+        });
+      }).catch(() => {});
+      d.querySelector('.su-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const code = d.querySelector('#su-code').value.trim(); if (!code) return msg('Type the code from your authenticator app.');
+        const r = await suPost({ action: 'code', code });
+        if (r.status === 200) done(true); else msg(r.data.error || 'That didn’t work.');
+      });
+      d.showModal(); d.querySelector('#su-code').focus();
+    });
+  }
+  const api = async (path, body, again = false) => {
+    const r = await fetch(`/api/admin/${path}`, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), credentials: 'same-origin' } : { credentials: 'same-origin' });
     if (r.status === 401) { location.reload(); throw new Error('signed out'); }
-    return { status: r.status, data: await r.json().catch(() => ({})) };
-  };
-  const when = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const data = await r.json().catch(() => ({}));
+    if (r.status === 403 && data.stepUp && !again && await stepUpAsk(data.what || 'do that')) return api(path, body, true);
+    return { status: r.status, data };
+  };  const when = iso => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const flash = (el, msg) => { el.textContent = msg; clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ''; }, 4000); };
 
   // ---------- Tabs ----------
@@ -222,7 +261,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: 'f33b31c844', streams: '0a6f7f2b63' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'd82131676a', site: 'f33b31c844', streams: '0a6f7f2b63' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {

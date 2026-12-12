@@ -6,3 +6,5 @@ useDefault = true
 [allowlist]
 description = "Made-up values used only by the tests and the local dev server"
 paths = ['''^tests/''', '''^scripts/devserver\.mjs$''']
+# The decoy key (lib/decoys.js) is fake on purpose: it unlocks nothing, and anyone who uses it gets blocked
+regexes = ['''dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD''']

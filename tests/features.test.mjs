@@ -2247,3 +2247,151 @@ test('Weekly coach: moves backed by numbers, sent once on Sunday evening, and "I
   assert.ok([401, 403].includes((await S.visitor().get('/api/admin/coach')).status));
   assert.equal((await A.get('/api/admin/coach')).status, 200);
 });
+
+test('Decoys: scanner paths and bait block that visitor from the API for a day; signed-in is never blocked', async () => {
+  const bad = S.visitor(181), other = S.visitor(182);
+  assert.equal((await bad.get('/api/live')).status < 500, true);
+  let r = await bad.get('/wp-admin/');
+  assert.equal(r.status, 404, 'looks like any missing page');
+  r = await bad.get('/api/live'); assert.equal(r.status, 403, 'blocked from the API');
+  assert.equal((await bad.get('/')).status, 200, 'public pages still load');
+  assert.ok((await other.get('/api/live')).status < 400, 'other visitors are fine');
+  // targeted bait: the fake key and the fake endpoint
+  const sneaky = S.visitor(183);
+  r = await sneaky.get('/api/site', { Authorization: 'Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD' });
+  assert.equal(r.status, 404);
+  assert.equal((await sneaky.get('/api/live')).status, 403);
+  assert.equal((await S.visitor(184).get('/backups/site-export-2025.zip')).status, 404);
+  const board = await A.get('/api/admin/decoys');
+  assert.equal(board.status, 200);
+  assert.ok(board.json.targeted.length >= 2); assert.ok(board.json.today >= 3); assert.ok(board.json.blocked.length >= 3);
+  assert.ok(board.json.targeted.every(t => !/203\.0\.113/.test(JSON.stringify(t))), 'no IP addresses stored');
+  // signed in: touching bait doesn't block you
+  assert.equal((await A.get('/.env')).status, 404);
+  assert.equal((await A.get('/api/admin/notes')).status, 200);
+  // unblock
+  await A.post('/api/admin/decoys', { action: 'unblock', id: 'all' });
+  assert.ok((await bad.get('/api/live')).status < 400, 'unblocked');
+});
+
+test('Audit trail: changes recorded without secrets, sensitive ones flagged, tampering detected, kept in backups', async () => {
+  const { verifyChain, auditRows, restoreAudit, describe } = await import('../lib/audit.js');
+  const nr = await A.post('/api/admin/notes', { action: 'add', text: 'secret plans for the stream' }); assert.equal(nr.status, 200, JSON.stringify(nr.json));
+  await A.post('/api/admin/fulltime', { settings: { target: 1000 } });
+  await A.post('/api/admin/fulltime', { settings: { target: 1200 } });
+  // a payment link change is sensitive, and records only where the link now goes
+  const d = describe('/api/admin/clients', JSON.stringify({ action: 'invoice', id: 3, invoice: { payLink: 'https://evil.example/pay', items: [] } }));
+  assert.equal(d.sensitive, 'payment link'); assert.match(d.summary, /payment link now goes to evil\.example/);
+  assert.equal(describe('/api/admin/passkey', '{"action":"remove","id":"x"}').sensitive, 'sign-in security');
+  assert.doesNotMatch(describe('/api/admin/x', '{"password":"hunter2","code":"123456"}').summary, /hunter2|123456/);
+  // a refused change (signed out or another site) isn't recorded
+  const before = (await auditRows(S.db)).length;
+  await S.visitor().post('/api/admin/notes', { action: 'save', text: 'x' });
+  assert.equal((await auditRows(S.db)).length, before);
+  const r = await A.get('/api/admin/audit');
+  assert.equal(r.status, 200); assert.equal(r.json.chain.ok, true);
+  assert.ok(r.json.entries.some(e => e.what === 'notes'));
+  assert.ok(!JSON.stringify(r.json).includes('secret plans'), 'message text is never recorded');
+  // tampering: edit an entry, or delete one in the middle
+  const rows = await auditRows(S.db);
+  assert.ok(rows.length >= 2);
+  await S.db.prepare("UPDATE admin_audit SET summary = 'nothing to see' WHERE id = (SELECT MIN(id) FROM admin_audit)").run();
+  let v = await verifyChain(S.db); assert.equal(v.ok, false); assert.match(v.why, /edited/);
+  await S.db.prepare('DELETE FROM admin_audit').run();
+  assert.equal(await restoreAudit(S.db, rows), rows.length, 'restores exactly into an empty trail');
+  assert.equal((await verifyChain(S.db)).ok, true);
+  if (rows.length >= 3) {
+    await S.db.prepare('DELETE FROM admin_audit WHERE id = (SELECT MIN(id) + 1 FROM admin_audit)').run();
+    v = await verifyChain(S.db); assert.equal(v.ok, false); assert.match(v.why, /changed or deleted/);
+    await S.db.prepare('DELETE FROM admin_audit').run(); await restoreAudit(S.db, rows);
+  }
+  await S.db.prepare('DELETE FROM admin_audit WHERE id = (SELECT MAX(id) FROM admin_audit)').run();
+  v = await verifyChain(S.db); assert.equal(v.ok, false); assert.match(v.why, /newest entries were deleted/);
+  await S.db.prepare('DELETE FROM admin_audit').run(); await restoreAudit(S.db, rows);
+  const { makeBackup } = await import('../lib/backup.js');
+  assert.equal((await makeBackup(S.env, S.url)).auditTrail.length >= rows.length, true);
+});
+
+test('Re-verify: risky changes need a fresh passkey or code; everything else doesn\'t', async () => {
+  const { stepUpFor } = await import('../lib/admin.js');
+  assert.equal(stepUpFor('/api/admin/backup', 'GET', ''), 'download a backup');
+  assert.equal(stepUpFor('/api/admin/clients', 'POST', JSON.stringify({ action: 'invoice', invoice: { payLink: 'https://pay.example/x' } })), 'change a payment link');
+  assert.equal(stepUpFor('/api/admin/clients', 'POST', JSON.stringify({ action: 'invoice', invoice: { payLink: '' } })), null);
+  assert.equal(stepUpFor('/api/admin/clients', 'POST', '{"action":"jobDelete","id":1}'), 'delete client records');
+  assert.equal(stepUpFor('/api/admin/passkey', 'POST', '{"action":"rename"}'), null);
+  assert.equal(stepUpFor('/api/admin/notes', 'POST', '{"action":"add"}'), null);
+  // backup codes made while the sign-in is still fresh
+  const codes = (await A.post('/api/admin/backupcodes', { action: 'make' })).json.codes;
+  assert.ok(Array.isArray(codes) && codes.length >= 2, 'got backup codes');
+  S.env.STEPUP_LOGIN_GRACE = 0;
+  try {
+    let r = await A.get('/api/admin/backup');
+    assert.equal(r.status, 403); assert.equal(r.json.stepUp, true); assert.equal(r.json.what, 'download a backup');
+    assert.equal((await A.post('/api/admin/notes', { action: 'add', text: 'fine' })).status, 200, 'ordinary changes still work');
+    r = await A.post('/api/admin/stepup', { action: 'code', code: '000000' });
+    assert.equal(r.status, 401);
+    r = await A.post('/api/admin/stepup', { action: 'code', code: codes[0] });
+    assert.equal(r.status, 200);
+    assert.equal((await A.get('/api/admin/backup')).status, 200, 'verified: good for 5 minutes');
+    assert.equal((await A.post('/api/admin/stepup', { action: 'code', code: codes[0] })).status, 401, 'each backup code works once');
+    // signed out can't re-verify
+    assert.ok([401, 403].includes((await S.visitor().post('/api/admin/stepup', { action: 'code', code: codes[1] })).status));
+  } finally { S.env.STEPUP_LOGIN_GRACE = 3600000; await S.db.prepare("DELETE FROM site_settings WHERE key LIKE 'stepup:%'").run(); }
+});
+
+test('Client data encryption: stored encrypted, read normally, searchable, old records encrypted, keys rotate', async () => {
+  const { planFor, withFieldCrypto, decryptValue, isEncrypted } = await import('../lib/fieldcrypt.js');
+  // which values get encrypted, by statement
+  assert.deepEqual(planFor('INSERT INTO jobs (at, updated, client, contact, service, price, stage, due, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'), [2, 3, 8]);
+  assert.deepEqual(planFor("UPDATE jobs SET updated = ?, client = ?, contact = ?, service = ?, price = ?, stage = ?, due = ?, notes = ? WHERE id = ?"), [1, 2, 7]);
+  assert.deepEqual(planFor("UPDATE jobs SET proposal = ?, agreement = ?, agr_token = ?, price = ?, rounds = COALESCE(?, rounds), stage = ?, updated = ? WHERE id = ?"), [0, 1]);
+  assert.deepEqual(planFor('INSERT INTO support_tickets (job_id, at, kind, message, plan, due, status, reply, replied, closed, nudged) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)'), [3, 7]);
+  assert.equal(planFor('SELECT * FROM jobs'), null);
+  const RAW = S.rawDb || S.db, KEEP_KEY = S.env.CLIENT_DATA_KEY;
+  const key = KEEP_KEY || Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
+  const oldPlain = await RAW.prepare("INSERT INTO jobs (at, updated, client, contact, service, stage, notes) VALUES (?, ?, 'Plain Old Client', 'old@example.com', 'Website', 'quote', 'from before')").bind(Date.now(), Date.now()).run();
+  S.env.CLIENT_DATA_KEY = key;
+  try {
+    let r = await A.post('/api/admin/clients', { action: 'jobSave', client: 'Harbor Coffee Co', contact: 'owner@harbor.example', service: 'One-page website', stage: 'quote', notes: 'Wants a menu page' });
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    const raw = await RAW.prepare("SELECT client, contact, notes, service FROM jobs WHERE id = (SELECT MAX(id) FROM jobs)").first();
+    assert.ok(isEncrypted(raw.client) && isEncrypted(raw.contact) && isEncrypted(raw.notes), 'stored encrypted');
+    assert.equal(raw.service, 'One-page website', 'non-client fields stay plain');
+    assert.ok(!JSON.stringify(raw).includes('Harbor'));
+    // reads, search and the quote form all still work
+    r = await A.get('/api/admin/clients');
+    assert.ok(JSON.stringify(r.json).includes('Harbor Coffee Co'), 'the dashboard reads it normally');
+    r = await A.get('/api/admin/search?q=harbor');
+    assert.ok(JSON.stringify(r.json).includes('Harbor Coffee Co'), 'search still finds it');
+    await S.visitor(190).post('/api/quote', { name: 'Secret Bakery', contact: 'bake@example.com', service: 'One-page website', message: 'I need a site for my bakery please', elapsed: 5000 });
+    const q = await RAW.prepare("SELECT name, message FROM quote_requests ORDER BY id DESC LIMIT 1").first();
+    assert.ok(isEncrypted(q.name) && isEncrypted(q.message));
+    // old plain records get encrypted by the button
+    let st = await A.get('/api/admin/crypto');
+    assert.equal(st.json.on, true);
+    r = await A.post('/api/admin/crypto', { action: 'encrypt' });
+    assert.equal(r.status, 200); assert.ok(r.json.changed >= 1);
+    const was = await RAW.prepare('SELECT client FROM jobs WHERE id = ?').bind(oldPlain.meta.last_row_id).first();
+    assert.ok(isEncrypted(was.client)); assert.equal(await decryptValue(S.env, was.client), 'Plain Old Client');
+    // rotate: new key, old one still readable, re-encrypt moves everything
+    const key2 = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64');
+    S.env.CLIENT_DATA_KEY_OLD = key; S.env.CLIENT_DATA_KEY = key2;
+    assert.ok(JSON.stringify((await A.get('/api/admin/clients')).json).includes('Harbor Coffee Co'), 'old key still reads');
+    await A.post('/api/admin/crypto', { action: 'encrypt' });
+    delete S.env.CLIENT_DATA_KEY_OLD;
+    assert.ok(JSON.stringify((await A.get('/api/admin/clients')).json).includes('Harbor Coffee Co'), 'everything moved to the new key');
+    // wrong key: shows as locked, never crashes
+    const wrapped = withFieldCrypto(RAW, { CLIENT_DATA_KEY: key });
+    const locked = await wrapped.prepare('SELECT client FROM jobs WHERE id = ?').bind(oldPlain.meta.last_row_id).first();
+    assert.equal(locked.client, '[locked]');
+  } finally {
+    // put everything back to plain text for the rest of the tests
+    const env2 = { CLIENT_DATA_KEY: S.env.CLIENT_DATA_KEY };
+    const { FIELDS } = await import('../lib/fieldcrypt.js');
+    for (const [t, cols] of Object.entries(FIELDS)) {
+      const rows = (await RAW.prepare(`SELECT id, ${cols.join(', ')} FROM ${t}`).all()).results;
+      for (const row of rows) for (const c of cols) if (isEncrypted(row[c])) await RAW.prepare(`UPDATE ${t} SET ${c} = ? WHERE id = ?`).bind(await decryptValue(env2, row[c]), row.id).run();
+    }
+    delete S.env.CLIENT_DATA_KEY_OLD; if (KEEP_KEY) S.env.CLIENT_DATA_KEY = KEEP_KEY; else delete S.env.CLIENT_DATA_KEY;
+  }
+});

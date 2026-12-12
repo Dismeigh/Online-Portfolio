@@ -695,3 +695,22 @@
 .co-moves p { margin: 0.2rem 0 0.4rem; }
 .co-try { padding-left: 0.6rem; border-left: 3px solid var(--mustard); }
 .co-check li p { margin: 0.2rem 0 0; }
+
+/* Audit trail (Security tab) */
+.adt-list { max-height: 30rem; overflow-y: auto; }
+.adt-list p { margin: 0.2rem 0 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+/* Re-verify ("Confirm it's you") */
+.su-dialog { max-width: 28rem; width: calc(100% - 2rem); padding: 1.2rem 1.4rem; border: 3px solid var(--paper); border-left: 10px solid var(--mustard); background: var(--ink, #14110f); color: var(--paper); }
+.su-dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+.su-dialog h2 { margin: 0 0 0.4rem; font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; }
+.su-dialog .su-pk { width: 100%; margin: 0.4rem 0 0.8rem; }
+
+/* Client data encryption (Security tab) */
+.ce-steps { margin: 0.5rem 0; padding-left: 1.3rem; display: grid; gap: 0.3rem; }
+.ce-key { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; margin-top: 0.6rem; }
+.ce-key code { padding: 0.3rem 0.5rem; background: #0b0908; border: 1px solid var(--paper-dim); overflow-wrap: anywhere; user-select: all; }
+.su-dialog label { display: block; margin-top: 0.4rem; font-weight: 600; }
+.su-dialog label span { font-weight: 400; color: var(--paper-dim); }
+.su-dialog input { width: 100%; min-height: 2.9rem; margin-top: 0.3rem; padding: 0.5rem 0.75rem; border: 2px solid var(--paper-dim); background: #0b0908; color: var(--paper); font: 600 1.3rem/1 var(--typed, monospace); letter-spacing: 0.15em; }
+.su-dialog input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }

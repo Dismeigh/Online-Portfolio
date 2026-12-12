@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=55">
+  <link rel="stylesheet" href="/dashboard.css?v=56">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -1260,6 +1260,24 @@
           <div class="dash-kill" id="ks-list"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-msg" id="ks-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="adt-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Every change, sealed</p><h2 id="adt-h">Audit trail</h2></div><span class="dash-chip" id="adt-chip"><span class="dash-dot" aria-hidden="true"></span><span id="adt-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">Every change made in the dashboard: when, from which device and city, and what changed (never passwords, codes or message text). Each entry is sealed with a hash of itself and the one before, so if anyone edits or deletes entries, this card says so. Changes to payment links, sign-in security, backups and deletes are in red and send you an alert.</p>
+          <label class="dash-check-line"><input type="checkbox" id="adt-sens"> <span>Only show the important ones</span></label>
+          <ul class="dash-list adt-list" id="adt-list"><li class="dash-note">Loading&hellip;</li></ul>
+        </section>
+        <section class="dash-card" aria-labelledby="ce-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">AES-256 at rest</p><h2 id="ce-h">Client data encryption</h2></div><span class="dash-chip" id="ce-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ce-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">Client names, contact details, notes, messages, intake answers, agreements, invoices and proposals are encrypted before they&rsquo;re saved, so a copy of the database shows nothing about your clients. Everything in the dashboard and on client pages works the same.</p>
+          <div id="ce-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="ce-msg" role="status"></p>
+        </section>
+        <section class="dash-card" aria-labelledby="dy-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Traps only an attacker would touch</p><h2 id="dy-h">Decoys</h2></div><span class="dash-chip" id="dy-chip"><span class="dash-dot" aria-hidden="true"></span><span id="dy-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">Bots try addresses like <code>/wp-admin</code> and <code>/.env</code> on every site all day; anything that does gets kept out of your dashboard and data for 24 hours, quietly. The site also has bait that only someone reading <em>your</em> site&rsquo;s source would find (a fake export link, a fake admin endpoint and a fake access key). Touching those sends you an alert right away. You&rsquo;re never blocked while signed in.</p>
+          <div id="dy-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="dy-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="ka-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Keys and passwords in Cloudflare</p><h2 id="ka-h">Key ages</h2></div><span class="dash-chip" id="ka-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ka-chip-text">Checking</span></span></div>
           <p class="dash-note">How long each secret has been in place, and when it&rsquo;s time for a new one. Old keys are riskier: they&rsquo;ve had more time to end up somewhere they shouldn&rsquo;t. The site only keeps a tiny fingerprint of each one to notice when it changes; it never stores or shows the keys themselves. After you change one in Cloudflare, it notices on its own.</p>
@@ -1344,6 +1362,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=130" defer></script>
+  <script src="/dashboard.js?v=131" defer></script>
+<!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Runs before every request: maintenance mode for public pages, and keeping the Gear and VTuber debut pages hidden
 // (404) until they're switched on in the dashboard. /gear/?preview=1 always loads the page shell; the list itself then comes from the
 // signed-in admin API, so only Dismeigh sees anything in a preview.
+import { decoyGate } from '../lib/decoys.js';
+import { withFieldCrypto } from '../lib/fieldcrypt.js';
 import { maintenanceState, isPage, shopPage } from '../lib/maintenance.js';
 import { gearOn, readContent } from '../lib/content.js';
 import { debutOn } from '../lib/debut.js';
@@ -95,6 +97,9 @@ async function withDispatchCard(res, ctx) {
 }
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
+  // Decoys (lib/decoys.js): bait paths, and visitors who touched them kept out of the API and dashboard for a day
+  const gate = await decoyGate(ctx).catch(() => null);
+  if (gate) return withBaseHeaders(gate, path);
   const res = await route(ctx);
   if (res?.headers?.get('X-Edge-Cache') === 'HIT') return withBaseHeaders(res, path);  // a finished page straight from the edge cache
   const out = await withCSP(await withDispatchCard(await withVoteCard(await withNotices(res, ctx, path), ctx, path), ctx), path);
@@ -192,7 +197,8 @@ async function route(ctx) {
   const url = new URL(request.url), path = url.pathname;
   // Database schema: bring it up to date once (lib/schema.js), then skip per-feature schema checks for this request
   if (env.ARCADE) {
-    try { await migrate(env.ARCADE); env.ARCADE = skipSchema(env.ARCADE); } catch {}  // if it fails, features still create their own tables
+    try { await migrate(env.ARCADE); env.ARCADE = skipSchema(env.ARCADE); } catch {}
+    env.ARCADE = withFieldCrypto(env.ARCADE, env);  // client details encrypted at rest (lib/fieldcrypt.js)  // if it fails, features still create their own tables
   }
   // What's new moved onto the Ship map page
   if (/^\/new(\/|\/index\.html)?$/.test(path)) return Response.redirect(new URL('/map/#new', request.url).toString(), 301);

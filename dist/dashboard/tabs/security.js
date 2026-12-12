@@ -90,7 +90,63 @@
     if (r.status !== 200) return flash($('ks-msg'), 'Couldn\u2019t save. Try again.');
     drawKill(r.data.switches); flash($('ks-msg'), 'Saved. It takes effect within about 15 seconds.');
   });
+
+  // ---------- Decoys (lib/decoys.js) ----------
+  const dyWhen = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  function drawDecoys(d) {
+    $('dy-chip-t').textContent = d.targeted.some(t => Date.now() - Date.parse(t.at) < 7 * 86400000) ? 'Bait touched this week' : `${d.week} scans this week`;
+    $('dy-chip').className = `dash-chip ${d.targeted.some(t => Date.now() - Date.parse(t.at) < 7 * 86400000) ? 'dash-chip-warn' : 'dash-chip-ok'}`;
+    $('dy-body').innerHTML = `
+      <div class="dash-numbers"><div><b>${d.today}</b><span>scanner hits today</span></div><div><b>${d.week}</b><span>this week</span></div><div><b>${d.blocked.length}</b><span>blocked right now</span></div></div>
+      <h3 class="dash-h3">Targeted bait</h3>
+      ${d.targeted.length ? `<ul class="dash-list">${d.targeted.map(t => `<li><b>${esc(t.bait)}</b> <span class="dash-meta">${esc(dyWhen(t.at))}${t.place ? ` &middot; ${esc(t.place)}` : ''}</span></li>`).join('')}</ul>` : '<p class="dash-note">Nobody has touched the bait. Good.</p>'}
+      ${d.blocked.length ? `<h3 class="dash-h3">Blocked right now</h3><ul class="dash-list">${d.blocked.map(b => `<li class="dash-row"><div class="dash-row-main"><b>${b.targeted ? 'Touched bait' : 'Scanner'}</b> <span class="dash-meta">${b.hits} hit${b.hits === 1 ? '' : 's'}${b.place ? ` &middot; ${esc(b.place)}` : ''} &middot; until ${esc(dyWhen(b.until))}</span></div>
+        <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-dy-unblock="${esc(b.id)}">Unblock</button></div></li>`).join('')}</ul>
+        <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-dy-unblock="all">Unblock everyone</button></div>` : ''}`;
+  }
+  async function loadDecoys() { const { status, data } = await api('decoys'); if (status === 200) drawDecoys(data); }
+  $('dy-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-dy-unblock]'); if (!b) return;
+    const { status, data } = await api('decoys', { action: 'unblock', id: b.dataset.dyUnblock });
+    if (status === 200) { drawDecoys(data); flash($('dy-msg'), 'Unblocked.'); }
+  });
+
+  // ---------- Audit trail (lib/audit.js) ----------
+  async function loadAudit() {
+    const { status, data } = await api(`audit${$('adt-sens').checked ? '?sensitive=1' : ''}`); if (status !== 200) return;
+    const c = data.chain;
+    $('adt-chip-t').textContent = c.ok ? `Sealed · ${c.count} entr${c.count === 1 ? 'y' : 'ies'}` : 'Chain broken!';
+    $('adt-chip').className = `dash-chip ${c.ok ? 'dash-chip-ok' : 'dash-chip-warn'}`;
+    const warn = c.ok ? '' : `<li class="dash-row is-bad"><div class="dash-row-main"><b>The trail was tampered with</b><p>Around ${esc(new Date(c.brokenAt).toLocaleString())}: ${esc(c.why)}. If you didn't restore an old backup, sign out everywhere and change your password.</p></div></li>`;
+    $('adt-list').innerHTML = warn + (data.entries.length ? data.entries.map(e => `<li class="dash-row${e.sensitive ? ' is-bad' : ''}"><div class="dash-row-main"><b>${esc(e.what)}${e.action ? ` · ${esc(e.action)}` : ''}</b> <span class="dash-meta">${esc(new Date(e.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))} · ${esc(e.device)} · ${esc(e.place)}</span>${e.summary ? `<p>${esc(e.summary)}</p>` : ''}</div></li>`).join('') : '<li class="dash-note">No changes recorded yet.</li>');
+  }
+  $('adt-sens').addEventListener('change', loadAudit);
+
+  // ---------- Client data encryption (lib/fieldcrypt.js) ----------
+  // The key is made here in the browser (never sent to the site); you paste it into Cloudflare yourself.
+  const ceKey = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  function drawCrypto(d) {
+    const rows = d.tables.reduce((a, t) => a + t.rows, 0), enc = d.tables.reduce((a, t) => a + t.encrypted, 0), names = { jobs: 'Jobs', quote_requests: 'Quote requests', support_tickets: 'Support requests', trash: 'Trash' };
+    $('ce-chip-t').textContent = d.badKey ? 'Key is wrong' : d.on ? (enc >= rows ? 'On' : `On · ${rows - enc} not yet`) : 'Off';
+    $('ce-chip').className = `dash-chip ${d.badKey ? 'dash-chip-warn' : d.on && enc >= rows ? 'dash-chip-ok' : d.on ? 'dash-chip-warn' : ''}`;
+    $('ce-body').innerHTML = `
+      ${d.badKey ? '<p class="dash-note"><b>CLIENT_DATA_KEY isn&rsquo;t a valid key.</b> It must be 32 random bytes in base64 (44 characters). Make one below.</p>' : ''}
+      ${!d.on ? `<ol class="ce-steps"><li>Tap <b>Make a key</b> and copy it.</li><li>Save it somewhere safe too (a password manager). <b>Without it, encrypted records can&rsquo;t be read.</b></li><li>In Cloudflare (your Pages project, Settings, Variables and secrets), add it as a secret named <code>CLIENT_DATA_KEY</code>.</li><li>Come back and tap <b>Encrypt existing records</b>.</li></ol>` : ''}
+      <ul class="dash-list">${d.tables.map(t => `<li><b>${esc(names[t.table] || t.table)}</b> <span class="dash-meta">${t.encrypted} of ${t.rows} encrypted</span></li>`).join('')}</ul>
+      ${d.rotating ? '<p class="dash-note">Changing keys: the old key (CLIENT_DATA_KEY_OLD) is still being read. Tap Encrypt existing records to move everything to the new key, then remove the old one.</p>' : ''}
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small" id="ce-make">Make a key</button>${d.on ? '<button type="button" class="dash-btn dash-small dash-primary" id="ce-run">Encrypt existing records</button>' : ''}</div>
+      <p class="ce-key" id="ce-key" hidden><code></code> <button type="button" class="dash-btn dash-small" id="ce-copy">Copy</button></p>`;
+  }
+  async function loadCrypto() { const { status, data } = await api('crypto'); if (status === 200) drawCrypto(data); }
+  $('ce-body').addEventListener('click', async e => {
+    if (e.target.id === 'ce-make') { const k = $('ce-key'); k.hidden = false; k.querySelector('code').textContent = ceKey(); flash($('ce-msg'), 'Made in your browser. It isn’t saved anywhere until you add it in Cloudflare.'); }
+    if (e.target.id === 'ce-copy') { try { await navigator.clipboard.writeText($('ce-key').querySelector('code').textContent); flash($('ce-msg'), 'Copied.'); } catch { flash($('ce-msg'), 'Select the key and copy it.'); } }
+    if (e.target.id === 'ce-run') { e.target.disabled = true; const { status, data } = await api('crypto', { action: 'encrypt' }); e.target.disabled = false; if (status !== 200) return flash($('ce-msg'), data.error || 'That didn’t work.'); drawCrypto(data); flash($('ce-msg'), `Done: ${data.changed} record${data.changed === 1 ? '' : 's'} encrypted.`); }
+  });
   loaders.security = async () => {
+    loadCrypto();
+    loadAudit();
+    loadDecoys();
     loadKill(); loadPasskeys(); loadKeys();
     loadBackup(); loadDevices(); loadAbk();
     const { data } = await api('history');
