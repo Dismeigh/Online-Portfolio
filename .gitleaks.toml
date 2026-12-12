@@ -1,0 +1,8 @@
+# gitleaks settings for the secret scan (.github/workflows/secret-scan.yml): the standard rules, plus the test files'
+# made-up values, which aren't real keys.
+title = "Dismeigh site secret scan"
+[extend]
+useDefault = true
+[allowlist]
+description = "Made-up values used only by the tests and the local dev server"
+paths = ['''^tests/''', '''^scripts/devserver\.mjs$''']

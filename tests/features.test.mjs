@@ -895,7 +895,7 @@ test('credits overlay: listed in the dashboard, names only shown as text', async
   const html = await (await fetch(S.url + '/overlay/?w=credits')).text();
   assert.match(html, /function credits\(\)/);
   assert.ok(!/innerHTML = [^;]*\$\{n\}/.test(html), 'names go through esc()');
-  const dash = fs.readFileSync(new URL('../dist/dashboard.js', import.meta.url), 'utf8');
+  const dash = ['../dist/dashboard.js', ...fs.readdirSync(new URL('../dist/dashboard/tabs/', import.meta.url)).map(f => `../dist/dashboard/tabs/${f}`)].map(f => fs.readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
   assert.match(dash, /\['credits', 'End-of-stream credits'/);
 });
 
@@ -1604,4 +1604,30 @@ test('Flight jacket: patches are earned from stream records with the right day, 
   assert.ok(d.patches.some(p => p.id === 'marathon-240'));
   assert.equal(d.patches.some(p => 'desc' in p || 'earned' in p), false, 'just what the page draws');
   await S.db.prepare("DELETE FROM site_settings WHERE key = 'cat:gametime'").run();
+});
+
+test('Key ages: never shows or stores a secret, notices when one changes, signed-in only', async () => {
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/keys')).status));
+  const r = (await A.get('/api/admin/keys')).json;
+  const raw = JSON.stringify(r) + ((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'secrets:age'").first())?.value || '');
+  for (const secret of ['tok-abc', 'calendar.test', S.env.DASHBOARD_PASSWORD]) assert.ok(!raw.includes(secret), 'secret values never appear');
+  const kofi = r.keys.find(k => k.name === 'KOFI_VERIFICATION_TOKEN');
+  assert.equal(kofi.set, true); assert.equal(kofi.known, false, 'first look: age unknown');
+  assert.equal(r.keys.find(k => k.name === 'PAGESPEED_KEY').set, false);
+  assert.equal(r.keys.find(k => k.name === 'DASHBOARD_PASSWORD').every, 0, 'no forced password changes');
+  // a new token in Cloudflare restarts its clock on its own
+  const old = S.env.KOFI_VERIFICATION_TOKEN; S.env.KOFI_VERIFICATION_TOKEN = 'tok-new-xyz';
+  assert.equal((await A.get('/api/admin/keys')).json.keys.find(k => k.name === 'KOFI_VERIFICATION_TOKEN').known, true);
+  S.env.KOFI_VERIFICATION_TOKEN = old;
+  // an old one is due; the health lights say so (as a heads-up, not an alert)
+  await A.get('/api/admin/keys');  // back to the first token: a change again
+  const v = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'secrets:age'").first()).value);
+  v.KOFI_VERIFICATION_TOKEN.since = '2024-01-01';
+  await S.db.prepare("UPDATE site_settings SET value = ? WHERE key = 'secrets:age'").bind(JSON.stringify(v)).run();
+  const k2 = (await A.get('/api/admin/keys')).json;
+  assert.equal(k2.overdue, 1);
+  const h = (await A.get('/api/admin/health')).json.checks.find(c => c.id === 'keys');
+  assert.equal(h.state, 'warn'); assert.match(h.detail, /Ko-fi/);
+  assert.equal((await A.post('/api/admin/keys', { name: 'KOFI_VERIFICATION_TOKEN' })).json.overdue, 0, '"I changed it" restarts the clock');
+  assert.equal((await A.post('/api/admin/keys', { name: 'PAGESPEED_KEY' })).status, 400, 'can’t mark one that isn’t set');
 });

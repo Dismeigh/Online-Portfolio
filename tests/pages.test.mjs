@@ -35,6 +35,31 @@ test('stylesheets are built from styles/styles.css and up to date', async () => 
   const { execFileSync } = await import('node:child_process');
   execFileSync('python3', ['scripts/split-css.py', '--check'], { stdio: 'pipe' });  // throws (and fails) if out of date
 });
+test('security headers on every kind of response, not only pages', async () => {
+  const kinds = { page: '/', data: '/api/patches', script: '/app.js', image: '/favicon-32.png', redirect: '/new/', missing: '/no-such-page/', dashboard: '/dashboard/', admin: '/api/admin/notes' };
+  for (const [kind, p] of Object.entries(kinds)) {
+    const r = await fetch(S.url + p, { redirect: 'manual' }), h = k => r.headers.get(k);
+    assert.equal(h('x-content-type-options'), 'nosniff', `${kind}: nosniff`);
+    assert.match(h('strict-transport-security') || '', /max-age=31536000/, `${kind}: HTTPS only`);
+    assert.ok(h('referrer-policy'), `${kind}: referrer policy`);
+    if (['data', 'dashboard', 'admin'].includes(kind)) assert.equal(h('cross-origin-resource-policy'), 'same-origin', `${kind}: not loadable by other sites`);
+    if (kind === 'page') assert.equal(h('cross-origin-opener-policy'), 'same-origin-allow-popups');
+  }
+  assert.equal((await fetch(S.url + '/favicon-32.png')).headers.get('cross-origin-resource-policy'), null, 'images can still be shown elsewhere (Twitch panels, Discord)');
+});
+test('dashboard tab files: versions up to date, each loads on its own, no name used twice', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync('node', ['scripts/dash-tabs.mjs', '--check'], { stdio: 'pipe' });  // throws (and fails) if out of date
+  const fs = await import('node:fs'), vm = await import('node:vm');
+  const dir = new URL('../dist/dashboard/tabs/', import.meta.url), core = fs.readFileSync(new URL('../dist/dashboard.js', import.meta.url), 'utf8');
+  const tabs = fs.readdirSync(dir).filter(f => f.endsWith('.js'));
+  const listed = Object.keys(Function(`return ${core.match(/const TAB_FILES = (\{[^}]*\})/)[1]}`)());
+  assert.deepEqual(listed.sort(), tabs.map(f => f.slice(0, -3)).sort(), 'every tab file is listed in TAB_FILES');
+  const top = src => [...src.matchAll(/^(?:  )?(?:const|let|function|async function) ([A-Za-z_$][\w$]*)/gm)].map(m => m[1]);
+  const names = [...top(core.slice(core.indexOf('// Dashboard sections'))), ...tabs.flatMap(f => top(fs.readFileSync(new URL(f, dir), 'utf8')))];
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], 'plain scripts share one set of top-level names');
+  for (const f of tabs) new vm.Script(fs.readFileSync(new URL(f, dir), 'utf8'), { filename: f });  // each parses on its own
+});
 test('version numbers match: every page asks for the same core.css and app.js version', () => {
   const seen = { css: new Set(), app: new Set() };
   for (const p of ['/', ...PAGES]) {

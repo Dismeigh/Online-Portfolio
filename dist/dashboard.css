@@ -571,3 +571,12 @@
 .cx-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
 .cx-panel { margin: 0; padding: 0.5rem 0.7rem; border: 1px solid #3a322b; }
 .cx-panel legend { padding: 0 0.3rem; font-weight: 600; }
+/* Key ages (Security tab) */
+.ka-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.ka-list > li { display: flex; gap: 0.8rem; align-items: flex-start; justify-content: space-between; padding: 0.6rem 0.75rem; border: 1px solid var(--line); }
+.ka-list > li.ka-old { border-color: #c8743a; }
+.ka-list p { margin: 0.2rem 0 0; }
+.ka-list code { font-size: 0.78rem; opacity: 0.75; }
+.ka-due { color: #e0884a; }
+@media (max-width: 560px) { .ka-list > li { flex-direction: column; } }
+.ka-list > li > button { flex-shrink: 0; white-space: nowrap; }

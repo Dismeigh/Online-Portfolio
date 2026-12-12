@@ -56,6 +56,10 @@ def page_files():
             text = re.sub(r'<link rel="stylesheet"[^>]*>', '', html)  # our own links must not count as "uses"
             for s in re.findall(r'<script[^>]+src="/([\w./-]+\.js)', html):
                 if s != 'app.js' and os.path.exists(os.path.join(DIST, s)): text += open(os.path.join(DIST, s), encoding='utf8').read()
+                if s == 'dashboard.js':  # the dashboard's tab files, loaded when their tab opens
+                    tabs = os.path.join(DIST, 'dashboard', 'tabs')
+                    for f in sorted(os.listdir(tabs)) if os.path.isdir(tabs) else []:
+                        if f.endswith('.js'): text += open(os.path.join(tabs, f), encoding='utf8').read()
             pages[key] = (rel, text)
     return pages
 

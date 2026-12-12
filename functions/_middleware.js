@@ -96,9 +96,27 @@ async function withDispatchCard(res, ctx) {
 export async function onRequest(ctx) {
   const path = new URL(ctx.request.url).pathname;
   const res = await route(ctx);
-  if (res?.headers?.get('X-Edge-Cache') === 'HIT') return res;  // a finished page straight from the edge cache
+  if (res?.headers?.get('X-Edge-Cache') === 'HIT') return withBaseHeaders(res, path);  // a finished page straight from the edge cache
   const out = await withCSP(await withDispatchCard(await withVoteCard(await withNotices(res, ctx, path), ctx, path), ctx), path);
-  return ctx.edgeKey && out ? edgeStore(ctx, out) : out;
+  return withBaseHeaders(ctx.edgeKey && out ? edgeStore(ctx, out) : out, path);
+}
+// Security headers on every response (pages, data, scripts, images, files, redirects, errors), not only on pages:
+// - nosniff: browsers use a file only as the type the site says it is (an uploaded "image" can't run as a script)
+// - HSTS: once seen, browsers only ever use HTTPS for a year, even if someone types http:// (not subdomains, so
+//   nothing else on the domain is forced; turn on includeSubDomains only once every subdomain has HTTPS)
+// - Cross-Origin-Resource-Policy: other sites can't load the private dashboard or the site's data into their pages
+// - Cross-Origin-Opener-Policy on pages: a page opened from another site can't reach back into this one
+export function withBaseHeaders(res, path) {
+  if (!res) return res;
+  let out;
+  try { out = new Response(res.body, res); } catch { return res; }  // a response that can't be copied stays as it is
+  const h = out.headers, type = h.get('Content-Type') || '';
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Strict-Transport-Security', 'max-age=31536000');
+  if (!h.has('Referrer-Policy')) h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (/^\/(dashboard|api\/admin)(\/|\.|$)/.test(path) || /json/i.test(type)) { if (!h.has('Cross-Origin-Resource-Policy')) h.set('Cross-Origin-Resource-Policy', 'same-origin'); }
+  if (type.includes('text/html') && !h.has('Cross-Origin-Opener-Policy')) h.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  return out;
 }
 // ---------- Edge cache ----------
 // Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's

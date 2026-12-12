@@ -104,3 +104,9 @@ test('no page uses the same id twice (scripts and labels would grab the wrong el
   }
   assert.deepEqual(dupes, []);
 });
+
+test('every GitHub workflow uses the Node version the project needs', () => {
+  const need = Number(JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).engines.node.match(/(\d+)/)[1]);
+  const dir = new URL('../.github/workflows/', import.meta.url);
+  for (const f of fs.readdirSync(dir)) for (const m of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/node-version:\s*['"]?(\d+)/g)) assert.ok(Number(m[1]) >= need, `${f} uses Node ${m[1]}; the project needs ${need}+`);
+});

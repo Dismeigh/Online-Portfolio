@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=07afd73ad3"><link rel="stylesheet" href="/css/dashboard.css?v=020d573a65">
-  <link rel="stylesheet" href="/dashboard.css?v=47">
+  <link rel="stylesheet" href="/dashboard.css?v=48">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -1097,6 +1097,12 @@
           <div class="dash-kill" id="ks-list"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-msg" id="ks-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="ka-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Keys and passwords in Cloudflare</p><h2 id="ka-h">Key ages</h2></div><span class="dash-chip" id="ka-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ka-chip-text">Checking</span></span></div>
+          <p class="dash-note">How long each secret has been in place, and when it&rsquo;s time for a new one. Old keys are riskier: they&rsquo;ve had more time to end up somewhere they shouldn&rsquo;t. The site only keeps a tiny fingerprint of each one to notice when it changes; it never stores or shows the keys themselves. After you change one in Cloudflare, it notices on its own.</p>
+          <ul class="ka-list" id="ka-list"><li class="dash-note">Loading&hellip;</li></ul>
+          <p class="dash-msg" id="ka-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="pk-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Face ID, fingerprint or Windows Hello</p><h2 id="pk-h">Passkeys</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="pk-add">Add a passkey</button></div>
           <p class="dash-note">A passkey lets this device sign you in with its own lock (face, fingerprint or PIN) instead of the password and 6-digit code. It can&rsquo;t be phished: it only works on your real site. Your password and code keep working as a backup. Changing DASHBOARD_PASSWORD removes every passkey.</p>
@@ -1175,6 +1181,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=121" defer></script>
+  <script src="/dashboard.js?v=122" defer></script>
 </body>
 </html>

@@ -147,6 +147,7 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
       };
       let out = await mw.onRequest({ request, env: ctxEnv, waitUntil: p => waits.push(p), next: runRoute });
       if (!out) out = (await ASSETS.fetch(new URL('/404.html', url))).status === 200 ? new Response(fs.readFileSync(path.join(DIST, '404.html')), { status: 404, headers: { 'Content-Type': 'text/html' } }) : new Response('Not found', { status: 404 });
+      if (out.status === 404 && mw.withBaseHeaders && !out.headers.has('strict-transport-security')) out = mw.withBaseHeaders(out, url.pathname);  // like Cloudflare, whose 404 page goes through the middleware too
       await Promise.allSettled(waits);
       const hs = new Headers(out.headers);
       if (!url.pathname.startsWith('/api/')) for (const rule of HEADERS) if (rule.re.test(url.pathname)) for (const [k, v] of rule.headers) if (!hs.has(k)) hs.set(k, v);
