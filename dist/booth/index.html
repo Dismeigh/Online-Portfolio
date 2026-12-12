@@ -41,6 +41,7 @@
     .socials b { color: var(--mustard); font-family: "Work Sans", sans-serif; font-weight: 800; }
     .controls { position: fixed; top: 1.4vmin; right: 1.4vmin; z-index: 5; display: flex; gap: 1vmin; transition: opacity 0.4s; }
     .controls.is-idle { opacity: 0; }
+    .controls:focus-within { opacity: 1; }  /* a keyboard user tabbing to them always sees them */
     .controls button, .controls a { min-height: 44px; padding: 0 14px; background: rgba(20, 17, 15, 0.85); color: var(--paper); border: 2px solid var(--dim); font: 600 14px "Work Sans", sans-serif; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
     @media (orientation: portrait) {
       .booth { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
@@ -137,7 +138,7 @@
     if (!document.documentElement.requestFullscreen) fs.hidden = true;
     const ctl = document.getElementById('controls'); let t;
     const wake = () => { ctl.classList.remove('is-idle'); clearTimeout(t); t = setTimeout(() => ctl.classList.add('is-idle'), 4000); };
-    ['pointermove', 'pointerdown', 'keydown'].forEach(e => addEventListener(e, wake)); wake();
+    ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach(e => addEventListener(e, wake)); wake();
   })();
   </script>
 </body>

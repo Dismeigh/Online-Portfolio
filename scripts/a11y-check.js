@@ -19,6 +19,7 @@
     if (!own) continue;
     const cs = getComputedStyle(el), fg = parse(cs.color), bg = bgOf(el); if (!fg || !bg) continue;
     let opacity = 1; for (let e = el; e; e = e.parentElement) opacity *= +getComputedStyle(e).opacity;
+    if (opacity < 0.01) continue;  // faded out on purpose (like the booth's buttons after a few idle seconds): hidden, not low contrast
     const f = blend({ ...fg, a: fg.a * opacity }, bg);
     const L1 = lum(f), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const size = parseFloat(cs.fontSize), bold = +cs.fontWeight >= 700, large = size >= 24 || (bold && size >= 18.66);
