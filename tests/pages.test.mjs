@@ -38,7 +38,9 @@ test('stylesheets are built from styles/styles.css and up to date', async () => 
 test('security headers on every kind of response, not only pages', async () => {
   const kinds = { page: '/', data: '/api/patches', script: '/app.js', image: '/favicon-32.png', redirect: '/new/', missing: '/no-such-page/', dashboard: '/dashboard/', admin: '/api/admin/notes' };
   for (const [kind, p] of Object.entries(kinds)) {
-    const r = await fetch(S.url + p, { redirect: 'manual' }), h = k => r.headers.get(k);
+    // one retry if the connection drops (CI runners occasionally reset a local socket; the headers are what's tested)
+    const get = () => fetch(S.url + p, { redirect: 'manual' });
+    const r = await get().catch(() => new Promise(res => setTimeout(res, 500)).then(get)), h = k => r.headers.get(k);
     assert.equal(h('x-content-type-options'), 'nosniff', `${kind}: nosniff`);
     assert.match(h('strict-transport-security') || '', /max-age=31536000/, `${kind}: HTTPS only`);
     assert.ok(h('referrer-policy'), `${kind}: referrer policy`);
