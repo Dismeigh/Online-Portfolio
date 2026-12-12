@@ -546,7 +546,31 @@
   }
   async function loadBeat(id = '') { const { status, data } = await api(`heartbeat${id ? `?stream=${encodeURIComponent(id)}` : ''}`); if (status === 200) drawBeat(data); }
   $('hb-stream').addEventListener('change', e => loadBeat(e.target.value));
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadTw(); loadBeat(); };
+
+  // ---------- Weekly stream coach (lib/coach.js) ----------
+  function drawCoach(d) {
+    const r = d.report, tr = new Set(d.trying.map(t => t.id));
+    $('wc-on').checked = !d.off;
+    $('wc-when').textContent = `Updated ${new Date(r.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+    const w = r.week, b = r.before, cmp = (x, y) => (y == null || x == null ? '' : x > y ? ' <span class="co-up">&uarr;</span>' : x < y ? ' <span class="co-down">&darr;</span>' : '');
+    $('wc-body').innerHTML = `
+      <div class="dash-numbers"><div><b>${w.streams}</b><span>stream${w.streams === 1 ? '' : 's'} this week</span></div><div><b>${w.hours}</b><span>hours</span></div><div><b>${w.avg ?? '–'}${cmp(w.avg, b?.avg)}</b><span>avg viewers${b?.avg != null ? ` (was ${b.avg})` : ''}</span></div><div><b>${w.follows}</b><span>follow${w.follows === 1 ? '' : 's'}</span></div></div>
+      ${r.checkIn?.length ? `<h3 class="dash-h3">How your picks went</h3><ul class="dash-list co-check">${r.checkIn.map(c => `<li><b>${esc(c.title)}</b><p>${esc(c.text)}</p></li>`).join('')}</ul>` : ''}
+      <h3 class="dash-h3">Try this next week</h3>
+      ${r.moves.length ? `<ol class="co-moves">${r.moves.map(m => `<li><b>${esc(m.title)}</b><p>${esc(m.why)}</p><p class="co-try">${esc(m.tryText)}</p>
+        <button type="button" class="dash-btn dash-small${tr.has(m.id) ? ' dash-primary' : ''}" data-co="${tr.has(m.id) ? 'untry' : 'try'}" data-id="${esc(m.id)}" aria-pressed="${tr.has(m.id)}">${tr.has(m.id) ? '&#10003; Trying it' : 'I&rsquo;ll try this'}</button></li>`).join('')}</ol>`
+        : `<p class="dash-note">${esc(r.note || 'Nothing to change right now.')}</p>`}`;
+  }
+  async function loadCoach(fresh) { const { status, data } = await api(`coach${fresh ? '?fresh=1' : ''}`); if (status === 200) drawCoach(data); }
+  $('wc-fresh').addEventListener('click', async () => { await loadCoach(true); flash($('wc-msg'), 'Updated with your latest streams.'); });
+  $('wc-on').addEventListener('change', async e => { const { status, data } = await api('coach', { action: 'off', off: !e.target.checked }); if (status === 200) { drawCoach(data); flash($('wc-msg'), e.target.checked ? 'You’ll get it Sunday evenings.' : 'Sunday reports are off.'); } });
+  $('wc-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-co]'); if (!b) return;
+    const { status, data } = await api('coach', { action: b.dataset.co, id: b.dataset.id });
+    if (status !== 200) return flash($('wc-msg'), data.error || 'That didn’t work.');
+    drawCoach(data); flash($('wc-msg'), b.dataset.co === 'try' ? 'Noted. Next Sunday’s report will check how it went.' : 'Okay, not tracking that one.');
+  });
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadTw(); loadBeat(); loadCoach(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

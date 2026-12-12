@@ -687,3 +687,11 @@
 .tn-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 5rem; border-bottom: 2px solid var(--paper-dim); }
 .tn-bars span { background: #3f8f8c; }
 .tn-bars span:last-child { background: var(--mustard); }
+
+/* Weekly stream coach (Streams tab) */
+.co-up { color: #6fbf73; } .co-down { color: #e2725b; }
+.co-moves { margin: 0.4rem 0 0; padding-left: 1.4rem; display: grid; gap: 0.8rem; }
+.co-moves li::marker { font-family: Anton, Impact, sans-serif; color: var(--mustard); }
+.co-moves p { margin: 0.2rem 0 0.4rem; }
+.co-try { padding-left: 0.6rem; border-left: 3px solid var(--mustard); }
+.co-check li p { margin: 0.2rem 0 0; }

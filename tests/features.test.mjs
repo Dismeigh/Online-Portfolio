@@ -2193,3 +2193,57 @@ test('Schedule automations: before a stream, and a late nudge only when Twitch s
   for (const x of rules) await A.post('/api/admin/automations', { action: 'delete', id: x.id });
   assert.ok(twitch.channelStatus);
 });
+
+test('Live co-pilot: hints from the live stream, raids and thank-yous; quiet when not live', async () => {
+  const { copilot } = await import('../lib/copilot.js');
+  const { noteBeat } = await import('../lib/heartbeat.js');
+  const M = 60000, now = Date.now(), start = now - 50 * M, iso = new Date(start).toISOString();
+  assert.equal((await copilot(S.env, now - 400 * M)).live, false);
+  for (let m = 0; m <= 50; m += 3) await noteBeat(S.env, { live: true, startedAt: iso, viewers: m < 34 ? 10 : 5, game: 'R.E.P.O.' }, start + m * M);
+  const { handleEvent } = await import('../lib/twitchevents.js');
+  await handleEvent(S.env, `cp-raid-${now}`, 'channel.raid', { from_broadcaster_user_name: 'CoPilotRaider', from_broadcaster_user_login: 'copilotraider', viewers: 7 }, now - M);
+  await handleEvent(S.env, `cp-sub-${now}`, 'channel.subscribe', { user_name: 'NewSubber', tier: '1000' }, now - M);
+  const c = await copilot(S.env, now);
+  assert.equal(c.live, true); assert.equal(c.viewers, 5);
+  const text = c.hints.map(h => h.text).join('\n');
+  assert.match(text, /dipped from about (8|9|10) to 5/);
+  assert.match(text, /CoPilotRaider is raiding with 7/);
+  assert.ok(c.thanks.some(t => t.text === 'NewSubber subscribed'));
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/copilot')).status));
+  assert.equal((await A.get('/api/admin/copilot')).status, 200);
+  await S.db.prepare("DELETE FROM twitch_raids WHERE login = 'copilotraider'").run();
+});
+
+test('Weekly coach: moves backed by numbers, sent once on Sunday evening, and "I\'ll try this" is checked next week', async () => {
+  const { buildCoach, maybeCoach, changeCoach } = await import('../lib/coach.js');
+  const { noteBeat } = await import('../lib/heartbeat.js');
+  await S.db.prepare('DELETE FROM stream_beats').run(); await S.db.prepare('DELETE FROM stream_marks').run();
+  const M = 60000, sunday = Date.parse('2026-12-13T23:30:00Z');  // Sunday 6:30 PM Eastern
+  assert.match((await buildCoach(S.env, sunday)).note, /at least 2 streams/);
+  // 4 streams: R.E.P.O. holds ~9 viewers, Slow Game ~4, and viewers fade after about 2 hours of 3-hour streams
+  for (const d of [3, 6, 10, 13]) {
+    const start = sunday - d * 86400000 - 3 * 3600000, iso = new Date(start).toISOString();
+    for (let m = 0; m <= 180; m += 3) await noteBeat(S.env, { live: true, startedAt: iso, viewers: m < 60 ? 9 : m < 120 ? 4 : 2, game: m < 60 ? 'R.E.P.O.' : 'Slow Game' }, start + m * M);
+  }
+  const r = await buildCoach(S.env, sunday);
+  assert.ok(r.moves.length >= 2 && r.moves.length <= 3, JSON.stringify(r.moves));
+  assert.ok(r.moves.some(m => m.title === 'Lead with R.E.P.O.'));
+  assert.ok(r.moves.some(m => /^Wrap up around/.test(m.title)));
+  // once a week, Sunday evening only
+  await S.db.prepare("DELETE FROM site_settings WHERE key = 'coach:week'").run();
+  await maybeCoach(S.env, sunday - 24 * 3600000);  // Saturday
+  assert.equal(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'coach:last'").first(), null);
+  await maybeCoach(S.env, sunday);
+  const last = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'coach:last'").first()).value);
+  assert.equal(last.moves.length, r.moves.length);
+  await S.db.prepare("UPDATE site_settings SET value = 'x' WHERE key = 'coach:last'").run();
+  await maybeCoach(S.env, sunday + 60000);
+  assert.equal((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'coach:last'").first()).value, 'x', 'once a week');
+  await S.db.prepare("UPDATE site_settings SET value = ? WHERE key = 'coach:last'").bind(JSON.stringify(last)).run();
+  const t = await changeCoach(S.env, { action: 'try', id: last.moves[0].id }, sunday);
+  assert.equal(t.trying.length, 1);
+  const next = await buildCoach(S.env, sunday + 7 * 86400000 - 3 * 86400000);
+  assert.ok(Array.isArray(next.checkIn));
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/coach')).status));
+  assert.equal((await A.get('/api/admin/coach')).status, 200);
+});

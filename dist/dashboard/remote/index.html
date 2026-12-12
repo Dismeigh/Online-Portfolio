@@ -11,8 +11,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9">
-  <link rel="stylesheet" href="/dashboard.css?v=54">
-  <link rel="stylesheet" href="/dashboard/remote/remote.css?v=1">
+  <link rel="stylesheet" href="/dashboard.css?v=55">
+  <link rel="stylesheet" href="/dashboard/remote/remote.css?v=2">
 </head>
 <body class="dash-body">
   <main class="dash gl" id="main">
@@ -30,9 +30,14 @@
     <div id="gl-app" hidden>
       <section class="dash-card rm-bar" aria-label="Stream status">
         <p class="rm-status"><span class="rm-dot" id="rm-dot"></span> <b id="rm-live">Checking&hellip;</b> <span id="rm-tonight"></span></p>
-        <nav class="rm-jump" aria-label="Jump to"><a href="#rm-deaths">Deaths</a><a href="#gl-w-h">Ghosts</a><a href="#rm-vote">Your Choice</a><a href="#rm-night">Tonight</a><a href="#rm-end">End of stream</a></nav>
+        <nav class="rm-jump" aria-label="Jump to"><a href="#rm-copilot">Co-pilot</a><a href="#rm-deaths">Deaths</a><a href="#gl-w-h">Ghosts</a><a href="#rm-vote">Your Choice</a><a href="#rm-night">Tonight</a><a href="#rm-end">End of stream</a></nav>
       </section>
 
+      <section class="dash-card rm-copilot" id="rm-copilot" aria-labelledby="rm-cp-h">
+        <div class="dash-card-head"><div><p class="dash-card-kicker">Co-pilot</p><h2 id="rm-cp-h">Right now</h2></div><span class="dash-meta" id="rm-cp-meta"></span></div>
+        <ul class="rm-hints" id="rm-cp-hints" aria-live="polite"><li class="dash-note">Co-pilot wakes up a few minutes after you go live.</li></ul>
+        <div id="rm-cp-thanks-wrap" hidden><h3 class="dash-h3">Say thanks</h3><ul class="rm-thanks" id="rm-cp-thanks"></ul></div>
+      </section>
       <section class="dash-card rm-deaths" id="rm-deaths" aria-labelledby="rm-d-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker">Death counter</p><h2 id="rm-d-h"><span id="rm-d-game">No run going</span></h2></div></div>
         <div class="rm-count" id="rm-d-live" hidden>
@@ -107,5 +112,6 @@
   </main>
   <script src="/ghostmatch.js?v=1"></script>
   <script src="/dashboard/remote/remote.js?v=1" defer></script>
+  <script src="/dashboard/remote/copilot.js?v=1" defer></script>
 </body>
 </html>

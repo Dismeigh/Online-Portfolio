@@ -45,3 +45,11 @@
 .gl-c[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); }
 .gl-save { min-height: 3.4rem; padding: 0 2rem; font-size: 1.25rem; }
 .gl-sum { margin: 0 0 0.6rem; font-family: var(--typed); color: var(--mustard); }
+
+/* Co-pilot */
+.rm-hints, .rm-thanks { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.rm-hint, .rm-thanks li { display: flex; gap: 0.8rem; align-items: center; justify-content: space-between; padding: 0.6rem 0.8rem; border-left: 5px solid var(--paper-dim); background: rgba(239, 230, 210, 0.05); font-size: 1.05rem; }
+.rm-hint-go { border-left-color: #6fbf73; }
+.rm-hint-warn { border-left-color: var(--mustard); }
+.rm-hint-tip { border-left-color: #8fb8d6; }
+.rm-hint button, .rm-thanks button { flex: none; }
