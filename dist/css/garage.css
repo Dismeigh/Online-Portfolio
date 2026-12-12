@@ -350,3 +350,5 @@
 .ask-about:hover, .ask-about:focus-visible{ color: var(--ink); background: var(--mustard); border-color: var(--mustard); }
 .build-col .ask-about{ color: #5a4a33; border-color: rgba(20, 17, 15, 0.35); min-height: 26px; line-height: 22px; padding: 0 0.55rem; }
 .build-col .ask-about:hover, .build-col .ask-about:focus-visible{ color: var(--ink); background: var(--mustard); border-color: var(--ink); }
+.shelf-card .ask-about{ color: #5a4a33; border-color: rgba(20, 17, 15, 0.4); }
+.shelf-card .ask-about:hover, .shelf-card .ask-about:focus-visible{ color: var(--ink); background: var(--mustard); border-color: var(--ink); }

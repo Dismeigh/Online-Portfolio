@@ -7,6 +7,6 @@
 .ag-form{ display: grid; gap: 0.5rem; margin: 1rem 0; padding: 1rem; border: 2px dashed #14110f; }
 .ag-form input[type="text"], .ag-form #ag-name, .ag-form #pp-name{ padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
 .ag-check{ display: flex; gap: 0.5rem; align-items: center; }
-.ag-check input{ width: 1.2rem; height: 1.2rem; accent-color: #14110f; }
+.ag-check input{ width: 1.5rem; height: 1.5rem; accent-color: #14110f; }
 .ag-msg{ margin: 0; color: #9e3326; font-weight: 600; }
 .ag-form[hidden]{ display: none; }

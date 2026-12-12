@@ -1979,7 +1979,7 @@ a.extra-card:hover { transform: translate(-3px, -3px) rotate(-0.5deg); box-shado
 .extras-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
 .hall-optin { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
-.hall-optin input { width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.hall-optin input { width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .hall-optin a { color: var(--mustard); font-weight: 600; }
 
 /* Hall of Fame page */
@@ -3102,7 +3102,7 @@ html:has(.dash-body) { background: var(--ink); }
 .ag-small { font-size: 0.88rem; color: #5a4c41; }
 .ag-form { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 1rem; border: 2px dashed #14110f; }
 .ag-form input[type="text"], .ag-form #ag-name, .ag-form #pp-name { padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
-.ag-check { display: flex; gap: 0.5rem; align-items: center; } .ag-check input { width: 1.2rem; height: 1.2rem; accent-color: #14110f; }
+.ag-check { display: flex; gap: 0.5rem; align-items: center; } .ag-check input { width: 1.5rem; height: 1.5rem; accent-color: #14110f; }
 .ag-msg { margin: 0; color: #9e3326; font-weight: 600; }
 .ag-form[hidden] { display: none; }
 
@@ -3176,7 +3176,7 @@ html:has(.dash-body) { background: var(--ink); }
 .builder-panel legend { margin-bottom: 0.4rem; font-family: var(--typed); color: var(--mustard); }
 .builder-panel legend small { color: var(--paper-dim); }
 .bd-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px dashed rgba(239, 230, 210, 0.15); color: var(--paper); cursor: pointer; }
-.bd-row input { width: 1.25rem; height: 1.25rem; accent-color: var(--mustard); }
+.bd-row input { width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .bd-name small { display: block; color: var(--paper-dim); font-size: 0.85rem; }
 .bd-row b { color: var(--mustard); white-space: nowrap; font-weight: 700; }
 .bd-qty { cursor: default; grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -4007,7 +4007,7 @@ html:has(.dash-body) { background: var(--ink); }
 .client-needs-sub { margin: 0 0 0.5rem; color: var(--paper-dim); }
 .client-needs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .client-needs-list label { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; padding: 0.4rem 0.8rem; background: rgba(0, 0, 0, 0.3); border-left: 4px solid var(--mustard); color: var(--paper); cursor: pointer; overflow-wrap: anywhere; }
-.client-needs-list input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--teal); }
+.client-needs-list input { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--teal); }
 .client-needs-list .is-done label { border-left-color: var(--teal); color: var(--paper-dim); }
 .client-needs-list .is-done span { text-decoration: line-through; }
 .client-needs-msg { margin: 0.4rem 0 0; min-height: 1.2em; font-size: 0.9rem; color: var(--teal); }
@@ -4347,7 +4347,7 @@ html[data-welcome] .tour-offer { display: none !important; }
 .golive-topics { margin: 0.7rem 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
 .golive-topics legend { float: left; margin-right: 0.6rem; font-weight: 600; font-size: 0.92rem; }
 .golive-topics label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
-.golive-topics input { width: 18px; height: 18px; accent-color: var(--mustard); }
+.golive-topics input { width: 24px; height: 24px; accent-color: var(--mustard); }
 .golive-topics small { color: var(--paper-dim); }
 
 /* Work page: voice acting callout (links to /voice/) */
@@ -4423,7 +4423,7 @@ html[data-welcome] .tour-offer { display: none !important; }
 .client-changes label { color: var(--paper); font-weight: 600; }
 .client-changes textarea { width: 100%; padding: 0.5rem 0.7rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
 .client-changes .ch-extra { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 2px dashed var(--mustard); font-weight: 400; }
-.client-changes .ch-extra input { width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.15rem; accent-color: var(--mustard); }
+.client-changes .ch-extra input { width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.15rem; accent-color: var(--mustard); }
 .client-changes .social-btn { justify-self: start; cursor: pointer; }
 
 /* Voice casting sheet (/casting/): a one-page voice resume, made to print on Letter */
@@ -4480,7 +4480,7 @@ html[data-welcome] .tour-offer { display: none !important; }
 .pp-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 0 0 1rem; padding: 0; border: 0; }
 .pp-options legend { margin-bottom: 0.6rem; font-family: var(--display); font-size: 1.2rem; text-transform: uppercase; letter-spacing: 0.04em; color: #14110f; }
 .pp-opt { position: relative; display: block; cursor: pointer; }
-.pp-opt input { position: absolute; top: 0.9rem; right: 0.9rem; width: 1.3rem; height: 1.3rem; accent-color: #14110f; }
+.pp-opt input { position: absolute; top: 0.9rem; right: 0.9rem; width: 1.5rem; height: 1.5rem; accent-color: #14110f; }
 .pp-card { display: flex; flex-direction: column; gap: 0.3rem; height: 100%; padding: 0.9rem 2.6rem 0.9rem 0.9rem; border: 3px solid #c9bda6; background: #fff; box-sizing: border-box; }
 .pp-opt input:checked + .pp-card, .pp-opt.is-picked .pp-card { border-color: #14110f; box-shadow: 5px 5px 0 #e3a92b; }
 .pp-opt input:focus-visible + .pp-card { outline: 3px solid #3f8f8c; outline-offset: 2px; }
@@ -4543,6 +4543,7 @@ html[data-welcome] .tour-offer { display: none !important; }
 .quiz-answers { display: grid; gap: 0.6rem; }
 .quiz-answer { padding: 0.85rem 1rem; text-align: left; font: 600 1rem var(--body); color: var(--paper); background: rgba(239, 230, 210, 0.06); border: 2px solid rgba(239, 230, 210, 0.22); cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
 .quiz-answer:hover, .quiz-answer:focus-visible { border-color: var(--mustard); background: rgba(227, 169, 43, 0.12); transform: translateX(4px); outline: none; }
+.quiz-answer:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 .quiz-back { margin-top: 0.9rem; padding: 0.3rem 0; font: 0.9rem var(--typed); color: var(--paper-dim); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 .quiz-role { display: flex; gap: 1rem; align-items: center; }
 .quiz-icon { flex: none; width: 84px; height: 84px; image-rendering: pixelated; padding: 8px; border: 3px solid var(--role, var(--mustard)); background: rgba(239, 230, 210, 0.05); }
@@ -4624,7 +4625,7 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .dp-to { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.8rem 0 0; padding: 0; border: 0; }
 .dp-to legend { padding: 0; margin-bottom: 0.3rem; font-weight: 700; }
 .dp-write .dp-to label { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
-.dp-to input { width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.dp-to input { flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .dp-pluto p:first-child i { font-family: var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.03em; }
 
 /* Home: On this day */
@@ -4698,7 +4699,7 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .rec-kind { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: 0 0 0.6rem; padding: 0; border: 0; }
 .rec-kind legend { padding: 0; margin-bottom: 0.2rem; font-family: var(--typed); color: #5a4c41; }
 .rec-kind label { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 2.75rem; font-weight: 700; color: var(--ink); cursor: pointer; }
-.rec-kind input { width: 1.2rem; height: 1.2rem; accent-color: var(--ink); }
+.rec-kind input { width: 1.5rem; height: 1.5rem; accent-color: var(--ink); }
 .split-main .rec-kind-tag { margin: 0 0 0.25rem; font-family: var(--typed); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--mustard); }
 .watch-item.is-next { border-top-color: var(--red); }
 .is-next .watch-badge { background: var(--red); color: var(--paper); }
@@ -4880,3 +4881,10 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .case-score.is-good dd { color: #1f6b2a; } .case-score.is-ok dd { color: #8a4b00; }
 .split-main .case-results-note { margin: 0.5rem 0 0; font-size: 0.85rem; color: #1d1915; }
 .case-results-note a { color: #7a2a1f; text-decoration: underline; }
+/* Accessibility audit (Dec 2026): readable text on the cream cards, bigger checkboxes */
+.shelf-card .ask-about { color: #5a4a33; border-color: rgba(20, 17, 15, 0.4); }
+.shelf-card .ask-about:hover, .shelf-card .ask-about:focus-visible { color: var(--ink); background: var(--mustard); border-color: var(--ink); }
+.gw-card .social-btn { background: var(--ink); color: var(--paper); }
+.gw-card .social-btn:hover, .gw-card .social-btn:focus-visible { background: var(--mustard); color: var(--ink); }
+.clip-count { opacity: 1; }
+input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }

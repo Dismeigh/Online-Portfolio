@@ -42,7 +42,7 @@
 .client-needs-sub{ margin: 0 0 0.5rem; color: var(--paper-dim); }
 .client-needs-list{ list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
 .client-needs-list label{ display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; padding: 0.4rem 0.8rem; background: rgba(0, 0, 0, 0.3); border-left: 4px solid var(--mustard); color: var(--paper); cursor: pointer; overflow-wrap: anywhere; }
-.client-needs-list input{ width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--teal); }
+.client-needs-list input{ width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--teal); }
 .client-needs-msg{ margin: 0.4rem 0 0; min-height: 1.2em; font-size: 0.9rem; color: var(--teal); }
 .client-changes{ margin: 0 0 1rem; }
 .client-ch-list{ list-style: none; margin: 0 0 0.8rem; padding: 0; display: grid; gap: 0.5rem; }
@@ -53,7 +53,7 @@
 .client-changes label{ color: var(--paper); font-weight: 600; }
 .client-changes textarea{ width: 100%; padding: 0.5rem 0.7rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
 .client-changes .ch-extra{ display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.7rem; border: 2px dashed var(--mustard); font-weight: 400; }
-.client-changes .ch-extra input{ width: 1.25rem; height: 1.25rem; flex: none; margin-top: 0.15rem; accent-color: var(--mustard); }
+.client-changes .ch-extra input{ width: 1.5rem; height: 1.5rem; flex: none; margin-top: 0.15rem; accent-color: var(--mustard); }
 .client-files{ margin: 0 0 1rem; }
 .client-files label{ display: block; color: var(--paper); font-weight: 600; margin: 0.4rem 0 0.25rem; }
 .client-files label span{ font-weight: 400; font-size: 0.85rem; color: var(--paper-dim); }

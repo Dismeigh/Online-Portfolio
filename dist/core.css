@@ -635,7 +635,7 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .ins-installed p{ margin: 0; }
 .extras-grid{ grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .hall-optin{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; font-size: 0.9rem; color: var(--paper); }
-.hall-optin input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.hall-optin input{ width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .hall-optin a{ color: var(--mustard); font-weight: 600; }
 .hall-status{ font-family: var(--typed); color: var(--paper-dim); }
 .hall-list{ margin: 0.6rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
@@ -1015,6 +1015,12 @@ html:has(.dash-body){ background: var(--ink); }
 .log-react button[aria-pressed="true"]{ border-color: var(--mustard); background: rgba(227, 169, 47, 0.2); }
 .log-react button:disabled{ opacity: 0.5; cursor: default; }
 .log-react button:not(:disabled):hover, .log-react button:focus-visible{ border-color: var(--mustard); }
+.privacy-body{ max-width: 46rem; text-align: left; }
+.privacy-body h2{ margin: 2rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
+.privacy-body ul{ margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
+.privacy-body li, .privacy-body p{ color: var(--paper); line-height: 1.6; }
+.privacy-body b{ color: var(--paper); }
+.privacy-body a{ color: var(--mustard); }
 @media print{body.print-report::before, body.print-report::after, html:has(body.print-report)::before, body.print-report .fixed-bg{ display: none !important; }}
 .builder-total .social-btn{ background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .checkup{ max-width: 52rem; }
@@ -1286,3 +1292,6 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .split-main .tos-foot{ margin-top: 1.6rem; opacity: 0.85; }
 .case-score.is-ok dd{ color: #8a4b00; }
 .split-main .case-results-note{ margin: 0.5rem 0 0; font-size: 0.85rem; color: #1d1915; }
+.gw-card .social-btn{ background: var(--ink); color: var(--paper); }
+.gw-card .social-btn:hover, .gw-card .social-btn:focus-visible{ background: var(--mustard); color: var(--ink); }
+input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }

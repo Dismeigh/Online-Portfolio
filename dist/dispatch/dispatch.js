@@ -71,17 +71,32 @@
     found = found.filter(w => P.words.some(x => x.w === w));
     const cellsOf = x => [...x.w].map((_, i) => `${x.r + x.dr * i}-${x.c + x.dc * i}`);
     grid.style.setProperty('--n', P.size);
-    grid.innerHTML = P.rows.map((row, r) => [...row].map((ch, c) => `<button type="button" class="dp-ws-cell" data-rc="${r}-${c}" aria-label="Row ${r + 1}, column ${c + 1}: ${ch}">${ch}</button>`).join('')).join('');
+    // One Tab stop for the whole grid; the arrow keys (and Home/End) move between letters, Enter or Space picks one
+    grid.innerHTML = P.rows.map((row, r) => [...row].map((ch, c) => `<button type="button" class="dp-ws-cell" data-rc="${r}-${c}" tabindex="${r || c ? -1 : 0}" aria-label="Row ${r + 1}, column ${c + 1}: ${ch}">${ch}</button>`).join('')).join('');
+    grid.addEventListener('keydown', e => {
+      const b = e.target.closest('.dp-ws-cell'); if (!b) return;
+      const [r, c] = b.dataset.rc.split('-').map(Number), n = P.size;
+      const to = { ArrowUp: [r - 1, c], ArrowDown: [r + 1, c], ArrowLeft: [r, c - 1], ArrowRight: [r, c + 1], Home: [r, 0], End: [r, n - 1] }[e.key];
+      if (!to) return;
+      e.preventDefault();
+      const next = grid.querySelector(`[data-rc="${Math.max(0, Math.min(n - 1, to[0]))}-${Math.max(0, Math.min(n - 1, to[1]))}"]`);
+      if (next && next !== b) { b.tabIndex = -1; next.tabIndex = 0; next.focus(); }
+    });
     const draw = () => {
       const on = new Map(); P.words.forEach((x, i) => { if (found.includes(x.w)) cellsOf(x).forEach(k => on.set(k, i % 5)); });  // each found word gets its own color
-      grid.querySelectorAll('.dp-ws-cell').forEach(b => { const c = on.get(b.dataset.rc); b.classList.toggle('is-found', c !== undefined); if (c !== undefined) b.dataset.c = c; else delete b.dataset.c; });
+      grid.querySelectorAll('.dp-ws-cell').forEach(b => {
+        const c = on.get(b.dataset.rc), [r, col] = b.dataset.rc.split('-').map(Number);
+        b.classList.toggle('is-found', c !== undefined); if (c !== undefined) b.dataset.c = c; else delete b.dataset.c;
+        b.setAttribute('aria-label', `Row ${r + 1}, column ${col + 1}: ${b.textContent}${c !== undefined ? ', part of a found word' : ''}`);
+      });
       list.innerHTML = P.words.map((x, i) => `<li class="${found.includes(x.w) ? 'is-found' : ''}" data-c="${i % 5}">${esc(x.w)}</li>`).join('');
       if (found.length === P.words.length) msg.textContent = 'All found! Pluto is impressed. Mildly.';
     };
     let start = null;
     grid.addEventListener('click', e => {
       const b = e.target.closest('.dp-ws-cell'); if (!b) return;
-      if (!start) { start = b; b.classList.add('is-start'); msg.textContent = 'Now tap the last letter.'; return; }
+      if (!start) { start = b; b.classList.add('is-start'); b.setAttribute('aria-pressed', 'true'); msg.textContent = 'Now pick the last letter.'; return; }
+      start.removeAttribute('aria-pressed');
       start.classList.remove('is-start');
       if (start === b) { start = null; msg.textContent = ''; return; }
       const a = start.dataset.rc, z = b.dataset.rc; start = null;

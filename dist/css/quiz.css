@@ -8,6 +8,7 @@
 .quiz-answers{ display: grid; gap: 0.6rem; }
 .quiz-answer{ padding: 0.85rem 1rem; text-align: left; font: 600 1rem var(--body); color: var(--paper); background: rgba(239, 230, 210, 0.06); border: 2px solid rgba(239, 230, 210, 0.22); cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
 .quiz-answer:hover, .quiz-answer:focus-visible{ border-color: var(--mustard); background: rgba(227, 169, 43, 0.12); transform: translateX(4px); outline: none; }
+.quiz-answer:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
 .quiz-back{ margin-top: 0.9rem; padding: 0.3rem 0; font: 0.9rem var(--typed); color: var(--paper-dim); background: none; border: 0; cursor: pointer; text-decoration: underline; }
 .quiz-role{ display: flex; gap: 1rem; align-items: center; }
 .quiz-icon{ flex: none; width: 84px; height: 84px; image-rendering: pixelated; padding: 8px; border: 3px solid var(--role, var(--mustard)); background: rgba(239, 230, 210, 0.05); }

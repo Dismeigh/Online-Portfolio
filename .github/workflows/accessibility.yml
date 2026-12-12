@@ -1,0 +1,33 @@
+name: Accessibility
+
+# Checks every public page, on a desktop and a phone screen size, for the WCAG 2.2 AA basics: readable contrast,
+# named buttons and links, described pictures, labeled form boxes, heading order, one main heading, page language,
+# big-enough tap targets and visible keyboard focus (scripts/a11y.py). Fails if a change breaks any of them.
+# What the site promises visitors: /accessibility/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  a11y:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the browser
+        run: |
+          pip install playwright==1.63.0 pillow
+          python -m playwright install --with-deps chromium
+      - name: Check every page
+        run: python3 scripts/a11y.py

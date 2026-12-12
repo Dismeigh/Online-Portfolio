@@ -51,7 +51,7 @@
 .dp-to{ display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.8rem 0 0; padding: 0; border: 0; }
 .dp-to legend{ padding: 0; margin-bottom: 0.3rem; font-weight: 700; }
 .dp-write .dp-to label{ display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; min-height: 2.75rem; font-weight: 600; cursor: pointer; }
-.dp-to input{ width: 1.2rem; height: 1.2rem; accent-color: var(--mustard); }
+.dp-to input{ flex: none; width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .dp-pluto p:first-child i{ font-family: var(--display); font-style: normal; text-transform: uppercase; letter-spacing: 0.03em; }
 .dp-puzzle{ margin-top: 0.4rem; padding-top: 0.8rem; border-top: 2px solid #1d1915; }
 .dp-puzzle h2{ margin: 0 0 0.3rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; }

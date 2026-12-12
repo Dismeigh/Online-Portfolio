@@ -885,7 +885,7 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .golive-topics{ margin: 0.7rem 0 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; }
 .golive-topics legend{ float: left; margin-right: 0.6rem; font-weight: 600; font-size: 0.92rem; }
 .golive-topics label{ display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; font-size: 0.95rem; cursor: pointer; }
-.golive-topics input{ width: 18px; height: 18px; accent-color: var(--mustard); }
+.golive-topics input{ width: 24px; height: 24px; accent-color: var(--mustard); }
 .golive-topics small{ color: var(--paper-dim); }
 @media (max-width: 760px){.clip-theater-btn{ top: auto; bottom: calc(100% + 0.9rem); right: 0; }}
 .remind-row{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
@@ -913,3 +913,4 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .spotlight-skip svg{ width: 1.1rem; height: 1.1rem; }
 .spotlight-info{ min-width: 0; }
 @media (max-width: 420px){.spotlight-row{ flex-wrap: wrap; }.spotlight-skip{ margin-left: 0; }}
+.clip-count{ opacity: 1; }
