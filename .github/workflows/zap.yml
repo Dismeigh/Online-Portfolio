@@ -49,12 +49,14 @@ jobs:
           artifact_name: zap-passive
       - name: Full active scan
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
-        # run ZAP's container directly (the packaged action's report upload hung past the time limit once), at most
-        # 20 minutes of attacks after a 3-minute crawl; reports are saved below even if the scan fails
+        # run ZAP's container directly, with ZAP's own limits on the attack phase: 15 minutes in all, 2 per attack rule
+        # (-T only covers start-up and the passive phase). The container is named so it can always be stopped.
         run: |
           chmod -R a+w .
-          timeout 35m docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
-            zap-full-scan.py -t http://localhost:8790/ -c .zap/rules.tsv -r zap-full.html -J zap-full.json -a -I -m 3 -T 20
+          timeout 30m docker run --rm --name zapfull --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-full-scan.py -t http://localhost:8790/ -c .zap/rules.tsv -r zap-full.html -J zap-full.json -a -I -m 3 -T 10 \
+            -z "-config scanner.maxScanDurationInMins=15 -config scanner.maxRuleDurationInMins=2" \
+            || { code=$?; docker stop zapfull 2>/dev/null; exit $code; }
       - name: Keep the full scan report
         if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full))
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
