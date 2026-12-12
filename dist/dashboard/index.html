@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=52">
+  <link rel="stylesheet" href="/dashboard.css?v=53">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -629,6 +629,24 @@
           <div id="ex-list"></div>
           <p class="dash-hint">Ko-fi counts automatically (tips, memberships, shop and commissions). Client payments come from what you record on each job. Not tax advice: give the spreadsheet to whoever does your taxes.</p>
         </section>
+        <section class="dash-card" aria-labelledby="ft-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">How far from making this the job</p><h2 id="ft-h">Path to full-time</h2></div><span class="dash-chip" id="ft-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ft-chip-t">&hellip;</span></span></div>
+          <div id="ft-body"><p class="dash-note">Loading&hellip;</p></div>
+          <details class="dash-details" id="ft-set"><summary>Your numbers</summary>
+            <form id="ft-form" novalidate>
+              <div class="dash-two">
+                <div><label for="ft-target">Monthly take-home goal <span>(after costs and tax)</span></label><input id="ft-target" inputmode="decimal" placeholder="$3,000"></div>
+                <div><label for="ft-months">Average over</label><select id="ft-months"><option value="1">Last month</option><option value="3">Last 3 months</option><option value="6">Last 6 months</option><option value="12">Last 12 months</option></select></div>
+                <div><label for="ft-subs">Active Twitch subs <span>(from Twitch&rsquo;s creator dashboard)</span></label><input id="ft-subs" inputmode="numeric" placeholder="0"></div>
+                <div><label for="ft-subval">You get per sub, per month</label><input id="ft-subval" inputmode="decimal" placeholder="$2.50"></div>
+                <div><label for="ft-other">Other monthly income <span>(sponsors, Twitch ads: anything the site doesn&rsquo;t record)</span></label><input id="ft-other" inputmode="decimal" placeholder="$0"></div>
+              </div>
+              <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button></div>
+              <p class="dash-msg" id="ft-msg" role="status"></p>
+            </form>
+          </details>
+          <p class="dash-hint">Uses what the site already records: Ko-fi, client payments, costs and care plans (Income card), and your tax set-aside (Taxes card). Only you see this.</p>
+        </section>
         <section class="dash-card" aria-labelledby="tos-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Public page: <a href="/terms/" target="_blank" rel="noopener">/terms/</a></p><h2 id="tos-h">Terms of service</h2></div><span class="dash-chip"><span id="tos-chip">Version &hellip;</span></span></div>
           <p class="dash-note">The rules for client work: payment, changes, ownership, support, cancelling. Agreements, proposals and invoices link here, and every signature remembers the version the client agreed to. Saving a change makes a new version; clients who signed an older one can still read theirs. This started as a draft from what your Work page already says. Have a lawyer read it over once, especially &ldquo;Limits&rdquo; and &ldquo;Cancelling&rdquo;.</p>
@@ -1032,6 +1050,30 @@
           <ul class="sch-list" id="sch-list"><li class="dash-note">Loading&hellip;</li></ul>
           <details class="dash-details"><summary>Ran recently</summary><ul class="sch-list" id="sch-done"></ul></details>
         </section>
+        <section class="dash-card" aria-labelledby="aut-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">When this happens, do that</p><h2 id="aut-h">Automations</h2></div><span class="dash-chip" id="aut-chip"><span class="dash-dot" aria-hidden="true"></span><span id="aut-count">&hellip;</span></span></div>
+          <p class="dash-note">Rules that run by themselves on stream nights. Going live, going offline and game switches also work from the site&rsquo;s regular Twitch check; raids, follows, subs, cheers and channel point rewards need Twitch connected (Streams tab, Live Twitch events). Each rule has a cool-down so a burst can&rsquo;t set it off over and over.</p>
+          <p class="dash-note" id="aut-warn" hidden></p>
+          <h3 class="dash-h3">Add a starter</h3>
+          <div class="dash-actions" id="aut-starters"></div>
+          <h3 class="dash-h3">Your automations</h3>
+          <ul class="dash-list" id="aut-list"><li class="dash-note">Loading&hellip;</li></ul>
+          <details class="dash-details" id="aut-edit"><summary id="aut-edit-sum">Make your own</summary>
+            <form id="aut-form" novalidate>
+              <label for="aut-name">Name <span>(optional)</span></label><input id="aut-name" maxlength="60" placeholder="Like: Raid welcome">
+              <div class="dash-two">
+                <div><label for="aut-trig">When</label><select id="aut-trig"></select></div>
+                <div id="aut-param-wrap"><label for="aut-param" id="aut-param-l">Game</label><input id="aut-param" maxlength="60"></div>
+              </div>
+              <p class="dash-hint" id="aut-words"></p>
+              <div id="aut-steps"></div>
+              <div class="dash-actions"><button type="button" class="dash-btn dash-small" id="aut-add-step">Add another step</button></div>
+              <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save automation</button><button type="button" class="dash-btn" id="aut-cancel" hidden>Cancel editing</button></div>
+            </form>
+          </details>
+          <p class="dash-msg" id="aut-msg" role="status"></p>
+          <details class="dash-details"><summary>Ran recently</summary><ul class="sch-list" id="aut-log"></ul></details>
+        </section>
         <section class="dash-card dash-card-now" aria-labelledby="now-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page</p><h2 id="now-h">Right now</h2></div><span class="dash-chip" id="now-chip"><span class="dash-dot" aria-hidden="true"></span><span id="now-chip-text">Off</span></span></div>
           <form id="now-form">
@@ -1283,6 +1325,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=127" defer></script>
+  <script src="/dashboard.js?v=128" defer></script>
 </body>
 </html>

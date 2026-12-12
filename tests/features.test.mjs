@@ -2042,3 +2042,77 @@ test('Live Twitch events: a revoked subscription is noted (and accepted)', async
   assert.equal(r.status, 204);
   assert.match((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:es_revoked'").first()).value, /authorization_revoked/);
 });
+
+test('Automations: rules run on the right events, once per stream, with cool-downs; signed-in only', async () => {
+  const { runAutomations, streamStarted, streamEnded, gameNow } = await import('../lib/automations.js');
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/automations')).status));
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/automations', { action: 'starter', n: 0 })).status));
+  let r = await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'live' }, actions: [] } });
+  assert.equal(r.status, 400, 'needs at least one step');
+  r = await A.post('/api/admin/automations', { action: 'save', rule: { name: 'Live <b>banner</b>', trigger: { type: 'live' }, actions: [{ type: 'banner', text: 'Live: {game} <script>', minutes: 0 }, { type: 'deaths_start', text: '{game}' }] } });
+  assert.equal(r.status, 200); assert.equal(r.json.rules.at(-1).name, 'Live b banner /b', 'names are cleaned');
+  await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'offline' }, actions: [{ type: 'banner_off' }] } });
+  await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'game', game: 'phasmo' }, actions: [{ type: 'ghosts_open' }] } });
+  await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'raid', min: 5 }, actions: [{ type: 'now', text: 'Welcome, {name} raiders!', minutes: 30 }] } });
+  const banner = async () => JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner'").first())?.value || 'null');
+  const t0 = Date.now();
+  await streamStarted(S.env, { startedAt: new Date(t0).toISOString(), game: 'R.E.P.O.', title: 'hi' }, t0);
+  assert.equal((await banner()).text, 'Live: R.E.P.O. script', 'filled in, and the < > stripped');
+  const { getDeaths } = await import('../lib/deaths.js');
+  assert.equal((await getDeaths(S.db)).game, 'R.E.P.O.');
+  await saveBannerOff();
+  await streamStarted(S.env, { startedAt: new Date(t0 + 60000).toISOString(), game: 'R.E.P.O.' }, t0 + 5 * 60000);
+  assert.equal(await banner(), null, 'the same stream does not fire "I go live" twice');
+  // game switch (category really changed)
+  await gameNow(S.env, 'Phasmophobia', '', t0 + 6 * 60000);
+  const { windowState } = await import('../lib/ghosts.js');
+  assert.equal((await windowState(S.db, t0 + 6 * 60000)).state, 'open');
+  // raids: under the minimum does nothing; at it, it runs
+  assert.equal((await runAutomations(S.env, 'raid', { name: 'Tiny', viewers: 2 }, t0 + 7 * 60000)).length, 0);
+  assert.equal((await runAutomations(S.env, 'raid', { name: 'Big', viewers: 9 }, t0 + 8 * 60000)).length, 1);
+  assert.equal((await runAutomations(S.env, 'raid', { name: 'Big2', viewers: 9 }, t0 + 8 * 60000 + 1000)).length, 0, 'raid rule cool-down (1 minute)');
+  // the 5-minute Twitch check needs two offline readings 4+ minutes apart; Twitch's own offline event counts right away
+  await saveBanner('still live');
+  await streamEnded(S.env, t0 + 20 * 60000, { confirm: true });
+  assert.equal((await banner()).text, 'still live', 'one offline blip does nothing');
+  await streamStarted(S.env, { startedAt: new Date(t0).toISOString(), game: 'Phasmophobia' }, t0 + 25 * 60000);
+  await streamEnded(S.env, t0 + 30 * 60000, { confirm: true });
+  assert.equal((await banner()).text, 'still live', 'a blip, then live again, then one more blip: still nothing');
+  await streamEnded(S.env, t0 + 35 * 60000, { confirm: true });
+  assert.equal(await banner(), null, 'two offline readings in a row: offline rules run');
+  // Discord action without a webhook is logged as a problem, not a crash
+  await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'kofi' }, actions: [{ type: 'discord', text: '@everyone thanks for {amount}' }] } });
+  const ran = await runAutomations(S.env, 'kofi', { amount: '$5.00' }, t0 + 40 * 60000);
+  assert.equal(ran[0].ok, false); assert.match(ran[0].errors[0], /DISCORD_WEBHOOK_URL/);
+  r = await A.get('/api/admin/automations');
+  assert.ok(r.json.log.length >= 4);
+  // backups carry the rules
+  const { makeBackup } = await import('../lib/backup.js');
+  assert.ok((await makeBackup(S.env, S.url)).extras.automations.length >= 5);
+  for (const x of r.json.rules) await A.post('/api/admin/automations', { action: 'delete', id: x.id });
+  async function saveBanner(text) { const { saveSite } = await import('../lib/content.js'); await saveSite(S.db, { what: 'banner', text }); }
+  async function saveBannerOff() { await saveBanner(''); }
+});
+
+test('Path to full-time: take-home from real records, the gap, and what closes it', async () => {
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/fulltime')).status));
+  const { fulltimeBoard } = await import('../lib/fulltime.js');
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('tax:settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(JSON.stringify({ rate: 20, remind: true })).run();
+  const now = Date.parse('2026-12-12T17:00:00Z');
+  for (const day of ['2026-09-10', '2026-10-10', '2026-11-10']) {
+    const job = await S.db.prepare("INSERT INTO jobs (at, updated, client, service, price, stage) VALUES (?, ?, 'Test Co', 'Website', '', 'done')").bind(now, now).run();
+    await S.db.prepare("INSERT INTO payments (day, job_id, amount_cents, method) VALUES (?, ?, 60000, 'Cash')").bind(day, job.meta.last_row_id).run();
+  }
+  let r = await A.post('/api/admin/fulltime', { settings: { target: 2000, subs: 10, subValue: 2.5, other: 0, months: 3 } });
+  assert.equal(r.status, 200);
+  const b = await fulltimeBoard(S.db, now);
+  assert.deepEqual(b.window, ['2026-11', '2026-10', '2026-09']);
+  assert.ok(b.parts.clients >= 60000); assert.equal(b.parts.twitch, 2500);
+  assert.equal(b.takeHome, Math.round((b.gross - b.costs) * 0.8));
+  assert.equal(b.gap, 200000 - b.takeHome);
+  const subs = b.levers.find(l => l.what === 'Twitch subs');
+  assert.equal(subs.count, Math.ceil(Math.ceil(b.gap / 0.8) / 250));
+  assert.ok(b.levers[0].count <= b.levers.at(-1).count, 'fewest first');
+  r = await A.post('/api/admin/fulltime', { settings: { target: -5, subs: 'lots', subValue: 'x', months: 7 } });
+  assert.equal(r.json.settings.target, 0); assert.equal(r.json.settings.subs, 0); assert.equal(r.json.settings.subValue, 2.5); assert.equal(r.json.settings.months, 3);
+});

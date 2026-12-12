@@ -214,7 +214,44 @@
     if (status !== 200) return flash($('rv-msg'), data.error || 'Couldn\u2019t save.');
     reviews = data.reviews || []; drawReviews(); flash($('rv-msg'), b.dataset.rv === 'approve' ? 'Approved. It\u2019s on the Work page now.' : 'Saved.', true);
   });
-  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); drawBiz(data); loadSupport(); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loadTerms(); loaders.site(); };   // site: commissions + collab settings live on this tab
+
+  // ---------- Path to full-time (lib/fulltime.js) ----------
+  const ftUsd = c => { c = Math.round(c); return (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: c % 100 && Math.abs(c) < 10000 ? 2 : 0, maximumFractionDigits: c % 100 && Math.abs(c) < 10000 ? 2 : 0 }); };
+  const ftNum = v => Math.max(0, Number(String(v ?? '').replace(/[$,\s]/g, '')) || 0);
+  const ftMonth = k => new Date(`${k}-15T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+  function drawFulltime(d) {
+    const s = d.settings;
+    if (document.activeElement?.closest('#ft-form') == null) {
+      $('ft-target').value = s.target ? s.target : ''; $('ft-subs').value = s.subs || ''; $('ft-subval').value = s.subValue; $('ft-other').value = s.other || ''; $('ft-months').value = String(s.months);
+    }
+    $('ft-chip-t').textContent = d.target ? `${d.pct}% there` : 'Set a goal'; $('ft-chip').className = `dash-chip ${d.target && d.pct >= 100 ? 'dash-chip-ok' : ''}`;
+    const P = d.parts, rows = [['Ko-fi tips', P.tips], ['Ko-fi members', P.memberships], ['Ko-fi shop', P.kofiSales], ['Clients (web, Discord, care plans)', P.clients], [`Twitch subs (${s.subs} × ${ftUsd(s.subValue * 100)})`, P.twitch], ['Other', P.other]].filter(r => r[1]);
+    const max = Math.max(1, ...d.trend.map(m => Math.abs(m.takeHome)), d.target || 0);
+    if (!d.target) { $('ft-body').innerHTML = '<p class="dash-note">Open <b>Your numbers</b> below and set a monthly take-home goal (what you&rsquo;d need to live on). Everything else is filled in from what the site already records.</p>'; $('ft-set').open = true; return; }
+    $('ft-body').innerHTML = `
+      <p class="ft-big"><b>${ftUsd(d.takeHome)}</b> a month take-home <span class="dash-meta">of your ${ftUsd(d.target)} goal &middot; average of ${d.window.length === 1 ? 'last month' : `the last ${d.window.length} months`}</span></p>
+      <div class="ft-bar" role="img" aria-label="${d.pct}% of the goal"><span style="width:${d.pct}%"></span></div>
+      ${d.gap ? `<p class="dash-note">The gap is <b>${ftUsd(d.gap)}</b> a month after tax (${ftUsd(Math.ceil(d.gap / (1 - d.tax / 100)))} before your ${d.tax}% tax set-aside).${d.monthsToGo ? ` At your 6-month pace (+${ftUsd(d.pace)} a month each month), that&rsquo;s about <b>${d.monthsToGo} month${d.monthsToGo === 1 ? '' : 's'}</b> away.` : d.pace < 0 ? ' Lately it&rsquo;s been going down, not up.' : ''}</p>
+        <h3 class="dash-h3">Any one of these closes the gap</h3>
+        <ul class="dash-list ft-levers">${d.levers.map((l, i) => `<li${i === 0 ? ' class="is-best"' : ''}><b>${l.count.toLocaleString('en-US')} more ${esc(l.count === 1 ? l.one : l.what)}</b> <span class="dash-meta">${ftUsd(l.each)} each, ${esc(l.note)}</span></li>`).join('')}</ul>
+        ${d.levers.length > 1 ? `<p class="dash-hint">The top one takes the fewest. Mixing works too: ${[0, 1].map(i => { const l = d.levers[i], n = Math.ceil(l.count / 2); return `${n.toLocaleString('en-US')} ${esc(n === 1 ? l.one : l.what)}`; }).join(' plus ')} also gets you there.</p>` : ''}`
+        : '<p class="dash-note"><b>You&rsquo;re there.</b> Your average take-home meets the goal. Keep an eye on the trend below.</p>'}
+      <h3 class="dash-h3">Where it comes from <span class="dash-meta">(a month, average)</span></h3>
+      <ul class="dash-list ft-parts">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><b>${ftUsd(v)}</b></li>`).join('')}
+        <li><span>Costs</span><b>${d.costs ? '&minus;' : ''}${ftUsd(d.costs)}</b></li><li><span>Tax set-aside (${d.tax}%)</span><b>&minus;${ftUsd(Math.max(0, d.profit) * d.tax / 100)}</b></li><li class="ft-total"><span>Take-home</span><b>${ftUsd(d.takeHome)}</b></li></ul>
+      <h3 class="dash-h3">Last 6 months</h3>
+      <div class="ft-trend"><div class="ft-plot">${d.trend.map(m => `<span class="ft-col" style="height:${Math.max(2, Math.round(Math.max(0, m.takeHome) / max * 100))}%"></span>`).join('')}<i style="bottom:${Math.round(d.target / max * 100)}%"><em>Goal ${esc(ftUsd(d.target))}</em></i></div>
+        <div class="ft-labels">${d.trend.map(m => `<small>${esc(ftMonth(m.month))}<br>${esc(ftUsd(m.takeHome))}</small>`).join('')}</div></div>`;
+  }
+  async function loadFulltime() { const { status, data } = await api('fulltime'); if (status === 200) drawFulltime(data); }
+  $('ft-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const settings = { target: ftNum($('ft-target').value), subs: Math.round(ftNum($('ft-subs').value)), subValue: ftNum($('ft-subval').value) || 2.5, other: ftNum($('ft-other').value), months: Number($('ft-months').value) };
+    const { status, data } = await api('fulltime', { settings });
+    if (status !== 200) return flash($('ft-msg'), data.error || 'Couldn’t save that.');
+    document.activeElement?.blur(); drawFulltime(data); flash($('ft-msg'), 'Saved.');
+  });
+  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); drawBiz(data); loadSupport(); loadIncome(); loadFulltime(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loadTerms(); loaders.site(); };   // site: commissions + collab settings live on this tab
   const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); drawBiz(data); return data; };
   $('rq-refresh').addEventListener('click', loaders.clients);
   document.querySelectorAll('#rq-filter [data-rq]').forEach(b => b.addEventListener('click', () => { rqView = b.dataset.rq; document.querySelectorAll('#rq-filter [data-rq]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRequests(); }));

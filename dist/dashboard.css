@@ -642,3 +642,26 @@
 /* Live Twitch events (Streams tab) */
 .tw-list { gap: 0.35rem; max-height: 18rem; overflow-y: auto; }
 .tw-list li { overflow-wrap: anywhere; }
+
+/* Automations (Site tab) */
+.au-step { margin: 0.8rem 0 0; padding: 0.6rem 0.8rem 0.8rem; border: 2px dashed rgba(239, 230, 210, 0.25); }
+.au-step legend { padding: 0 0.4rem; font-family: var(--typed); color: var(--mustard); }
+.au-step select { width: 100%; }
+#aut-list .dash-row p { margin: 0.2rem 0 0; }
+#aut-list .is-off { opacity: 0.6; }
+/* Path to full-time (Clients tab) */
+.ft-big { margin: 0.4rem 0 0.5rem; font-size: 1.05rem; }
+.ft-big b { font-family: Anton, Impact, sans-serif; font-size: 2rem; font-weight: 400; color: var(--mustard); letter-spacing: 0.02em; }
+.ft-bar { height: 14px; border: 2px solid var(--paper-dim); background: #0b0908; }
+.ft-bar span { display: block; height: 100%; background: repeating-linear-gradient(-45deg, var(--mustard) 0 10px, #c98f1c 10px 20px); }
+.ft-levers li { padding: 0.5rem 0.7rem; border-left: 4px solid rgba(239, 230, 210, 0.25); }
+.ft-levers li.is-best { border-left-color: var(--mustard); background: rgba(227, 169, 47, 0.08); }
+.ft-parts { gap: 0.25rem; }
+.ft-parts li { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px dashed rgba(239, 230, 210, 0.15); padding: 0.2rem 0; }
+.ft-parts .ft-total { border-bottom: 0; border-top: 2px solid var(--paper-dim); padding-top: 0.4rem; }
+.ft-trend { margin-top: 1.6rem; }
+.ft-plot { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; align-items: end; height: 8rem; border-bottom: 2px solid var(--paper-dim); }
+.ft-col { justify-self: center; width: 70%; background: #3f8f8c; }
+.ft-plot i { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mustard); }
+.ft-plot i em { position: absolute; right: 0; bottom: 0.2rem; font: 400 0.75rem var(--typed); font-style: normal; color: var(--mustard); }
+.ft-labels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; margin-top: 0.3rem; text-align: center; font-size: 0.75rem; color: var(--paper-dim); }

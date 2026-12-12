@@ -236,8 +236,85 @@
     const { data } = await api('plutophotos', { id: i.dataset.ppcap, action: 'caption', caption: i.value });
     flash($('pp-msg'), data.error || 'Caption saved.');
   });
+
+  // ---------- Automations (lib/automations.js) ----------
+  let auB = null, auEditing = 0;
+  const auTrigText = t => { const k = auB.triggers[t.type]; if (!k) return t.type;
+    if (t.type === 'game') return `I switch to ${t.game}`; if (t.type === 'reward') return t.reward ? `Someone redeems “${t.reward}”` : k.name;
+    if (t.type === 'follows') return `Follows today reach ${t.min}`; if (['raid', 'cheer'].includes(t.type) && t.min) return `${k.name} (${t.min}+ ${t.type === 'raid' ? 'viewers' : 'bits'})`; return k.name; };
+  const auActText = a => { const k = auB.actions[a.type]; let x = k ? k.name : a.type;
+    if (a.text) x += `: “${a.text}”`; if (a.mode) x += `: ${a.mode}`; if (a.minutes) x += ` for ${a.minutes >= 60 ? `${Math.round(a.minutes / 60 * 10) / 10} h` : `${a.minutes} min`}`; return x; };
+  function auStepRow(a = {}) {
+    const opts = Object.entries(auB.actions).map(([k, v]) => `<option value="${k}"${a.type === k ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
+    const seasons = ['auto', 'off', ...(auB.seasons || [])].map(m => `<option value="${esc(m)}"${a.mode === m ? ' selected' : ''}>${esc(m === 'auto' ? 'Automatic (by date)' : m === 'off' ? 'No holiday looks' : m)}</option>`).join('');
+    return `<fieldset class="au-step"><legend>Then</legend><select class="au-type" aria-label="What to do">${opts}</select>
+      <div data-au="text"><label>Text</label><input class="au-text" maxlength="400" value="${esc(a.text || '')}"></div>
+      <div data-au="link"><label>Link <span>(optional: /page/ or https://...)</span></label><input class="au-link" maxlength="200" value="${esc(a.link || '')}"></div>
+      <div data-au="minutes"><label>Keep it up for (minutes, 0 = until changed)</label><input class="au-min" inputmode="numeric" value="${a.minutes || 0}"></div>
+      <div data-au="mode"><label>Look</label><select class="au-mode">${seasons}</select></div>
+      <button type="button" class="dash-btn dash-small dash-danger au-rm">Remove step</button></fieldset>`;
+  }
+  function auShowFields() {
+    for (const f of $('aut-steps').querySelectorAll('.au-step')) {
+      const fields = auB.actions[f.querySelector('.au-type').value]?.fields || [];
+      f.querySelectorAll('[data-au]').forEach(d => { d.hidden = !fields.includes(d.dataset.au); });
+      f.querySelector('.au-rm').hidden = $('aut-steps').children.length < 2;
+    }
+    const t = auB.triggers[$('aut-trig').value] || {};
+    $('aut-param-wrap').hidden = !t.param;
+    $('aut-param-l').textContent = { game: 'Game (part of the name is enough)', reward: 'Reward name (part is enough; blank = any)', min: $('aut-trig').value === 'follows' ? 'Number of follows' : $('aut-trig').value === 'raid' ? 'At least this many raiders (0 = any)' : 'At least this many bits (0 = any)' }[t.param] || '';
+    $('aut-param').inputMode = t.param === 'min' ? 'numeric' : 'text';
+    $('aut-words').textContent = t.words?.length ? `In any text you can use ${t.words.map(w => `{${w}}`).join(', ')} and it gets filled in.` : '';
+  }
+  function auReset(rule) {
+    auEditing = rule?.id || 0;
+    $('aut-name').value = rule?.name || ''; $('aut-trig').value = rule?.trigger.type || 'live';
+    $('aut-param').value = rule ? (rule.trigger.game ?? rule.trigger.reward ?? (rule.trigger.min ?? '')) : '';
+    $('aut-steps').innerHTML = (rule?.actions || [{}]).map(auStepRow).join('');
+    $('aut-edit-sum').textContent = rule ? `Editing: ${rule.name || auTrigText(rule.trigger)}` : 'Make your own';
+    $('aut-cancel').hidden = !rule; auShowFields();
+  }
+  function drawAuto(d) {
+    auB = d; const on = d.rules.filter(r => r.on).length;
+    $('aut-count').textContent = d.rules.length ? `${on} on` : 'None yet'; $('aut-chip').className = `dash-chip ${on ? 'dash-chip-ok' : ''}`;
+    const warn = [];
+    if (!d.twitch) warn.push('Twitch isn’t connected yet, so only “I go live / offline / switch to a game” and Ko-fi rules can run.');
+    if (!d.discord && d.rules.some(r => r.actions.some(a => a.type === 'discord'))) warn.push('A rule posts to Discord, but DISCORD_WEBHOOK_URL isn’t set in Cloudflare yet (Discord: Server settings, Integrations, Webhooks).');
+    $('aut-warn').hidden = !warn.length; $('aut-warn').textContent = warn.join(' ');
+    if (!$('aut-trig').options.length) { $('aut-trig').innerHTML = Object.entries(d.triggers).map(([k, v]) => `<option value="${k}">${esc(v.name)}</option>`).join(''); auReset(); }
+    $('aut-starters').innerHTML = d.starters.map((x, i) => `<button type="button" class="dash-btn dash-small" data-au-start="${i}">+ ${esc(x.name)}</button>`).join('');
+    $('aut-list').innerHTML = d.rules.length ? d.rules.map(r => `<li class="dash-row${r.on ? '' : ' is-off'}"><div class="dash-row-main"><b>${esc(r.name || auTrigText(r.trigger))}</b>
+        <p><span class="dash-meta">When</span> ${esc(auTrigText(r.trigger))}</p><p><span class="dash-meta">Do</span> ${r.actions.map(a => esc(auActText(a))).join(' · ')}</p></div>
+      <div class="dash-row-actions"><label class="dash-check-line"><input type="checkbox" data-au-on="${r.id}"${r.on ? ' checked' : ''}> <span>On</span></label>
+        <button type="button" class="dash-btn dash-small" data-au-try="${r.id}">Try it</button><button type="button" class="dash-btn dash-small" data-au-ed="${r.id}">Edit</button><button type="button" class="dash-btn dash-small dash-danger" data-au-del="${r.id}">Delete</button></div></li>`).join('')
+      : '<li class="dash-note">No automations yet. Add a starter above or make your own.</li>';
+    $('aut-log').innerHTML = d.log.length ? d.log.map(l => `<li><span class="dash-meta">${esc(new Date(l.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}</span> ${esc(l.name)} ${l.ok ? '&#10003;' : `<b>had problems:</b> ${esc(l.errors.join(' · '))}`}</li>`).join('') : '<li class="dash-note">Nothing has run yet.</li>';
+  }
+  async function loadAuto() { const { status, data } = await api('automations'); if (status === 200) drawAuto(data); }
+  async function auSend(body, ok) { const { status, data } = await api('automations', body); if (status !== 200) return flash($('aut-msg'), data.error || 'That didn’t work.'); drawAuto(data); flash($('aut-msg'), data.tried || ok); return true; }
+  $('aut-trig').addEventListener('change', auShowFields);
+  $('aut-steps').addEventListener('change', e => { if (e.target.classList.contains('au-type')) auShowFields(); });
+  $('aut-steps').addEventListener('click', e => { if (e.target.classList.contains('au-rm')) { e.target.closest('.au-step').remove(); auShowFields(); } });
+  $('aut-add-step').addEventListener('click', () => { if ($('aut-steps').children.length >= 5) return flash($('aut-msg'), 'Five steps at most.'); $('aut-steps').insertAdjacentHTML('beforeend', auStepRow()); auShowFields(); });
+  $('aut-cancel').addEventListener('click', () => { auReset(); $('aut-edit').open = false; });
+  $('aut-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const type = $('aut-trig').value, param = auB.triggers[type]?.param, v = $('aut-param').value.trim();
+    const trigger = { type, ...(param === 'game' ? { game: v } : param === 'reward' ? { reward: v } : param === 'min' ? { min: Number(v) || 0 } : {}) };
+    const actions = [...$('aut-steps').querySelectorAll('.au-step')].map(f => ({ type: f.querySelector('.au-type').value, text: f.querySelector('.au-text').value, link: f.querySelector('.au-link').value, minutes: Number(f.querySelector('.au-min').value) || 0, mode: f.querySelector('.au-mode').value }));
+    if (await auSend({ action: 'save', rule: { id: auEditing || undefined, name: $('aut-name').value, trigger, actions } }, auEditing ? 'Saved your changes.' : 'Automation saved and on.')) { auReset(); $('aut-edit').open = false; }
+  });
+  $('aut-starters').addEventListener('click', e => { const b = e.target.closest('[data-au-start]'); if (b) auSend({ action: 'starter', n: Number(b.dataset.auStart) }, 'Added. It’s on.'); });
+  $('aut-list').addEventListener('change', e => { const c = e.target.closest('[data-au-on]'); if (c) auSend({ action: 'toggle', id: Number(c.dataset.auOn), on: c.checked }, c.checked ? 'Turned on.' : 'Turned off.'); });
+  $('aut-list').addEventListener('click', e => {
+    const t = e.target.closest('[data-au-try]'), ed = e.target.closest('[data-au-ed]'), del = e.target.closest('[data-au-del]');
+    if (t && confirm('Run it once now with test values? It really happens (a banner goes up, a phone alert or Discord post is sent).')) auSend({ action: 'try', id: Number(t.dataset.auTry) }, 'Ran it.');
+    if (ed) { const r = auB.rules.find(x => x.id === Number(ed.dataset.auEd)); if (r) { auReset(r); $('aut-edit').open = true; $('aut-edit').scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+    if (del && confirm('Delete this automation?')) auSend({ action: 'delete', id: Number(del.dataset.auDel) }, 'Deleted.');
+  });
+
   loaders.site = async () => {
-    loadScheduled();
+    loadScheduled(); loadAuto();
     loadDebut(); loadVitals(); loadPluto(); loadClipSlots();
     loadErrs(); loadCsp(); loadTrash(); loadLinks();
     const { data } = await api('site');
