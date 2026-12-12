@@ -4,7 +4,7 @@
   // ---------- Phone alerts (Web Push) ----------
   const alertKinds = () => [...document.querySelectorAll('#al-kinds input:checked')].map(i => i.value);
   const deviceName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android phone' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows PC' : 'Device'; };
-  const KIND_NAMES = { log: 'Ship\u2019s Log', kofi: 'Ko-fi', goal: 'Goal', login: 'Logins', recap: 'Weekly recap', health: 'Site health', quote: 'Quote requests' };
+  const KIND_NAMES = { log: 'Ship\u2019s Log', kofi: 'Ko-fi', goal: 'Goal', login: 'Logins', recap: 'Weekly recap', health: 'Site health', quote: 'Quote requests', briefing: 'Morning briefing' };
   const toKey = s => { const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (s.length % 4)) % 4)); return Uint8Array.from(b, c => c.charCodeAt(0)); };
   let pushKey = '', mySub = null;
   const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -31,6 +31,7 @@
     flash($('qh-msg'), quiet.on ? 'Saved. Your phone will stay quiet during those hours.' : 'Quiet hours are off.'); loaders.alerts();
   });
   loaders.alerts = async () => {
+    loadBriefingSettings();
     const { data } = await api('push'); pushKey = data.key; drawQuiet(data.quiet, data.quietNow, data.held);
     const iosBrowser = /iPhone|iPad/.test(navigator.userAgent) && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
     mySub = pushOk() ? await navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).catch(() => null) : null;
@@ -72,4 +73,20 @@
     await api('push', { action: 'remove', endpoint: b.dataset.unsub });
     if (mySub && b.dataset.unsub === mySub.endpoint) await mySub.unsubscribe().catch(() => {});
     loaders.alerts();
+  });
+
+  // ---------- Morning briefing settings (lib/briefing.js) ----------
+  $('mbs-hour').innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`}</option>`).join('');
+  function drawBriefingSettings(s) { $('mbs-on').checked = s.on; $('mbs-hour').value = s.hour; $('mbs-chip').textContent = s.on ? `Daily at ${$('mbs-hour').selectedOptions[0].textContent}` : 'Off'; }
+  async function loadBriefingSettings() { const { status, data } = await api('briefing'); if (status === 200) drawBriefingSettings(data.settings); }
+  $('mbs-save').addEventListener('click', async () => {
+    const { status, data } = await api('briefing', { settings: { on: $('mbs-on').checked, hour: Number($('mbs-hour').value) } });
+    if (status !== 200) return flash($('mbs-msg'), 'Couldn’t save.');
+    drawBriefingSettings(data.settings); flash($('mbs-msg'), data.settings.on ? 'Saved. Your first briefing comes tomorrow morning (or tap Send one now).' : 'Turned off.');
+    loaders.alerts();
+  });
+  $('mbs-now').addEventListener('click', async () => {
+    const { status, data } = await api('briefing', { action: 'now' });
+    if (status !== 200) return flash($('mbs-msg'), 'Couldn’t make one.');
+    flash($('mbs-msg'), `Sent: “${data.last.title}”. The full version is on the Overview tab.`);
   });

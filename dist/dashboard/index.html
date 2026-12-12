@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=50">
+  <link rel="stylesheet" href="/dashboard.css?v=51">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -74,6 +74,7 @@
 
     <div id="panel" hidden>
       <nav class="dash-tabs" aria-label="Dashboard sections">
+        <button type="button" data-tab="desk" hidden>My desk</button>
         <button type="button" data-tab="overview" aria-current="page">Overview</button>
         <button type="button" data-tab="goal">Ko-fi goal</button>
         <button type="button" data-tab="content">Content</button>
@@ -87,8 +88,16 @@
         <button type="button" data-tab="security">Security &amp; backups</button>
         <button type="button" data-tab="help">Help</button>
       </nav>
+      <p class="dash-msg dash-layout-msg" id="dash-layout-msg" role="status"></p>
 
+      <div data-panel="desk" hidden>
+        <p class="dash-note desk-intro">Your pinned cards. Pin more with the &ldquo;&hellip;&rdquo; button on any card; unpin them the same way.</p>
+      </div>
       <div data-panel="overview">
+        <section class="dash-card dash-briefing" aria-labelledby="mb-h" id="mb-card" hidden>
+          <div class="dash-card-head"><div><p class="dash-card-kicker" id="mb-when">Morning briefing</p><h2 id="mb-h">Your briefing</h2></div><button type="button" class="dash-btn dash-small" id="mb-refresh">Refresh</button></div>
+          <ul class="mb-list" id="mb-list"></ul>
+        </section>
       <section class="dash-card dash-today" aria-labelledby="td-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="td-date">Today</p><h2 id="td-h">Today</h2></div><button type="button" class="dash-btn dash-small" id="td-refresh">Refresh</button></div>
         <div class="dash-cat" id="td-cat" hidden></div>
@@ -900,6 +909,15 @@
       </div>
 
       <div data-panel="alerts" hidden>
+        <section class="dash-card" aria-labelledby="mbs-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">One alert a day</p><h2 id="mbs-h">Morning briefing</h2></div><span class="dash-chip"><span id="mbs-chip">Off</span></span></div>
+          <p class="dash-note">Instead of finding out about things one ping at a time, get one summary each morning: what&rsquo;s in your inbox, support replies due today, unpaid invoices, renewals this week, health warnings, last night&rsquo;s stream and anything scheduled to change. The full version is the first card on the Overview tab. Quiet hours still apply.</p>
+          <label class="dash-check-line"><input type="checkbox" id="mbs-on"> <span>Send me a morning briefing</span></label>
+          <label for="mbs-hour">At (Eastern)</label><select id="mbs-hour"></select>
+          <p class="dash-hint">It goes out on the first visit to the site after that time, usually within minutes. Turning it on adds it to every device that gets alerts; untick &ldquo;Morning briefing&rdquo; above on any device that shouldn&rsquo;t.</p>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="mbs-save">Save</button><button type="button" class="dash-btn" id="mbs-now">Send one now</button></div>
+          <p class="dash-msg" id="mbs-msg" role="status"></p>
+        </section>
         <section class="dash-card dash-card-alerts" aria-labelledby="al-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">On your phone</p><h2 id="al-h">Phone alerts</h2></div><span class="dash-chip" id="al-chip"><span class="dash-dot" aria-hidden="true"></span><span id="al-chip-text">Off here</span></span></div>
           <p class="dash-note" id="al-note">Get a notification when something happens on the site. Each phone or computer picks its own alerts.</p>
@@ -916,6 +934,7 @@
             <label><input type="checkbox" value="suggest" checked> <span>New quote and clip suggestions <small>(from viewers)</small></span></label>
             <label><input type="checkbox" value="feedback" checked> <span>New site feedback <small>(bugs and ideas from the footer)</small></span></label>
             <label><input type="checkbox" value="milestone" checked> <span>Visitor milestones <small>(1,000 visitors and so on)</small></span></label>
+            <label><input type="checkbox" value="briefing" checked> <span>Morning briefing <small>(once a day, at the time set below)</small></span></label>
             <label><input type="checkbox" value="recap" checked> <span>Weekly recap &amp; monthly report <small>(Monday mornings, and the 1st of each month)</small></span></label>
           </fieldset>
           <div class="dash-actions">
@@ -972,6 +991,40 @@
           </form>
           <div id="b-queue"></div>
           <label class="dash-check-line"><input type="checkbox" id="b-live"> <span>Show a red &ldquo;Live now&rdquo; strip on every page while I&rsquo;m streaming <small>(the home page already has its On Air bar)</small></span></label>
+        </section>
+        <section class="dash-card" aria-labelledby="sch-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Set it and forget it</p><h2 id="sch-h">Scheduled changes</h2></div><span class="dash-chip"><span id="sch-chip">&hellip;</span></span></div>
+          <p class="dash-note">Switch things on or off by themselves at a set time, like a weekend banner, maintenance mode for an evening, or a giveaway that opens Friday at 6 PM. Each one runs on the first visit to the site after its time (usually within a minute or two), and you get a phone alert when it does.</p>
+          <form id="sch-form" novalidate>
+            <div class="dash-two">
+              <div><label for="sch-kind">What should change</label><select id="sch-kind">
+                <option value="banner">Site banner: turn on</option>
+                <option value="now">Right now status: set</option>
+                <option value="now_off">Right now status: clear</option>
+                <option value="maint_on">Maintenance mode: on</option>
+                <option value="maint_off">Maintenance mode: off</option>
+                <option value="look">Site look: change</option>
+                <option value="booking_on">&ldquo;Now booking&rdquo; on the Work page: on</option>
+                <option value="booking_off">&ldquo;Now booking&rdquo; on the Work page: off</option>
+                <option value="giveaway">Giveaway: open</option>
+              </select></div>
+              <div><label for="sch-at">When</label><input id="sch-at" type="datetime-local"></div>
+            </div>
+            <div data-sch="banner now"><label for="sch-text">Message</label><input id="sch-text" maxlength="140"></div>
+            <div data-sch="banner"><label for="sch-link">Link <span>(optional: a page like /event/, or https://...)</span></label><input id="sch-link" maxlength="300"></div>
+            <div data-sch="maint_on"><label for="sch-note">Note on the maintenance page <span>(optional)</span></label><input id="sch-note" maxlength="160"></div>
+            <div data-sch="look"><label for="sch-mode">Look</label><select id="sch-mode"><option value="auto">Automatic (by date)</option><option value="off">No holiday looks</option></select></div>
+            <div data-sch="giveaway"><label for="sch-title">Giveaway title</label><input id="sch-title" maxlength="80">
+              <label for="sch-prize">Prize</label><input id="sch-prize" maxlength="120">
+              <label for="sch-rules">Rules <span>(optional)</span></label><textarea id="sch-rules" rows="2" maxlength="800"></textarea>
+              <label for="sch-ends">Entries close</label><input id="sch-ends" type="datetime-local"></div>
+            <div data-sch="banner now maint_on look"><label for="sch-until">Switch back off <span>(optional)</span></label><input id="sch-until" type="datetime-local"></div>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Schedule it</button></div>
+            <p class="dash-msg" id="sch-msg" role="status"></p>
+          </form>
+          <h3 class="dash-h3">Coming up</h3>
+          <ul class="sch-list" id="sch-list"><li class="dash-note">Loading&hellip;</li></ul>
+          <details class="dash-details"><summary>Ran recently</summary><ul class="sch-list" id="sch-done"></ul></details>
         </section>
         <section class="dash-card dash-card-now" aria-labelledby="now-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page</p><h2 id="now-h">Right now</h2></div><span class="dash-chip" id="now-chip"><span class="dash-dot" aria-hidden="true"></span><span id="now-chip-text">Off</span></span></div>
@@ -1224,6 +1277,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=125" defer></script>
+  <script src="/dashboard.js?v=126" defer></script>
 </body>
 </html>

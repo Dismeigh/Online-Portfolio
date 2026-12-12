@@ -237,6 +237,7 @@
     flash($('pp-msg'), data.error || 'Caption saved.');
   });
   loaders.site = async () => {
+    loadScheduled();
     loadDebut(); loadVitals(); loadPluto(); loadClipSlots();
     loadErrs(); loadCsp(); loadTrash(); loadLinks();
     const { data } = await api('site');
@@ -335,4 +336,35 @@
     e.preventDefault();
     const { data } = await api('site', { what: 'look', mode: $('l-mode').value, until: fromLocal($('l-until').value) });
     flash($('look-msg'), data.error || ($('l-mode').value === 'auto' ? 'Back to automatic.' : 'Saved. Visitors see it on their next page load.')); loaders.site();
+  });
+
+  // ---------- Scheduled changes (lib/scheduled.js) ----------
+  const schWhen = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const schLocal = v => (v ? new Date(v).getTime() : null);  // datetime-local is in this device's time zone
+  function schFields() { const k = $('sch-kind').value; document.querySelectorAll('[data-sch]').forEach(d => { d.hidden = !d.dataset.sch.split(' ').includes(k); }); }
+  function drawScheduled(d) {
+    $('sch-chip').textContent = d.coming.length ? `${d.coming.length} coming up` : 'Nothing scheduled';
+    $('sch-list').innerHTML = d.coming.length ? d.coming.map(x => `<li><div><b>${esc(schWhen(x.at))}</b> &middot; ${esc(x.name)}${x.detail ? `: ${esc(x.detail)}` : ''}${x.until ? ` <span class="dash-meta">(until ${esc(schWhen(x.until))})</span>` : ''}</div><button type="button" class="dash-btn dash-small dash-danger" data-sch-cancel="${esc(String(x.id))}">Cancel</button></li>`).join('') : '<li class="dash-note">Nothing scheduled.</li>';
+    $('sch-done').innerHTML = d.recent.length ? d.recent.map(x => `<li class="${x.error ? 'is-failed' : ''}"><div><b>${esc(schWhen(x.ranAt))}</b> &middot; ${esc(x.name)}${x.detail ? `: ${esc(x.detail)}` : ''}${x.error ? ` <span class="dash-meta">(didn&rsquo;t work: ${esc(x.error)})</span>` : ''}</div></li>`).join('') : '<li class="dash-note">Nothing yet.</li>';
+  }
+  async function loadScheduled() {
+    if (!$('sch-mode').dataset.filled) { const { data } = await api('site'); if (data?.seasons) { $('sch-mode').insertAdjacentHTML('beforeend', data.seasons.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')); $('sch-mode').dataset.filled = '1'; } }
+    const { status, data } = await api('scheduled'); if (status === 200) drawScheduled(data);
+  }
+  $('sch-kind').addEventListener('change', schFields); schFields();
+  $('sch-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const kind = $('sch-kind').value, at = schLocal($('sch-at').value);
+    if (!at) return flash($('sch-msg'), 'Pick when it should happen.');
+    const data = { text: $('sch-text').value, link: $('sch-link').value, note: $('sch-note').value, mode: $('sch-mode').value, until: schLocal($('sch-until').value),
+      title: $('sch-title').value, prize: $('sch-prize').value, rules: $('sch-rules').value, endsAt: schLocal($('sch-ends').value) };
+    const { status, data: r } = await api('scheduled', { action: 'add', kind, at, data });
+    if (status !== 200) return flash($('sch-msg'), r.error || 'Couldn’t schedule that.');
+    drawScheduled(r); flash($('sch-msg'), `Scheduled for ${schWhen(at)}.`);
+    ['sch-text', 'sch-link', 'sch-note', 'sch-until', 'sch-title', 'sch-prize', 'sch-rules', 'sch-ends', 'sch-at'].forEach(id => { $(id).value = ''; });
+  });
+  $('sch-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sch-cancel]'); if (!b) return;
+    const { status, data } = await api('scheduled', { action: 'cancel', id: b.dataset.schCancel });
+    if (status === 200) { drawScheduled(data); flash($('sch-msg'), 'Cancelled.'); }
   });

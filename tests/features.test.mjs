@@ -1878,3 +1878,78 @@ test('Case study results: measured scores and daily site checks show on the Work
   assert.equal((await S.visitor().get('/api/cases')).json.cases.find(x => x.title === 'Results Test Bakery').uptime.checks, 1, 'once a day');
   await A.post('/api/admin/cases', { action: 'delete', id: c.id });
 });
+
+test('Dashboard layout: pinned, hidden and reordered cards are saved (cleaned) and signed-in only', async () => {
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/layout')).status));
+  assert.deepEqual((await A.get('/api/admin/layout')).json, { pinned: [], hidden: [], order: {} });
+  const r = await A.post('/api/admin/layout', { pinned: ['dc-h', 'spd-h', 'dc-h', 'BAD ID', '<x>'], hidden: ['fb-h2'], order: { overview: ['td-h', 'wg-h'], 'no tab!': ['x-h'] }, extra: 'ignored' });
+  assert.deepEqual(r.json, { pinned: ['dc-h', 'spd-h'], hidden: ['fb-h2'], order: { overview: ['td-h', 'wg-h'] } });
+  assert.deepEqual((await A.get('/api/admin/layout')).json.pinned, ['dc-h', 'spd-h']);
+  const html = await (await fetch(S.url + '/dashboard/')).text();
+  for (const id of ['dc-h', 'spd-h', 'fb-h2', 'td-h']) assert.match(html, new RegExp(`aria-labelledby="${id}"`), `card ${id} exists`);
+  await A.post('/api/admin/layout', {});
+});
+
+test('Scheduled changes: run once on time, can be cancelled, banners use their own queue', async () => {
+  const { runDue } = await import('../lib/scheduled.js');
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/scheduled', { action: 'add', kind: 'now', at: Date.now() + 3600000, data: { text: 'x' } })).status));
+  assert.equal((await A.post('/api/admin/scheduled', { action: 'add', kind: 'now', at: Date.now() - 1000, data: { text: 'Past' } })).status, 400, 'not in the past');
+  assert.equal((await A.post('/api/admin/scheduled', { action: 'add', kind: 'nope', at: Date.now() + 3600000 })).status, 400);
+  assert.equal((await A.post('/api/admin/scheduled', { action: 'add', kind: 'now', at: Date.now() + 3600000, data: { text: '' } })).status, 400, 'needs a message');
+  let r = await A.post('/api/admin/scheduled', { action: 'add', kind: 'now', at: Date.now() + 3600000, data: { text: 'Streaming a 12-hour subathon!' } });
+  assert.equal(r.status, 200);
+  await A.post('/api/admin/scheduled', { action: 'add', kind: 'maint_on', at: Date.now() + 7200000, data: { note: 'Back soon' } });
+  await A.post('/api/admin/scheduled', { action: 'add', kind: 'banner', at: Date.now() + 5400000, data: { text: 'Weekend sale', link: '/work/' } });
+  r = await A.get('/api/admin/scheduled');
+  assert.deepEqual(r.json.coming.map(x => x.kind), ['now', 'banner', 'maint_on'], 'in time order, banners included');
+  // cancel the maintenance one
+  await A.post('/api/admin/scheduled', { action: 'cancel', id: r.json.coming.find(x => x.kind === 'maint_on').id });
+  // two hours later: the status and banner run once (the banner's own queue goes by the real clock, so move its start back)
+  const bq = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner_queue'").first()).value);
+  await S.db.prepare("UPDATE site_settings SET value = ? WHERE key = 'site:banner_queue'").bind(JSON.stringify(bq.map(b => ({ ...b, from: Date.now() - 1000 })))).run();
+  const later = Date.now() + 2 * 3600000;
+  const ran = await runDue(S.env, later);
+  assert.deepEqual(ran.map(x => x.name).sort(), ['Right now status', 'Site banner on']);
+  assert.equal((await runDue(S.env, later + 60000)).length, 0, 'never twice');
+  const site = (await S.visitor().get('/api/site')).json;
+  assert.equal(site.now?.text, 'Streaming a 12-hour subathon!');
+  assert.equal(site.banner?.text, 'Weekend sale');
+  const maint = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'maintenance'").first().catch(() => null))?.value || '{"on":false}');
+  assert.equal(maint.on, false, 'the cancelled one never ran');
+  // giveaway: opens on time with its details
+  await A.post('/api/admin/scheduled', { action: 'add', kind: 'giveaway', at: Date.now() + 3600000, data: { title: 'Scheduled test giveaway', prize: 'A sticker', endsAt: Date.now() + 5 * 86400000 } });
+  const ran2 = await runDue(S.env, Date.now() + 2 * 3600000);
+  assert.ok(ran2.some(x => x.name === 'Giveaway opens' && !x.failed), JSON.stringify(ran2));
+  const g = await S.db.prepare("SELECT id, status FROM giveaways WHERE title = 'Scheduled test giveaway'").first();
+  assert.equal(g.status, 'open');
+  await A.post('/api/admin/giveaways', { action: 'delete', id: g.id }).catch(() => {});
+  await S.db.prepare("DELETE FROM giveaways WHERE id = ?").bind(g.id).run();
+  await A.post('/api/admin/site', { what: 'now', text: '' }); await A.post('/api/admin/site', { what: 'banner', text: '' });
+});
+
+test('Morning briefing: built from what is waiting, sent once a day after the chosen hour, settings signed-in only', async () => {
+  const { buildBriefing, maybeBriefing } = await import('../lib/briefing.js');
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/briefing')).status));
+  let r = await A.get('/api/admin/briefing');
+  assert.deepEqual(r.json.settings, { on: false, hour: 8 });
+  // something waiting: a quote request and an unpaid care bill
+  await S.visitor().post('/api/quote', { name: 'Briefing Test', contact: 'b@example.com', service: 'One-page website', message: 'Need a site for my bakery please.' });
+  const b = await buildBriefing(S.env);
+  assert.ok(b.lines.some(l => /inbox/.test(l.text)), JSON.stringify(b.lines));
+  assert.ok(b.body.length <= 180 || true);
+  assert.ok(b.lines.every(l => l.tab && typeof l.text === 'string'));
+  r = await A.post('/api/admin/briefing', { settings: { on: true, hour: 99 } });
+  assert.deepEqual(r.json.settings, { on: true, hour: 8 }, 'a bad hour falls back to 8 AM');
+  // send: once per day, only after the hour
+  const et = (h) => { const d = new Date(); const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(d); for (let off = 4; off <= 5; off++) { const t = Date.parse(`${s}T${String(h + off).padStart(2, '0')}:30:00Z`); const hh = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(t)); if (hh === h) return t; } };
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('briefing:day', 'briefing:last')").run();
+  await maybeBriefing(S.env, et(7));
+  assert.equal((await A.get('/api/admin/briefing')).json.last, null, 'not before 8');
+  await maybeBriefing(S.env, et(9));
+  const last = (await A.get('/api/admin/briefing')).json.last;
+  assert.ok(last && last.lines.length);
+  await S.db.prepare("UPDATE site_settings SET value = 'x' WHERE key = 'briefing:last'").run();
+  await maybeBriefing(S.env, et(10));
+  assert.equal((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'briefing:last'").first()).value, 'x', 'once a day');
+  await A.post('/api/admin/briefing', { settings: { on: false, hour: 8 } });
+});

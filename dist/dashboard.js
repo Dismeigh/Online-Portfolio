@@ -222,7 +222,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: 'b112ee649d', arcade: '19eba996cd', clients: '10241412e6', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '8ad336dc73', streams: '46208ec2c5' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: '10241412e6', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: 'a901e35189', streams: '46208ec2c5' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -241,18 +241,97 @@
   document.querySelectorAll('[data-refresh]').forEach(b => b.addEventListener('click', () => loaders[b.dataset.refresh]?.()));
   // A tapped phone alert opens #tab:item (like #guestbook:ask-12): open the tab, then scroll to and outline that item
   function fromHash() {
-    const [raw, item] = location.hash.slice(1).split(':'), want = /^[a-z]+$/.test(raw || '') ? raw : 'overview';
+    const [raw, item] = location.hash.slice(1).split(':'), want = /^[a-z]+$/.test(raw || '') ? raw : (layout.pinned.some(k => home.has(k)) ? 'desk' : 'overview');
     openTab(document.querySelector(`[data-panel="${want}"]`) ? want : 'overview', false);
     if (!/^[a-z]+-\d+$/.test(item || '')) return;
     let tries = 0;
     const find = () => {
       const el = document.querySelector(`[data-focus="${item}"]`);
-      if (el) { el.classList.add('dash-focus'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('textarea, button')?.focus({ preventScroll: true }); setTimeout(() => el.classList.remove('dash-focus'), 4000); history.replaceState(null, '', `#${want}`); }
+      if (el) {
+        // the thing may be on a card that's pinned to My desk, or hidden: go where it is, and unfold hidden cards
+        const tab = el.closest('[data-panel]')?.dataset.panel; if (tab && tab !== current) openTab(tab, false);
+        if (el.closest('.dash-card-off')) { el.closest('[data-panel]').classList.add('dash-show-off'); applyLayout(); }
+        el.classList.add('dash-focus'); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector('textarea, button')?.focus({ preventScroll: true }); setTimeout(() => el.classList.remove('dash-focus'), 4000); history.replaceState(null, '', `#${current}`); }
       else if (++tries < 20) setTimeout(find, 200);
     };
     find();
   }
-  document.addEventListener('dash:in', fromHash);
+  // ---------- Your layout: pin cards to My desk, hide the ones you don't use, move them around (lib/layout.js) ----------
+  // Every card in a tab gets a "…" menu. Pinned cards move to the My desk tab (which then opens first); hidden cards
+  // fold away behind "N hidden cards: show them" at the bottom of their tab. Saved to your account, so every device matches.
+  let layout = { pinned: [], hidden: [], order: {} };
+  const cards = [...document.querySelectorAll('[data-panel] > .dash-card[aria-labelledby]')];
+  const home = new Map(cards.map((c, i) => [c.getAttribute('aria-labelledby'), { card: c, tab: c.parentElement.dataset.panel, at: i }]));
+  const cardName = c => (document.getElementById(c.getAttribute('aria-labelledby'))?.textContent || 'this card').trim();
+  for (const { card } of home.values()) {
+    const key = card.getAttribute('aria-labelledby');
+    card.insertAdjacentHTML('afterbegin', `<details class="dash-cardmenu"><summary aria-label="Options for the ${esc(cardName(card))} card"><span aria-hidden="true">&hellip;</span></summary><div class="dash-cardmenu-list">
+      <button type="button" data-lay="pin" data-key="${key}"></button><button type="button" data-lay="up" data-key="${key}">Move up</button><button type="button" data-lay="down" data-key="${key}">Move down</button><button type="button" data-lay="hide" data-key="${key}"></button></div></details>`);
+  }
+  function applyLayout() {
+    const pinned = layout.pinned.filter(k => home.has(k)), desk = document.querySelector('[data-panel="desk"]');
+    const tabs = new Map();  // tab -> keys in order
+    for (const [k, h] of home) if (!pinned.includes(k)) { if (!tabs.has(h.tab)) tabs.set(h.tab, []); tabs.get(h.tab).push(k); }
+    for (const [tab, keys] of tabs) {
+      const want = (layout.order[tab] || []).filter(k => keys.includes(k));
+      const rest = keys.filter(k => !want.includes(k)).sort((a, b) => home.get(a).at - home.get(b).at);
+      // keep saved order, slotting cards that weren't in it (new ones) back near their usual spot
+      const list = [...want]; for (const k of rest) { const after = list.findIndex(x => home.get(x).at > home.get(k).at); list.splice(after < 0 ? list.length : after, 0, k); }
+      const panel = document.querySelector(`[data-panel="${tab}"]`), anchor = panel.querySelector('.dash-hidden-note');
+      for (const k of list) panel.insertBefore(home.get(k).card, anchor);
+    }
+    for (const k of pinned) desk.appendChild(home.get(k).card);
+    for (const [k, { card }] of home) {
+      const off = layout.hidden.includes(k) && !pinned.includes(k);
+      card.classList.toggle('dash-card-off', off);
+      card.querySelector('[data-lay="pin"]').textContent = pinned.includes(k) ? 'Unpin from My desk' : 'Pin to My desk';
+      card.querySelector('[data-lay="hide"]').textContent = off ? 'Show this card again' : 'Hide this card';
+      card.querySelector('[data-lay="hide"]').hidden = pinned.includes(k);
+    }
+    // "N hidden cards" note at the bottom of each tab
+    document.querySelectorAll('[data-panel]').forEach(panel => {
+      const n = panel.querySelectorAll(':scope > .dash-card-off').length;
+      let note = panel.querySelector(':scope > .dash-hidden-note');
+      if (!n) { note?.remove(); panel.classList.remove('dash-show-off'); return; }
+      if (!note) { note = document.createElement('p'); note.className = 'dash-hidden-note'; panel.appendChild(note); }
+      note.innerHTML = `${n} hidden card${n === 1 ? '' : 's'}. <button type="button" class="dash-linkbtn" data-lay="peek">${panel.classList.contains('dash-show-off') ? 'Fold them away' : 'Show them'}</button>`;
+      panel.appendChild(note);
+    });
+    document.querySelector('.dash-tabs [data-tab="desk"]').hidden = !pinned.length;
+    desk.querySelector('.desk-intro').hidden = !pinned.length;
+  }
+  async function saveLayout() { const { status, data } = await api('layout', layout); if (status === 200) layout = data; }
+  document.querySelector('.dash-panels, main')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-lay]'); if (!b) return;
+    if (b.dataset.lay === 'peek') { const p = b.closest('[data-panel]'); p.classList.toggle('dash-show-off'); return applyLayout(); }
+    const k = b.dataset.key, card = home.get(k)?.card; if (!card) return;
+    card.querySelector('.dash-cardmenu').open = false;
+    const act = b.dataset.lay;
+    if (act === 'pin') {
+      layout.pinned = layout.pinned.includes(k) ? layout.pinned.filter(x => x !== k) : [...layout.pinned, k];
+      layout.hidden = layout.hidden.filter(x => x !== k);
+      flash($('dash-layout-msg'), layout.pinned.includes(k) ? `Pinned to My desk: ${cardName(card)}.` : `Back in its usual tab: ${cardName(card)}.`);
+    } else if (act === 'hide') {
+      layout.hidden = layout.hidden.includes(k) ? layout.hidden.filter(x => x !== k) : [...layout.hidden, k];
+      flash($('dash-layout-msg'), layout.hidden.includes(k) ? `Hidden: ${cardName(card)}. Find it at the bottom of this tab.` : `Showing ${cardName(card)} again.`);
+    } else {
+      const panel = card.parentElement, tab = panel.dataset.panel;
+      const keys = [...panel.querySelectorAll(':scope > .dash-card[aria-labelledby]')].map(c => c.getAttribute('aria-labelledby'));
+      const i = keys.indexOf(k), j = act === 'up' ? i - 1 : i + 1;
+      if (j < 0 || j >= keys.length) return;
+      [keys[i], keys[j]] = [keys[j], keys[i]];
+      if (tab === 'desk') layout.pinned = keys; else layout.order = { ...layout.order, [tab]: keys };
+    }
+    applyLayout(); saveLayout();
+    if (act === 'up' || act === 'down') { card.querySelector('.dash-cardmenu summary').focus(); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  });
+  // My desk: load each tab that owns a pinned card, so the cards fill in
+  loaders.desk = async () => {
+    const owners = [...new Set(layout.pinned.map(k => home.get(k)?.tab).filter(Boolean))];
+    for (const t of owners) { try { await needTab(t); loaders[t]?.(); } catch {} }
+  };
+  async function loadLayout() { try { const { status, data } = await api('layout'); if (status === 200) layout = data; } catch {} applyLayout(); }
+  document.addEventListener('dash:in', async () => { await loadLayout(); fromHash(); });
   addEventListener('hashchange', () => { if (location.hash.includes(':')) fromHash(); });
 
   // ---------- Overview: site stats ----------
@@ -328,7 +407,22 @@
     const { status, data } = await api('stats', { action: 'handled', term: b.dataset.miss });
     if (status === 200) $('miss-body').innerHTML = drawMisses(data.misses || []); else b.disabled = false;
   });
+  // Morning briefing (lib/briefing.js): the latest one, first on Overview, each line linking to where it's handled
+  function drawBriefing(b) {
+    const card = $('mb-card'); if (!b?.lines) { card.hidden = true; return; }
+    const at = new Date(b.at), old = Date.now() - at.getTime() > 36 * 3600000;
+    $('mb-when').textContent = `Morning briefing \u00b7 ${at.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}${old ? ' (older)' : ''}`;
+    $('mb-h').textContent = b.lines.length ? b.title.replace(/^Morning briefing: ?/, '') || 'Your briefing' : 'All clear';
+    $('mb-list').innerHTML = b.lines.length ? b.lines.map(l => `<li class="mb-${esc(l.level)}"><button type="button" class="dash-linkbtn" data-mb-tab="${esc(l.tab)}" data-mb-focus="${esc(l.focus || '')}">${esc(l.text)}</button></li>`).join('') : '<li class="dash-note">Nothing waiting. Enjoy your day!</li>';
+    card.hidden = false;
+  }
+  $('mb-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-mb-tab]'); if (!b) return;
+    if (b.dataset.mbFocus) location.hash = `${b.dataset.mbTab}:${b.dataset.mbFocus}`; else { openTab(b.dataset.mbTab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+  });
+  $('mb-refresh').addEventListener('click', async () => { const { status, data } = await api('briefing?fresh=1'); if (status === 200) drawBriefing(data.last); });
   loaders.overview = async () => {
+    api('briefing').then(r => { if (r.status === 200 && (r.data.settings.on || r.data.last)) drawBriefing(r.data.last); }).catch(() => {});
     loadToday(); loadInbox(); loadClicks(); loadCard(); loadCheckups(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
     const { data: s } = await api('stats');
