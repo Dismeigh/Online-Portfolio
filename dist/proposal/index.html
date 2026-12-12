@@ -84,7 +84,8 @@
       } else if (d.expired) { $('pp-form').hidden = true; $('pp-done').hidden = false; $('pp-stamp').textContent = 'This proposal has expired. Ask Dismeigh for a fresh one.'; $('pp-stamp').classList.remove('is-paid'); }
       $('pp-loading').hidden = true; $('pp-body').hidden = false;
     };
-    fetch('/api/job?p=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(d => {
+    const me = (() => { try { return localStorage.getItem('dm-dash-device') ? '&me=1' : ''; } catch { return ''; } })();  // Dismeigh checking it doesn't count as the client opening it
+    fetch('/api/job?p=' + encodeURIComponent(code) + me, { cache: 'no-store' }).then(r => r.json()).then(d => {
       if (d.error) { $('pp-loading').textContent = d.error; return; }
       draw(d);
     }).catch(() => { $('pp-loading').textContent = 'Couldn’t load. Check your connection and refresh.'; });

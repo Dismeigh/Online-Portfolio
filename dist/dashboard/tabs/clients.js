@@ -194,8 +194,8 @@
     if (status !== 200) return flash($('rv-msg'), data.error || 'Couldn\u2019t save.');
     reviews = data.reviews || []; drawReviews(); flash($('rv-msg'), b.dataset.rv === 'approve' ? 'Approved. It\u2019s on the Work page now.' : 'Saved.', true);
   });
-  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadSupport(); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loadTerms(); loaders.site(); };   // site: commissions + collab settings live on this tab
-  const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); return data; };
+  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); drawBiz(data); loadSupport(); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loadTerms(); loaders.site(); };   // site: commissions + collab settings live on this tab
+  const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); drawBiz(data); return data; };
   $('rq-refresh').addEventListener('click', loaders.clients);
   document.querySelectorAll('#rq-filter [data-rq]').forEach(b => b.addEventListener('click', () => { rqView = b.dataset.rq; document.querySelectorAll('#rq-filter [data-rq]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRequests(); }));
   document.querySelectorAll('#jb-filter [data-jb]').forEach(b => b.addEventListener('click', () => { jbView = b.dataset.jb; document.querySelectorAll('#jb-filter [data-jb]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawJobs(); }));
@@ -253,6 +253,9 @@
     if (act === 'status-off' && !confirm('Turn off this client link? The old link stops working.')) return;
     if (act === 'inv-off' && !confirm('Turn off the invoice link? The old link stops working.')) return;
     if (act === 'pay-del' && !confirm('Delete this payment?')) return;
+    if (act === 'bill-copy') return copy(`${location.origin}/invoice/?c=${t.dataset.code}`, 'Care invoice link');
+    if (act === 'bill-del' && !confirm('Delete this monthly invoice? Its link stops working. (A payment you recorded for it stays.)')) return;
+    if (act === 'bill-off' && !confirm('Turn off this invoice link? The old link stops working.')) return;
     const body = {
       'ag-save': { action: 'agreementSave', agreement: { scope: $(`ags-${id}`).value, price: $(`agp-${id}`).value, rounds: $(`agr-${id}`).value, timeline: $(`agt-${id}`).value, payment: $(`agy-${id}`).value, extra: $(`agx-${id}`).value } },
       'prop-save': { action: 'proposalSave', fresh: !!job.proposal?.accepted, proposal: {
@@ -272,11 +275,18 @@
         items: [...$(`inv-${id}`).querySelectorAll('.dash-inv-row')].map(r => ({ desc: r.querySelector('[data-inv="desc"]').value, amount: r.querySelector('[data-inv="amount"]').value })) } },
       'pay-add': { action: 'payAdd', job_id: id, amount: $(`pa-${id}`)?.value, day: $(`pd-${id}`)?.value, method: $(`pm-${id}`)?.value, note: '' },
       'pay-del': { action: 'payDelete', id: Number(t.dataset.pid) },
+      'care-save': { action: 'jobCare', care: { on: $(`cp-on-${id}`)?.checked, amount: $(`cp-amt-${id}`)?.value, start: $(`cp-start-${id}`)?.value, label: $(`cp-label-${id}`)?.value, payLink: $(`cp-pl-${id}`)?.value, payLabel: $(`cp-pb-${id}`)?.value } },
+      'care-now': { action: 'jobCare', billNow: true, care: { on: true, amount: $(`cp-amt-${id}`)?.value, start: $(`cp-start-${id}`)?.value, label: $(`cp-label-${id}`)?.value, payLink: $(`cp-pl-${id}`)?.value, payLabel: $(`cp-pb-${id}`)?.value } },
+      'bill-paid': { action: 'billPaid', billId: Number(t.dataset.bid), method: $(`bm-${t.dataset.bid}`)?.value },
+      'bill-unpaid': { action: 'billUnpaid', billId: Number(t.dataset.bid) },
+      'bill-on': { action: 'billLink', on: true, billId: Number(t.dataset.bid) }, 'bill-off': { action: 'billLink', on: false, billId: Number(t.dataset.bid) },
+      'bill-del': { action: 'billDelete', billId: Number(t.dataset.bid) },
+      renewals: { action: 'jobRenewals', text: $(`rn-${id}`)?.value },
     }[act];
     if (!body) return;
     const d = await clientAct({ id, ...body });
-    if (d && (act === 'pay-add' || act === 'pay-del')) loadIncome();
-    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', intake: 'Saved. Their client page shows the questions when on.', milestones: 'Timeline saved. They see it on their client page.', 'prop-save': 'Proposal saved. Tap Copy proposal link to send it.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.' }[act] || 'Saved.');
+    if (d && (act === 'pay-add' || act === 'pay-del' || act === 'bill-paid' || act === 'bill-unpaid')) loadIncome();
+    if (d) flash($('jb-msg'), { 'ag-save': 'Agreement saved. Tap Copy signing link to send it.', 'ref-on': 'Referral link made. Tap Copy to send it.', 'status-on': 'Client link is on. Tap Copy link to send it.', note: 'Note saved. The client sees it on their page.', 'inv-save': 'Invoice saved.', 'pay-add': 'Payment recorded.', intake: 'Saved. Their client page shows the questions when on.', milestones: 'Timeline saved. They see it on their client page.', 'prop-save': 'Proposal saved. Tap Copy proposal link to send it.', rounds: 'Saved. Their client page shows the rounds and a change request form.', 'ch-done': 'Updated. They see it on their page.', 'care-save': 'Care plan saved. The next invoice is made on the 1st.', 'care-now': 'Saved, and this month\u2019s invoice is on their client page.', 'bill-paid': 'Marked paid and added to Income.', renewals: 'Renewals saved. You\u2019ll get a heads-up 30 and 7 days before each.' }[act] || 'Saved.');
   });
   $('jb-body').addEventListener('click', e => { if (e.target.closest('[data-inv-del]')) e.target.closest('.dash-inv-row').remove(); });
   $('jb-body').addEventListener('change', async e => {
@@ -350,4 +360,17 @@
     $('tos-fix').checked = false;
     flash($('tos-msg'), data.same ? 'No changes to save.' : `Saved as version ${data.version}. The public page shows it now.`);
     loadTerms();
+  });
+
+  // ---------- Renewals coming up + Now booking (lib/care.js) ----------
+  function drawBiz(d) {
+    const soon = d.renewalsSoon || [], day = x => new Date(`${x}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    $('rnw-list').innerHTML = soon.length ? soon.map(r => `<li class="${r.days <= 7 ? 'is-soon' : ''}"><b>${esc(r.client)}</b>: ${esc(r.what)} · ${esc(day(r.date))} (${r.days === 0 ? 'today' : `in ${r.days} day${r.days === 1 ? '' : 's'}`}) · ${r.who === 'me' ? 'you pay' : 'they pay'}</li>`).join('') : '<li class="dash-note">Nothing in the next 60 days. Add renewal dates on each job (Agreement, client link, invoice &amp; payments).</li>';
+    const b = d.booking || {};
+    $('nbk-on').checked = !!b.on; $('nbk-cap').value = b.capacity || 3; $('nbk-count').checked = b.showCount !== false; $('nbk-note').value = b.note || '';
+    fetch('/api/booking', { cache: 'no-store' }).then(r => r.json()).then(x => { $('nbk-preview').textContent = x.on ? `Work page shows: \u201c${x.text}\u201d` : 'Off: the Work page shows nothing.'; }).catch(() => {});
+  }
+  $('nbk-save').addEventListener('click', async () => {
+    const d = await clientAct({ action: 'booking', booking: { on: $('nbk-on').checked, capacity: Number($('nbk-cap').value), showCount: $('nbk-count').checked, note: $('nbk-note').value } });
+    if (d) flash($('nbk-msg'), 'Saved. The Work page updates within a few minutes.');
   });

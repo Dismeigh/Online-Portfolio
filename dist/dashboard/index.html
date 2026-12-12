@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/dashboard.css?v=020d573a65">
-  <link rel="stylesheet" href="/dashboard.css?v=49">
+  <link rel="stylesheet" href="/dashboard.css?v=50">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -474,6 +474,21 @@
             <label>Days a finished project still counts as current<input type="number" id="spd-window" min="0" max="365"></label>
             <button type="button" class="dash-btn" id="spd-save">Save promises</button>
           </details>
+        </section>
+        <section class="dash-card" aria-labelledby="rnw-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Next 60 days, all clients</p><h2 id="rnw-h">Renewals coming up</h2></div></div>
+          <ul class="rnw-list" id="rnw-list"><li class="dash-note">Loading&hellip;</li></ul>
+        </section>
+        <section class="dash-card" aria-labelledby="nbk-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Work page</p><h2 id="nbk-h">Now booking</h2></div></div>
+          <p class="dash-note">A line on the Work page, like &ldquo;Now booking December: 2 project spots left&rdquo;, worked out from your active jobs (booked, deposit paid or in progress; care plans don&rsquo;t count). When you&rsquo;re full it shows when spots open, from your soonest due date.</p>
+          <label class="dash-check-line"><input type="checkbox" id="nbk-on"> <span>Show it on the Work page</span></label>
+          <div class="dash-two"><div><label for="nbk-cap">Projects at once</label><input type="number" id="nbk-cap" min="1" max="20" inputmode="numeric"></div>
+          <div><label class="dash-check-line"><input type="checkbox" id="nbk-count"> <span>Show how many spots are left</span></label></div></div>
+          <label for="nbk-note">Note under it <span>(optional, like &ldquo;Rush jobs: ask me&rdquo;)</span></label><input id="nbk-note" maxlength="120">
+          <div class="dash-actions"><button type="button" class="dash-btn" id="nbk-save">Save</button></div>
+          <p class="dash-hint" id="nbk-preview"></p>
+          <p class="dash-msg" id="nbk-msg" role="status"></p>
         </section>
         <section class="dash-card" aria-labelledby="rq-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From the Work page form</p><h2 id="rq-h">Quote requests</h2></div><button type="button" class="dash-btn dash-small" id="rq-refresh">Refresh</button></div>
@@ -1209,6 +1224,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=123" defer></script>
+  <script src="/dashboard.js?v=124" defer></script>
 </body>
 </html>

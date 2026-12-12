@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/home.css?v=df6ba07949">
+  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/home.css?v=6fd43652c1">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -316,7 +316,12 @@
             <p class="spotlight-kicker">On the ship&rsquo;s speakers</p>
             <div class="spotlight-row">
               <button type="button" class="spotlight-play" id="spotlight-play" aria-label="Play this track here"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
-              <div class="spotlight-info"><b id="spotlight-title"></b><span id="spotlight-artist"></span></div>
+              <div class="spotlight-info" aria-live="polite"><b id="spotlight-title"></b><span id="spotlight-artist"></span></div>
+              <div class="spotlight-skip" id="spotlight-skip" hidden>
+                <button type="button" id="spotlight-prev" aria-label="Previous track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 8.5 12l7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                <span id="spotlight-count"></span>
+                <button type="button" id="spotlight-next" aria-label="Next track"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
             </div>
             <p class="spotlight-note" id="spotlight-note" hidden></p>
             <div class="spotlight-player" id="spotlight-player" hidden></div>
@@ -749,7 +754,7 @@
   </div>
 
   <script src="/tot.js?v=2" defer></script>
-  <script src="/home.js?v=18" defer></script>
+  <script src="/home.js?v=19" defer></script>
   <script src="/log.js?v=11" defer></script>
   <script src="/crew.js?v=7" defer></script>
   <script src="/suggest.js?v=1" defer></script>

@@ -4855,3 +4855,19 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 /* Terms of service page */
 .split-main .tos-old { padding: 0.7rem 0.9rem; border: 1px solid #d4a72c; border-radius: 6px; }
 .split-main .tos-foot { margin-top: 1.6rem; opacity: 0.85; }
+/* Ship's speakers: skipping through the tracks */
+.spotlight-skip { margin-left: auto; display: flex; align-items: center; gap: 0.35rem; flex: none; font-family: var(--typed); font-size: 0.8rem; opacity: 0.9; }
+.spotlight-skip button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid #ffffff33; background: none; color: inherit; cursor: pointer; }
+.spotlight-skip button:hover, .spotlight-skip button:focus-visible { border-color: var(--mustard); color: var(--mustard); }
+.spotlight-skip svg { width: 1.1rem; height: 1.1rem; }
+.spotlight-info { min-width: 0; }
+@media (max-width: 420px) { .spotlight-row { flex-wrap: wrap; } .spotlight-skip { margin-left: 0; } }
+/* Client page: renewals coming up */
+.client-renewals { padding: 0.8rem 0; border-top: 1px solid #ffffff1a; }
+.client-renewals ul { margin: 0.3rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+.client-renewals span { opacity: 0.8; }
+/* Work page: Now booking */
+.booking-line { display: inline-flex; align-items: baseline; gap: 0.5rem; margin: 0.4rem 0 0.2rem; padding: 0.4rem 0.8rem; border: 1px solid #ffffff2e; border-radius: 10px; line-height: 1.4; font-family: var(--typed); font-size: 0.9rem; }
+.booking-line::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #6fbf73; box-shadow: 0 0 0 3px #6fbf7333; }
+.booking-line.is-full::before { background: #d4a72c; box-shadow: 0 0 0 3px #d4a72c33; }
+.booking-note { margin: 0.2rem 0 0; font-size: 0.9rem; opacity: 0.85; }

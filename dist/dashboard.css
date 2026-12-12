@@ -599,3 +599,12 @@
 .tos-row { display: grid; gap: 0.4rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
 .tos-row label { display: grid; gap: 0.3rem; }
 @media (max-width: 560px) { .spd-grid { grid-template-columns: 1fr 4.5rem 4.5rem; } }
+/* Care-plan bills, opened receipts, renewals (Clients tab) */
+.dash-opened { margin: 0.2rem 0 0.4rem; font-size: 0.85rem; color: #6fbf73; }
+.dash-bills { list-style: none; margin: 0.6rem 0; padding: 0; display: grid; gap: 0.5rem; }
+.dash-bills > li { padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-left: 4px solid var(--mustard); }
+.dash-bills > li.is-paid { border-left-color: #6fbf73; }
+.dash-bills .dash-actions { margin-top: 0.4rem; }
+.rnw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.rnw-list > li { padding: 0.4rem 0.6rem; border-left: 3px solid var(--line); }
+.rnw-list > li.is-soon { border-left-color: #e07a6b; }

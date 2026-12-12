@@ -1088,26 +1088,51 @@ if (!window.__dismeighErrors) {
     document.getElementById('discord-members').textContent = d.members ? `of ${d.members.toLocaleString('en-US')} in the Discord` : 'in the Discord';
     document.getElementById('discord-card').hidden = false;
   }).catch(() => {});
-  // Track spotlight: the outside player only loads when someone taps play
+  // "On the ship's speakers": rotates through every track Dismeigh added (a random one first, then the next every
+  // 20 seconds until someone taps play, points at it or uses the arrows). The outside player only loads on play;
+  // skipping while one is playing starts the next track.
   fetch('/api/content/spotlight').then(r => r.ok ? r.json() : null).then(d => {
-    const t = d && d.spotlight; if (!t) return;
-    let u; try { u = new URL(t.url); } catch { return; }
-    const host = u.hostname.replace(/^www\./, ''), $ = id => document.getElementById(id);
-    let embed = '';
-    if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) { const id = host === 'youtu.be' ? u.pathname.slice(1) : (u.searchParams.get('v') || u.pathname.split('/').pop()); if (/^[\w-]{11}$/.test(id)) embed = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`; }
-    else if (host === 'open.spotify.com') { const m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist)\/([A-Za-z0-9]{10,40})/); if (m) embed = `https://open.spotify.com/embed/${m[1]}/${m[2]}`; }
-    else if (host === 'soundcloud.com') embed = `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=true&color=%23e3a92b`;
-    $('spotlight-title').textContent = t.title; $('spotlight-artist').textContent = t.artist || 'Xssy';
-    if (t.note) { $('spotlight-note').textContent = t.note; $('spotlight-note').hidden = false; }
-    $('spotlight-host').textContent = host.includes('spotify') ? 'Spotify' : host.includes('soundcloud') ? 'SoundCloud' : 'YouTube';
-    $('spotlight-open').href = u.href;
-    if (!embed) $('spotlight-play').hidden = true;
-    $('spotlight-play').addEventListener('click', () => {
+    const raw = d && d.spotlight, $ = id => document.getElementById(id);
+    const tracks = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(t => {
+      let u; try { u = new URL(t.url); } catch { return null; }
+      if (u.protocol !== 'https:') return null;
+      const host = u.hostname.replace(/^www\./, '');
+      let embed = '', kind = 'track';
+      if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) { const id = host === 'youtu.be' ? u.pathname.slice(1) : (u.searchParams.get('v') || u.pathname.split('/').pop()); if (/^[\w-]{11}$/.test(id)) embed = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`; }
+      else if (host === 'open.spotify.com') { const m = u.pathname.match(/^\/(?:intl-[a-z-]+\/)?(track|album|playlist|artist)\/([A-Za-z0-9]{10,40})/); if (m) { embed = `https://open.spotify.com/embed/${m[1]}/${m[2]}`; kind = m[1]; } }
+      else if (host === 'soundcloud.com') embed = `https://w.soundcloud.com/player/?url=${encodeURIComponent(u.href)}&auto_play=true&color=%23e3a92b`;
+      return { ...t, u, host, embed, kind, site: host.includes('spotify') ? 'Spotify' : host.includes('soundcloud') ? 'SoundCloud' : 'YouTube' };
+    }).filter(Boolean);
+    if (!tracks.length) return;
+    let at = Math.floor(Math.random() * tracks.length), playing = false, held = false;
+    const show = () => {
+      const t = tracks[at];
+      $('spotlight-title').textContent = t.title; $('spotlight-artist').textContent = t.artist || 'Xssy';
+      $('spotlight-note').textContent = t.note || ''; $('spotlight-note').hidden = !t.note;
+      $('spotlight-host').textContent = t.site; $('spotlight-open').href = t.u.href;
+      $('spotlight-play').hidden = !t.embed || playing;
+      $('spotlight-play').setAttribute('aria-label', `Play ${t.title} here`);
+      $('spotlight-count').textContent = `${at + 1} of ${tracks.length}`;
+    };
+    const play = () => {
+      const t = tracks[at]; if (!t.embed) { playing = false; $('spotlight-player').replaceChildren(); $('spotlight-player').hidden = true; show(); return; }
       const f = document.createElement('iframe');
-      f.src = embed; f.title = `${t.title} by ${t.artist || 'Xssy'}`; f.allow = 'autoplay; encrypted-media'; f.loading = 'lazy'; f.referrerPolicy = 'strict-origin-when-cross-origin';
-      f.height = host.includes('spotify') ? 152 : 166; if (!host.includes('spotify') && !host.includes('soundcloud')) f.height = 200;
-      $('spotlight-player').replaceChildren(f); $('spotlight-player').hidden = false; $('spotlight-play').hidden = true;
-    });
+      f.src = t.embed; f.title = `${t.title} by ${t.artist || 'Xssy'}`; f.allow = 'autoplay; encrypted-media'; f.loading = 'lazy'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.height = t.host.includes('spotify') ? (t.kind === 'track' ? 152 : 352) : t.host.includes('soundcloud') ? 166 : 200;
+      $('spotlight-player').replaceChildren(f); $('spotlight-player').hidden = false; playing = true; $('spotlight-play').hidden = true;
+    };
+    const go = step => { at = (at + step + tracks.length) % tracks.length; show(); if (playing) play(); };
+    $('spotlight-play').addEventListener('click', play);
+    if (tracks.length > 1) {
+      $('spotlight-skip').hidden = false;
+      $('spotlight-prev').addEventListener('click', () => { held = true; go(-1); });
+      $('spotlight-next').addEventListener('click', () => { held = true; go(1); });
+      const card = $('spotlight');
+      card.addEventListener('pointerenter', () => { held = true; }); card.addEventListener('focusin', () => { held = true; });
+      card.addEventListener('pointerleave', () => { if (!playing) held = false; });
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!playing && !held && !document.hidden) go(1); }, 20000);
+    }
+    show();
     $('spotlight').hidden = false;
   }).catch(() => {});
   

@@ -907,3 +907,9 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible{ outline:
 .clip-share-msg{ font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); overflow-wrap: anywhere; }
 .otd-row > span:nth-child(2){ white-space: nowrap; }
 .otd-row strong a{ color: var(--paper); font-weight: 400; line-height: 1.4; text-decoration-color: var(--mustard); text-underline-offset: 3px; }
+.spotlight-skip{ margin-left: auto; display: flex; align-items: center; gap: 0.35rem; flex: none; font-family: var(--typed); font-size: 0.8rem; opacity: 0.9; }
+.spotlight-skip button{ display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid #ffffff33; background: none; color: inherit; cursor: pointer; }
+.spotlight-skip button:hover, .spotlight-skip button:focus-visible{ border-color: var(--mustard); color: var(--mustard); }
+.spotlight-skip svg{ width: 1.1rem; height: 1.1rem; }
+.spotlight-info{ min-width: 0; }
+@media (max-width: 420px){.spotlight-row{ flex-wrap: wrap; }.spotlight-skip{ margin-left: 0; }}

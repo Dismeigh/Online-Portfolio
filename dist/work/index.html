@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/work.css?v=7645ab61f4">
+  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/work.css?v=81a6ddb396">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -227,6 +227,7 @@
 
         <div class="rates" id="rates">
           <h3>Rates</h3>
+          <p class="booking-line" data-booking hidden></p>
           <p class="rates-intro">Starting prices for Denizen Technologies work. Every project gets a free quote. Not sure what you need? Just ask.</p>
           <div class="rate-groups" id="rate-groups">
             <div class="rate-group" data-rate-group="discord"><h4 class="rate-group-title">Discord <span class="rate-status" data-commissions="discord" hidden></span></h4><article class="rate-card"><div class="rate-top"><h4>Discord server setup</h4><p class="rate-price">from $50</p></div><p class="rate-sum">A clean, organized server built around your community.</p><ul><li>Categories, channels and roles with the right permissions</li><li>Welcome, rules and verification</li><li>Up to 3 bots set up (moderation, roles, leveling or music)</li><li>Basic AutoMod and anti-spam</li></ul></article><article class="rate-card"><div class="rate-top"><h4>Mod team setup &amp; training</h4><p class="rate-price">from $35</p></div><p class="rate-sum">Give your mods the tools and the playbook.</p><ul><li>AutoMod rules, word filters and raid protection</li><li>Mod roles, private mod channels and a log channel</li><li>A short mod handbook: when to warn, mute, ban or escalate</li><li>Optional 1-hour walkthrough with your mods</li></ul></article><article class="rate-card"><div class="rate-top"><h4>Monthly server care</h4><p class="rate-price">$25/month</p></div><p class="rate-sum">Keep things running while you focus on your community.</p><ul><li>Bot updates and replacements when they break</li><li>Channel and role changes as you grow</li><li>A monthly permissions check</li><li>Event and seasonal setups</li></ul></article></div>
@@ -264,6 +265,7 @@
 
         <div class="quote" id="quote">
           <h3>Get a free quote</h3>
+          <p class="booking-line" data-booking hidden></p><p class="booking-note" id="booking-note" hidden></p>
           <p class="rates-intro">Tell me what you&rsquo;re after and I&rsquo;ll get back to you, usually within a couple of days. Prefer email? <a href="mailto:denizen.dismeigh@gmail.com?subject=Quote%20request">denizen.dismeigh@gmail.com</a></p>
           <form class="log-form quote-form" id="quote-form" novalidate>
             <div class="log-fields quote-fields">
@@ -470,6 +472,14 @@
       li.append(stars, q, by); return li;
     }));
     document.getElementById('reviews').hidden = false;
+  }).catch(() => {});
+  </script>
+  <script>
+  // "Now booking": from how many projects are active and Dismeigh's limit (dashboard, Clients tab). Hidden when off.
+  fetch('/api/booking').then(r => r.ok ? r.json() : null).then(b => {
+    if (!b || !b.on) return;
+    document.querySelectorAll('[data-booking]').forEach(el => { el.textContent = b.text; el.classList.toggle('is-full', !b.open); el.hidden = false; });
+    const n = document.getElementById('booking-note'); if (b.note) { n.textContent = b.note; n.hidden = false; }
   }).catch(() => {});
   </script>
   <script src="/app.js?v=111" defer></script>

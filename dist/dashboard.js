@@ -222,7 +222,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: 'b112ee649d', arcade: '19eba996cd', clients: 'cca74d3c4d', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '8ad336dc73', streams: '46208ec2c5' };
+  const TAB_FILES = { alerts: 'b112ee649d', arcade: '19eba996cd', clients: 'a4107041eb', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '8ad336dc73', streams: '46208ec2c5' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -387,7 +387,7 @@
       F('boost', 'Peak boost (psi, optional)', 'text', { max: 5 }), F('zeroSixty', '0\u201360 in seconds (optional)', 'text', { max: 5 }),
       F('source', 'Where the numbers come from', 'select', { options: [['estimate', 'Estimate'], ['dyno', 'Dyno run'], ['factory', 'Factory numbers']] }), F('note', 'Note (optional, like the tune)', 'text', { max: 160 }),
     ] },
-    spotlight: { single: true, note: 'The \u201cOn the ship\u2019s speakers\u201d card on the home page. Paste a YouTube, Spotify or SoundCloud link to the track. The player only loads when a visitor taps play.', fields: [
+    spotlight: { note: 'The \u201cOn the ship\u2019s speakers\u201d card on the home page. Add every track you want (up to 50): visitors get a different one each visit and can skip through them all with the arrows, and the next track starts when they skip while one is playing. Paste a YouTube, Spotify or SoundCloud link. A Spotify artist or playlist link works too: its player plays through all of the songs on its own. The player only loads when a visitor taps play.', fields: [
       F('title', 'Track title', 'text', { max: 80, required: true }), F('artist', 'Artist', 'text', { max: 40 }), F('url', 'Link to the track (https://...)', 'text', { max: 300, required: true }),
       F('note', 'Why you picked it (optional)', 'text', { max: 160 }),
     ] },
@@ -499,7 +499,7 @@
     $('content-body').innerHTML = '<p class="dash-note">Loading&hellip;</p>';
     const { data } = await api(`content?key=${k}`);
     const v = data[WRAP[k]];
-    items = SCHEMA[k].single ? (v ? [v] : []) : (Array.isArray(v) ? v.map(x => ({ ...x })) : []);
+    items = SCHEMA[k].single ? (v ? [v] : []) : (Array.isArray(v) ? v.map(x => ({ ...x })) : v && typeof v === 'object' ? [{ ...v }] : []);  // a list that used to be one item (like the speakers' track)
     if (k === 'gear') api('site').then(r => { $('gear-on').checked = !!r.data.gear; }).catch(() => {});
     drawContent();
     return true;
@@ -653,6 +653,7 @@
         <label for="po-${j.id}-${k}-rounds">Rounds of changes <span>(number, optional)</span></label><input id="po-${j.id}-${k}-rounds" type="number" min="0" max="10" inputmode="numeric" value="${po(k).rounds ?? ''}"></fieldset>`;
     return `<div class="dash-tools">
       <h4>Proposal</h4>
+      ${pr.opened && !pr.accepted ? `<p class="dash-opened">Opened by the client ${esc(when(pr.opened))}</p>` : ''}
       ${pr.accepted ? `<p class="dash-signed">Accepted: <b>${esc((pr.options[pr.accepted.option] || {}).name || '')}</b> by <b>${esc(pr.accepted.name)}</b> on ${esc(when(pr.accepted.at))}. It became their signed agreement below.</p>` : '<p class="dash-hint">Up to 3 options (like Basic, Standard, Full) on a private link. The client picks one and accepts; that becomes their signed agreement, sets the rounds of changes and moves the job to Booked. Leave an option&rsquo;s name empty to skip it.</p>'}
       <details class="dash-job-more"${j.proposal && !pr.accepted ? ' open' : ''}><summary>${j.proposal ? 'Edit proposal' : 'Write a proposal'}</summary>
       <label for="pi-${j.id}">Intro <span>(optional: what you heard and what you suggest)</span></label><textarea id="pi-${j.id}" rows="3" maxlength="1200">${esc(pr.intro || '')}</textarea>
@@ -667,7 +668,8 @@
       <div class="dash-actions"><button type="button" class="dash-btn dash-small dash-primary" data-tool="prop-save" data-id="${j.id}">${pr.accepted ? 'Save as a new proposal' : 'Save proposal'}</button>
         ${j.proposal ? (j.prop_token ? `<button type="button" class="dash-btn dash-small" data-tool="copy-prop" data-id="${j.id}">Copy proposal link</button><a class="dash-btn dash-small" href="/proposal/?p=${esc(j.prop_token)}" target="_blank" rel="noopener noreferrer">View</a><button type="button" class="dash-btn dash-small dash-danger" data-tool="prop-off" data-id="${j.id}">Turn link off</button>` : `<button type="button" class="dash-btn dash-small" data-tool="prop-on" data-id="${j.id}">Turn link on</button>`) : ''}</div>
       <h4>Project agreement</h4>
-      ${ag.signed ? `<p class="dash-signed">Signed by <b>${esc(ag.signed.name)}</b> on ${esc(when(ag.signed.at))}. Editing it makes a new version that needs signing again.</p>` : '<p class="dash-hint">What you\u2019re doing, for how much. The client signs it on a private link.</p>'}
+      ${ag.opened && !ag.signed ? `<p class="dash-opened">Opened by the client ${esc(when(ag.opened))}, not signed yet</p>` : ''}
+      ${ag.signed ? `<p class="dash-signed">Signed by <b>${esc(ag.signed.name)}</b> on ${esc(when(ag.signed.at))}${ag.signed.terms ? ` (terms version ${esc(ag.signed.terms.version)})` : ''}. Editing it makes a new version that needs signing again.</p>` : '<p class="dash-hint">What you\u2019re doing, for how much. The client signs it on a private link.</p>'}
       <label for="ags-${j.id}">What&rsquo;s included</label><textarea id="ags-${j.id}" rows="4" maxlength="2000" placeholder="One-page website: home section, links, contact form, mobile-friendly, connected to your domain.">${esc(ag.scope || '')}</textarea>
       <div class="dash-two"><div><label for="agp-${j.id}">Price</label><input id="agp-${j.id}" maxlength="40" placeholder="$300" value="${esc(ag.price || j.price || '')}"></div>
         <div><label for="agr-${j.id}">Rounds of changes</label><input id="agr-${j.id}" maxlength="60" placeholder="2 rounds" value="${esc(ag.rounds || '')}"></div></div>
@@ -723,6 +725,7 @@
       ${(j.changes || []).length ? `<ol class="dash-changes">${j.changes.map((c, i) => `<li class="${c.done ? 'is-done' : ''}"><b>Round ${i + 1}${c.extra ? ' (extra: quote it)' : ''}</b> <span class="dash-meta">${esc(new Date(c.at).toLocaleDateString([], { month: 'short', day: 'numeric' }))}</span><p>${esc(c.text)}</p>
         <button type="button" class="dash-btn dash-small" data-tool="ch-done" data-id="${j.id}" data-i="${i}" data-done="${c.done ? '0' : '1'}">${c.done ? 'Mark not done' : 'Mark done'}</button></li>`).join('')}</ol>` : ''}
       <h4>Invoice</h4>
+      ${inv.opened ? `<p class="dash-opened">Opened by the client ${esc(when(inv.opened))}</p>` : ''}
       <div class="dash-inv" id="inv-${j.id}">${(inv.items?.length ? inv.items : [{}]).map(invRow).join('')}</div>
       <button type="button" class="dash-btn dash-small" data-tool="inv-add" data-id="${j.id}">+ Add a line</button>
       <div class="dash-two">
@@ -737,6 +740,28 @@
       <textarea id="itm-${j.id}" rows="2" maxlength="600" placeholder="Half up front, the rest before launch.">${esc(inv.terms || '')}</textarea>
       <div class="dash-actions"><button type="button" class="dash-btn dash-small dash-primary" data-tool="inv-save" data-id="${j.id}">Save invoice</button>
         ${j.invoice ? (j.inv_token ? `<button type="button" class="dash-btn dash-small" data-tool="copy-inv" data-id="${j.id}">Copy invoice link</button><a class="dash-btn dash-small" href="/invoice/?i=${esc(j.inv_token)}" target="_blank" rel="noopener noreferrer">View</a><button type="button" class="dash-btn dash-small dash-danger" data-tool="inv-off" data-id="${j.id}">Turn off link</button>` : `<button type="button" class="dash-btn dash-small" data-tool="inv-on" data-id="${j.id}">Turn link back on</button>`) : ''}</div>
+      <h4>Monthly care plan</h4>
+      <p class="dash-hint">On the 1st of each month the site makes ${esc(j.client)}&rsquo;s invoice, puts it on their client page with a pay button, and nudges you if it&rsquo;s still unpaid after 5 days. Marking one paid records the payment in Income.</p>
+      <label class="dash-check-line"><input type="checkbox" id="cp-on-${j.id}"${j.care?.on ? ' checked' : ''}> <span>Bill ${esc(j.client)} every month</span></label>
+      <div class="dash-two">
+        <div><label for="cp-amt-${j.id}">Monthly amount</label><input id="cp-amt-${j.id}" inputmode="decimal" placeholder="40" value="${j.care?.cents ? (j.care.cents / 100).toFixed(2) : ''}"></div>
+        <div><label for="cp-start-${j.id}">First month</label><input id="cp-start-${j.id}" type="month" value="${esc(j.care?.start || today.slice(0, 7))}"></div>
+      </div>
+      <label for="cp-label-${j.id}">Invoice line <span>(optional; the month is added)</span></label><input id="cp-label-${j.id}" maxlength="80" placeholder="${esc(j.service || 'Monthly site care')}" value="${esc(j.care?.label || '')}">
+      <div class="dash-two">
+        <div><label for="cp-pl-${j.id}">Pay link <span>(Ko-fi, PayPal, Stripe&hellip;)</span></label><input id="cp-pl-${j.id}" type="url" placeholder="https://ko-fi.com/..." value="${esc(j.care?.payLink || '')}"></div>
+        <div><label for="cp-pb-${j.id}">Button text</label><input id="cp-pb-${j.id}" maxlength="40" placeholder="Pay on Ko-fi" value="${esc(j.care?.payLabel && j.care.payLabel !== 'Pay now' ? j.care.payLabel : '')}"></div>
+      </div>
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small dash-primary" data-tool="care-save" data-id="${j.id}">Save care plan</button>${j.care?.on && !(j.bills || []).some(b => b.month === today.slice(0, 7)) ? `<button type="button" class="dash-btn dash-small" data-tool="care-now" data-id="${j.id}">Save and bill this month now</button>` : ''}</div>
+      ${(j.bills || []).length ? `<ul class="dash-bills">${j.bills.map(b => `<li class="is-${esc(b.status)}"><b>${esc(b.monthName)}</b> · ${esc(money(b.cents))} · ${b.status === 'paid' ? `paid ${esc(b.paidDay || '')}` : 'unpaid'}${b.opened ? ` · opened ${esc(when(b.opened))}` : ''}${b.token ? '' : ' · link off'}
+        <span class="dash-actions">${b.status === 'paid' ? `<button type="button" class="dash-btn dash-small" data-tool="bill-unpaid" data-id="${j.id}" data-bid="${b.id}">Mark unpaid</button>` : `<select aria-label="Paid how" id="bm-${b.id}">${(board.methods || []).map(m => `<option>${esc(m)}</option>`).join('')}</select><button type="button" class="dash-btn dash-small dash-primary" data-tool="bill-paid" data-id="${j.id}" data-bid="${b.id}">Mark paid</button>`}
+        ${b.token ? `<button type="button" class="dash-btn dash-small" data-tool="bill-copy" data-id="${j.id}" data-code="${esc(b.token)}">Copy link</button><a class="dash-btn dash-small" href="/invoice/?c=${esc(b.token)}" target="_blank" rel="noopener noreferrer">View</a><button type="button" class="dash-btn dash-small dash-danger" data-tool="bill-off" data-id="${j.id}" data-bid="${b.id}">Turn off link</button>` : `<button type="button" class="dash-btn dash-small" data-tool="bill-on" data-id="${j.id}" data-bid="${b.id}">Turn link on</button>`}
+        <button type="button" class="dash-btn dash-small dash-danger" data-tool="bill-del" data-id="${j.id}" data-bid="${b.id}">Delete</button></span></li>`).join('')}</ul>` : ''}
+      <h4>Renewals</h4>
+      <label for="rn-${j.id}">Domain, hosting, paid bots&hellip; <span>(one per line: what | date | who pays: client or me | yearly, monthly or once)</span></label>
+      <textarea id="rn-${j.id}" rows="3" maxlength="1500" placeholder="Domain bluebird.com | 2027-03-03 | client | yearly&#10;Hosting (Netlify Pro) | 2027-01-15 | me | monthly">${esc(j.renewalsText || '')}</textarea>
+      <p class="dash-hint">You get a heads-up 30 and 7 days before each one. They show on ${esc(j.client)}&rsquo;s client page too. Yearly and monthly ones move to the next date on their own.</p>
+      <button type="button" class="dash-btn dash-small" data-tool="renewals" data-id="${j.id}">Save renewals</button>
       <h4>Payments received</h4>
       ${pays.length ? `<ul class="dash-pays">${pays.map(p => `<li>${esc(p.day)} · <b>${esc(money(p.amount_cents))}</b> · ${esc(p.method)}${p.note ? ` · ${esc(p.note)}` : ''} <button type="button" class="dash-btn dash-small dash-danger" data-tool="pay-del" data-pid="${p.id}" data-id="${j.id}">Delete</button></li>`).join('')}</ul>` : '<p class="dash-hint">None recorded yet.</p>'}
       <div class="dash-pay-form">

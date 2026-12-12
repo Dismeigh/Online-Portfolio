@@ -6,17 +6,32 @@ import { reviewTables, reviewState, submitReview } from '../../lib/reviews.js';
 import { fileTables, clientFiles, uploadsOn } from '../../lib/jobfiles.js';
 import { clientSupport, submitTicket, clientClose } from '../../lib/support.js';
 import { termsStamp } from '../../lib/terms.js';
+import { careBill, clientBills, clientRenewals, markOpened } from '../../lib/care.js';
 const jobByCode = (db, s) => (/^[A-Za-z0-9_-]{20,40}$/.test(String(s || '')) ? db.prepare('SELECT id, client, service, stage, updated FROM jobs WHERE token = ?').bind(String(s)).first() : null);
 const out = (d, s = 200) => Response.json(d, { status: s, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' } });
-export async function onRequestGet({ request, env }) {
+export async function onRequestGet({ request, env, waitUntil }) {
   if (!env.ARCADE) return out({ error: 'Offline.' }, 503);
   try {
     await clientTables(env.ARCADE);
     const q = new URL(request.url).searchParams;
     if (q.get('s')) await reviewTables(env.ARCADE);
-    const d = q.get('s') ? (r => r && { ...r })(await jobStatus(env.ARCADE, q.get('s'))) : q.get('i') ? await jobInvoice(env.ARCADE, q.get('i')) : q.get('a') ? await jobAgreement(env.ARCADE, q.get('a')) : q.get('p') ? await jobProposal(env.ARCADE, q.get('p')) : null;
+    const d = q.get('s') ? (r => r && { ...r })(await jobStatus(env.ARCADE, q.get('s'))) : q.get('i') ? await jobInvoice(env.ARCADE, q.get('i')) : q.get('c') ? await careBill(env.ARCADE, q.get('c')) : q.get('a') ? await jobAgreement(env.ARCADE, q.get('a')) : q.get('p') ? await jobProposal(env.ARCADE, q.get('p')) : null;
     if (d && q.get('s')) { d.review = await reviewState(env.ARCADE, q.get('s')); await fileTables(env.ARCADE); d.files = await clientFiles(env.ARCADE, q.get('s')); d.uploads = uploadsOn(env) && d.stage !== 'done'; }
-    if (d && q.get('s')) { const job = await jobByCode(env.ARCADE, q.get('s')); if (job) d.support = await clientSupport(env.ARCADE, job); }
+    if (d && q.get('s')) {
+      const job = await jobByCode(env.ARCADE, q.get('s'));
+      if (job) {
+        d.support = await clientSupport(env.ARCADE, job);
+        d.bills = await clientBills(env.ARCADE, job.id);  // monthly care-plan invoices
+        d.renewals = clientRenewals((await env.ARCADE.prepare('SELECT renewals FROM jobs WHERE id = ?').bind(job.id).first())?.renewals);
+      }
+    }
+    // "Opened" receipt: the first time the client opens a proposal, agreement or invoice (not when Dismeigh checks it:
+    // pages opened on a device signed in to the dashboard send me=1). One phone alert, then nothing more is kept.
+    const kind = ['p', 'a', 'i', 'c'].find(k => q.get(k));
+    if (d && kind && q.get('me') !== '1') {
+      const seen = markOpened(env.ARCADE, kind, q.get(kind)).then(o => o && alert(env, 'quote', { title: `${o.client} opened your ${o.what}`, body: 'Just now, for the first time. A good moment to follow up.', tab: 'clients', focus: `job-${o.id}` })).catch(() => {});
+      if (waitUntil) waitUntil(seen); else await seen;
+    }
     if (d && (q.get('a') || q.get('p') || q.get('s'))) d.terms = await termsStamp(env.ARCADE);  // the terms that apply (signed ones keep their own version)
     return d ? out(d) : out({ error: 'This link isn\u2019t active. Ask Dismeigh for a new one.' }, 404);
   } catch { return out({ error: 'Something went wrong. Try again.' }, 500); }

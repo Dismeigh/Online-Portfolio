@@ -35,10 +35,12 @@
   (() => {
     const $ = id => document.getElementById(id);
     const usd = c => (c / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-    const code = new URLSearchParams(location.search).get('i') || '';
-    history.replaceState(null, '', location.pathname + '?i=' + encodeURIComponent(code));
+    // ?i= a project invoice, ?c= a monthly care-plan invoice
+    const q = new URLSearchParams(location.search), key = q.get('c') ? 'c' : 'i', code = q.get(key) || '';
+    history.replaceState(null, '', location.pathname + `?${key}=` + encodeURIComponent(code));
+    const me = (() => { try { return localStorage.getItem('dm-dash-device') ? '&me=1' : ''; } catch { return ''; } })();  // Dismeigh checking it doesn't count as the client opening it
     $('inv-print').addEventListener('click', () => print());
-    fetch('/api/job?i=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(d => {
+    fetch(`/api/job?${key}=` + encodeURIComponent(code) + me, { cache: 'no-store' }).then(r => r.json()).then(d => {
       if (d.error) { $('inv-loading').textContent = d.error; return; }
       $('inv-num').textContent = `No. ${d.number}`;
       $('inv-date').textContent = new Date(d.issued + 'T12:00:00').toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });

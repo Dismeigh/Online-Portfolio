@@ -140,3 +140,7 @@
 .case-review{ margin: 0.6rem 0; padding: 0.5rem 0.8rem; border-left: 4px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
 .case-review p{ margin: 0; font-style: italic; }
 .case-review cite{ display: block; margin-top: 0.3rem; font-style: normal; font-size: 0.9rem; color: var(--mustard); }
+.booking-line{ display: inline-flex; align-items: baseline; gap: 0.5rem; margin: 0.4rem 0 0.2rem; padding: 0.4rem 0.8rem; border: 1px solid #ffffff2e; border-radius: 10px; line-height: 1.4; font-family: var(--typed); font-size: 0.9rem; }
+.booking-line::before{ content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #6fbf73; box-shadow: 0 0 0 3px #6fbf7333; }
+.booking-line.is-full::before{ background: #d4a72c; box-shadow: 0 0 0 3px #d4a72c33; }
+.booking-note{ margin: 0.2rem 0 0; font-size: 0.9rem; opacity: 0.85; }

@@ -1721,3 +1721,108 @@ test('Support desk reply times: business days skip weekends, in Eastern Time', a
   assert.equal(et(dueAt('question', 'project', P, Date.parse('2026-12-14T14:00:00Z'))), 'Wed 6 PM', 'Monday + 2 business days');
   assert.equal(et(dueAt('question', 'care', P, Date.parse('2026-07-10T20:00:00Z'))), 'Mon 6 PM', 'summer time too');
 });
+
+test('Care plans: a bill each month (once), on the client page with its own link; paid goes to Income', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Care Test Cafe', service: 'Monthly site care', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Care Test Cafe');
+  assert.equal((await act({ id: job.id, action: 'jobCare', care: { on: true, amount: '' } })).status, 400, 'needs an amount');
+  await act({ id: job.id, action: 'jobCare', care: { on: true, amount: '40', payLink: 'https://ko-fi.com/test', payLabel: 'Pay on Ko-fi', start: '2026-01' } });
+  const { makeCareBills, careNudges } = await import('../lib/care.js');
+  const made = await makeCareBills(S.db);
+  assert.ok(made.some(m => m.client === 'Care Test Cafe' && m.cents === 4000));
+  assert.equal((await makeCareBills(S.db)).some(m => m.client === 'Care Test Cafe'), false, 'one per month');
+  await act({ action: 'jobShare', id: job.id, on: true });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  assert.equal(job.bills.length, 1); const bill = job.bills[0];
+  const v = S.visitor();
+  const page = (await v.get(`/api/job?s=${job.token}`)).json;
+  assert.equal(page.bills[0].cents, 4000); assert.equal(page.bills[0].status, 'unpaid');
+  const inv = (await v.get(`/api/job?c=${bill.token}`)).json;
+  assert.equal(inv.items[0].cents, 4000); assert.match(inv.items[0].desc, /Monthly site care: \w+ \d{4}/); assert.equal(inv.payLink, 'https://ko-fi.com/test');
+  assert.equal((await v.get('/api/job?c=' + 'x'.repeat(24))).status, 404);
+  // opened receipt: saved once; Dismeigh's own look (me=1) doesn't count
+  await v.get(`/api/job?c=${bill.token}`);
+  let b2 = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).bills[0];
+  assert.ok(b2.opened);
+  // unpaid nudge after 5 days
+  await S.db.prepare('UPDATE care_bills SET issued = ? WHERE id = ?').bind('2026-01-01', bill.id).run();
+  assert.ok((await careNudges(S.db)).some(n => n.client === 'Care Test Cafe'));
+  // paid: recorded as a payment; unpaid again removes it
+  const before = (await A.get('/api/admin/clients')).json.payments.filter(p => p.job_id === job.id).length;
+  await act({ id: job.id, action: 'billPaid', billId: bill.id, method: 'Ko-fi' });
+  let d = (await A.get('/api/admin/clients')).json;
+  assert.equal(d.payments.filter(p => p.job_id === job.id).length, before + 1);
+  assert.equal(d.jobs.find(j => j.id === job.id).bills[0].status, 'paid');
+  assert.equal((await v.get(`/api/job?c=${bill.token}`)).json.payLink, '', 'no pay button once paid');
+  await act({ id: job.id, action: 'billUnpaid', billId: bill.id });
+  d = (await A.get('/api/admin/clients')).json;
+  assert.equal(d.payments.filter(p => p.job_id === job.id).length, before);
+  await act({ id: job.id, action: 'billLink', billId: bill.id, on: false });
+  assert.equal((await v.get(`/api/job?c=${bill.token}`)).status, 404, 'link off');
+  // backup carries the plan and the bills
+  const bk = (await A.get('/api/admin/backup')).json;
+  const bills = bk.careBills || bk.jobs?.careBills || Object.values(bk).find(x => x && Array.isArray(x.careBills))?.careBills;
+  assert.ok(bills.some(x => x.client === 'Care Test Cafe' && x.cents === 4000), 'bills are in the backup');
+});
+
+test('Opened receipts: the first view of a proposal, agreement or invoice is kept; Dismeigh checking it is not', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Open Test LLC', service: 'One-page website', stage: 'quote' });
+  const job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Open Test LLC');
+  await act({ id: job.id, action: 'invoiceSave', invoice: { items: [{ desc: 'Site', amount: '300' }] } });
+  const code = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).inv_token;
+  const v = S.visitor();
+  await v.get(`/api/job?i=${code}&me=1`);
+  assert.equal((await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).invoice.opened, undefined, 'not when Dismeigh looks');
+  await v.get(`/api/job?i=${code}`);
+  const first = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).invoice.opened;
+  assert.ok(first);
+  await new Promise(r => setTimeout(r, 20)); await v.get(`/api/job?i=${code}`);
+  assert.equal((await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).invoice.opened, first, 'only the first time');
+});
+
+test('Renewals: parsed per job, roll forward, heads-ups at 30 and 7 days, shown to the client', async () => {
+  const { parseRenewals, renewalCheck } = await import('../lib/care.js');
+  const p = parseRenewals('Domain bluebird.com | 2027-03-03 | client | yearly\nHosting | 2027-01-15 | me | monthly\nbad line\nOne-off | 2027-02-01 | client | once');
+  assert.equal(p.length, 3); assert.equal(p[1].who, 'me'); assert.equal(p[1].repeat, 'monthly'); assert.equal(p[2].repeat, 'once');
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Renew Test Co', service: 'One-page website', stage: 'done' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Renew Test Co');
+  assert.equal((await act({ id: job.id, action: 'jobRenewals', text: 'nonsense only' })).status, 400);
+  const day = n => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(Date.now() + n * 86400000);
+  await act({ id: job.id, action: 'jobRenewals', text: `Domain renewtest.com | ${day(20)} | client | yearly\nOld hosting | ${day(-3)} | me | monthly` });
+  let soon = await renewalCheck(S.db);
+  assert.ok(soon.some(r => r.what === 'Domain renewtest.com' && r.days === 20));
+  assert.equal((await renewalCheck(S.db)).some(r => r.what === 'Domain renewtest.com'), false, 'once per step');
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const hosting = job.renewals.find(r => r.what === 'Old hosting');
+  assert.ok(hosting.date >= day(0), 'a passed monthly one moved to next month');
+  await S.db.prepare('UPDATE jobs SET renewals = ? WHERE id = ?').bind(JSON.stringify(job.renewals.map(r => r.what.startsWith('Domain') ? { ...r, date: day(5) } : r)), job.id).run();
+  soon = await renewalCheck(S.db);
+  assert.ok(soon.some(r => r.what === 'Domain renewtest.com' && r.days === 5), 'the 7-day heads-up');
+  assert.ok((await A.get('/api/admin/clients')).json.renewalsSoon.some(r => r.client === 'Renew Test Co'));
+  await act({ action: 'jobShare', id: job.id, on: true });
+  const tok = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).token;
+  const page = (await S.visitor().get(`/api/job?s=${tok}`)).json;
+  assert.ok(page.renewals.some(r => r.what === 'Domain renewtest.com' && r.who === 'client'));
+  assert.equal(page.renewals.some(r => 'warned' in r), false);
+});
+
+test('Now booking: off by default, counts active projects (not care plans), shows when spots open', async () => {
+  const v = S.visitor();
+  assert.equal((await v.get('/api/booking')).json.on, false);
+  await A.post('/api/admin/clients', { action: 'booking', booking: { on: true, capacity: 50, showCount: true, note: 'Rush jobs: ask me' } });
+  let b = (await v.get('/api/booking')).json;
+  assert.equal(b.on, true); assert.match(b.text, /Now booking \w+: \d+ project spots? left\.|Fully booked/);
+  assert.equal(b.capacity, undefined, 'the limit itself is not public');
+  const active = (await A.get('/api/admin/clients')).json.jobs.filter(j => ['booked', 'deposit', 'progress'].includes(j.stage) && !/care/i.test(j.service || '')).length;
+  await A.post('/api/admin/clients', { action: 'booking', booking: { on: true, capacity: Math.max(1, active), showCount: false } });
+  b = (await v.get('/api/booking')).json;
+  if (active >= 1) { assert.equal(b.open, false); assert.match(b.text, /Fully booked right now\. Next openings: \w+\./); }
+  assert.equal(b.left, null, 'count hidden when asked');
+  await A.post('/api/admin/clients', { action: 'booking', booking: { on: false } });
+  assert.equal((await v.get('/api/booking')).json.on, false);
+  const work = await v.get('/work/');
+  assert.match(work.text, /data-booking/);
+});

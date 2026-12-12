@@ -53,7 +53,8 @@
     const day = d => new Date(d + (d.length === 10 ? 'T12:00:00' : '')).toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' });
     const show = (id, v) => { $(id).textContent = v || ''; const t = $(id + '-t'); if (t) { t.hidden = !v; $(id).hidden = !v; } };
     const signed = s => { $('ag-form').hidden = true; $('ag-signed').hidden = false; $('ag-signed').textContent = `Signed by ${s.name} · ${new Date(s.at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}${s.terms ? ` · terms version ${s.terms.version}` : ''}`; if (s.terms) { $('tos-link').href = `/terms/?v=${encodeURIComponent(s.terms.version)}`; $('tos-link').textContent = `terms of service (version ${s.terms.version})`; } };
-    fetch('/api/job?a=' + encodeURIComponent(code), { cache: 'no-store' }).then(r => r.json()).then(d => {
+    const me = (() => { try { return localStorage.getItem('dm-dash-device') ? '&me=1' : ''; } catch { return ''; } })();  // Dismeigh checking it doesn't count as the client opening it
+    fetch('/api/job?a=' + encodeURIComponent(code) + me, { cache: 'no-store' }).then(r => r.json()).then(d => {
       if (d.error) { $('ag-loading').textContent = d.error; return; }
       $('ag-date').textContent = day(d.made); $('ag-client').textContent = d.client; $('ag-service').textContent = d.service || '';
       $('ag-scope').textContent = d.scope; show('ag-price', d.price); show('ag-rounds', d.rounds); show('ag-time', d.timeline); show('ag-pay', d.payment); show('ag-extra', d.extra);
