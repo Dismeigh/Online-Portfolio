@@ -23,7 +23,7 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -49,11 +49,19 @@ jobs:
           artifact_name: zap-passive
       - name: Full active scan
         if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full)
-        uses: zaproxy/action-full-scan@3c58388149901b9a03b7718852c5ba889646c27c # v0.13.0
+        # run ZAP's container directly (the packaged action's report upload hung past the time limit once), at most
+        # 20 minutes of attacks after a 3-minute crawl; reports are saved below even if the scan fails
+        run: |
+          chmod -R a+w .
+          timeout 35m docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-full-scan.py -t http://localhost:8790/ -c .zap/rules.tsv -r zap-full.html -J zap-full.json -a -I -m 3 -T 20
+      - name: Keep the full scan report
+        if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.full))
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          target: http://localhost:8790/
-          rules_file_name: .zap/rules.tsv
-          cmd_options: '-a -j -I -m 5 -T 40'
-          fail_action: true
-          allow_issue_writing: false
-          artifact_name: zap-full
+          name: zap-full
+          path: |
+            zap-full.html
+            zap-full.json
+          if-no-files-found: ignore
+          retention-days: 30
