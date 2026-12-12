@@ -19,7 +19,9 @@
                            the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands;
                            wanders, grooms, stretches and naps now and then on his own; busy chat keeps him up, a burst of
                            messages makes him swat, chat can wake him (&chat=off to stop; only counts messages);
-                           welcomes first-time chatters by name (&welcome=off to stop, &test=welcome to preview))
+                           welcomes first-time chatters by name (&welcome=off to stop, &test=welcome to preview);
+                           remembers returning chatters and greets them with what happened last time, plus a ship rank after
+                           a few visits; kept only in this browser, !forgetme in chat erases a person (&remember=off, &test=remember))
        /overlay/?w=credits End-of-stream credits  (1920 x 1080; collects tonight's chatters, raiders, subs and bits from public
                            chat while it runs, kept only on the streaming PC. Rolls when you tap "Roll credits" in the
                            dashboard (Streams tab), when its OBS scene comes on, or when you click it (Meld interactive layer).
@@ -343,7 +345,7 @@
         if (!chatOn) return;
         let ws; try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
         ws.onopen = () => { wait = 5000; ws.send('CAP REQ :twitch.tv/tags'); ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
-        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else { const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #dismeigh /.exec(line); if (m) { onMessage(); if (/(^|;)first-msg=1(;|$)/.test(m[1] || '')) firstChatter(m[1], m[2]); } } } };
+        ws.onmessage = e => { for (const line of String(e.data).split('\r\n')) { if (line.startsWith('PING')) ws.send('PONG :tmi.twitch.tv'); else { const m = /^(?:@(\S+) )?:(\w+)!\S+ PRIVMSG #dismeigh :?(.*)$/.exec(line); if (m) { onMessage(); const first = /(^|;)first-msg=1(;|$)/.test(m[1] || ''); if (first) firstChatter(m[1], m[2]); remember(m[1], m[2], m[3], first); } } } };
         ws.onclose = () => { setTimeout(connect, wait); wait = Math.min(wait * 2, 300000); };
       }
       connect();
@@ -356,14 +358,15 @@
         if (!welcomeOn) return;
         const name = (tagName(tags) || login || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 25);
         if (!name || welcomeQ.length > 5) return;
-        welcomeQ.push(name); if (welcomeQ.length === 1) nextWelcome();
+        greet('New crew member!', `Welcome aboard, ${name}! Pluto has been expecting you.`);
       }
+      function greet(head, text) { if (welcomeQ.length > 5) return; welcomeQ.push({ head, text }); if (welcomeQ.length === 1) nextWelcome(); }
       function nextWelcome() {
         if (!welcomeQ.length) return;
         if (say.classList.contains('on')) { setTimeout(nextWelcome, 2000); return; }  // let the diary page finish first
-        const name = welcomeQ[0];
-        const head = document.createElement('b'); head.textContent = 'New crew member!';
-        say.replaceChildren(head, document.createTextNode(`Welcome aboard, ${name}! Pluto has been expecting you.`));
+        const item = welcomeQ[0];
+        const head = document.createElement('b'); head.textContent = item.head;
+        say.replaceChildren(head, document.createTextNode(item.text));
         if (mode === 'sleep') nextNap = Date.now() + (12 + Math.random() * 13) * 60000;
         busy = 0; mode = 'sit'; until = Date.now() + 9000; draw('sit');
         walker.classList.remove('hop'); void walker.offsetWidth; walker.classList.add('hop');
@@ -371,8 +374,73 @@
         setTimeout(() => { say.classList.remove('on'); setTimeout(() => { welcomeQ.shift(); nextWelcome(); }, 800); }, 8000);
       }
       if (q.get('test') === 'welcome') setTimeout(() => firstChatter('display-name=New\\sViewer', 'newviewer'), 2500);
+      // Pluto remembers you: someone who chatted on an earlier stream gets a "welcome back" with what was going on last
+      // time (the game, and the death count if one was running), and a ship rank after a few visits. Kept ONLY in this
+      // browser on the streaming PC (like the credits), never sent anywhere: public Twitch name, when they were last here,
+      // how many streams they've chatted in, the game and death count from then. Forgotten after 60 days without chatting,
+      // or right away when they type !forgetme. &remember=off turns it off; &test=remember previews it.
+      const MEM_KEY = 'dm-pluto-memory', VISIT_GAP = 6 * 3600000, FORGET = 60 * 86400000;
+      const rememberOn = q.get('remember') !== 'off', memTest = q.get('test') === 'remember';
+      const RANKS = [[3, 'Deckhand'], [5, 'Mechanic'], [10, 'Navigator'], [20, 'Bounty Hunter'], [40, 'First Mate']];
+      const rankOf = n => RANKS.filter(([v]) => n >= v).at(-1)?.[1] || '';
+      const memSkip = new Set(['dismeigh', 'nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'sery_bot', 'soundalerts', 'wizebot', 'kofistreambot', 'commanderroot',
+        ...String(q.get('skip') || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean)]);
+      let mem = {}; const forgotten = new Map();
+      try { mem = memTest ? {} : (JSON.parse(localStorage.getItem(MEM_KEY) || '{}') || {}); } catch { mem = {}; }
+      const memSave = () => { if (memTest) return; try { localStorage.setItem(MEM_KEY, JSON.stringify(mem)); } catch {} };
+      const memPrune = () => { const now = Date.now(); for (const [k, v] of Object.entries(mem)) if (!v || v.forget || now - (v.l || 0) > FORGET) delete mem[k];
+        const keys = Object.keys(mem); if (keys.length > 3000) keys.sort((a, b) => mem[a].l - mem[b].l).slice(0, keys.length - 3000).forEach(k => delete mem[k]); };
+      memPrune(); memSave();
+      // what's happening on stream right now (game from Twitch, deaths from the death counter), checked every few minutes
+      let nowGame = '', nowDeaths = null;
+      async function streamNow() {
+        const [lv, dt] = await Promise.all([get('/api/live'), get('/api/deaths')]);
+        if (lv?.live && lv.game) nowGame = String(lv.game).slice(0, 60);
+        nowDeaths = dt?.on ? { n: Number(dt.count) || 0, g: String(dt.game || '').slice(0, 60) } : null;
+      }
+      if (rememberOn) { streamNow(); setInterval(streamNow, 4 * 60000); }
+      const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      function remember(tags, login, text, first, now = Date.now()) {
+        if (!rememberOn) return;
+        login = String(login || '').toLowerCase(); if (!login || memSkip.has(login)) return;
+        const name = (tagName(tags) || login).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 25);
+        if (/^!forgetme\b/i.test(String(text || '').trim())) {
+          const had = !!mem[login]; delete mem[login]; memSave();
+          forgotten.set(login, now);  // don't learn them again this stream (kept in memory only, never saved)
+          if (had) greet('Forgotten', `Done, ${name}. Pluto doesn't remember you anymore. Mrrp.`);
+          return;
+        }
+        if (forgotten.has(login)) { if (now - forgotten.get(login) < VISIT_GAP) return; forgotten.delete(login); }
+        let m = mem[login];
+        if (!m) { mem[login] = { l: now, s: 1, g: nowGame, x: nowDeaths }; memSave(); return; }
+        if (now - m.l < VISIT_GAP) {  // same stream: keep the latest game and death count they saw
+          m.l = now; if (nowGame) m.g = nowGame; if (nowDeaths) m.x = nowDeaths; memSave(); return;
+        }
+        // back on a new stream
+        const before = { ...m }, s = (m.s || 1) + 1;
+        mem[login] = { l: now, s, g: nowGame || m.g, x: nowDeaths }; memSave();
+        if (first) return;  // Twitch says it's their first message here after all: the first-timer welcome covers it
+        const rank = rankOf(s), newRank = rank && rank !== rankOf(s - 1), who = rank ? `${rank} ${name}` : name;
+        const days = Math.floor((now - before.l) / 86400000);
+        const stop = t => (/[.!?]$/.test(t) ? t : `${t}.`), pick = a => a[Math.floor(Math.random() * a.length)];
+        let last = '';
+        if (before.x && before.x.n > 0 && (!before.g || !before.x.g || before.x.g === before.g)) {
+          const g = before.x.g || before.g || 'the game', d = plural(before.x.n, 'time');
+          last = stop(pick([`Last time you were here, Dismeigh died ${d} in ${g}`, `Pluto kept count: last time it was ${plural(before.x.n, 'death')} in ${g}`, `Pluto still remembers you watching Dismeigh die ${d} in ${g}`]));
+        } else if (before.g) last = stop(pick([`Last time you were here, it was ${before.g}`, `Last time you caught ${before.g}`, `Pluto remembers you from the ${before.g} stream`]));
+        if (newRank) greet('Promotion!', `Welcome back, ${name}! That's ${plural(s, 'visit')}, so Pluto made it official: ${who}.`);
+        else greet('Welcome back!', `${who}! ${days >= 14 ? `It's been ${days} days. ` : ''}${last || 'Pluto saved your spot.'}`.replace(/^/, 'Welcome back, '));
+      }
+      if (memTest) setTimeout(() => {
+        const t = Date.now();
+        mem.oldfriend = { l: t - 9 * 86400000, s: 1, g: 'R.E.P.O.', x: { n: 7, g: 'R.E.P.O.' } };
+        remember('display-name=OldFriend', 'oldfriend', 'hi again!', false, t);
+        mem.regular = { l: t - 20 * 86400000, s: 6, g: 'Fallout 4', x: null };
+        remember('display-name=Regular', 'regular', 'yo', false, t);
+      }, 2500);
       // Today's diary page in a speech box for 20 seconds
       async function read() {
+        if (say.classList.contains('on') || welcomeQ.length) { setTimeout(read, 4000); return; }  // let a greeting finish first
         const d = await get('/api/cat'); const t = d?.today; if (!t?.text) return;
         say.innerHTML = `<b>${bday ? 'Pluto&rsquo;s birthday!' : 'Pluto, the ship&rsquo;s cat'} &middot; diary, day ${esc(t.n)}</b>${esc(t.text)}`;
         if (mode === 'sleep') nextNap = Date.now() + (12 + Math.random() * 13) * 60000;

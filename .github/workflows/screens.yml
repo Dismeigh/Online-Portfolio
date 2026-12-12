@@ -48,6 +48,8 @@ jobs:
           restore-keys: screens-
       - name: Compare
         run: python3 scripts/screens.py ${{ (inputs.update || contains(github.event.head_commit.message, '[new look]')) && '--update' || '' }}
+      - name: Stream overlay behavior (Pluto remembers you)
+        run: python3 scripts/overlay-check.py
       - name: Upload what changed
         if: failure()
         uses: actions/upload-artifact@v4
