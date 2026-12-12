@@ -665,3 +665,25 @@
 .ft-plot i { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mustard); }
 .ft-plot i em { position: absolute; right: 0; bottom: 0.2rem; font: 400 0.75rem var(--typed); font-style: normal; color: var(--mustard); }
 .ft-labels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4rem; margin-top: 0.3rem; text-align: center; font-size: 0.75rem; color: var(--paper-dim); }
+
+/* Stream heartbeat (Streams tab) */
+.hb-pick select { min-height: 2.4rem; padding: 0 0.5rem; max-width: 15rem; }
+.hb-chart { margin-top: 0.8rem; overflow-x: auto; }
+.hb-chart svg { display: block; width: 100%; min-width: 560px; height: auto; }
+.hb-line { fill: none; stroke: #e3a92f; stroke-width: 2.5; stroke-linejoin: round; }
+.hb-area { fill: rgba(227, 169, 47, 0.12); }
+.hb-grid { stroke: rgba(239, 230, 210, 0.1); }
+.hb-axis { fill: #b9ae98; font: 11px var(--typed); }
+.hb-game { fill: #efe6d2; font: 12px var(--typed); }
+.hb-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--paper-dim); }
+.hb-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.hb-legend .hb-death { display: inline-block; width: 3px; height: 12px; background: #e2725b; }
+.hb-legend .hb-band { display: inline-block; width: 14px; height: 12px; background: rgba(63, 143, 140, 0.35); }
+.hb-find li { padding: 0.45rem 0.7rem; border-left: 4px solid rgba(239, 230, 210, 0.25); }
+.hb-find .hb-up, .hb-find .hb-raid { border-left-color: #6fbf73; }
+.hb-find .hb-down { border-left-color: #e2725b; }
+.hb-find .hb-peak { border-left-color: var(--mustard); }
+/* Traffic right now (Overview) */
+.tn-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 5rem; border-bottom: 2px solid var(--paper-dim); }
+.tn-bars span { background: #3f8f8c; }
+.tn-bars span:last-child { background: var(--mustard); }

@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=53">
+  <link rel="stylesheet" href="/dashboard.css?v=54">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -154,6 +154,11 @@
             <label class="sr-only" for="ck-days">Time range</label><select id="ck-days" class="dash-small-select"><option value="30">Last 30 days</option><option value="90" selected>Last 90 days</option><option value="365">Last year</option></select></div>
           <div id="ck-body"><p class="dash-note">Loading&hellip;</p></div>
           <p class="dash-hint">Free Discord and website check-ups people ran on <a class="dash-link" href="/checkup/" target="_blank" rel="noopener">your check-up page</a>, and how many turned into a quote request. Only counts are kept, never what was checked. Requests from a check-up start with &ldquo;From the free &hellip; check-up&rdquo;.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="tn-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">The last hour, every 5 minutes</p><h2 id="tn-h">Traffic right now</h2></div><span class="dash-chip" id="tn-chip"><span class="dash-dot" aria-hidden="true"></span><span id="tn-chip-t">&hellip;</span></span></div>
+          <div id="tn-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">If visits suddenly jump (about 5 times your usual pace in 15 minutes), your phone gets one alert saying where they&rsquo;re coming from, so you can jump on it while it&rsquo;s hot. Counts only, nothing about visitors.</p>
         </section>
         <section class="dash-card dash-card-stats" aria-labelledby="stats-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Private</p><h2 id="stats-h">Site stats</h2></div><button type="button" class="dash-btn dash-small" data-refresh="stats">Refresh</button></div>
@@ -739,6 +744,11 @@
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="gl-news-send">Send big news</button></div>
           <p class="dash-msg" id="gl-news-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="hb-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">What made viewers stay or leave</p><h2 id="hb-h">Stream heartbeat</h2></div><label class="hb-pick"><select id="hb-stream" aria-label="Pick a stream"></select></label></div>
+          <div id="hb-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-hint">The site notes your viewer count every few minutes while you&rsquo;re live, plus what happened when (game switches, raids, follows, subs, cheers, Pluto treats, deaths). Raids, follows and the rest need Twitch connected (Live Twitch events card). When a stream ends, its numbers go into Stream stats by themselves, unless you already logged that day.</p>
+        </section>
         <section class="dash-card" aria-labelledby="tw-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Twitch tells the site the moment something happens</p><h2 id="tw-h">Live Twitch events</h2></div><span class="dash-chip" id="tw-chip"><span class="dash-dot" aria-hidden="true"></span><span id="tw-state">Checking&hellip;</span></span></div>
           <p class="dash-hint">Once connected: go-live alerts and game time start the second you go live, game switches split instantly, the stream&rsquo;s end is exact, follows, subs, gifted subs, cheers, raids and channel point rewards pop on the <b>Alerts</b> overlay, raids land in the raid log below, and real follower and sub counts feed recaps, comics and patches. A channel point reward with &ldquo;Pluto&rdquo; or &ldquo;treat&rdquo; in its name (like <i>Give Pluto a treat</i>) makes Pluto eat it on the cat overlay. Sign in to Twitch as <b>dismeigh</b> when it asks. The site keeps no Twitch login afterwards.</p>
@@ -959,6 +969,8 @@
             <label><input type="checkbox" value="feedback" checked> <span>New site feedback <small>(bugs and ideas from the footer)</small></span></label>
             <label><input type="checkbox" value="milestone" checked> <span>Visitor milestones <small>(1,000 visitors and so on)</small></span></label>
             <label><input type="checkbox" value="briefing" checked> <span>Morning briefing <small>(once a day, at the time set below)</small></span></label>
+            <label><input type="checkbox" value="spike" checked> <span>Traffic spikes <small>(when visits suddenly jump, with where they&rsquo;re coming from)</small></span></label>
+            <label><input type="checkbox" value="auto" checked> <span>Automations <small>(alerts your automations send)</small></span></label>
             <label><input type="checkbox" value="recap" checked> <span>Weekly recap &amp; monthly report <small>(Monday mornings, and the 1st of each month)</small></span></label>
           </fieldset>
           <div class="dash-actions">
@@ -1325,6 +1337,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=128" defer></script>
+  <script src="/dashboard.js?v=129" defer></script>
 </body>
 </html>

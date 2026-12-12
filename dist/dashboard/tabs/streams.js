@@ -508,7 +508,45 @@
     drawTw(data);
     flash($('tw-msg'), { test: 'Sent 4 test alerts. Watch the Alerts and cat overlays.', resubscribe: 'Asked Twitch for every event again.', disconnect: 'Disconnected.' }[action] || 'Done.');
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadTw(); };
+
+  // ---------- Stream heartbeat (lib/heartbeat.js) ----------
+  const hbClock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const hbLen = m => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m} min`);
+  const HB_COLORS = ['rgba(63,143,140,.16)', 'rgba(227,169,47,.14)', 'rgba(183,59,44,.14)', 'rgba(123,94,167,.18)', 'rgba(239,230,210,.08)'];
+  const HB_MARK = { raid: ['Raid', '#3f8f8c', 'M0,-7 L6,4 L-6,4 Z'], follow: ['Follow', '#efe6d2', 'M0,0 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0'], sub: ['Sub', '#e2725b', 'M0,-6 L1.8,-1.8 L6,-1.8 L2.6,1 L3.8,5.5 L0,3 L-3.8,5.5 L-2.6,1 L-6,-1.8 L-1.8,-1.8 Z'],
+    resub: ['Sub', '#e2725b', 'M0,-6 L1.8,-1.8 L6,-1.8 L2.6,1 L3.8,5.5 L0,3 L-3.8,5.5 L-2.6,1 L-6,-1.8 L-1.8,-1.8 Z'], gift: ['Gifted subs', '#e2725b', 'M-5,-5 H5 V5 H-5 Z'], cheer: ['Cheer', '#b48be0', 'M0,-6 L5,0 L0,6 L-5,0 Z'], reward: ['Reward', '#e3a92f', 'M0,-5 L5,0 L0,5 L-5,0 Z'] };
+  function drawBeat(d) {
+    const sel = $('hb-stream');
+    sel.innerHTML = d.streams.map(x => `<option value="${esc(x.id)}">${esc(new Date(`${x.day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }))} &middot; ${esc(hbLen(x.minutes))} &middot; peak ${x.peak}</option>`).join('');
+    sel.hidden = !d.streams.length;
+    if (!d.stream) { $('hb-body').innerHTML = '<p class="dash-note">Nothing yet. Your first timeline shows up here after your next stream (the site needs to see you live for a few minutes).</p>'; return; }
+    const st = d.stream; sel.value = st.id;
+    const B = st.beats, W = 900, H = 230, L = 34, R = 10, T = 26, Bt = 28;
+    const t0 = Date.parse(st.id), t1 = Math.max(B.at(-1).at, t0 + 60000), vmax = Math.max(4, ...B.map(b => b.v));
+    const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = v => T + (1 - v / vmax) * (H - T - Bt);
+    const bands = st.games.map((g, i) => { const x1 = X(g === st.games[0] ? t0 : g.from), x2 = X(st.games[i + 1]?.from ?? t1); return `<rect x="${x1}" y="${T}" width="${Math.max(0, x2 - x1)}" height="${H - T - Bt}" fill="${HB_COLORS[i % HB_COLORS.length]}"/><text x="${x1 + 4}" y="${T - 8}" class="hb-game">${esc(g.game.length > 26 && x2 - x1 < 220 ? g.game.slice(0, 24) + '…' : g.game)}</text>`; }).join('');
+    const line = B.map((b, i) => `${i ? 'L' : 'M'}${X(b.at).toFixed(1)},${Y(b.v).toFixed(1)}`).join(' ');
+    const area = `${line} L${X(B.at(-1).at).toFixed(1)},${H - Bt} L${X(B[0].at).toFixed(1)},${H - Bt} Z`;
+    const vAt = t => { let b = B[0]; for (const x of B) { if (x.at <= t) b = x; else break; } return b.v; };
+    const marks = st.marks.filter(m => HB_MARK[m.kind]).map(m => { const [name, col, path] = HB_MARK[m.kind]; return `<g transform="translate(${X(m.at).toFixed(1)},${(Y(vAt(m.at)) - 12).toFixed(1)})"><path d="${path}" fill="${col}" stroke="#14110f" stroke-width="1"/><title>${esc(`${name} at ${hbClock(m.at)}${m.label && m.kind !== 'follow' ? `: ${m.label}` : ''}`)}</title></g>`; }).join('');
+    const deathTicks = B.map((b, i) => (i && b.d != null && B[i - 1].d != null && b.d > B[i - 1].d ? `<g><rect x="${X(b.at) - 1.5}" y="${H - Bt + 4}" width="3" height="${Math.min(14, 4 + 2 * (b.d - B[i - 1].d))}" fill="#e2725b"/><title>${b.d - B[i - 1].d} death${b.d - B[i - 1].d === 1 ? '' : 's'} by ${hbClock(b.at)}</title></g>` : '')).join('');
+    const ticks = []; for (let m = 0; m <= (t1 - t0) / 60000; m += (t1 - t0) > 4 * 3600000 ? 60 : 30) ticks.push(`<text x="${X(t0 + m * 60000)}" y="${H - 2}" class="hb-axis" text-anchor="middle">${esc(hbClock(t0 + m * 60000))}</text>`);
+    const yt = [0, Math.round(vmax / 2), vmax].map(v => `<text x="${L - 6}" y="${Y(v) + 4}" class="hb-axis" text-anchor="end">${v}</text><line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="hb-grid"/>`).join('');
+    const used = [...new Set(st.marks.map(m => HB_MARK[m.kind]?.[0]).filter(Boolean))];
+    const sm = st.summary;
+    $('hb-body').innerHTML = `
+      <div class="dash-numbers hb-nums"><div><b>${esc(hbLen(sm.minutes))}</b><span>long</span></div><div><b>${sm.avg}</b><span>average viewers</span></div><div><b>${sm.peak}</b><span>peak</span></div><div><b>${sm.follows}</b><span>follows</span></div><div><b>${sm.subs}</b><span>subs</span></div></div>
+      <div class="hb-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Viewers over the stream: from ${B[0].v} to ${B.at(-1).v}, peak ${sm.peak}.">${bands}${yt}<path d="${area}" class="hb-area"/><path d="${line}" class="hb-line"/>${deathTicks}${marks}${ticks.join('')}</svg></div>
+      <p class="hb-legend">${used.map(n => { const k = Object.values(HB_MARK).find(x => x[0] === n); return `<span><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k[2]}" fill="${k[1]}"/></svg>${esc(n)}</span>`; }).join('')}${B.some(b => b.d != null) ? '<span><i class="hb-death"></i>Deaths</span>' : ''}<span><i class="hb-band"></i>Game</span></p>
+      <h3 class="dash-h3">What happened</h3>
+      <ul class="dash-list hb-find">${st.findings.map(f => `<li class="hb-${esc(f.kind)}">${esc(f.text)}</li>`).join('')}</ul>
+      ${d.games.length > 1 ? `<h3 class="dash-h3">By game <span class="dash-meta">(last 10 streams)</span></h3>
+      <div class="dash-table-wrap"><table class="dash-table"><thead><tr><th scope="col">Game</th><th scope="col">Hours</th><th scope="col">Avg viewers</th><th scope="col">Follows / hour</th></tr></thead>
+        <tbody>${d.games.map(g => `<tr><td>${esc(g.game)}</td><td>${g.hours}</td><td>${g.avg}</td><td>${g.followsPerHour}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  }
+  async function loadBeat(id = '') { const { status, data } = await api(`heartbeat${id ? `?stream=${encodeURIComponent(id)}` : ''}`); if (status === 200) drawBeat(data); }
+  $('hb-stream').addEventListener('change', e => loadBeat(e.target.value));
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadTw(); loadBeat(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

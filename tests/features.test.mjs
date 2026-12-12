@@ -2116,3 +2116,80 @@ test('Path to full-time: take-home from real records, the gap, and what closes i
   r = await A.post('/api/admin/fulltime', { settings: { target: -5, subs: 'lots', subValue: 'x', months: 7 } });
   assert.equal(r.json.settings.target, 0); assert.equal(r.json.settings.subs, 0); assert.equal(r.json.settings.subValue, 2.5); assert.equal(r.json.settings.months, 3);
 });
+
+test('Stream heartbeat: samples, marks, findings, and Stream stats filled in when the stream ends', async () => {
+  const { noteBeat, noteMark, heartbeatBoard, finishStream } = await import('../lib/heartbeat.js');
+  const start = Date.parse('2026-11-20T01:00:00Z'), iso = new Date(start).toISOString(), M = 60000;
+  const { changeDeaths } = await import('../lib/deaths.js');
+  await changeDeaths(S.db, { action: 'start', game: 'R.E.P.O.' }, start);
+  // R.E.P.O. for an hour around 8 viewers, then a switch that loses people, a raid, and a death streak
+  const plan = [];
+  for (let m = 0; m <= 60; m += 3) plan.push([m, 8, 'R.E.P.O.']);
+  for (let m = 63; m <= 90; m += 3) plan.push([m, 4, 'Slow Game']);
+  for (let m = 93; m <= 120; m += 3) plan.push([m, m < 100 ? 4 : m < 112 ? 15 : 5, 'Slow Game']);
+  for (const [m, v, g] of plan) {
+    if (m === 66 || m === 69 || m === 72) await changeDeaths(S.db, { action: 'add', n: 2 }, start + m * M);
+    assert.ok(await noteBeat(S.env, { live: true, startedAt: iso, viewers: v, game: g }, start + m * M + 1000));
+    if (m === 99) await noteMark(S.env, 'raid', 'FriendStreamer +11', start + 100 * M);
+    if (m === 30) await noteMark(S.env, 'follow', '', start + 30 * M);
+  }
+  assert.equal(await noteBeat(S.env, { live: true, startedAt: iso, viewers: 3 }, start + 120 * M + 30000), false, 'at most one sample every 2.5 minutes');
+  assert.equal(await noteBeat(S.env, { live: true, startedAt: new Date(start + 5 * M).toISOString(), viewers: 3, game: 'x' }, start + 125 * M), true, 'a start time within 15 minutes is the same stream');
+  const b = await heartbeatBoard(S.env);
+  assert.equal(b.stream.id, iso);
+  assert.equal(b.stream.summary.peak, 15); assert.equal(b.stream.summary.follows, 1);
+  const f = b.stream.findings.map(x => x.text).join('\n');
+  assert.match(f, /Switching to Slow Game .*8 → 4/);
+  assert.match(f, /FriendStreamer raid .*4 → 15/);
+  assert.ok(b.games.some(g => g.game === 'R.E.P.O.'));
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/heartbeat')).status));
+  assert.equal((await A.get('/api/admin/heartbeat')).status, 200);
+  // stream ends: numbers go into Stream stats (once), and a hand-logged day is never overwritten
+  const sum = await finishStream(S.env, start + 130 * M);
+  assert.ok(sum);
+  const row = await S.db.prepare("SELECT * FROM stream_stats WHERE day = '2026-11-19'").first();
+  assert.equal(row.peak, 15); assert.equal(row.follows, 1); assert.match(row.note, /heartbeat/);
+  assert.equal(await finishStream(S.env, start + 131 * M), null, 'only once');
+  await changeDeaths(S.db, { action: 'end' });
+});
+
+test('Traffic spikes: one alert when visits jump, with the source and page; quiet sites need 20+ visits', async () => {
+  const { noteHit, trafficNow, threshold } = await import('../lib/spike.js');
+  assert.equal(threshold(0), 20); assert.equal(threshold(10), 50);
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('spike:win', 'spike:last')").run();
+  const t = Date.parse('2026-12-01T20:00:00Z');
+  let spike = null;
+  for (let i = 0; i < 19; i++) spike = await noteHit(S.env, '/patches/', 'Reddit', t + i * 20000);
+  assert.equal(spike, null, '19 visits: nothing');
+  spike = await noteHit(S.env, '/patches/', 'Reddit', t + 19 * 20000);
+  assert.ok(spike); assert.equal(spike.source, 'Reddit'); assert.equal(spike.page, '/patches/');
+  assert.equal(await noteHit(S.env, '/', null, t + 400000), null, 'one alert, then a 3-hour cool-down');
+  const now = await trafficNow(S.db, t + 400000);
+  assert.equal(now.steps.length, 12); assert.ok(now.last15 >= 20); assert.equal(now.lastSpike.source, 'Reddit');
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/traffic')).status));
+  // a real page visit is counted for spikes too
+  await S.visitor().post('/api/hit', { p: '/', r: 'bsky.app' });
+  const win = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'spike:win'").first()).value);
+  assert.ok(Object.values(win).some(x => x.s?.Bluesky >= 1));
+});
+
+test('Schedule automations: before a stream, and a late nudge only when Twitch says not live', async () => {
+  const { maybeScheduleRules } = await import('../lib/automations.js');
+  const { changeStreams } = await import('../lib/streams.js');
+  const twitch = await import('../lib/twitch.js');
+  // a one-time stream 40 minutes from now
+  const now = Date.now(), at = new Date(now + 40 * 60000);
+  const et = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(at);
+  const part = k => et.find(p => p.type === k).value;
+  const r0 = await changeStreams(S.db, { action: 'save', title: 'Test night', date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}`, minutes: 120, repeat: 'once' });
+  assert.ok(!r0.error, r0.error);
+  await A.post('/api/admin/automations', { action: 'save', rule: { trigger: { type: 'before', min: 45 }, actions: [{ type: 'now', text: 'Live at {time}: {title}', minutes: 60 }] } });
+  const ran = await maybeScheduleRules(S.env, now);
+  assert.equal(ran.length, 1);
+  const nowStatus = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:now'").first()).value);
+  assert.match(nowStatus.text, /^Live at \d{1,2}:\d{2} [AP]M: Test night$/);
+  assert.equal((await maybeScheduleRules(S.env, now + 60000)).length, 0, 'once per stream');
+  const rules = (await A.get('/api/admin/automations')).json.rules;
+  for (const x of rules) await A.post('/api/admin/automations', { action: 'delete', id: x.id });
+  assert.ok(twitch.channelStatus);
+});

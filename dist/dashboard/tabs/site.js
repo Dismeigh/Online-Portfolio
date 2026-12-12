@@ -241,9 +241,11 @@
   let auB = null, auEditing = 0;
   const auTrigText = t => { const k = auB.triggers[t.type]; if (!k) return t.type;
     if (t.type === 'game') return `I switch to ${t.game}`; if (t.type === 'reward') return t.reward ? `Someone redeems “${t.reward}”` : k.name;
-    if (t.type === 'follows') return `Follows today reach ${t.min}`; if (['raid', 'cheer'].includes(t.type) && t.min) return `${k.name} (${t.min}+ ${t.type === 'raid' ? 'viewers' : 'bits'})`; return k.name; };
+    if (t.type === 'follows') return `Follows today reach ${t.min}`;
+    if (t.type === 'before') return `${t.min >= 60 && t.min % 60 === 0 ? `${t.min / 60} hour${t.min === 60 ? '' : 's'}` : `${t.min} minutes`} before a scheduled stream`;
+    if (t.type === 'late') return `Not live ${t.min} minutes after my start time`; if (['raid', 'cheer'].includes(t.type) && t.min) return `${k.name} (${t.min}+ ${t.type === 'raid' ? 'viewers' : 'bits'})`; return k.name; };
   const auActText = a => { const k = auB.actions[a.type]; let x = k ? k.name : a.type;
-    if (a.text) x += `: “${a.text}”`; if (a.mode) x += `: ${a.mode}`; if (a.minutes) x += ` for ${a.minutes >= 60 ? `${Math.round(a.minutes / 60 * 10) / 10} h` : `${a.minutes} min`}`; return x; };
+    if (a.text) x += `: “${a.text}”`; if (a.mode) x += `: ${a.mode}`; if (a.lateby) x += `: ${a.lateby} minutes`; if (a.minutes) x += ` for ${a.minutes >= 60 ? `${Math.round(a.minutes / 60 * 10) / 10} h` : `${a.minutes} min`}`; return x; };
   function auStepRow(a = {}) {
     const opts = Object.entries(auB.actions).map(([k, v]) => `<option value="${k}"${a.type === k ? ' selected' : ''}>${esc(v.name)}</option>`).join('');
     const seasons = ['auto', 'off', ...(auB.seasons || [])].map(m => `<option value="${esc(m)}"${a.mode === m ? ' selected' : ''}>${esc(m === 'auto' ? 'Automatic (by date)' : m === 'off' ? 'No holiday looks' : m)}</option>`).join('');
@@ -252,6 +254,7 @@
       <div data-au="link"><label>Link <span>(optional: /page/ or https://...)</span></label><input class="au-link" maxlength="200" value="${esc(a.link || '')}"></div>
       <div data-au="minutes"><label>Keep it up for (minutes, 0 = until changed)</label><input class="au-min" inputmode="numeric" value="${a.minutes || 0}"></div>
       <div data-au="mode"><label>Look</label><select class="au-mode">${seasons}</select></div>
+      <div data-au="lateby"><label>How late</label><select class="au-lateby">${[10, 15, 20, 30, 45, 60, 90, 120].map(n => `<option value="${n}"${(a.lateby || 15) === n ? ' selected' : ''}>${n} minutes</option>`).join('')}</select></div>
       <button type="button" class="dash-btn dash-small dash-danger au-rm">Remove step</button></fieldset>`;
   }
   function auShowFields() {
@@ -262,7 +265,7 @@
     }
     const t = auB.triggers[$('aut-trig').value] || {};
     $('aut-param-wrap').hidden = !t.param;
-    $('aut-param-l').textContent = { game: 'Game (part of the name is enough)', reward: 'Reward name (part is enough; blank = any)', min: $('aut-trig').value === 'follows' ? 'Number of follows' : $('aut-trig').value === 'raid' ? 'At least this many raiders (0 = any)' : 'At least this many bits (0 = any)' }[t.param] || '';
+    $('aut-param-l').textContent = { game: 'Game (part of the name is enough)', reward: 'Reward name (part is enough; blank = any)', min: { follows: 'Number of follows', raid: 'At least this many raiders (0 = any)', cheer: 'At least this many bits (0 = any)', before: 'Minutes before the start (like 30)', late: 'Minutes after the start (like 10)' }[$('aut-trig').value] || '' }[t.param] || '';
     $('aut-param').inputMode = t.param === 'min' ? 'numeric' : 'text';
     $('aut-words').textContent = t.words?.length ? `In any text you can use ${t.words.map(w => `{${w}}`).join(', ')} and it gets filled in.` : '';
   }
@@ -301,7 +304,7 @@
     e.preventDefault();
     const type = $('aut-trig').value, param = auB.triggers[type]?.param, v = $('aut-param').value.trim();
     const trigger = { type, ...(param === 'game' ? { game: v } : param === 'reward' ? { reward: v } : param === 'min' ? { min: Number(v) || 0 } : {}) };
-    const actions = [...$('aut-steps').querySelectorAll('.au-step')].map(f => ({ type: f.querySelector('.au-type').value, text: f.querySelector('.au-text').value, link: f.querySelector('.au-link').value, minutes: Number(f.querySelector('.au-min').value) || 0, mode: f.querySelector('.au-mode').value }));
+    const actions = [...$('aut-steps').querySelectorAll('.au-step')].map(f => ({ type: f.querySelector('.au-type').value, text: f.querySelector('.au-text').value, link: f.querySelector('.au-link').value, minutes: Number(f.querySelector('.au-min').value) || 0, mode: f.querySelector('.au-mode').value, lateby: Number(f.querySelector('.au-lateby').value) }));
     if (await auSend({ action: 'save', rule: { id: auEditing || undefined, name: $('aut-name').value, trigger, actions } }, auEditing ? 'Saved your changes.' : 'Automation saved and on.')) { auReset(); $('aut-edit').open = false; }
   });
   $('aut-starters').addEventListener('click', e => { const b = e.target.closest('[data-au-start]'); if (b) auSend({ action: 'starter', n: Number(b.dataset.auStart) }, 'Added. It’s on.'); });

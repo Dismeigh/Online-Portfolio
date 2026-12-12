@@ -222,7 +222,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '9c66b6bbc1', streams: 'db2586d7ee' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: 'f33b31c844', streams: '6595e81efc' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -421,7 +421,18 @@
     if (b.dataset.mbFocus) location.hash = `${b.dataset.mbTab}:${b.dataset.mbFocus}`; else { openTab(b.dataset.mbTab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
   });
   $('mb-refresh').addEventListener('click', async () => { const { status, data } = await api('briefing?fresh=1'); if (status === 200) drawBriefing(data.last); });
+  // ---------- Traffic right now (lib/spike.js) ----------
+  async function loadTraffic() {
+    const { status, data: t } = await api('traffic'); if (status !== 200) return;
+    const max = Math.max(1, ...t.steps.map(x => x.n)), hot = t.last15 >= t.alertAt;
+    $('tn-chip-t').textContent = hot ? 'Spike!' : `${t.last15} in 15 min`; $('tn-chip').className = `dash-chip ${hot ? 'dash-chip-warn' : ''}`;
+    const tm = iso => new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    $('tn-body').innerHTML = `<div class="tn-bars" role="img" aria-label="Visits per 5 minutes over the last hour: ${t.steps.map(x => x.n).join(', ')}">${t.steps.map(x => `<span style="height:${Math.max(3, Math.round(x.n / max * 100))}%" title="${esc(tm(x.at))}: ${x.n}"></span>`).join('')}</div>
+      <p class="dash-note">${t.last15} visit${t.last15 === 1 ? '' : 's'} in the last 15 minutes. Usually ${t.usual15 < 1 ? 'less than 1' : `about ${Math.round(t.usual15)}`}; an alert goes out at ${t.alertAt}.</p>
+      ${t.lastSpike ? `<p class="dash-note"><b>Last spike:</b> ${esc(new Date(t.lastSpike.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}, ${t.lastSpike.n} visits in 15 minutes${t.lastSpike.source ? `, mostly from ${esc(t.lastSpike.source)}` : ''}${t.lastSpike.page ? `, landing on ${esc(t.lastSpike.page)}` : ''}.</p>` : ''}`;
+  }
   loaders.overview = async () => {
+    loadTraffic();
     api('briefing').then(r => { if (r.status === 200 && (r.data.settings.on || r.data.last)) drawBriefing(r.data.last); }).catch(() => {});
     loadToday(); loadInbox(); loadClicks(); loadCard(); loadCheckups(); loadFb();
     loadActs(); loadHealth(); loadReport(); api('clients').then(r => { if (r.status === 200) drawBoard(r.data); }).catch(() => {});
