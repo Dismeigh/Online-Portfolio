@@ -83,3 +83,17 @@
 .client-intake #in-fields{ display: grid; gap: 0.35rem; }
 .client-intake label{ color: var(--paper); font-weight: 600; margin-top: 0.4rem; }
 .client-intake textarea{ width: 100%; padding: 0.5rem 0.7rem; border: 2px solid var(--paper-dim); background: rgba(0, 0, 0, 0.35); color: var(--paper); font: inherit; }
+.client-support{ margin: 0 0 1rem; }
+.client-support form{ display: grid; gap: 0.4rem; }
+.client-support select, .client-support textarea{ width: 100%; }
+.sp-list{ list-style: none; margin: 0.9rem 0 0; padding: 0; display: grid; gap: 0.6rem; }
+.sp-list > li{ padding: 0.7rem 0.8rem; border: 1px solid #ffffff22; border-left: 3px solid #d4a72c; border-radius: 6px; }
+.sp-list > li.sp-answered{ border-left-color: #6fbf73; }
+.sp-list > li.sp-closed{ border-left-color: #ffffff33; opacity: 0.8; }
+.sp-list p{ margin: 0; }
+.sp-meta{ font-size: 0.85rem; opacity: 0.85; }
+.sp-msg, .sp-text{ white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.35rem !important; }
+.sp-reply{ margin-top: 0.5rem; padding: 0.5rem 0.7rem; background: #ffffff0d; border-radius: 6px; }
+.sp-who{ font-size: 0.8rem; font-weight: 700; color: #6fbf73; }
+.sp-close{ margin-top: 0.5rem; background: none; border: 1px solid #ffffff44; color: inherit; padding: 0.3rem 0.7rem; border-radius: 4px; cursor: pointer; font: inherit; font-size: 0.85rem; }
+.sp-close:hover, .sp-close:focus-visible{ border-color: #d4a72c; }

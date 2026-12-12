@@ -1631,3 +1631,93 @@ test('Key ages: never shows or stores a secret, notices when one changes, signed
   assert.equal((await A.post('/api/admin/keys', { name: 'KOFI_VERIFICATION_TOKEN' })).json.overdue, 0, '"I changed it" restarts the clock');
   assert.equal((await A.post('/api/admin/keys', { name: 'PAGESPEED_KEY' })).status, 400, 'can’t mark one that isn’t set');
 });
+
+test('Terms of service: public page and API, new versions on change, old versions stay readable, signatures remember the version', async () => {
+  const v = S.visitor();
+  let t = (await v.get('/api/terms')).json;
+  assert.ok(t.sections.length >= 10); assert.equal(t.old, false);
+  const page = await v.get('/terms/');
+  assert.equal(page.status, 200); assert.match(page.text, /Terms of service/); assert.match(page.text, /Monthly care plans are billed/);
+  assert.ok([401, 403].includes((await v.post('/api/admin/terms', { sections: [{ h: 'X', body: 'Y' }] })).status), 'only the dashboard edits');
+  const v1 = t.version;
+  assert.equal((await A.post('/api/admin/terms', { sections: [] })).status, 400);
+  let r = await A.post('/api/admin/terms', { sections: [...t.sections, { h: 'Test section <b>', body: 'Line one\nLine two' }] });
+  assert.equal(r.json.version, v1 + 1);
+  r = await A.post('/api/admin/terms', { sections: [...t.sections, { h: 'Test section <b>', body: 'Line one\nLine 2' }], fix: true });
+  assert.equal(r.json.version, v1 + 1, 'a typo fix keeps the number');
+  t = (await v.get('/api/terms')).json;
+  assert.equal(t.sections.at(-1).h, 'Test section <b>', 'stored as text; the page shows it with textContent');
+  const old = (await v.get(`/api/terms?v=${v1}`)).json;
+  assert.equal(old.old, true); assert.equal(old.version, v1); assert.equal(old.latest.version, v1 + 1);
+  assert.equal((await v.get('/api/terms?v=999')).status, 404);
+  // signing an agreement records the version
+  await A.post('/api/admin/clients', { action: 'jobSave', client: 'Terms Test Co', service: 'One-page website', stage: 'quote' });
+  const job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Terms Test Co');
+  await A.post('/api/admin/clients', { action: 'agreementSave', id: job.id, agreement: { scope: 'A one-page site', price: '$300' } });
+  const code = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).agr_token;
+  assert.equal((await v.get(`/api/job?a=${code}`)).json.terms.version, v1 + 1);
+  r = await v.post('/api/job', { a: code, name: 'Pat Client', agree: true });
+  assert.equal(r.status, 200); assert.equal(r.json.signed.terms.version, v1 + 1);
+  // the backup carries the terms and their history
+  const b = (await A.get('/api/admin/backup')).json;
+  assert.equal(b.extras.terms.version, v1 + 1); assert.equal(b.extras.terms.history[0].version, v1);
+});
+
+test('Support desk: clients ask from their page, see the promise and replies; only the dashboard answers', async () => {
+  const act = b => A.post('/api/admin/clients', b);
+  await act({ action: 'jobSave', client: 'Harbor Gym', service: 'Monthly site care', stage: 'progress' });
+  let job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Harbor Gym');
+  await act({ action: 'jobShare', id: job.id, on: true });
+  job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id);
+  const v = S.visitor(), s = job.token;
+  let d = (await v.get(`/api/job?s=${s}`)).json;
+  assert.equal(d.support.promise.plan, 'care'); assert.equal(d.support.promise.normal, '1 business day'); assert.equal(d.support.promise.urgent, '8 hours');
+  assert.equal((await v.post('/api/job', { support: true, s, kind: 'nope', text: 'The contact form is broken' })).status, 400);
+  assert.equal((await v.post('/api/job', { support: true, s, kind: 'broken', text: 'short' })).status, 400);
+  assert.equal((await v.post('/api/job', { support: true, s: 'x'.repeat(24), kind: 'broken', text: 'The contact form is broken' })).status, 404, 'needs a real project link');
+  let r = await v.post('/api/job', { support: true, s, kind: 'broken', text: 'The contact form <script>x</script> is broken' });
+  assert.equal(r.status, 200, r.text);
+  const tk = r.json.support.tickets[0];
+  assert.equal(tk.status, 'open'); assert.ok(Date.parse(tk.due) - Date.parse(tk.at) === 8 * 3600000, 'broken on a care plan: 8 hours');
+  // the dashboard
+  assert.ok([401, 403].includes((await v.get('/api/admin/support')).status));
+  assert.ok([401, 403].includes((await v.post('/api/admin/support', { action: 'reply', id: tk.id, text: 'hi' })).status));
+  let board = (await A.get('/api/admin/support')).json;
+  const mine = board.tickets.find(t => t.id === tk.id);
+  assert.equal(mine.client, 'Harbor Gym'); assert.equal(board.open >= 1, true);
+  r = await A.post('/api/admin/support', { action: 'reply', id: tk.id, text: 'Fixed it! The form sends again.' });
+  assert.equal(r.status, 200);
+  d = (await v.get(`/api/job?s=${s}`)).json;
+  assert.equal(d.support.tickets[0].status, 'answered'); assert.equal(d.support.tickets[0].reply, 'Fixed it! The form sends again.');
+  // the client closes it; another client's link can't touch it
+  await act({ action: 'jobSave', client: 'Other Client', service: 'One-page website', stage: 'progress' });
+  let other = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Other Client');
+  await act({ action: 'jobShare', id: other.id, on: true });
+  other = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === other.id);
+  assert.equal((await v.post('/api/job', { support: 'close', s: other.token, id: tk.id })).status, 400, 'only on its own project page');
+  assert.equal((await v.get(`/api/job?s=${other.token}`)).json.support.tickets.length, 0, 'clients only see their own requests');
+  assert.equal((await v.get(`/api/job?s=${other.token}`)).json.support.promise.plan, 'project');
+  r = await v.post('/api/job', { support: 'close', s, id: tk.id });
+  assert.equal(r.status, 200); assert.equal(r.json.support.tickets[0].status, 'closed');
+  // promises: saved, cleaned, used for new requests
+  r = await A.post('/api/admin/support', { action: 'promise', promise: { care: { days: 2, urgentHours: 999 }, project: { days: 3, urgentHours: 12 }, past: { days: 5, urgentHours: 48 }, windowDays: 14 } });
+  assert.equal(r.json.promise.care.days, 2); assert.equal(r.json.promise.care.urgentHours, 8, 'out-of-range values fall back');
+  // limits: 5 open at once
+  for (let i = 0; i < 5; i++) await S.db.prepare("INSERT INTO support_tickets (job_id, at, kind, message, plan, due) VALUES (?, ?, 'question', 'filler question here', 'care', ?)").bind(job.id, Date.now() - 2 * 86400000, Date.now()).run();
+  assert.equal((await v.post('/api/job', { support: true, s, kind: 'question', text: 'One more question here' })).status, 400);
+  // nudges: one heads-up per request that's due soon
+  const { supportNudges } = await import('../lib/support.js');
+  const first = await supportNudges(S.db); assert.ok(first.length >= 5);
+  assert.equal((await supportNudges(S.db)).length, 0, 'each request is mentioned once');
+  await S.db.prepare('DELETE FROM support_tickets').run();
+  await A.post('/api/admin/support', { action: 'promise', promise: {} });
+});
+
+test('Support desk reply times: business days skip weekends, in Eastern Time', async () => {
+  const { dueAt, DEFAULT_PROMISE: P } = await import('../lib/support.js');
+  const et = t => new Date(t).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric' });
+  assert.equal(et(dueAt('question', 'care', P, Date.parse('2026-12-11T22:00:00Z'))), 'Mon 6 PM', 'Friday evening: due Monday');
+  assert.equal(et(dueAt('question', 'care', P, Date.parse('2026-12-12T15:00:00Z'))), 'Mon 6 PM', 'Saturday: due Monday');
+  assert.equal(et(dueAt('question', 'project', P, Date.parse('2026-12-14T14:00:00Z'))), 'Wed 6 PM', 'Monday + 2 business days');
+  assert.equal(et(dueAt('question', 'care', P, Date.parse('2026-07-10T20:00:00Z'))), 'Mon 6 PM', 'summer time too');
+});

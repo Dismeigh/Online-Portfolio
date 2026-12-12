@@ -58,3 +58,4 @@
 .press-night{ min-height: 2.75rem; padding: 0.3rem 0.8rem; background: #fffaf0; color: var(--ink); border: 2px solid var(--teal); font: 700 0.9rem/1.2 "Work Sans", sans-serif; cursor: pointer; }
 .press-night:hover, .press-night:focus-visible{ background: var(--teal); color: var(--paper); outline: none; }
 #cr-night-wrap{ display: grid; gap: 0.35rem; }
+.sp-msg, .sp-text{ white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.35rem !important; }

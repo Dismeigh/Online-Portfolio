@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=07afd73ad3"><link rel="stylesheet" href="/css/dashboard.css?v=020d573a65">
-  <link rel="stylesheet" href="/dashboard.css?v=48">
+  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/dashboard.css?v=020d573a65">
+  <link rel="stylesheet" href="/dashboard.css?v=49">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -457,6 +457,24 @@
       </div>
 
       <div data-panel="clients" hidden>
+        <section class="dash-card" aria-labelledby="spd-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">From clients&rsquo; project pages</p><h2 id="spd-h">Support desk</h2></div><span class="dash-chip" id="spd-chip"><span class="dash-dot" aria-hidden="true"></span><span id="spd-chip-text">Checking</span></span></div>
+          <p class="dash-note">Questions and problems clients send from their private project page, with the reply time you promised them. Your reply shows on their page. You get a phone alert for each new one, and a heads-up 2 hours before a reply is due.</p>
+          <ul class="spd-list" id="spd-list"><li class="dash-note">Loading&hellip;</li></ul>
+          <p class="dash-msg" id="spd-msg" role="status"></p>
+          <details class="dash-details" id="spd-promise">
+            <summary>Reply-time promises</summary>
+            <p class="dash-hint">What each client sees on their page. Business days skip weekends (Eastern Time). &ldquo;Something&rsquo;s broken&rdquo; counts straight hours. Changes apply to new requests.</p>
+            <div class="spd-grid">
+              <span></span><b>Business days</b><b>Broken: hours</b>
+              <span>Monthly care plans</span><input type="number" id="spd-care-d" min="1" max="15" aria-label="Care plans: business days"><input type="number" id="spd-care-h" min="1" max="120" aria-label="Care plans: hours when something's broken">
+              <span>Current projects</span><input type="number" id="spd-proj-d" min="1" max="15" aria-label="Current projects: business days"><input type="number" id="spd-proj-h" min="1" max="120" aria-label="Current projects: hours when something's broken">
+              <span>Past projects</span><input type="number" id="spd-past-d" min="1" max="15" aria-label="Past projects: business days"><input type="number" id="spd-past-h" min="1" max="120" aria-label="Past projects: hours when something's broken">
+            </div>
+            <label>Days a finished project still counts as current<input type="number" id="spd-window" min="0" max="365"></label>
+            <button type="button" class="dash-btn" id="spd-save">Save promises</button>
+          </details>
+        </section>
         <section class="dash-card" aria-labelledby="rq-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From the Work page form</p><h2 id="rq-h">Quote requests</h2></div><button type="button" class="dash-btn dash-small" id="rq-refresh">Refresh</button></div>
           <div class="dash-sub" id="rq-filter" role="group" aria-label="Show">
@@ -586,6 +604,16 @@
           <p class="dash-msg" id="ex-msg" role="status"></p>
           <div id="ex-list"></div>
           <p class="dash-hint">Ko-fi counts automatically (tips, memberships, shop and commissions). Client payments come from what you record on each job. Not tax advice: give the spreadsheet to whoever does your taxes.</p>
+        </section>
+        <section class="dash-card" aria-labelledby="tos-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Public page: <a href="/terms/" target="_blank" rel="noopener">/terms/</a></p><h2 id="tos-h">Terms of service</h2></div><span class="dash-chip"><span id="tos-chip">Version &hellip;</span></span></div>
+          <p class="dash-note">The rules for client work: payment, changes, ownership, support, cancelling. Agreements, proposals and invoices link here, and every signature remembers the version the client agreed to. Saving a change makes a new version; clients who signed an older one can still read theirs. This started as a draft from what your Work page already says. Have a lawyer read it over once, especially &ldquo;Limits&rdquo; and &ldquo;Cancelling&rdquo;.</p>
+          <div id="tos-sections"></div>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-small" id="tos-add">Add a section</button></div>
+          <label class="dash-check"><input type="checkbox" id="tos-fix"> Just fixing a typo (keep the same version number)</label>
+          <div class="dash-actions"><button type="button" class="dash-btn" id="tos-save">Save terms</button></div>
+          <p class="dash-msg" id="tos-msg" role="status"></p>
+          <p class="dash-hint" id="tos-versions"></p>
         </section>
       </div>
 
@@ -1181,6 +1209,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=122" defer></script>
+  <script src="/dashboard.js?v=123" defer></script>
 </body>
 </html>

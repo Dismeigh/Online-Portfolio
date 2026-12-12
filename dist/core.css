@@ -1282,3 +1282,5 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .split-main .pj-patch span{ margin: 0; font-size: 0.85rem; color: #d8c9ad; }
 .split-main .pj-h{ margin: 2rem 0 0.8rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; }
 .split-main .pj-locked span{ margin: 0; font-size: 0.85rem; }
+.split-main .tos-old{ padding: 0.7rem 0.9rem; border: 1px solid #d4a72c; border-radius: 6px; }
+.split-main .tos-foot{ margin-top: 1.6rem; opacity: 0.85; }

@@ -10,7 +10,7 @@
   <meta name="color-scheme" content="dark">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=07afd73ad3"><link rel="stylesheet" href="/css/status.css?v=ef8d982950">
+  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/status.css?v=a797873cb4">
 </head>
 <body class="client-page">
   <div class="fixed-bg" aria-hidden="true"></div>
@@ -62,6 +62,19 @@
           <p class="client-review-msg" id="ch-msg" role="alert"></p>
         </form>
       </div>
+      <div class="client-support" id="support" hidden>
+        <h2 class="client-h2">Need help?</h2>
+        <p class="client-needs-sub" id="sp-promise"></p>
+        <form id="sp-form" novalidate>
+          <label for="sp-kind">What do you need?</label>
+          <select id="sp-kind"></select>
+          <label for="sp-text">What&rsquo;s going on?</label>
+          <textarea id="sp-text" rows="4" maxlength="2000" placeholder="Say what you were doing and what happened, or what you&rsquo;d like. Links help too."></textarea>
+          <button type="submit" class="social-btn" id="sp-send">Send to Dismeigh</button>
+          <p class="client-review-msg" id="sp-msg" role="alert"></p>
+        </form>
+        <ol class="sp-list" id="sp-list"></ol>
+      </div>
       <div class="client-docs" id="docs" hidden></div>
       <div class="client-review" id="review" hidden>
         <h2 class="client-h2" id="rv-h">How did it go?</h2>
@@ -79,7 +92,7 @@
       </div>
       <p class="client-updated" id="updated"></p>
     </section>
-    <p class="client-foot">Questions? <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a>. This page is private: only people with this link can see it.</p>
+    <p class="client-foot">Questions? Use &ldquo;Need help?&rdquo; above or email <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a>. <a id="tos-link" href="/terms/">Terms of service</a>. This page is private: only people with this link can see it.</p>
   </main>
   <script>
   (() => {
@@ -97,6 +110,33 @@
       $('steps').hidden = false;
       if (d.due) { $('due').textContent = `${d.stage === 'done' ? 'Finished' : 'Expected'}: ${new Date(d.due + 'T12:00:00').toLocaleDateString([], { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' })}`; $('due').hidden = false; }
       if (d.note) { $('note').textContent = d.note; $('note').hidden = false; }
+      // Support desk: the reply time this project gets, a form, and earlier requests with replies
+      if (d.support) {
+        const when = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const drawSupport = sp => {
+          const p = sp.promise;
+          $('sp-promise').textContent = `${p.name}: I reply within ${p.normal}, or within ${p.urgent} if something\u2019s broken. Business days are Monday to Friday (Eastern Time).`;
+          if (!$('sp-kind').options.length) $('sp-kind').innerHTML = Object.entries(sp.kinds).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+          $('sp-list').innerHTML = sp.tickets.map(t => `<li class="sp-${esc(t.status)}"><p class="sp-meta"><b>${esc(t.kindName)}</b> · sent ${esc(when(t.at))} · <span>${t.status === 'open' ? `waiting for a reply (by ${esc(when(t.due))})` : t.status === 'answered' ? 'answered' : 'closed'}</span></p><p class="sp-msg"></p>${t.reply ? '<div class="sp-reply"><p class="sp-who">Dismeigh replied' + (t.replied ? ` · ${esc(when(t.replied))}` : '') + '</p><p class="sp-text"></p></div>' : ''}${t.status !== 'closed' ? `<button type="button" class="sp-close" data-id="${Number(t.id)}">All sorted, close this</button>` : ''}</li>`).join('');
+          [...$('sp-list').children].forEach((li, i) => { li.querySelector('.sp-msg').textContent = sp.tickets[i].message; const r = li.querySelector('.sp-text'); if (r) r.textContent = sp.tickets[i].reply; });
+          $('support').hidden = false;
+        };
+        drawSupport(d.support);
+        const send = async body => { const r = await fetch('/api/job', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ support: true, s: code, ...body }) }); return { ok: r.ok, x: await r.json().catch(() => ({})) }; };
+        $('sp-form').addEventListener('submit', async e => {
+          e.preventDefault(); $('sp-send').disabled = true; $('sp-msg').textContent = ''; $('sp-msg').classList.remove('is-ok');
+          try {
+            const { ok, x } = await send({ kind: $('sp-kind').value, text: $('sp-text').value });
+            if (!ok) { $('sp-msg').textContent = x.error || 'That didn\u2019t send. Try again.'; if (x.field) $(x.field)?.focus(); return; }
+            $('sp-text').value = ''; drawSupport(x.support); $('sp-msg').classList.add('is-ok'); $('sp-msg').textContent = 'Sent! You\u2019ll see my reply here.';
+          } catch { $('sp-msg').textContent = 'That didn\u2019t send. Check your connection and try again.'; } finally { $('sp-send').disabled = false; }
+        });
+        $('sp-list').addEventListener('click', async e => {
+          const b = e.target.closest('.sp-close'); if (!b) return; b.disabled = true;
+          const { ok, x } = await send({ support: 'close', id: Number(b.dataset.id) }).catch(() => ({ ok: false, x: {} }));
+          if (ok) drawSupport(x.support); else { b.disabled = false; $('sp-msg').textContent = x.error || 'Couldn\u2019t close it. Try again.'; }
+        });
+      }
       // What I need from you: tick each one once it's sent (Dismeigh gets a heads-up)
       const needs = d.needs || [];
       const drawNeeds = list => {

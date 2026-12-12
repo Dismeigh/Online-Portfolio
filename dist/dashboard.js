@@ -222,7 +222,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: 'b112ee649d', arcade: '19eba996cd', clients: '12145944c0', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '8ad336dc73', streams: '46208ec2c5' };
+  const TAB_FILES = { alerts: 'b112ee649d', arcade: '19eba996cd', clients: 'cca74d3c4d', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: '057a39a3e3', site: '8ad336dc73', streams: '46208ec2c5' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {

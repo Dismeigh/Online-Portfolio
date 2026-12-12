@@ -194,7 +194,7 @@
     if (status !== 200) return flash($('rv-msg'), data.error || 'Couldn\u2019t save.');
     reviews = data.reviews || []; drawReviews(); flash($('rv-msg'), b.dataset.rv === 'approve' ? 'Approved. It\u2019s on the Work page now.' : 'Saved.', true);
   });
-  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loaders.site(); };   // site: commissions + collab settings live on this tab
+  loaders.clients = async () => { const { data } = await api('clients'); drawBoard(data); loadSupport(); loadIncome(); loadCollabs(); loadDeals(); loadCases(); loadReviews(); loadTerms(); loaders.site(); };   // site: commissions + collab settings live on this tab
   const clientAct = async body => { const { status, data } = await api('clients', body); if (status !== 200) return flash($('jb-msg'), data.error || 'Couldn\u2019t save.'); drawBoard(data); return data; };
   $('rq-refresh').addEventListener('click', loaders.clients);
   document.querySelectorAll('#rq-filter [data-rq]').forEach(b => b.addEventListener('click', () => { rqView = b.dataset.rq; document.querySelectorAll('#rq-filter [data-rq]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); drawRequests(); }));
@@ -287,4 +287,67 @@
     const f = e.target.closest('[data-job-form]'); if (!f) return; e.preventDefault();
     const d = await clientAct({ action: 'jobSave', id: Number(f.dataset.jobForm) || 0, client: $('jf-client').value, contact: $('jf-contact').value, service: $('jf-service').value, price: $('jf-price').value, stage: $('jf-stage').value, due: $('jf-due').value, notes: $('jf-notes').value });
     if (d) { editingJob = null; drawJobs(); flash($('jb-msg'), 'Saved.'); }
+  });
+
+  // ---------- Support desk (lib/support.js): client requests, replies, reply-time promises ----------
+  const sdWhen = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const sdLeft = ms => { const h = Math.round(Math.abs(ms) / 3600000); return h < 1 ? 'under an hour' : h < 48 ? `${h} hour${h === 1 ? '' : 's'}` : `${Math.round(h / 24)} days`; };
+  function drawSupport(d) {
+    $('spd-chip').className = `dash-chip ${d.overdue ? 'dash-chip-bad' : d.open ? 'dash-chip-warn' : 'dash-chip-ok'}`;
+    $('spd-chip-text').textContent = d.overdue ? `${d.overdue} late` : d.open ? `${d.open} waiting` : 'All answered';
+    $('spd-list').innerHTML = d.tickets.length ? d.tickets.map(t => `<li class="spd-item spd-${esc(t.status)}${t.overdue ? ' spd-late' : ''}" data-focus="sup-${t.id}">
+      <p class="spd-meta"><b>${esc(t.client)}</b> · ${esc(t.kindName)} · ${esc(t.planName)} · sent ${esc(sdWhen(t.at))}</p>
+      <p class="spd-due">${t.status === 'open' ? (t.overdue ? `Late by ${esc(sdLeft(t.left))} (was due ${esc(sdWhen(t.due))})` : `Reply due in ${esc(sdLeft(t.left))} (${esc(sdWhen(t.due))})`) : t.status === 'answered' ? `Answered ${esc(sdWhen(t.replied))}` : 'Closed'}</p>
+      <p class="spd-text">${esc(t.message)}</p>
+      ${t.reply ? `<p class="spd-reply"><b>Your reply:</b> ${esc(t.reply)}</p>` : ''}
+      ${t.status === 'closed' ? `<div class="dash-actions"><button type="button" class="dash-btn dash-small" data-spd="reopen" data-id="${t.id}">Reopen</button><button type="button" class="dash-btn dash-small" data-spd="delete" data-id="${t.id}">Delete</button></div>`
+        : `<label class="spd-label">${t.status === 'answered' ? 'Update your reply (replaces the one on their page)' : 'Reply (the client sees this)'}<textarea id="spd-r-${t.id}" rows="3" maxlength="3000"></textarea></label>
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-spd="reply" data-id="${t.id}">${t.status === 'answered' ? 'Update reply' : 'Send reply'}</button><button type="button" class="dash-btn dash-small" data-spd="replyClose" data-id="${t.id}">Reply and close</button><button type="button" class="dash-btn dash-small" data-spd="close" data-id="${t.id}">Close without reply</button></div>`}
+    </li>`).join('') : '<li class="dash-note">No requests yet. Clients see a &ldquo;Need help?&rdquo; box on their project page.</li>';
+    const p = d.promise;
+    [['care', 'care'], ['project', 'proj'], ['past', 'past']].forEach(([k, id]) => { $(`spd-${id}-d`).value = p[k].days; $(`spd-${id}-h`).value = p[k].urgentHours; });
+    $('spd-window').value = p.windowDays;
+  }
+  async function loadSupport() { const { status, data } = await api('support'); if (status === 200) drawSupport(data); }
+  $('spd-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-spd]'); if (!b) return;
+    const id = Number(b.dataset.id), act = b.dataset.spd;
+    if (act === 'delete' && !confirm('Delete this request for good?')) return;
+    const body = act === 'reply' || act === 'replyClose' ? { action: 'reply', id, text: $(`spd-r-${id}`).value, close: act === 'replyClose' } : { action: act, id };
+    b.disabled = true;
+    const { status, data } = await api('support', body);
+    b.disabled = false;
+    if (status !== 200) return flash($('spd-msg'), data.error || 'Couldn’t save.');
+    drawSupport(data); flash($('spd-msg'), act.startsWith('reply') ? 'Sent. It’s on their page now.' : 'Done.');
+  });
+  $('spd-save').addEventListener('click', async () => {
+    const v = id => Number($(id).value);
+    const promise = { care: { days: v('spd-care-d'), urgentHours: v('spd-care-h') }, project: { days: v('spd-proj-d'), urgentHours: v('spd-proj-h') }, past: { days: v('spd-past-d'), urgentHours: v('spd-past-h') }, windowDays: v('spd-window') };
+    const { status, data } = await api('support', { action: 'promise', promise });
+    if (status !== 200) return flash($('spd-msg'), data.error || 'Couldn’t save.');
+    drawSupport(data); flash($('spd-msg'), 'Saved. New requests use these times.');
+  });
+
+  // ---------- Terms of service (lib/terms.js): sections, versions ----------
+  const tosRow = (s = { h: '', body: '' }) => `<div class="tos-row"><label>Heading<input class="tos-h" maxlength="80" value="${esc(s.h)}"></label><label>Text <span class="dash-hint">(each line is its own paragraph)</span><textarea class="tos-b" rows="4" maxlength="2500">${esc(s.body)}</textarea></label><div class="dash-actions"><button type="button" class="dash-btn dash-small" data-tos="up">Move up</button><button type="button" class="dash-btn dash-small" data-tos="del">Remove</button></div></div>`;
+  function drawTerms(t) {
+    $('tos-chip').textContent = `Version ${t.version}`;
+    $('tos-sections').innerHTML = t.sections.map(tosRow).join('');
+    const nice = d => new Date(`${d}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    $('tos-versions').innerHTML = `Current: version ${t.version}, ${esc(nice(t.updated))}.${t.versions?.length ? ` Older: ${t.versions.map(v => `<a href="/terms/?v=${v.version}" target="_blank" rel="noopener">v${v.version}</a>`).join(', ')}.` : ''}`;
+  }
+  async function loadTerms() { const { status, data } = await api('terms'); if (status === 200) drawTerms(data); }
+  $('tos-add').addEventListener('click', () => { $('tos-sections').insertAdjacentHTML('beforeend', tosRow()); $('tos-sections').lastElementChild.querySelector('input').focus(); });
+  $('tos-sections').addEventListener('click', e => {
+    const b = e.target.closest('[data-tos]'); if (!b) return;
+    const row = b.closest('.tos-row');
+    if (b.dataset.tos === 'del') row.remove(); else if (row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+  });
+  $('tos-save').addEventListener('click', async () => {
+    const sections = [...document.querySelectorAll('#tos-sections .tos-row')].map(r => ({ h: r.querySelector('.tos-h').value, body: r.querySelector('.tos-b').value }));
+    const { status, data } = await api('terms', { sections, fix: $('tos-fix').checked });
+    if (status !== 200) return flash($('tos-msg'), data.error || 'Couldn’t save.');
+    $('tos-fix').checked = false;
+    flash($('tos-msg'), data.same ? 'No changes to save.' : `Saved as version ${data.version}. The public page shows it now.`);
+    loadTerms();
   });

@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#14110f">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=07afd73ad3"><link rel="stylesheet" href="/css/proposal.css?v=9614e8d23c">
+  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/proposal.css?v=9614e8d23c">
 </head>
 <body class="client-page invoice-page">
   <div class="fixed-bg" aria-hidden="true"></div>
@@ -34,7 +34,7 @@
           <p class="pp-chosen" id="pp-chosen"></p>
           <label for="pp-name">Type your full name to accept</label>
           <input id="pp-name" maxlength="80" autocomplete="name" required>
-          <label class="ag-check"><input type="checkbox" id="pp-agree"> I accept this option and agree to the terms above. This becomes our signed agreement.</label>
+          <label class="ag-check"><input type="checkbox" id="pp-agree"> I accept this option and agree to the terms above and the <a href="/terms/" target="_blank" rel="noopener">terms of service</a>. This becomes our signed agreement.</label>
           <button type="submit" class="social-btn inv-pay" id="pp-send">Accept proposal</button>
           <p class="ag-msg" id="pp-msg" role="alert"></p>
         </form>
@@ -42,7 +42,7 @@
         <p class="inv-actions"><button type="button" class="social-btn" id="pp-print">Print or save as PDF</button></p>
       </div>
     </article>
-    <p class="client-foot">This proposal is private: only people with this link can see it. Questions? <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
+    <p class="client-foot">This proposal is private: only people with this link can see it. Accepting it also means agreeing to the <a id="tos-link" href="/terms/">terms of service</a>. Questions? <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
   </main>
   <script>
   (() => {
@@ -76,6 +76,7 @@
       box.addEventListener('change', syncChosen); syncChosen();
       show('pp-time', d.timeline); show('pp-pay', d.payment); show('pp-extra', d.extra);
       $('pp-valid').textContent = d.valid && !d.accepted ? ` This proposal is good until ${day(d.valid)}.` : '';
+      if (d.accepted?.terms) { $('tos-link').href = `/terms/?v=${encodeURIComponent(d.accepted.terms.version)}`; $('tos-link').textContent = `terms of service (version ${d.accepted.terms.version})`; }
       if (d.accepted) {
         $('pp-form').hidden = true; $('pp-done').hidden = false;
         $('pp-stamp').textContent = `Accepted by ${d.accepted.name} · ${new Date(d.accepted.at).toLocaleString([], { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
