@@ -11,7 +11,9 @@
        /overlay/?w=goal    Ko-fi goal bar          (suggested 700 x 220)
        /overlay/?w=log     Ship's Log messages     (suggested 700 x 150)
        /overlay/?w=arcade  Weekly arcade top 5     (suggested 420 x 330)
-       /overlay/?w=tips    Ko-fi tip alerts        (suggested 800 x 260, see-through until a tip lands)
+       /overlay/?w=tips    Alerts: Ko-fi tips plus live Twitch follows, subs, gifted subs, cheers, raids and channel point
+                           rewards once Twitch is connected in the dashboard (suggested 800 x 260, see-through until one lands;
+                           &twitch=off for Ko-fi only, &test=1 previews; w=alerts works too)
        /overlay/?w=deaths  Death counter           (suggested 420 x 200, hidden when no run is going)
        /overlay/?w=cat     Pluto (ship's cat)      (suggested 1920 x 340 along the bottom; reads today's diary page when
                            the overlay starts, then every 40 minutes (&every=minutes, 0 = only at the start); hops when a Ko-fi tip lands;
@@ -55,6 +57,8 @@
     .pop { animation: pop 0.6s ease; }
     .ov-tip { border-left-color: var(--red); animation: tipIn 0.6s cubic-bezier(.2, 1.4, .4, 1); }
     .ov-tip .t { white-space: normal; }
+    .ov-tw .t b { color: var(--mustard); }
+    .ov-raid { border-left-color: var(--teal); } .ov-reward { border-left-color: var(--mustard); } .ov-follow, .ov-sub, .ov-resub, .ov-gift { border-left-color: var(--red); }
     .ov-out { animation: tipOut 0.6s ease forwards; }
     @keyframes tipIn { from { transform: translateY(30px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
     @keyframes tipOut { to { transform: translateY(-20px); opacity: 0; } }
@@ -194,9 +198,40 @@
       for (const t of (d?.tips || []).slice().reverse()) { if (!seen.has(t.id)) { seen.add(t.id); if (!first) queue.push(t); } }
       first = false; next();
     }
+    // Live Twitch alerts (lib/twitchevents.js), checked every 4 seconds. Names come from Twitch (public display names).
+    let twAfter = null;
+    async function twitchAlerts() {
+      const d = await get(`/api/twitch/events?after=${twAfter ?? 0}`); if (!d) return;
+      if (twAfter === null) { twAfter = d.last || 0; return; }  // don't replay what happened before the overlay opened
+      for (const e of d.events || []) { queue.push({ tw: e }); twAfter = Math.max(twAfter, e.id); }
+      next();
+    }
+    const plural = (n, w) => `${Number(n).toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
+    function twitchCard(e) {
+      const n = `<b>${esc(e.name)}</b>`;
+      switch (e.type) {
+        case 'follow': return ['New crew member', `${n} came aboard!`, 'Thanks for the follow.'];
+        case 'sub': return ['New sub', `${n} subscribed!`, e.tier > 1 ? `Tier ${e.tier}. Welcome to the crew!` : 'Welcome to the crew!'];
+        case 'resub': return ['Resub', `${n} is back!`, e.months ? `${plural(e.months, 'month')} with the crew.` : 'Thanks for sticking around.'];
+        case 'gift': return ['Gifted subs', `${n} gifted ${plural(e.count, 'sub')}!`, 'Drinks are on them.'];
+        case 'cheer': return ['Cheer', `${n} cheered ${plural(e.bits, 'bit')}!`, 'Thanks for the fuel.'];
+        case 'raid': return ['Incoming raid', `${n} is docking!`, `${plural(e.viewers, 'raider')} coming aboard. Say hi!`];
+        case 'reward': return [e.pluto ? 'Treat for Pluto' : 'Channel points', `${n}`, e.pluto ? 'gave Pluto a treat. He approves.' : `redeemed ${esc(e.reward)}.`];
+        default: return null;
+      }
+    }
     function next() {
       if (showing || !queue.length) return;
-      const t = queue.shift(); showing = true;
+      const t = queue.shift();
+      if (t.tw) {
+        const c = twitchCard(t.tw); if (!c) { next(); return; }
+        showing = true; box.className = `ov ov-tip ov-tw ov-${t.tw.type}`;
+        box.innerHTML = `<span class="k">${c[0]}</span><p class="t">${c[1]}</p><p class="msg">${c[2]}</p>`;
+        box.hidden = false;
+        setTimeout(() => { box.classList.add('ov-out'); setTimeout(() => { box.hidden = true; box.classList.remove('ov-out'); showing = false; next(); }, 600); }, t.tw.type === 'raid' ? 10000 : 7000);
+        return;
+      }
+      showing = true;
       const amt = t.currency === 'USD' ? usd(t.cents / 100) : `${(t.cents / 100).toFixed(2)} ${esc(t.currency)}`;
       box.className = 'ov ov-tip';
       box.innerHTML = t.kind === 'member' ? `<span class="k">New crew member</span><p class="t">Someone joined the crew!</p><p class="msg"><b>${amt}</b> membership on Ko-fi. Thank you!</p>`
@@ -359,6 +394,30 @@
         }
       }
       tipCheck(); setInterval(tipCheck, 15000);
+      // Live Twitch events: a "Give Pluto a treat" (any reward with Pluto/treat in its name) makes him eat it and say thanks;
+      // a raid makes him greet the raiders. Only when Twitch is connected in the dashboard.
+      let catAfter = null;
+      async function catTwitch() {
+        const d = await get(`/api/twitch/events?after=${catAfter ?? 0}`); if (!d) return;
+        if (catAfter === null) { catAfter = d.last || 0; return; }
+        for (const e of d.events || []) {
+          catAfter = Math.max(catAfter, e.id);
+          if (e.type === 'reward' && e.pluto) catLine('Treat time!', `Thank you, ${e.name}! *crunch crunch* Pluto approves.`, true);
+          else if (e.type === 'raid') catLine('Raiders!', `Welcome aboard, ${e.name}'s crew! Mind the tail.`, false);
+        }
+      }
+      function catLine(head, line, heart) {
+        if (say.classList.contains('on')) { setTimeout(() => catLine(head, line, heart), 2500); return; }
+        const b = document.createElement('b'); b.textContent = head;
+        say.replaceChildren(b, document.createTextNode(line));
+        if (mode === 'sleep') nextNap = Date.now() + (12 + Math.random() * 13) * 60000;
+        busy = 0; mode = 'sit'; until = Date.now() + 8000; draw('sit');
+        walker.classList.remove('hop'); void walker.offsetWidth; walker.classList.add('hop');
+        if (heart) { const h = document.createElement('span'); h.className = 'cat-heart'; h.textContent = '\u2665'; h.style.left = `${x + 40}px`; h.style.bottom = '100px'; stage.append(h); setTimeout(() => h.remove(), 1700); }
+        say.classList.add('on'); setTimeout(() => say.classList.remove('on'), 7000);
+      }
+      if (q.get('twitch') !== 'off') { catTwitch(); setInterval(catTwitch, 5000); }
+      if (q.get('test') === 'treat') setTimeout(() => catLine('Treat time!', 'Thank you, TestViewer! *crunch crunch* Pluto approves.', true), 2500);
     }
 
     // End-of-stream credits. While this source runs (keep it in your ending scene with "Shutdown source when not visible"
@@ -587,7 +646,11 @@
     else if (w === 'ghost') ghost();
     else if (w === 'previously') previously();
     else if (w === 'deaths') { deaths(); setInterval(deaths, 3000); }
-    else if (w === 'tips') { if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }); next(); } tips(); setInterval(tips, 10000); }
+    else if (w === 'tips' || w === 'alerts') {
+      if (q.get('test') === '1') { queue.push({ kind: 'tip', cents: 500, currency: 'USD' }, { tw: { type: 'follow', name: 'TestFollower' } }, { tw: { type: 'raid', name: 'TestRaider', viewers: 12 } }, { tw: { type: 'reward', name: 'TestViewer', pluto: true } }); next(); }
+      tips(); setInterval(tips, 10000);
+      if (q.get('twitch') !== 'off') { twitchAlerts(); setInterval(twitchAlerts, 4000); }
+    }
     else if (w === 'log') { log(); setInterval(log, 30000); setInterval(() => { at++; showLog(); }, 9000); }
     else if (w === 'arcade') { arcade(); setInterval(() => { gi++; arcade(); }, 15000); }
     else { goal(); setInterval(goal, 30000); }

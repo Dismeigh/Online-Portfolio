@@ -17,7 +17,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=51">
+  <link rel="stylesheet" href="/dashboard.css?v=52">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -721,6 +721,12 @@
           <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="gl-news-send">Send big news</button></div>
           <p class="dash-msg" id="gl-news-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="tw-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Twitch tells the site the moment something happens</p><h2 id="tw-h">Live Twitch events</h2></div><span class="dash-chip" id="tw-chip"><span class="dash-dot" aria-hidden="true"></span><span id="tw-state">Checking&hellip;</span></span></div>
+          <p class="dash-hint">Once connected: go-live alerts and game time start the second you go live, game switches split instantly, the stream&rsquo;s end is exact, follows, subs, gifted subs, cheers, raids and channel point rewards pop on the <b>Alerts</b> overlay, raids land in the raid log below, and real follower and sub counts feed recaps, comics and patches. A channel point reward with &ldquo;Pluto&rdquo; or &ldquo;treat&rdquo; in its name (like <i>Give Pluto a treat</i>) makes Pluto eat it on the cat overlay. Sign in to Twitch as <b>dismeigh</b> when it asks. The site keeps no Twitch login afterwards.</p>
+          <div id="tw-body"><p class="dash-note">Loading&hellip;</p></div>
+          <p class="dash-msg" id="tw-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="st-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Home page schedule, calendar subscriptions and Rewind</p><h2 id="st-h">Stream schedule</h2></div><button type="button" class="dash-btn dash-small dash-primary" id="st-new">Add a stream</button></div>
           <p class="dash-hint">Set up your regular streams once (like every Tuesday and Thursday at 8 PM) and add one-time streams as they come up. To cancel a night, tap &ldquo;Cancel&rdquo; under Coming up: the home page shows it&rsquo;s cancelled, with your note. &ldquo;Skip a date&rdquo; quietly takes a planned night off instead. Times are Eastern. Changes show on the site within a minute.</p>
@@ -1277,6 +1283,6 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=126" defer></script>
+  <script src="/dashboard.js?v=127" defer></script>
 </body>
 </html>

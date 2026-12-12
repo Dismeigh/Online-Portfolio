@@ -1953,3 +1953,92 @@ test('Morning briefing: built from what is waiting, sent once a day after the ch
   assert.equal((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'briefing:last'").first()).value, 'x', 'once a day');
   await A.post('/api/admin/briefing', { settings: { on: false, hour: 8 } });
 });
+
+test('Live Twitch events: only correctly signed, fresh messages count; retries are handled once; overlay hides typed text', async () => {
+  const crypto = await import('node:crypto');
+  const secret = 'test-eventsub-secret-0123456789abcdef';
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('twitch:es_secret', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(secret).run();
+  let n = 0;
+  const send = async (type, event, { kind = 'notification', ts = new Date().toISOString(), key = secret, id = `msg-${Date.now()}-${n++}`, body } = {}) => {
+    body ??= JSON.stringify(kind === 'webhook_callback_verification' ? { challenge: 'pogchamp-123', subscription: { type } } : { subscription: { type, status: 'enabled' }, event });
+    const sig = 'sha256=' + crypto.createHmac('sha256', key).update(id + ts + body).digest('hex');
+    const r = await fetch(S.url + '/api/twitch/eventsub', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Twitch-Eventsub-Message-Id': id, 'Twitch-Eventsub-Message-Timestamp': ts, 'Twitch-Eventsub-Message-Signature': sig, 'Twitch-Eventsub-Message-Type': kind }, body });
+    return { status: r.status, text: await r.text(), id };
+  };
+  // Twitch's "is this your endpoint?" check answers with the challenge
+  let r = await send('channel.follow', null, { kind: 'webhook_callback_verification' });
+  assert.equal(r.status, 200); assert.equal(r.text, 'pogchamp-123');
+  // wrong secret, old timestamp, or tampered body: refused
+  assert.equal((await send('channel.follow', { user_name: 'Faker' }, { key: 'wrong-secret' })).status, 403);
+  assert.equal((await send('channel.follow', { user_name: 'Faker' }, { ts: new Date(Date.now() - 20 * 60000).toISOString() })).status, 403);
+  const unsigned = await fetch(S.url + '/api/twitch/eventsub', { method: 'POST', body: '{}' });
+  assert.equal(unsigned.status, 403);
+  const before = (await S.visitor().get('/api/twitch/events?after=0')).json.last;
+  // a follow, sent twice with the same id (Twitch retry): one alert, one count
+  r = await send('channel.follow', { user_name: 'NewCrew<script>' });
+  assert.equal(r.status, 204);
+  assert.equal((await send('channel.follow', { user_name: 'NewCrew<script>' }, { id: r.id })).status, 204);
+  await send('channel.cheer', { user_name: 'Bitty', bits: 250, message: 'private-ish message' });
+  await send('channel.raid', { from_broadcaster_user_name: 'FriendStreamer', from_broadcaster_user_login: 'friendstreamer', viewers: 17 });
+  await send('channel.channel_points_custom_reward_redemption.add', { user_name: 'Snacker', reward: { title: 'Give Pluto a treat' }, user_input: 'typed text' });
+  const ev = (await S.visitor().get(`/api/twitch/events?after=${before}`)).json.events;
+  assert.deepEqual(ev.map(e => e.type), ['follow', 'cheer', 'raid', 'reward']);
+  assert.equal(ev[0].name, 'NewCrew script', 'names are cleaned');
+  assert.ok(ev.every(e => !('message' in e) && !('input' in e)), 'typed text never reaches the public overlay feed');
+  assert.equal(ev[3].pluto, true);
+  const counts = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:counts'").first()).value);
+  const today = Object.values(counts).at(-1);
+  assert.equal(today.follows, 1); assert.equal(today.bits, 250); assert.equal(today.raids, 1);
+  assert.equal((await S.db.prepare("SELECT viewers FROM twitch_raids WHERE login = 'friendstreamer'").first()).viewers, 17);
+  // dashboard: signed-in only; test alerts don't count and skip the raid log
+  assert.ok([401, 403].includes((await S.visitor().get('/api/admin/twitch')).status));
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/twitch', { action: 'test' })).status));
+  const board = await A.get('/api/admin/twitch');
+  assert.equal(board.status, 200); assert.equal(board.json.raids[0].name, 'FriendStreamer');
+  assert.ok(board.json.recent.some(e => e.input === 'typed text'), 'Dismeigh sees what was typed');
+  r = await A.post('/api/admin/twitch', { action: 'test' });
+  assert.equal(r.status, 200);
+  const after = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:counts'").first()).value);
+  assert.deepEqual(Object.values(after).at(-1), today, 'test alerts are not counted');
+  assert.equal((await S.db.prepare("SELECT COUNT(*) AS n FROM twitch_raids").first()).n, 1);
+  // connect needs the Twitch keys; the callback refuses a state it didn't hand out
+  const keys = [S.env.TWITCH_CLIENT_ID, S.env.TWITCH_CLIENT_SECRET];
+  delete S.env.TWITCH_CLIENT_ID; delete S.env.TWITCH_CLIENT_SECRET;
+  assert.equal((await A.post('/api/admin/twitch', { action: 'connect' })).status, 400);
+  S.env.TWITCH_CLIENT_ID = 'test-client'; S.env.TWITCH_CLIENT_SECRET = 'test-secret';
+  r = await A.post('/api/admin/twitch', { action: 'connect' });
+  const auth = new URL(r.json.url);
+  assert.equal(auth.hostname, 'id.twitch.tv'); assert.ok(auth.searchParams.get('scope').includes('moderator:read:followers'));
+  assert.ok(auth.searchParams.get('redirect_uri').endsWith('/api/twitch/callback'));
+  const cb = await fetch(S.url + '/api/twitch/callback?code=x&state=not-the-right-one', { redirect: 'manual' });
+  assert.equal(cb.status, 303); assert.match(cb.headers.get('location'), /twitch-0$/);
+  const st = await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:es_state'").first();
+  assert.equal(st, null, 'a connect code works once, even after a wrong try');
+  [S.env.TWITCH_CLIENT_ID, S.env.TWITCH_CLIENT_SECRET] = keys;
+  if (!keys[0]) delete S.env.TWITCH_CLIENT_ID; if (!keys[1]) delete S.env.TWITCH_CLIENT_SECRET;
+  // backups carry the raid log and counts, never the secret
+  const { makeBackup, SKIPPED_KEYS } = await import('../lib/backup.js');
+  const b = await makeBackup(S.env, S.url);
+  assert.equal(b.twitchRaids.length, 1); assert.ok(b.twitchCounts);
+  assert.ok(!JSON.stringify(b).includes(secret)); assert.ok(SKIPPED_KEYS.includes('twitch:es_secret'));
+});
+
+test('Game time: a live Twitch game change splits at the exact moment', async () => {
+  const { noteGameTime, readGameTime } = await import('../lib/gametime.js');
+  const start = Date.parse('2026-03-01T01:00:00Z');
+  await noteGameTime(S.db, { live: true, game: 'Fallout 4', startedAt: new Date(start).toISOString() }, start + 10 * 60000);
+  await noteGameTime(S.db, { live: true, game: 'R.E.P.O.', startedAt: new Date(start).toISOString(), exact: true }, start + 14 * 60000);
+  const segs = (await readGameTime(S.db))[new Date(start).toISOString()].segs;
+  assert.deepEqual(segs.map(g => [g.game, (g.from - start) / 60000, (g.to - start) / 60000]), [['Fallout 4', 0, 14], ['R.E.P.O.', 14, 14]]);
+});
+
+test('Live Twitch events: a revoked subscription is noted (and accepted)', async () => {
+  const crypto = await import('node:crypto');
+  const secret = (await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:es_secret'").first())?.value || 'test-eventsub-secret-0123456789abcdef';
+  await S.db.prepare("INSERT INTO site_settings (key, value) VALUES ('twitch:es_secret', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(secret).run();
+  const id = 'rev-1', ts = new Date().toISOString(), body = JSON.stringify({ subscription: { type: 'channel.follow', status: 'authorization_revoked' } });
+  const sig = 'sha256=' + crypto.createHmac('sha256', secret).update(id + ts + body).digest('hex');
+  const r = await fetch(S.url + '/api/twitch/eventsub', { method: 'POST', headers: { 'Twitch-Eventsub-Message-Id': id, 'Twitch-Eventsub-Message-Timestamp': ts, 'Twitch-Eventsub-Message-Signature': sig, 'Twitch-Eventsub-Message-Type': 'revocation' }, body });
+  assert.equal(r.status, 204);
+  assert.match((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'twitch:es_revoked'").first()).value, /authorization_revoked/);
+});

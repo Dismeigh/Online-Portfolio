@@ -2,7 +2,7 @@
 // Shares the dashboard's top-level names ($, esc, api, flash, loaders, openTab, ...) with /dashboard.js and the other tab
 // files: they're all plain scripts on one page. Run "node scripts/dash-tabs.mjs" after editing to update version numbers.
   // ---------- Stream overlays ----------
-  const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Ko-fi tip alerts', '800 \u00d7 260', 'See-through until a tip or membership lands, then pops for 8 seconds. Amount only, never names. Preview shows a test $5 tip.'], ['ghost', 'Ghost guessing (Phasmophobia)', '440 \u00d7 130', 'Put it in the top-left corner of your game scene. It\u2019s hidden until you start guessing on the ghost logger, shows chat\u2019s top guesses with a countdown, shrinks to one line when guesses lock, and shows the answer for 10 seconds after you save the round. Preview shows a sample.'], ['previously', '\u201cPreviously on\u201d slideshow', '1920 \u00d7 1080', 'For your starting-soon scene. Recaps your last stream with only the slides that fit it (what you played, Pluto\u2019s diary, time on air and new crew, the Your Choice winner, ghost hunts if there were any) and what\u2019s up next. Add &secs=12 for slower slides. Preview shows a sample.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Add it as a browser layer in your ending scene. It quietly collects tonight\u2019s chatters, raiders, subs and cheers while your streaming app is open. Switch to the ending scene and tap Roll credits (here, from your phone or laptop). Preview shows sample names (click to replay).']];
+  const OVERLAYS = [['deaths', 'Death counter', '420 \u00d7 200', 'Shows the game and count from the Streams tab. Hidden when no run is going.'], ['cat', 'The ship\u2019s cat', '1920 \u00d7 340', 'Walks along the bottom, naps, and reads today\u2019s diary page when it starts and every 40 minutes. Hops when a Ko-fi tip lands. Put it at the bottom of your scene.'], ['goal', 'Ko-fi goal bar', '700 \u00d7 220', 'Hidden while no goal is on. Pops when a tip lands.'], ['log', 'Ship\u2019s Log messages', '700 \u00d7 150', 'Cycles through the newest five entries.'], ['arcade', 'Arcade top 5 this week', '420 \u00d7 330', 'Switches between Bounty Run and Launch Control.'], ['tips', 'Alerts', '800 \u00d7 260', 'See-through until something lands. Ko-fi tips and memberships (amount only, never names), plus follows, subs, gifted subs, cheers, raids and channel point rewards once Twitch is connected (Live Twitch events card). Preview shows a test tip, follow, raid and treat.'], ['ghost', 'Ghost guessing (Phasmophobia)', '440 \u00d7 130', 'Put it in the top-left corner of your game scene. It\u2019s hidden until you start guessing on the ghost logger, shows chat\u2019s top guesses with a countdown, shrinks to one line when guesses lock, and shows the answer for 10 seconds after you save the round. Preview shows a sample.'], ['previously', '\u201cPreviously on\u201d slideshow', '1920 \u00d7 1080', 'For your starting-soon scene. Recaps your last stream with only the slides that fit it (what you played, Pluto\u2019s diary, time on air and new crew, the Your Choice winner, ghost hunts if there were any) and what\u2019s up next. Add &secs=12 for slower slides. Preview shows a sample.'], ['credits', 'End-of-stream credits', '1920 \u00d7 1080', 'Add it as a browser layer in your ending scene. It quietly collects tonight\u2019s chatters, raiders, subs and cheers while your streaming app is open. Switch to the ending scene and tap Roll credits (here, from your phone or laptop). Preview shows sample names (click to replay).']];
   $('ovl-list').innerHTML = OVERLAYS.map(([k, name, size, note]) => `<li class="dash-row"><div class="dash-row-main"><b>${name}</b> <span class="dash-meta">${size}</span><p>${note}</p><code class="dash-code">${location.origin}/overlay/?w=${k}</code></div>
     <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-ovl="${k}">Copy link</button><a class="dash-btn dash-small" href="/overlay/?w=${k}&bg=1${['tips', 'credits', 'ghost', 'previously'].includes(k) ? '&test=1' : ''}" target="_blank" rel="noopener">Preview</a>${k === 'credits' ? '<button type="button" class="dash-btn dash-small dash-primary" data-ovl-roll>Roll credits</button>' : ''}</div></li>`).join('');
   // Streaming streak
@@ -466,7 +466,49 @@
     if (d.gnDel && confirm('Delete this game night and its sign-ups?')) gnSend({ action: 'delete', id: d.gnDel });
     if (d.gnCopy) { const n = gnNights.find(x => x.id === Number(d.gnCopy)); try { await navigator.clipboard.writeText(n.signups.map(u => u.name).join('\n')); flash($('gn-msg'), 'Names copied.'); } catch { flash($('gn-msg'), 'Could not copy.'); } }
   });
-  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); };
+
+  // ---------- Live Twitch events (lib/twitchevents.js) ----------
+  const twWhen = iso => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const twLine = e => ({ follow: `<b>${esc(e.name)}</b> followed`, sub: `<b>${esc(e.name)}</b> subscribed${e.tier > 1 ? ` (tier ${e.tier})` : ''}`, resub: `<b>${esc(e.name)}</b> resubscribed${e.months ? ` (${e.months} months)` : ''}`,
+    gift: `<b>${esc(e.name)}</b> gifted ${e.count} sub${e.count === 1 ? '' : 's'}`, cheer: `<b>${esc(e.name)}</b> cheered ${e.bits} bits`, raid: `<b>${esc(e.name)}</b> raided with ${e.viewers}`,
+    reward: `<b>${esc(e.name)}</b> redeemed ${esc(e.reward)}${e.input ? `: &ldquo;${esc(e.input)}&rdquo;` : ''}`, online: 'You went live', offline: 'You went offline', update: `Game/title: ${esc(e.game || '')}${e.title ? ` &middot; ${esc(e.title)}` : ''}` }[e.type] || esc(e.type));
+  function drawTw(d) {
+    if (!d) return;
+    $('tw-state').textContent = !d.keys ? 'Needs Twitch keys' : d.connected ? 'Connected' : 'Not connected';
+    $('tw-chip').className = `dash-chip ${d.connected ? 'dash-chip-ok' : d.keys ? '' : 'dash-chip-warn'}`;
+    if (d.error) flash($('tw-msg'), d.error, true);
+    if (!d.keys) { $('tw-body').innerHTML = '<p class="dash-note">Add <code>TWITCH_CLIENT_ID</code> and <code>TWITCH_CLIENT_SECRET</code> in Cloudflare (Settings, Variables and secrets) first. In the Twitch developer console, add this OAuth redirect URL to the app: <code>https://www.denizen-dismeigh.com/api/twitch/callback</code></p>'; return; }
+    if (!d.connected) { $('tw-body').innerHTML = '<p class="dash-note">Make sure the Twitch app has this OAuth redirect URL: <code>https://www.denizen-dismeigh.com/api/twitch/callback</code></p><div class="dash-actions"><button type="button" class="dash-btn dash-primary" data-tw="connect">Connect Twitch</button></div>'; return; }
+    const subs = d.subscriptions, bad = (subs || []).filter(s => s.status !== 'enabled');
+    const c = d.today || {};
+    $('tw-body').innerHTML = `
+      <p class="dash-note">Connected ${esc(twWhen(d.connectedAt))}${d.lastEvent ? ` &middot; last event ${esc(twWhen(new Date(d.lastEvent).toISOString()))}` : ''}.
+        ${subs ? (bad.length ? `<b>${bad.length} of ${subs.length} events aren&rsquo;t working:</b> ${bad.map(s => esc(s.name)).join(', ')}. Try &ldquo;Ask Twitch again&rdquo;.` : `All ${subs.length} events are on.`) : 'Couldn&rsquo;t ask Twitch which events are on right now.'}</p>
+      <p class="dash-note">Today: ${[['follow', c.follows], ['sub', c.subs], ['raid', c.raids], ['bit', c.bits]].map(([w, n]) => `${n || 0} ${w}${n === 1 ? '' : 's'}`).join(' &middot; ')}</p>
+      <div class="dash-actions"><button type="button" class="dash-btn dash-small" data-tw="test">Send test alerts</button><button type="button" class="dash-btn dash-small" data-tw="resubscribe">Ask Twitch again</button><button type="button" class="dash-btn dash-small dash-danger" data-tw="disconnect">Disconnect</button></div>
+      <h3 class="dash-h3">Recent</h3>
+      ${d.recent.length ? `<ul class="dash-list tw-list">${d.recent.map(e => `<li><span class="dash-meta">${esc(twWhen(e.at))}</span> ${twLine(e)}</li>`).join('')}</ul>` : '<p class="dash-note">Nothing yet. Events show up here as they happen (kept 2 days).</p>'}
+      <h3 class="dash-h3">Raid log</h3>
+      ${d.raids.length ? `<ul class="dash-list tw-list">${d.raids.map(r => `<li><span class="dash-meta">${esc(twWhen(r.at))}</span> <a href="https://www.twitch.tv/${encodeURIComponent(r.login)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a> raided with ${r.viewers}</li>`).join('')}</ul>` : '<p class="dash-note">No raids logged yet. Return the favor when you can.</p>'}`;
+  }
+  async function loadTw() {
+    const { status, data } = await api('twitch'); if (status === 200) drawTw(data);
+    const m = /twitch-([01])/.exec(location.hash);
+    if (m) { flash($('tw-msg'), m[1] === '1' ? 'Connected to Twitch. Events are on the way.' : (data?.error || 'Twitch wasn’t connected.'), m[1] !== '1'); history.replaceState(null, '', '#streams'); }
+  }
+  $('tw-body').addEventListener('click', async e => {
+    const b = e.target.closest('[data-tw]'); if (!b) return;
+    const action = b.dataset.tw;
+    if (action === 'disconnect' && !confirm('Disconnect Twitch? Live alerts stop until you connect again. The raid log stays.')) return;
+    b.disabled = true;
+    const { status, data } = await api('twitch', { action });
+    b.disabled = false;
+    if (status !== 200) { flash($('tw-msg'), data?.error || 'That didn’t work.', true); return; }
+    if (action === 'connect' && data.url) { location.href = data.url; return; }
+    drawTw(data);
+    flash($('tw-msg'), { test: 'Sent 4 test alerts. Watch the Alerts and cat overlays.', resubscribe: 'Asked Twitch for every event again.', disconnect: 'Disconnected.' }[action] || 'Done.');
+  });
+  loaders.streams = async () => { stBoard = (await api('streams')).data; drawStreams(); sgReady.then(drawGraphic); ck = (await api('checklist')).data; drawCk(); loadStats(); loadGl(); loadDc(); loadGn(); loadGw(); loadPlans(); loadStreak(); loadTw(); };
   $('st-new').addEventListener('click', () => { stEdit = 'new'; drawStreams(); $('sf-title').focus(); });
   $('st-body').addEventListener('change', e => {
     if (e.target.id !== 'sf-repeat') return;

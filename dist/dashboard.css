@@ -638,3 +638,7 @@
 .mb-list > li.mb-urgent { border-left-color: #e07a6b; }
 .mb-list .dash-linkbtn { color: inherit; text-align: left; text-decoration-color: #ffffff55; }
 .mb-list .dash-linkbtn:hover, .mb-list .dash-linkbtn:focus-visible { color: var(--mustard); }
+
+/* Live Twitch events (Streams tab) */
+.tw-list { gap: 0.35rem; max-height: 18rem; overflow-y: auto; }
+.tw-list li { overflow-wrap: anywhere; }
