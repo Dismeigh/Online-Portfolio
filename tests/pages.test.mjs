@@ -46,6 +46,8 @@ test('security headers on every kind of response, not only pages', async () => {
     assert.ok(h('referrer-policy'), `${kind}: referrer policy`);
     if (['data', 'dashboard', 'admin'].includes(kind)) assert.equal(h('cross-origin-resource-policy'), 'same-origin', `${kind}: not loadable by other sites`);
     if (kind === 'page') assert.equal(h('cross-origin-opener-policy'), 'same-origin-allow-popups');
+    if (['page', 'missing', 'dashboard'].includes(kind)) assert.match(h('content-security-policy') || '', /default-src 'self'/, `${kind}: content security policy`);
+    assert.ok(h('permissions-policy'), `${kind}: permissions policy`);
   }
   assert.equal((await fetch(S.url + '/favicon-32.png')).headers.get('cross-origin-resource-policy'), null, 'images can still be shown elsewhere (Twitch panels, Discord)');
 });

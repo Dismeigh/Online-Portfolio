@@ -111,6 +111,8 @@ export async function onRequest(ctx) {
 //   nothing else on the domain is forced; turn on includeSubDomains only once every subdomain has HTTPS)
 // - Cross-Origin-Resource-Policy: other sites can't load the private dashboard or the site's data into their pages
 // - Cross-Origin-Opener-Policy on pages: a page opened from another site can't reach back into this one
+// For the local dev server's 404 page: everything a Cloudflare 404 gets on its way through this middleware
+export async function finishPage(res, path) { return withBaseHeaders(await withCSP(res, path), path); }
 export function withBaseHeaders(res, path) {
   if (!res) return res;
   let out;
@@ -118,6 +120,7 @@ export function withBaseHeaders(res, path) {
   const h = out.headers, type = h.get('Content-Type') || '';
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Strict-Transport-Security', 'max-age=31536000');
+  if (!h.has('Permissions-Policy')) h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
   if (!h.has('Referrer-Policy')) h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   if (/^\/(dashboard|api\/admin)(\/|\.|$)/.test(path) || /json/i.test(type)) { if (!h.has('Cross-Origin-Resource-Policy')) h.set('Cross-Origin-Resource-Policy', 'same-origin'); }
   if (type.includes('text/html') && !h.has('Cross-Origin-Opener-Policy')) h.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');

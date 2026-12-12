@@ -53,8 +53,9 @@ check([401, 403].includes(x.status), `a change from another site is refused (${x
 // 4. public data answers, HTTP goes to HTTPS, unknown pages are a real 404
 const live = await get('/api/live').catch(() => null);
 check(live && live.status < 500, `/api/live answers (${live?.status})`);
-const nf = await get(`/no-such-page-${Date.now()}/`).catch(() => ({ status: 0 }));
+const nf = await get(`/no-such-page-${Date.now()}/`).catch(() => ({ status: 0, headers: new Headers() }));
 check(nf.status === 404, `missing pages are a real 404 (${nf.status})`);
+check(/default-src 'self'/.test(nf.headers.get('content-security-policy') || ''), 'the 404 page has the content security policy too');
 if (HTTPS) {
   const plain = await fetch(BASE.replace('https://', 'http://') + '/', { redirect: 'manual', signal: AbortSignal.timeout(20000) }).catch(() => null);
   check(plain && [301, 302, 307, 308].includes(plain.status) && /^https:\/\//.test(plain.headers.get('location') || ''), `http:// sends visitors to https:// (${plain?.status})`);
