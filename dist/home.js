@@ -1088,7 +1088,7 @@ if (!window.__dismeighErrors) {
     document.getElementById('discord-members').textContent = d.members ? `of ${d.members.toLocaleString('en-US')} in the Discord` : 'in the Discord';
     document.getElementById('discord-card').hidden = false;
   }).catch(() => {});
-  // "On the ship's speakers": rotates through every track Dismeigh added (a random one first, then the next every
+  // "On the ship's speakers": rotates through every track Dismeigh added (the artist link first, or a random one, then the next every
   // 20 seconds until someone taps play, points at it or uses the arrows). The outside player only loads on play;
   // skipping while one is playing starts the next track.
   fetch('/api/content/spotlight').then(r => r.ok ? r.json() : null).then(d => {
@@ -1104,7 +1104,9 @@ if (!window.__dismeighErrors) {
       return { ...t, u, host, embed, kind, site: host.includes('spotify') ? 'Spotify' : host.includes('soundcloud') ? 'SoundCloud' : 'YouTube' };
     }).filter(Boolean);
     if (!tracks.length) return;
-    let at = Math.floor(Math.random() * tracks.length), playing = false, held = false;
+    // Start on the Spotify artist link if there is one (it plays through all of the songs); otherwise a random track
+    const home = tracks.findIndex(t => t.kind === 'artist');
+    let at = home >= 0 ? home : Math.floor(Math.random() * tracks.length), playing = false, held = false;
     const show = () => {
       const t = tracks[at];
       $('spotlight-title').textContent = t.title; $('spotlight-artist').textContent = t.artist || 'Xssy';

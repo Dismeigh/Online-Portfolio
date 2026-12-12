@@ -387,7 +387,7 @@
       F('boost', 'Peak boost (psi, optional)', 'text', { max: 5 }), F('zeroSixty', '0\u201360 in seconds (optional)', 'text', { max: 5 }),
       F('source', 'Where the numbers come from', 'select', { options: [['estimate', 'Estimate'], ['dyno', 'Dyno run'], ['factory', 'Factory numbers']] }), F('note', 'Note (optional, like the tune)', 'text', { max: 160 }),
     ] },
-    spotlight: { note: 'The \u201cOn the ship\u2019s speakers\u201d card on the home page. Add every track you want (up to 50): visitors get a different one each visit and can skip through them all with the arrows, and the next track starts when they skip while one is playing. Paste a YouTube, Spotify or SoundCloud link. A Spotify artist or playlist link works too: its player plays through all of the songs on its own. The player only loads when a visitor taps play.', fields: [
+    spotlight: { note: 'The \u201cOn the ship\u2019s speakers\u201d card on the home page. Add every track you want (up to 50): visitors can skip through them all with the arrows, and the next track starts when they skip while one is playing. Paste a YouTube, Spotify or SoundCloud link. A Spotify artist link works too: its player plays through all of the songs on its own, and the card always starts on it. The player only loads when a visitor taps play.', fields: [
       F('title', 'Track title', 'text', { max: 80, required: true }), F('artist', 'Artist', 'text', { max: 40 }), F('url', 'Link to the track (https://...)', 'text', { max: 300, required: true }),
       F('note', 'Why you picked it (optional)', 'text', { max: 160 }),
     ] },
