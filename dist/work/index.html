@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=9a6afc5f00"><link rel="stylesheet" href="/css/work.css?v=81a6ddb396">
+  <link rel="stylesheet" href="/core.css?v=4f1ebc3569"><link rel="stylesheet" href="/css/work.css?v=17f4ec2a3e">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -442,6 +442,17 @@
         if (c.summary) body.append(el('p', null, c.summary));
         if (c.points.length) { const ul = el('ul'); c.points.forEach(p => ul.append(el('li', null, p))); body.append(ul); }
         if (c.review) { const q = el('blockquote', 'case-review'); q.append(el('p', null, `\u201c${c.review.text}\u201d`), el('cite', null, `${'\u2605'.repeat(c.review.rating)} ${c.review.name}`)); body.append(q); }
+        // Measured results: Google's phone test and the daily "is it up?" checks
+        if (c.results) {
+          const r = c.results, box = el('div', 'case-results'), dl = document.createElement('dl');
+          const nice = d => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+          for (const [k, name] of [['performance', 'Speed'], ['accessibility', 'Accessibility'], ['seo', 'SEO']]) if (r[k] != null) { const d = el('div', `case-score${r[k] >= 90 ? ' is-good' : r[k] >= 50 ? ' is-ok' : ''}`); d.append(el('dt', null, name), el('dd', null, String(r[k]))); dl.append(d); }
+          box.append(dl);
+          const facts = [r.load ? `Loads in ${r.load} on a phone` : '', c.uptime && c.uptime.checks >= 7 ? (c.uptime.up === c.uptime.checks ? `up at every daily check for ${c.uptime.checks} days` : `up at ${c.uptime.percent}% of daily checks`) : ''].filter(Boolean);
+          const note = el('p', 'case-results-note', `${facts.join(', ')}${facts.length ? '. ' : ''}Google PageSpeed scores out of 100, measured ${nice(r.measured)}. `);
+          if (/^https:\/\//.test(c.link || '')) { const chk = el('a', null, 'Check it yourself'); chk.href = `/checkup/?url=${encodeURIComponent(c.link)}`; note.append(chk); }
+          box.append(note); body.append(box);
+        }
         if (/^https:\/\//.test(c.link || '')) { const a = el('a', 'case-link', `Visit ${c.link.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')} `); a.href = c.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; const ar = el('span', null, '\u2192'); ar.setAttribute('aria-hidden', 'true'); a.append(ar); body.append(a); }
         art.append(body); box.append(art);
       });

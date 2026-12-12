@@ -80,3 +80,4 @@
 .dp-comic canvas{ display: block; width: 100%; min-width: 640px; height: auto; aspect-ratio: 1500 / 640; border: 2px solid #1d1915; }
 @media print{.dp-comic canvas{ min-width: 0; }}
 @media print{.dp-comic{ break-inside: avoid; }}
+.case-score.is-good dd{ color: #1f6b2a; }

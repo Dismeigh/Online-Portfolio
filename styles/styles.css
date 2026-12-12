@@ -4871,3 +4871,12 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .booking-line::before { content: ''; flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #6fbf73; box-shadow: 0 0 0 3px #6fbf7333; }
 .booking-line.is-full::before { background: #d4a72c; box-shadow: 0 0 0 3px #d4a72c33; }
 .booking-note { margin: 0.2rem 0 0; font-size: 0.9rem; opacity: 0.85; }
+/* Work page: measured results on case studies (on the cream case card, so dark ink) */
+.case-results { margin: 0.8rem 0; padding: 0.7rem 0.8rem; border: 1px dashed #1d191555; border-radius: 8px; }
+.case-results dl { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
+.case-score { display: flex; flex-direction: column; align-items: center; min-width: 4.6rem; padding: 0.35rem 0.5rem; border-radius: 8px; background: #1d19150f; color: #1d1915; }
+.case-score dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.case-score dd { margin: 0; font-family: var(--display); font-size: 1.5rem; line-height: 1.1; }
+.case-score.is-good dd { color: #1f6b2a; } .case-score.is-ok dd { color: #8a4b00; }
+.split-main .case-results-note { margin: 0.5rem 0 0; font-size: 0.85rem; color: #1d1915; }
+.case-results-note a { color: #7a2a1f; text-decoration: underline; }

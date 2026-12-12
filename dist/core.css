@@ -1284,3 +1284,5 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .split-main .pj-locked span{ margin: 0; font-size: 0.85rem; }
 .split-main .tos-old{ padding: 0.7rem 0.9rem; border: 1px solid #d4a72c; border-radius: 6px; }
 .split-main .tos-foot{ margin-top: 1.6rem; opacity: 0.85; }
+.case-score.is-ok dd{ color: #8a4b00; }
+.split-main .case-results-note{ margin: 0.5rem 0 0; font-size: 0.85rem; color: #1d1915; }

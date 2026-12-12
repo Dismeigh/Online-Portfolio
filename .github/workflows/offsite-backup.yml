@@ -1,0 +1,86 @@
+# Off-site backup: once a week, GitHub downloads the site's full backup (the same file as the dashboard's "Download
+# backup"), encrypts it, and keeps it here for 90 days, away from Cloudflare. Then it proves the backup works: it
+# downloads the stored copy, decrypts it, restores it into an empty throwaway database, and checks nothing is missing.
+#
+# Setup (once): make a long random passphrase (keep it in your password manager: without it the backups can't be
+# opened, by anyone, including you) and a long random token. Then add them as secrets:
+#   GitHub (repo Settings > Secrets and variables > Actions): BACKUP_EXPORT_TOKEN and BACKUP_PASSPHRASE
+#   Cloudflare (Pages project > Settings > Variables and secrets): BACKUP_EXPORT_TOKEN (the same token)
+# Until both are set, this does nothing.
+#
+# The repo is public, so anyone signed in to GitHub can download the stored files. That's why they're encrypted
+# (AES-256, key from the passphrase with 600,000 rounds of PBKDF2): without the passphrase they're unreadable.
+# To open one: download it from the run's Artifacts, unzip, then
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in dismeigh-backup-DATE.json.enc -out backup.json
+# and restore backup.json from the dashboard (Site tab > Backups).
+name: Off-site backup
+on:
+  schedule:
+    - cron: '23 8 * * 0'   # Sundays, ~3:23 AM Eastern
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.save.outputs.name }}
+    steps:
+      - name: Check it's set up
+        id: setup
+        env:
+          TOKEN: ${{ secrets.BACKUP_EXPORT_TOKEN }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$PASS" ]; then echo "::notice::Off-site backup isn't set up yet: add the BACKUP_EXPORT_TOKEN and BACKUP_PASSPHRASE secrets (see the top of this file)."; echo "on=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ ${#PASS} -lt 20 ]; then echo "::error::BACKUP_PASSPHRASE is too short. Use 20+ characters (a long random phrase)."; exit 1; fi
+          echo "on=true" >> "$GITHUB_OUTPUT"
+      - name: Download the backup
+        if: steps.setup.outputs.on == 'true'
+        env:
+          TOKEN: ${{ secrets.BACKUP_EXPORT_TOKEN }}
+          SITE: ${{ vars.SITE_URL || 'https://www.denizen-dismeigh.com' }}
+        run: |
+          umask 077
+          curl -fsS --max-time 120 -H "Authorization: Bearer $TOKEN" "$SITE/api/backup-export" -o backup.json
+          node -e "const b = JSON.parse(require('fs').readFileSync('backup.json', 'utf8')); if (b.app !== 'dismeigh-dashboard-backup') { console.error('Not a backup file'); process.exit(1); } console.log('Backup made', b.made)"
+      - name: Encrypt it
+        id: save
+        if: steps.setup.outputs.on == 'true'
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          umask 077
+          name="dismeigh-backup-$(date -u +%Y-%m-%d)"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in backup.json -out "$name.json.enc" -pass env:PASS
+          shred -u backup.json
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+      - name: Store it (90 days)
+        if: steps.setup.outputs.on == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.save.outputs.name }}
+          path: ${{ steps.save.outputs.name }}.json.enc
+          retention-days: 90
+          if-no-files-found: error
+  restore-test:
+    needs: backup
+    if: needs.backup.outputs.name != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download the stored copy
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.backup.outputs.name }}
+      - name: Decrypt it and restore it into an empty throwaway database
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          umask 077
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "${{ needs.backup.outputs.name }}.json.enc" -out backup.json -pass env:PASS
+          node scripts/restore-test.mjs backup.json
+          shred -u backup.json

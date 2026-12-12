@@ -1826,3 +1826,55 @@ test('Now booking: off by default, counts active projects (not care plans), show
   const work = await v.get('/work/');
   assert.match(work.text, /data-booking/);
 });
+
+test('Off-site backup restore test: everything the test run made survives a restore into an empty database', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), { execFileSync } = await import('node:child_process');
+  const r = await A.get('/api/admin/backup');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rt-')), 'backup.json');
+  fs.writeFileSync(file, JSON.stringify(r.json));
+  let out = '';
+  try { out = execFileSync('node', ['scripts/restore-test.mjs', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
+  catch (e) { assert.fail(`${e.stdout}\n${e.stderr}`); }
+  assert.match(out, /Restore test passed/);
+});
+
+test('Off-site backup export: locked behind a long token, logged, and missing (404) when not set up', async () => {
+  const v = S.visitor();
+  assert.equal((await v.get('/api/backup-export')).status, 404, 'off unless the token is set');
+  S.env.BACKUP_EXPORT_TOKEN = 'short';
+  assert.equal((await fetch(S.url + '/api/backup-export', { headers: { Authorization: 'Bearer short' } })).status, 404, 'a short token never works');
+  const tok = 'x'.repeat(30) + Math.random().toString(36).slice(2) + 'y'.repeat(12);
+  S.env.BACKUP_EXPORT_TOKEN = tok;
+  assert.equal((await fetch(S.url + '/api/backup-export')).status, 404);
+  assert.equal((await fetch(S.url + '/api/backup-export', { headers: { Authorization: 'Bearer ' + tok.slice(0, -1) + 'z' } })).status, 404, 'a wrong token looks like nothing is there');
+  const r = await fetch(S.url + '/api/backup-export', { headers: { Authorization: 'Bearer ' + tok } });
+  assert.equal(r.status, 200); assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.equal((await r.json()).app, 'dismeigh-dashboard-backup');
+  assert.ok(Number((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'offsite:at'").first()).value) > 0);
+  assert.ok((await A.get('/api/admin/health')).json.checks.some(c => c.id === 'offsite' && c.state === 'ok'));
+  assert.ok((await A.get('/api/admin/keys')).json.keys.some(k => k.name === 'BACKUP_EXPORT_TOKEN' && k.set));
+  delete S.env.BACKUP_EXPORT_TOKEN;
+});
+
+test('Case study results: measured scores and daily site checks show on the Work page card', async () => {
+  const save = await A.post('/api/admin/cases', { action: 'save', title: 'Results Test Bakery', tag: 'One-page website', summary: 'A test.', link: 'https://example.com/' });
+  assert.equal(save.status, 200);
+  const c = save.json.cases.find(x => x.title === 'Results Test Bakery');
+  assert.equal(c.results, null);
+  assert.equal((await A.post('/api/admin/cases', { action: 'results', id: c.id, lighthouse: { categories: {} } })).status, 400, 'no scores, nothing saved');
+  const lh = { categories: { performance: { score: 0.98 }, accessibility: { score: 1 }, 'best-practices': { score: 0.96 }, seo: { score: 1 } }, audits: { 'largest-contentful-paint': { displayValue: '1.1 s' }, 'first-contentful-paint': { displayValue: '0.8 s' } } };
+  const r = await A.post('/api/admin/cases', { action: 'results', id: c.id, lighthouse: lh });
+  assert.equal(r.status, 200);
+  const got = r.json.cases.find(x => x.id === c.id).results;
+  assert.equal(got.performance, 98); assert.equal(got.seo, 100); assert.equal(got.load, '1.1 s');
+  assert.ok([401, 403].includes((await S.visitor().post('/api/admin/cases', { action: 'results', id: c.id, lighthouse: lh })).status));
+  await A.post('/api/admin/cases', { action: 'publish', id: c.id, on: true });
+  const { caseChecks } = await import('../lib/cases.js');
+  await caseChecks({ ARCADE: S.db });
+  const pub = (await S.visitor().get('/api/cases')).json.cases.find(x => x.title === 'Results Test Bakery');
+  assert.equal(pub.results.performance, 98);
+  assert.equal(pub.uptime.checks, 1, 'one daily check so far');
+  await caseChecks({ ARCADE: S.db });
+  assert.equal((await S.visitor().get('/api/cases')).json.cases.find(x => x.title === 'Results Test Bakery').uptime.checks, 1, 'once a day');
+  await A.post('/api/admin/cases', { action: 'delete', id: c.id });
+});

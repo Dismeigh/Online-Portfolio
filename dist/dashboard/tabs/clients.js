@@ -103,13 +103,33 @@
   function drawCases(list) {
     if (list) caseList = list;
     $('csl-body').innerHTML = caseList.length ? `<ul class="dash-list">${caseList.map(c => `<li class="dash-row" data-focus="cs-${c.id}"><div class="dash-row-main"><b>${esc(c.title)}</b> <span class="dash-meta">${esc(c.tag)}</span>
-      <div class="dash-meta">${c.published ? 'On the Work page' : 'Not published'}${c.image ? ' \u00b7 has a picture' : ''}${c.review ? ' \u00b7 with their review' : ''}</div>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}</div>
-      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small${c.published ? '' : ' dash-primary'}" data-cs="publish" data-id="${c.id}" data-on="${c.published ? '0' : '1'}">${c.published ? 'Unpublish' : 'Publish'}</button>
+      <div class="dash-meta">${c.published ? 'On the Work page' : 'Not published'}${c.image ? ' \u00b7 has a picture' : ''}${c.review ? ' \u00b7 with their review' : ''}</div>${c.summary ? `<p>${esc(c.summary)}</p>` : ''}
+      ${c.link ? `<p class="dash-meta cs-results">${c.results ? `Measured ${esc(csDay(c.results.measured))}: speed ${c.results.performance ?? '\u2013'}, accessibility ${c.results.accessibility ?? '\u2013'}, SEO ${c.results.seo ?? '\u2013'}${c.results.load ? `, loads in ${esc(c.results.load)} on a phone` : ''}` : 'Not measured yet'}${c.uptime ? ` \u00b7 up at ${c.uptime.up} of ${c.uptime.checks} daily checks` : ''}</p>` : ''}</div>
+      <div class="dash-row-actions">${c.link ? `<button type="button" class="dash-btn dash-small" data-cs="measure" data-id="${c.id}">${c.results ? 'Measure again' : 'Measure now'}</button>` : ''}<button type="button" class="dash-btn dash-small${c.published ? '' : ' dash-primary'}" data-cs="publish" data-id="${c.id}" data-on="${c.published ? '0' : '1'}">${c.published ? 'Unpublish' : 'Publish'}</button>
       <button type="button" class="dash-btn dash-small dash-danger" data-cs="delete" data-id="${c.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="dash-note">No case studies yet. Open a finished job and use &ldquo;Make a case study&rdquo;.</p>';
+  }
+  const csDay = d => new Date(`${d}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+  // Measure a case study's site: Google's free PageSpeed test (phone), run from this browser like the public check-up;
+  // if Google is busy here, the site asks Google itself (needs the PAGESPEED_KEY secret)
+  async function measureCase(b) {
+    const c = caseList.find(x => x.id === Number(b.dataset.id)); if (!c) return;
+    b.disabled = true; const label = b.textContent; b.textContent = 'Measuring\u2026 (about 30 seconds)';
+    let lighthouse = null;
+    try {
+      const u = new URL('https://www.googleapis.com/pagespeedonline/v5/runPagespeed');
+      u.searchParams.set('url', c.link); u.searchParams.set('strategy', 'mobile');
+      for (const k of ['PERFORMANCE', 'ACCESSIBILITY', 'BEST_PRACTICES', 'SEO']) u.searchParams.append('category', k);
+      const r = await fetch(u); if (r.ok) { const lh = (await r.json()).lighthouseResult; lighthouse = { categories: lh.categories, audits: { 'largest-contentful-paint': lh.audits?.['largest-contentful-paint'], 'first-contentful-paint': lh.audits?.['first-contentful-paint'] } }; }
+    } catch {}
+    const { status, data } = await api('cases', lighthouse ? { action: 'results', id: c.id, lighthouse } : { action: 'measure', id: c.id });
+    b.disabled = false; b.textContent = label;
+    if (status !== 200) return flash($('csl-msg'), data.error || 'Couldn\u2019t measure it. Try again in a minute.');
+    drawCases(data.cases); flash($('csl-msg'), 'Measured. The scores show on its Work page card.');
   }
   const loadCases = async () => { const r = await api('cases'); if (r.status === 200) drawCases(r.data.cases || []); };
   $('csl-body').addEventListener('click', async e => {
     const b = e.target.closest('[data-cs]'); if (!b) return;
+    if (b.dataset.cs === 'measure') return measureCase(b);
     if (b.dataset.cs === 'delete' && !confirm('Delete this case study? It comes off the Work page and sits in the trash (Site tab) for 30 days.')) return;
     const { status, data } = await api('cases', { action: b.dataset.cs, id: Number(b.dataset.id), on: b.dataset.on === '1' });
     if (status !== 200) return flash($('csl-msg'), data.error || 'Couldn\u2019t do that.');
