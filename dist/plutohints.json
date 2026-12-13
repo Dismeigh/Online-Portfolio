@@ -1,0 +1,75 @@
+{
+  "note": "Pluto's secret hints (Ask Pluto: \"give me a hint\"). A clue first, then a slightly bigger nudge; never the solution. Edit from the dashboard: Content, Pluto the guide.",
+  "hints": [
+    {
+      "id": "bang",
+      "clue": "Some faces don’t like being poked. Poke anyway.",
+      "nudge": "Look around the home page."
+    },
+    {
+      "id": "redline",
+      "clue": "Every engine has a limit. Find the gauge and give it throttle.",
+      "nudge": "It’s in the Garage."
+    },
+    {
+      "id": "bounty",
+      "clue": "Wanted posters are meant to be claimed.",
+      "nudge": "Look around the home page."
+    },
+    {
+      "id": "realone",
+      "clue": "Show up on a day that matters to the captain.",
+      "nudge": "Think birthdays and anniversaries."
+    },
+    {
+      "id": "swordfish",
+      "clue": "Every ship has a password. This one has fins and a very pointy nose.",
+      "nudge": "It’s a word, and you don’t need a box to type it."
+    },
+    {
+      "id": "explorer",
+      "clue": "Walk every deck of the ship at least once.",
+      "nudge": "The ship map shows which decks you’ve missed."
+    },
+    {
+      "id": "spotted",
+      "clue": "Not every secret lives online. One rides around on four wheels.",
+      "nudge": "This one’s out in the real world."
+    },
+    {
+      "id": "konami",
+      "clue": "Old-school gamers already know this one.",
+      "nudge": "Arrows, then two letters."
+    },
+    {
+      "id": "nightowl",
+      "clue": "The crew’s asleep, but the ship never closes.",
+      "nudge": "Watch the clock."
+    },
+    {
+      "id": "arcade",
+      "clue": "Beat the best of the best.",
+      "nudge": "The arcade scoreboard is on the home page."
+    },
+    {
+      "id": "lorebuff",
+      "clue": "Know every inside joke there is.",
+      "nudge": "Channel Lore has all of them."
+    },
+    {
+      "id": "tourgrad",
+      "clue": "First-timers get shown around. Finish the whole thing.",
+      "nudge": "The ship tour starts from the home page."
+    },
+    {
+      "id": "stowaway",
+      "clue": "Not every room is on the official deck plan.",
+      "nudge": "Look closely at the ship map."
+    },
+    {
+      "id": "catspotter",
+      "clue": "Pluto, the ship’s cat, doesn’t always stay on the floor. Keep your eyes open.",
+      "nudge": "I get around. Every page."
+    }
+  ]
+}

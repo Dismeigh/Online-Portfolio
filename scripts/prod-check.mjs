@@ -31,7 +31,7 @@ const NEED = {
   'permissions-policy': v => !!v,
   'cross-origin-opener-policy': v => !!v,
 };
-for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/dispatch/', '/dashboard/']) {
+for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/dispatch/', '/signal/', '/journey/', '/dashboard/']) {
   const r = await get(p).catch(e => ({ status: 0, headers: new Headers(), text: async () => String(e) }));
   check(r.status === 200, `${p} loads (${r.status})`);
   for (const [h, good] of Object.entries(NEED)) check(good(r.headers.get(h) || ''), `${p}: ${h}`);
@@ -42,7 +42,7 @@ for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/d
 }
 
 // 3. private endpoints say "not signed in", aren't cached, and refuse other sites
-for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus', '/api/admin/journey', '/api/admin/trailer']) {
+for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus', '/api/admin/journey', '/api/admin/trailer', '/api/admin/signal', '/api/admin/creatorstat']) {
   const r = await get(p).catch(() => ({ status: 0, headers: new Headers() }));
   check([401, 403].includes(r.status), `${p} needs a sign-in (${r.status})`);
   check(/no-store/.test(r.headers.get('cache-control') || ''), `${p} is never cached`);
@@ -53,6 +53,13 @@ check([401, 403].includes(x.status), `a change from another site is refused (${x
 // 4. public data answers, HTTP goes to HTTPS, unknown pages are a real 404
 const live = await get('/api/live').catch(() => null);
 check(live && live.status < 500, `/api/live answers (${live?.status})`);
+// The Signal never leaks drafts or dashboard-only fields; the visitor count stays private
+const sig = await get('/api/signal').then(r => r.text()).catch(() => '');
+check(sig.startsWith('{') && !/"(state|hidden|draft|settings)"/.test(sig), '/api/signal has no drafts or dashboard-only fields');
+const cs = await get('/api/creatorstat').then(r => r.text()).catch(() => '');
+check(cs.startsWith('{') && !/visitor/i.test(cs), '/api/creatorstat shows no visitor count');
+const vis = await get('/api/visits').then(r => r.text()).catch(() => 'x');
+check(vis.trim() === '{}', `/api/visits reveals nothing (${vis.slice(0, 40)})`);
 const nf = await get(`/no-such-page-${Date.now()}/`).catch(() => ({ status: 0, headers: new Headers() }));
 check(nf.status === 404, `missing pages are a real 404 (${nf.status})`);
 check(/default-src 'self'/.test(nf.headers.get('content-security-policy') || ''), 'the 404 page has the content security policy too');

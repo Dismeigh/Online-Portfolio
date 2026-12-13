@@ -110,3 +110,24 @@ test('every GitHub workflow uses the Node version the project needs', () => {
   const dir = new URL('../.github/workflows/', import.meta.url);
   for (const f of fs.readdirSync(dir)) for (const m of fs.readFileSync(new URL(f, dir), 'utf8').matchAll(/node-version:\s*['"]?(\d+)/g)) assert.ok(Number(m[1]) >= need, `${f} uses Node ${m[1]}; the project needs ${need}+`);
 });
+
+test('Every dashboard content editor reads the same wrapper key the server saves (or saved items never load into the editor)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { CONTENT } = await import('../lib/content.js');
+  const s = readFileSync(new URL('../dist/dashboard.js', import.meta.url), 'utf8');
+  const WRAP = Function(`return ${s.match(/const WRAP = (\{[^}]*\})/)[1]}`)();
+  const editors = [...s.matchAll(/^ {4}([a-z]+): \{ (?:single|note|fields)/gm)].map(m => m[1]).filter(k => CONTENT[k]);
+  assert.ok(editors.length > 20);
+  for (const k of editors) assert.equal(WRAP[k], CONTENT[k][0], `editor "${k}" reads data.${WRAP[k]} but the server wraps it in "${CONTENT[k][0]}"`);
+});
+
+test('The offline cache precaches the same file versions the home page loads', () => {
+  const sw = fs.readFileSync(new URL('../dist/sw.js', import.meta.url), 'utf8');
+  const pages = ['index.html', 'offline.html'].map(f => fs.readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8')).join('');
+  for (const u of sw.match(/PRECACHE = \[([^\]]*)\]/)[1].match(/'[^']+'/g).map(x => x.slice(1, -1))) {
+    const [path, q] = u.split('?'); if (!q) continue;
+    const name = path.split('/').pop().replace('.', '\\.');
+    const used = [...pages.matchAll(new RegExp(`${name}\\?v=([0-9a-z]+)`, 'g'))].map(m => m[1]);
+    if (used.length) assert.ok(used.includes(q.slice(2)), `sw.js precaches ${u} but the pages load ${[...new Set(used)].join(', ')}`);
+  }
+});

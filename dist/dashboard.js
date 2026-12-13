@@ -261,7 +261,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '3388519d74', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: 'f33b31c844', streams: '0a6f7f2b63' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '6dec8714ff', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: '516527c4f6', streams: '0a6f7f2b63' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -550,9 +550,11 @@
       F('day', 'Door', 'select', { options: Array.from({ length: 25 }, (_, i) => [String(i + 1), `December ${i + 1}`]) }), F('text', 'Your note', 'textarea', { max: 240, required: true }),
       F('link', 'Link (like /arcade/ or https://..., optional)', 'text', { max: 300 }),
     ] },
-    updates: { note: 'The notice board at the top of the Ship map page. Visitors see a small \u201cNew\u201d dot in the menu until they open it, and it goes away on its own 2 weeks after your newest post.', fields: [
+    updates: { note: 'Your posts for The Signal (the home page feed and /signal/) and the notice board on the Ship map: one list, shown in both. Visitors see a small \u201cNew\u201d dot in the menu until they open it. Pick a future date to schedule a post; drafts stay private. Site changes are best as friendly notes (\u201cPluto learned a few new tricks\u201d), no links needed.', fields: [
       F('date', 'Date', 'date', { required: true }), F('title', 'Title', 'text', { max: 80, required: true }), F('text', 'What changed', 'textarea', { max: 400 }),
-      F('link', 'Link (like /garage/, optional)', 'text', { max: 120 }),
+      F('link', 'Link (like /garage/, optional)', 'text', { max: 120 }), F('label', 'Button words (optional, like \u201cListen\u201d)', 'text', { max: 30 }),
+      F('cat', 'Category', 'select', { options: [['website', 'Ship upgrades (site changes)'], ['streaming', 'Streaming'], ['youtube', 'YouTube'], ['voice', 'Voice acting'], ['automotive', 'Garage'], ['community', 'Community'], ['projects', 'Projects'], ['personal', 'Personal'], ['milestones', 'Milestones'], ['partnerships', 'Partnerships'], ['collaborations', 'Collabs']] }),
+      F('pinned', 'Pin to the top of The Signal', 'select', { options: [['false', 'No'], ['true', 'Yes']] }), F('draft', 'Status', 'select', { options: [['false', 'Published (a future date waits until that day)'], ['true', 'Draft (only you see it)']] }),
     ] },
     collabs: { note: 'Past collabs on the press kit page: who you worked with and what you made together. Newest first looks best.', fields: [
       F('name', 'Who (name or channel)', 'text', { max: 60, required: true }), F('link', 'Their link (https://...)', 'text', { max: 300 }),
@@ -573,6 +575,10 @@
     plutoqa: { note: 'Pluto\u2019s own answers when visitors ask him things (the paw button on any page). He already answers the basics himself from the site (live, schedule, games, work, voice, the car, Discord, what\u2019s new); add answers here for anything else, or to say it your way. Yours win when the words match.', fields: [
       F('keys', 'Words that bring it up (comma separated, like: merch, shirt, hoodie)', 'text', { max: 300, required: true }), F('say', 'What Pluto says (one per line; he picks one at random)', 'textarea', { max: 1200, required: true }),
       F('link', 'Button (optional): Label | /page/ or https://...', 'text', { max: 300 }), F('page', 'Only on this page (optional, like /garage/)', 'text', { max: 60 }),
+    ] },
+    plutohints: { note: 'Pluto\u2019s secret hints. When someone asks him for a hint, he picks a secret they haven\u2019t found yet and gives the clue; ask again for the bigger nudge. Keep nudges vague: never the full answer (the Secret hints page has the big hints).', fields: [
+      F('id', 'Secret', 'select', { options: [['bang', 'BANG!'], ['redline', 'Redline'], ['bounty', 'Bounty claimed'], ['realone', 'For the real ones'], ['swordfish', 'Swordfish'], ['explorer', 'Explorer'], ['spotted', 'Spotted in the wild'], ['konami', 'Cheat code'], ['nightowl', 'Night owl'], ['arcade', 'Arcade'], ['lorebuff', 'Lore buff'], ['tourgrad', 'Tour graduate'], ['stowaway', 'Stowaway'], ['catspotter', 'Cat spotter']] }),
+      F('clue', 'Clue', 'text', { max: 200, required: true }), F('nudge', 'Bigger nudge (still not the answer)', 'text', { max: 200 }),
     ] },
     plutoguide: { single: true, note: 'Pluto as the site guide: whether he answers questions, the suggested questions he offers, and a short note he shows first (like \u201cSubathon this Saturday!\u201d).', fields: [
       F('on', 'Pluto answers questions', 'select', { options: [['true', 'On'], ['false', 'Off']] }), F('prompts', 'Suggested questions (one per line, up to 8; leave empty for his usual ones)', 'textarea', { max: 600 }),
@@ -616,7 +622,7 @@
       F('reason', 'Why it’s pinned (optional, e.g. Clip of the Month)', 'text', { max: 120 }), F('until', 'Unpin after', 'date'),
     ] },
   };
-  const WRAP = { watching: 'watching', approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight' };
+  const WRAP = { watching: 'watching', approved: 'approved', newyear: 'goals', advent: 'notes', backlog: 'backlog', gear: 'gear', quotes: 'quotes', lore: 'entries', verdicts: 'verdicts', crew: 'crew', pinned: 'pinned', pricing: 'pricing', sponsors: 'sponsors', casting: 'casting', faq: 'faq', builder: 'builder', garage: 'garage', captions: 'captions', collabs: 'collabs', meets: 'meets', updates: 'updates', dyno: 'dyno', spotlight: 'spotlight', plutoqa: 'answers', plutoguide: 'guide', plutohints: 'hints' };
   let kind = 'pinned', items = [], dirty = false;
   const fieldHtml = (f, v, i) => {
     const id = `c-${i}-${f.key}`, val = f.type === 'links' ? (v || []).map(l => `${l.label} | ${l.url}`).join('\n') : (v ?? '');

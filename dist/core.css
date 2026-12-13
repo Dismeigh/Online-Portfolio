@@ -830,6 +830,7 @@ html.search-open{ overflow: hidden; }
 .footer-visitor .odo{ display: inline-flex; gap: 2px; padding: 3px; background: #0b0908; border: 2px solid var(--paper-dim); }
 .footer-visitor .odo b{ min-width: 1.15em; padding: 0.1em 0.15em; background: linear-gradient(#2a241f, #14110f 50%, #2a241f); color: var(--paper); font-family: var(--display); font-weight: 400; font-size: 1.05rem; line-height: 1.2; text-align: center; }
 .footer-visitor .odo b:last-child{ color: var(--mustard); }
+.footer-stat-note{ flex-basis: 100%; text-align: center; font-size: 0.78rem; color: var(--paper-dim); }
 .sr-only{ position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .verdicts{ scroll-margin-top: 5rem; }
 .verdict-pips i.on{ background: var(--mustard); }
@@ -1337,3 +1338,4 @@ input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }
 .pg-answer p{ margin: 0 0 0.4rem; }
 .pg-thinking{ font-family: var(--typed); opacity: 0.75; }
 .pg-links{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
+.sig-item.is-pinned{ border-left-color: var(--mustard); }

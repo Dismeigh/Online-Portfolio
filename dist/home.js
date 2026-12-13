@@ -1422,3 +1422,14 @@ if (!window.__dismeighErrors) {
   }).catch(() => {});
 })();
 
+// The Signal: the latest few things happening across the channel, work, voice, the car (lib/signal.js)
+(() => {
+  const sec = document.getElementById('signal'), ol = document.getElementById('sig-home');
+  if (!sec || !ol) return;
+  fetch('/api/signal?home=1').then(r => (r.ok ? r.json() : null)).then(d => {
+    const items = d?.items || []; if (!items.length) return;
+    ol.replaceChildren(...items.map(window.dismeighSignalItem || (() => document.createElement('li'))));
+    sec.hidden = false;
+  }).catch(() => {});
+})();
+

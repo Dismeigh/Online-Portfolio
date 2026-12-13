@@ -7,7 +7,7 @@
 .dash-card h2 { margin: 0 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; }
 .dash-card label { display: block; margin: 0.8rem 0 0.3rem; font-weight: 600; }
 .dash-card label span { font-weight: 400; color: var(--paper-dim); }
-.dash-card input:not([type="checkbox"]) { width: 100%; min-height: 2.9rem; padding: 0.5rem 0.75rem; border: 2px solid var(--paper-dim); background: var(--ink); color: var(--paper); font: 16px var(--body); box-sizing: border-box; }
+.dash-card input:not([type="checkbox"]):not([type="radio"]) { width: 100%; min-height: 2.9rem; padding: 0.5rem 0.75rem; border: 2px solid var(--paper-dim); background: var(--ink); color: var(--paper); font: 16px var(--body); box-sizing: border-box; }
 .dash-card input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 .dash-two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 .dash-card .dash-check { display: flex; gap: 0.6rem; align-items: flex-start; font-weight: 400; }
@@ -729,3 +729,15 @@
 
 .tl-preview { max-width: 36rem; margin: 0.6rem 0 1rem; border: 3px solid var(--paper); background: #000; }
 .tl-preview video, .tl-preview img { display: block; width: 100%; height: auto; }
+
+.ods-kinds { border: 1px solid var(--line, #3a322b); padding: 0.5rem 0.8rem; margin: 0.6rem 0; display: grid; gap: 0.2rem; }
+.ods-preview { margin: 0.4rem 0 0.8rem; padding: 0.6rem; background: #0b0908; }
+.ods-preview .footer-visitor .odo b { display: inline-block; min-width: 1.15em; padding: 0.1em 0.15em; background: #1d1915; text-align: center; font-family: monospace; }
+
+.dash-linkbtn { padding: 0; border: 0; background: none; color: var(--mustard, #e3a92b); font: inherit; text-decoration: underline; cursor: pointer; }
+.jy-pages-row { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.dash-row.is-dim { opacity: 0.6; }
+.ods-radio { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding: 0.3rem 0; cursor: pointer; }
+.ods-radio input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--gold, #e0a82e); flex: none; }
+.ods-radio:has(input:disabled) { opacity: 0.6; cursor: default; }
+.ods-radio:focus-within { outline: 2px solid var(--paper, #efe6d2); outline-offset: 2px; }

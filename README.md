@@ -92,3 +92,16 @@ force or turn off holiday looks), Logins (last 90 days of logins and failed trie
   (Content tab → Intro trailer). Poster, captions (WebVTT) and transcript supported; nothing loads until play.
   Settings in `site_settings` (`trailer`, `trailer:vtt`), files in R2 under `public/trailer/` (`lib/trailer.js`).
   How to make the trailer: [docs/intro-trailer-production.md](docs/intro-trailer-production.md).
+- **The Signal** (`/signal/`, homepage section, Ship map board): one feed. Your What's New posts (Content tab →
+  What's new, now with category, pin, draft and a future date for scheduling) plus automatic entries from YouTube,
+  finished streams, Journey chapters, the current event and game nights (`lib/signal.js`). Content tab → The Signal
+  switches sources off, hides single entries or whole categories, and sets how many show on the homepage (a mix: at
+  most 2 per category). Drafts and future posts are never public. APIs: `/api/signal`, `/api/admin/signal`.
+- **Footer odometer**: shows a real creator statistic instead of the visitor count (Site tab → Creator statistic):
+  days since the channel began, streams on the schedule, or hours/streams tracked live (`lib/creatorstat.js`,
+  `/api/creatorstat`). The visitor total is still counted, privately: it only shows in that dashboard card.
+- **Journey extras**: subtitles, scheduled chapters ("Publish on", hidden until that day), and a "From the archives"
+  section with Flight jacket patches and Rewind years.
+- **Pluto's secret hints**: "Give me a hint" gets a clue for a secret this visitor hasn't found (read from their own
+  browser), "bigger hint" a nudge, never the answer (Content tab → Pluto the guide → Secret hints). "What should I
+  explore next?" suggests a deck they haven't visited. What's new answers come from The Signal.

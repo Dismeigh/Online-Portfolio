@@ -8,5 +8,7 @@ export async function onRequestGet({ request, env, params }) {
   // The gear list stays private while the Gear page is switched off (the dashboard preview reads it from the admin API)
   if (name === 'gear' && !(env.ARCADE && await gearOn(env.ARCADE).catch(() => false))) return new Response('Not found', { status: 404 });
   const { saved, ...data } = await readContent(env, name, new URL(request.url).origin);
+  // What's New / The Signal: drafts and posts dated in the future stay private until their day comes
+  if (name === 'updates' && Array.isArray(data.updates)) { const { postLive } = await import('../../../lib/signal.js'); data.updates = data.updates.filter(u => postLive(u)).map(({ draft, ...u }) => u); }
   return Response.json(data, { headers: { 'Cache-Control': 'public, max-age=30' } });
 }

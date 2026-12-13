@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=61013e6098"><link rel="stylesheet" href="/css/dashboard.css?v=d3c8b4da76">
-  <link rel="stylesheet" href="/dashboard.css?v=58">
+  <link rel="stylesheet" href="/core.css?v=19656d9447"><link rel="stylesheet" href="/css/dashboard.css?v=d3c8b4da76">
+  <link rel="stylesheet" href="/dashboard.css?v=59">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -272,7 +272,7 @@
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="pinned" aria-pressed="true">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button><button type="button" data-content="approved">Pluto approved</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="watching">Currently watching</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button><button type="button" data-content="casting">Voice casting sheet</button></div></div>
-            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-4">Pluto the guide</p><div class="dash-sub" role="group" aria-labelledby="cp-4"><button type="button" data-content="plutoqa">His answers</button><button type="button" data-content="plutoguide">Guide settings</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-4">Pluto the guide</p><div class="dash-sub" role="group" aria-labelledby="cp-4"><button type="button" data-content="plutoqa">His answers</button><button type="button" data-content="plutohints">Secret hints</button><button type="button" data-content="plutoguide">Guide settings</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
           </div>
           <p class="dash-note" id="content-note"></p>
@@ -286,6 +286,20 @@
             <span class="dash-msg" id="content-msg" role="status"></span>
           </div>
         </section>
+        <section class="dash-card" aria-labelledby="sgn-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Home page &middot; /signal/ &middot; Ship map board</p><h2 id="sgn-h">The Signal</h2></div><a class="dash-link" href="/signal/" target="_blank" rel="noopener">Open /signal/</a></div>
+          <p class="dash-note">One feed for everything: your <button type="button" class="dash-linkbtn" id="sgn-write">What&rsquo;s new posts</button> (with categories, pins, drafts and scheduled dates) plus automatic entries from the site. The Ship map&rsquo;s notice board shows your posts too, so you never write the same thing twice.</p>
+          <form class="dash-form" id="sgn-form">
+            <fieldset class="ods-kinds"><legend>Automatic entries</legend><div id="sgn-sources"></div></fieldset>
+            <label for="sgn-home">How many on the home page</label><select id="sgn-home"><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+            <fieldset class="ods-kinds"><legend>Hide whole categories</legend><div id="sgn-cats" class="jy-pages-row"></div></fieldset>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button></div>
+          </form>
+          <h3 class="dash-h3">What&rsquo;s on it now</h3>
+          <p class="dash-hint">Including drafts, scheduled posts and anything you&rsquo;ve hidden (marked). Hide any automatic entry you don&rsquo;t want shown.</p>
+          <ul class="dash-list" id="sgn-list"><li class="dash-empty">Loading&hellip;</li></ul>
+          <p class="dash-msg" id="sgn-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="jy-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">/journey/ &middot; your story as episodes</p><h2 id="jy-h">The Journey So Far</h2></div><a class="dash-link" href="/journey/?preview=1" target="_blank" rel="noopener">Preview (with drafts)</a></div>
           <p class="dash-note">Each milestone becomes a session (SESSION 001, 002&hellip;) in the order below. Drafts stay here until you publish them. Featured ones (up to 3) also show on the home page. If you don&rsquo;t know the exact date, write what you know (&ldquo;Summer 2021&rdquo;, &ldquo;Around 2019&rdquo;) or leave it blank.</p>
@@ -296,6 +310,7 @@
             <h3 class="dash-h3" id="jy-form-h">New milestone</h3>
             <input type="hidden" id="jy-id">
             <label for="jy-title">Title</label><input id="jy-title" maxlength="90" required placeholder="Where It All Began">
+            <label for="jy-subtitle">Subtitle <span class="dash-meta">(optional)</span></label><input id="jy-subtitle" maxlength="120">
             <div class="jy-row">
               <div><label for="jy-when">When <span class="dash-meta">(as it should show)</span></label><input id="jy-when" maxlength="40" placeholder="June 10, 2021 or Summer 2021"></div>
               <div><label for="jy-sortdate">Date for ordering <span class="dash-meta">(optional: 2021, 2021-06 or 2021-06-10)</span></label><input id="jy-sortdate" maxlength="10" pattern="\d{4}(-\d{2}(-\d{2})?)?" placeholder="2021-06"></div>
@@ -318,6 +333,7 @@
             </div>
             <label class="dash-check"><input type="checkbox" id="jy-featured"> Feature it on the home page</label>
             <label class="dash-check"><input type="checkbox" id="jy-published"> Published (visitors can see it)</label>
+            <label for="jy-publishon">Publish on <span class="dash-meta">(optional: a published milestone waits until this day)</span></label><input id="jy-publishon" type="date">
             <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save milestone</button><button type="button" class="dash-btn dash-btn-ghost" id="jy-cancel">Close</button></div>
             <div class="jy-media" id="jy-media" hidden>
               <h3 class="dash-h3">Pictures <span class="dash-meta">(up to 6; the first is the big one)</span></h3>
@@ -1114,6 +1130,23 @@
           <div id="b-queue"></div>
           <label class="dash-check-line"><input type="checkbox" id="b-live"> <span>Show a red &ldquo;Live now&rdquo; strip on every page while I&rsquo;m streaming <small>(the home page already has its On Air bar)</small></span></label>
         </section>
+        <section class="dash-card" aria-labelledby="ods-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Footer &middot; the little odometer</p><h2 id="ods-h">Creator statistic</h2></div></div>
+          <p class="dash-note">The footer odometer used to show how many people visited. That number is private now (it&rsquo;s below, just for you). Pick what visitors see instead. Only real numbers show: if one isn&rsquo;t available, the odometer hides.</p>
+          <div class="ods-preview" id="ods-preview" aria-live="polite"></div>
+          <form class="dash-form" id="ods-form">
+            <label class="dash-check"><input type="checkbox" id="ods-on"> Show the odometer</label>
+            <fieldset class="ods-kinds"><legend>What it counts</legend><div id="ods-kinds"></div></fieldset>
+            <div class="jy-row">
+              <div><label for="ods-label">Label <span class="dash-meta">(optional; leave empty for the usual words)</span></label><input id="ods-label" maxlength="40"></div>
+              <div><label for="ods-start">Start date <span class="dash-meta">(for &ldquo;days since&rdquo; and the schedule count)</span></label><input id="ods-start" type="date"></div>
+              <div><label for="ods-place">Where</label><select id="ods-place"><option value="all">Every page&rsquo;s footer</option><option value="home">Home page footer only</option></select></div>
+            </div>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button></div>
+          </form>
+          <p class="dash-meta" id="ods-visitors"></p>
+          <p class="dash-msg" id="ods-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="sch-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">Set it and forget it</p><h2 id="sch-h">Scheduled changes</h2></div><span class="dash-chip"><span id="sch-chip">&hellip;</span></span></div>
           <p class="dash-note">Switch things on or off by themselves at a set time, like a weekend banner, maintenance mode for an evening, or a giveaway that opens Friday at 6 PM. Each one runs on the first visit to the site after its time (usually within a minute or two), and you get a phone alert when it does.</p>
@@ -1454,7 +1487,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=133" defer></script>
+  <script src="/dashboard.js?v=134" defer></script>
 <!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

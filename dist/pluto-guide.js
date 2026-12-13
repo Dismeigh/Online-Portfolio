@@ -13,7 +13,7 @@
   const get = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const cache = {};
   const data = name => (cache[name] ||= get({ live: '/api/live', schedule: '/api/schedule', games: '/api/games', journey: '/api/journey', updates: '/api/content/updates',
-    qa: '/api/content/plutoqa', guide: '/api/content/plutoguide', verdicts: '/api/content/verdicts' }[name]));
+    qa: '/api/content/plutoqa', guide: '/api/content/plutoguide', verdicts: '/api/content/verdicts', hints: '/api/content/plutohints', signal: '/api/signal' }[name]));
   const DISCORD = 'https://discord.gg/ttKfZbHnsj', TWITCH = 'https://www.twitch.tv/dismeigh';
   const when = iso => new Date(iso).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const norm = t => ` ${String(t ?? '').toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' &.-]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
@@ -24,7 +24,37 @@
   // ---------- built-in answers (facts only from the site itself) ----------
   const A = (say, ...links) => ({ say, links: links.filter(Boolean) });
   const L = (label, href) => ({ label, href });
+  // Secrets found and decks walked, as this browser remembers them (the same lists the site already keeps)
+  const stored = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+  let lastHint = null;
+  const EXPLORE = [
+    ['/journey/', 'The Journey So Far', 'the whole story, one session at a time'], ['/lore/', 'Channel Lore', 'every inside joke, explained'],
+    ['/garage/', 'the Garage', 'the Sojourn ST and its build sheet'], ['/voice/', 'Voice work', 'the voice acting side'],
+    ['/work/', 'Work', 'websites and Discord servers he builds'], ['/arcade/', 'the Arcade', 'a game with a weekly leaderboard'],
+    ['/dispatch/', 'The Dispatch', 'the ship\u2019s monthly newspaper'], ['/ghosts/', 'the Ghost tracker', 'every Phasmophobia hunt, with chat\u2019s guesses'],
+    ['/shelf/', 'Dismeigh\u2019s Shelf', 'favorite games, anime and music'], ['/crew/', 'the Crew', 'the people around the channel'],
+    ['/mail/', 'Crew mail', 'the guestbook and Ask the Captain'], ['/patches/', 'the Flight jacket', 'a patch for every milestone'],
+    ['/signal/', 'The Signal', 'everything happening aboard'], ['/cat/', 'my diary', 'my thoughts on every stream'],
+  ];
   const INTENTS = [
+    { re: /\b(bigger|more|another|harder|better) (hint|clue|nudge)|\bnudge\b|still stuck|^more$/, when: () => !!lastHint, go: async () => {
+      const h = lastHint; lastHint = null;
+      return A(h.nudge ? `Fine. Bigger nudge: ${h.nudge}` : 'That\u2019s all I\u2019ve got for that one. The Secret hints page has the big hints.', L('Secret hints', '/secrets/'));
+    } },
+    { re: /\b(hints?|clues?|secrets?|easter eggs?|stuck)\b/, go: async () => {
+      const found = new Set(stored('dismeigh-secrets')), all = (await data('hints'))?.hints || [];
+      const left = all.filter(h => !found.has(h.id));
+      if (!all.length) return A('My lips are sealed. Mostly because I\u2019m a cat.', L('Secret hints', '/secrets/'));
+      if (!left.length) return A(`You found all ${found.size} secrets already. I\u2019m impressed. Slightly.`, L('Your bounty license', '/secrets/'));
+      lastHint = pick(left);
+      return A(`Psst. ${lastHint.clue} (Ask me for a bigger hint if you\u2019re stuck. ${left.length} secret${left.length === 1 ? '' : 's'} left for you.)`, L('All the secret hints', '/secrets/'));
+    } },
+    { re: /explore next|what (should|can) i (see|do|explore|check out|look at)|where (should|do|can) i go|what else|recommend|suggest|i'?m new|first time/, go: async () => {
+      const seen = new Set(stored('dismeigh-explored'));
+      const fresh = EXPLORE.filter(([href]) => !seen.has(href) && href !== location.pathname);
+      const [href, name, why] = pick(fresh.length ? fresh : EXPLORE.filter(([h]) => h !== location.pathname));
+      return A(`${fresh.length ? 'You haven\u2019t been to' : 'Go back to'} ${name} yet: ${why}. ${pick(['Go on. I\u2019ll wait here.', 'I\u2019d go myself, but I\u2019m busy napping.', 'Trust the cat.'])}`, L(`Go to ${name}`, href), L('Ship map', '/map/'));
+    } },
     { re: /\b(are|is) (he|dismeigh|the captain) (live|on|streaming)|live (right )?now|streaming (right )?now|on air/, go: async () => {
       const l = await data('live');
       if (l?.live) return A(`He's live right now${l.game ? `, playing ${l.game}` : ''}. Go! I'll guard the couch.`, L('Watch on Twitch', TWITCH));
@@ -56,9 +86,10 @@
       if (last) return A(`The latest chapter: Session ${String(last.session).padStart(3, '0')}, “${last.title}”${last.when ? ` (${last.when})` : ''}. The whole story is in the archive.`, L('The Journey So Far', '/journey/'), L('What’s new', '/map/#new'));
       return A('He keeps busy with streams, voice work and building websites. The newest changes to the ship are on the map.', L('What’s new', '/map/#new'), L('His work', '/work/'));
     } },
-    { re: /what'?s new|new on|updates?|changed|latest/, go: async () => {
-      const u = (await data('updates'))?.updates?.[0];
-      return u ? A(`Newest aboard: ${u.title}. ${u.text || ''}`.trim(), L('All the news', '/map/#new')) : A('Nothing new I can tell you about. Check the map, I keep losing it.', L('Ship map', '/map/'));
+    { re: /what'?s new|new on|updates?|changed|latest|news/, go: async () => {
+      const it = (await data('signal'))?.items?.[0];
+      const link = it && (/^\/(?!\/)/.test(it.link) || /^https:\/\//.test(it.link)) ? L(it.label || 'Take a look', it.link) : null;
+      return it ? A(`Newest on The Signal: ${it.title}. ${it.text || ''}`.trim(), link, L('Everything on The Signal', '/signal/')) : A('Nothing new I can tell you about. Check the map, I keep losing it.', L('Ship map', '/map/'));
     } },
     { re: /who (is|are) (dismeigh|he|the captain|you'?re? owner)|about (dismeigh|him)|tell me about (dismeigh|him)|who'?s dismeigh|what does (he|dismeigh) do|content|kind of (stream|content)/, go: async () => A('Dismeigh is the captain of this ship: a streamer and VTuber on Twitch who also does voice acting and builds websites and Discord servers. Mostly he yells at ghosts. I keep him humble.', L('New here? Start here', '/guide/'), L('The Journey So Far', '/journey/')) },
     { re: /who are you|your name|are you a cat|pluto/, go: async () => A('Pluto. Ship’s cat, unofficial navigator, professional napper. I keep a diary, if you’re into that.', L('Read my diary', '/cat/')) },
@@ -92,7 +123,7 @@
       .filter(x => x.score > 0).sort((x, y) => y.score - x.score)[0];
     if (own) { const l = linkOf(own.a.link); return A(pick(own.a.say.split('\n')), l); }
     // 2. built-in
-    for (const it of INTENTS) if (it.re.test(n)) { try { return await it.go(); } catch { break; } }
+    for (const it of INTENTS) if ((!it.when || it.when()) && it.re.test(n)) { try { return await it.go(); } catch { break; } }
     // 3. never invent
     return A(FALLBACK(), L('Ask the Captain', '/mail/#ask'), L(`Search the site`, '#search'), L('Ship map', '/map/'));
   }
@@ -104,12 +135,14 @@
     '/voice/': ['What voice acting has he done?', 'Can I hire him?'],
     '/casting/': ['What voice acting has he done?', 'Can I hire him?'],
     '/work/': ['Does he build websites?', 'Can I hire him?'],
-    '/journey/': ['What projects is he working on?', 'Surprise me'],
+    '/journey/': ['What projects is he working on?', 'What should I explore next?'],
+    '/secrets/': ['Give me a hint', 'Give me a bigger hint'],
+    '/map/': ['What should I explore next?', 'Give me a hint'],
     '/games/': ['What games does he play?', 'When’s the next stream?'],
     '/shelf/': ['What games does he play?', 'Surprise me'],
     '/ghosts/': ['Is he live right now?', 'When’s the next stream?'],
   };
-  const DEFAULT_PROMPTS = ['Who is Dismeigh?', 'Is he live right now?', 'When’s the next stream?', 'Can I hire him?', 'Where’s the Discord?', 'What’s new aboard?', 'Surprise me'];
+  const DEFAULT_PROMPTS = ['Who is Dismeigh?', 'Is he live right now?', 'When\u2019s the next stream?', 'Can I hire him?', 'What should I explore next?', 'Give me a hint', 'What\u2019s new aboard?', 'Surprise me'];
 
   // ---------- the panel inside Pluto's speech bubble ----------
   async function open(box, { back }) {

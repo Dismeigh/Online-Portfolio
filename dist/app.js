@@ -524,7 +524,7 @@ if (!window.__dismeighErrors) {
     let guideLoad = null;
     async function openGuide() {
       clearTimeout(say.t); bub.replaceChildren(Object.assign(document.createElement('p'), { className: 'cat-name', textContent: 'Ask Pluto' }), Object.assign(document.createElement('p'), { textContent: 'Waking up\u2026' })); bub.hidden = false;
-      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=2'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
       try { await guideLoad; window.plutoGuide.open(bub, { back: () => say() }); }
       catch { guideLoad = null; bub.lastChild.textContent = 'Pluto couldn\u2019t wake up. Try again in a moment.'; }
     }
@@ -1099,39 +1099,26 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     });
   }
 
-  // Retro visitor counter: how many people have visited the site so far, odometer style (functions/api/visits.js)
+  // Footer odometer: a creator statistic Dismeigh picks in the dashboard (days since the channel began, streams,
+  // hours live...; lib/creatorstat.js). Visitors are still counted once each, privately (functions/api/visits.js),
+  // but the total isn't shown publicly any more.
   if (footer) {
     const KEY = 'dismeigh-visitor';
-    const show = n => {
-      if (!Number.isInteger(n) || n < 1) return;
-      const digits = String(n).padStart(6, '0');
-      const p = document.createElement('p');
-      p.className = 'footer-visitor';
-      p.innerHTML = `<span class="odo" aria-hidden="true">${[...digits].map(d => `<b>${d}</b>`).join('')}</span> <span>visitors so far</span><span class="sr-only">: ${n.toLocaleString('en-US')} people have visited</span>`;
+    let counted = null; try { counted = localStorage.getItem(KEY); } catch {}
+    if (!counted) fetch('/api/visits', { method: 'POST' }).then(r => { if (r.ok) { try { localStorage.setItem(KEY, '1'); } catch {} } }).catch(() => {});
+    fetch('/api/creatorstat').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d?.on || !Number.isInteger(d.value) || d.value < 0) return;
+      if (d.placement === 'home' && location.pathname !== '/') return;
+      const digits = String(d.value).padStart(5, '0');
+      const p = document.createElement('p'); p.className = 'footer-visitor footer-stat';
+      const odo = document.createElement('span'); odo.className = 'odo'; odo.setAttribute('aria-hidden', 'true');
+      for (const ch of digits) odo.append(Object.assign(document.createElement('b'), { textContent: ch }));
+      const label = Object.assign(document.createElement('span'), { textContent: ` ${d.label}` });
+      const sr = Object.assign(document.createElement('span'), { className: 'sr-only', textContent: `: ${d.value.toLocaleString('en-US')} ${d.label}` });
+      p.append(odo, label, sr);
+      if (d.note) p.append(Object.assign(document.createElement('small'), { className: 'footer-stat-note', textContent: d.note }));
       const brand = footer.querySelector('.footer-brand');
       brand ? brand.before(p) : footer.append(p);
-    };
-    let saved = null;
-    try { saved = Number(localStorage.getItem(KEY)) || null; } catch {}
-    // First visit: count this visitor once. After that: just read the total.
-    (saved ? fetch('/api/visits') : fetch('/api/visits', { method: 'POST' })).then(r => (r.ok ? r.json() : null)).then(d => {
-      if (!d) return;
-      if (d.n) { try { localStorage.setItem(KEY, String(d.n)); } catch {} }
-      show(Math.max(d.total || 0, d.n || 0, saved || 0));
-      // Visitor milestone (1,000 visitors and so on): gold odometer and a strip across the top for a day
-      const m = d.milestone; if (!m || !Number.isInteger(m.n)) return;
-      footer.querySelector('.footer-visitor')?.classList.add('is-milestone');
-      const key = `dm-milestone-${m.n}`; let shut = false; try { shut = localStorage.getItem(key) === '1'; } catch {}
-      if (shut || /^\/(dashboard|overlay|booth)/.test(location.pathname)) return;
-      const me = d.n === m.n && !saved;
-      const strip = document.createElement('div'); strip.className = 'site-banner is-party is-milestone'; strip.setAttribute('role', 'note');
-      const p = document.createElement('p');
-      p.textContent = me ? `\ud83c\udf89 You\u2019re visitor #${m.n.toLocaleString('en-US')}! You just hit the milestone. Welcome aboard!` : `\ud83c\udf89 We just hit ${m.n.toLocaleString('en-US')} visitors! Thanks for being part of the crew.`;
-      const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.innerHTML = '&times;';
-      strip.append(p, x);
-      const nav = document.querySelector('.site-nav');
-      if (nav) { nav.prepend(strip); nav.classList.add('has-banner'); } else { strip.classList.add('is-loose'); document.body.prepend(strip); }
-      x.addEventListener('click', () => { strip.remove(); try { localStorage.setItem(key, '1'); } catch {} if (nav) nav.classList.toggle('has-banner', !!nav.querySelector('.site-banner:not([hidden])')); });
     }).catch(() => {});
   }
 
@@ -1236,6 +1223,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],
     ['Press kit', '/press/', 'Page', 'Bios, images, colors and links for events and collabs.', 'press kit media kit bio logo avatar colors fonts collab event feature contact'],
     ['Get the app', '/install/', 'Page', 'Add the site to your phone or computer as an app.', 'install app home screen download'],
+    ['The Signal', '/signal/', 'Page', 'What\u2019s happening across the ship: streams, videos, voice work, the Garage, community and site upgrades.', 'signal news updates whats new what\'s new announcements activity feed latest'],
     ['The Journey So Far', '/journey/', 'Page', 'Dismeigh\u2019s story, told one session at a time: streaming, VTubing, voice acting, development and more.', 'journey story timeline history milestones sessions about biography began beginning'],
     ['Ask Pluto', '#ask-pluto', 'Setting', 'Ask Pluto, the ship\u2019s cat, about Dismeigh and the site.', 'ask pluto help guide question questions cat assistant who is dismeigh'],
   ].map(([title, url, kind, text, words]) => ({ title, url, kind, text, words }));

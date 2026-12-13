@@ -2618,3 +2618,76 @@ test('Intro trailer: hidden until a real video is added and switched on; uploads
   await A.post('/api/admin/trailer', { action: 'remove', what: 'poster' });
   assert.deepEqual((await S.visitor(240).get('/api/trailer')).json, { on: false });
 });
+
+test('Footer odometer: visitor totals are private; a real creator statistic shows instead', async () => {
+  const v = S.visitor(250);
+  const post = await v.post('/api/visits', {});
+  assert.equal(post.status, 200); assert.deepEqual(post.json, { ok: true }, 'no visitor number in the public answer');
+  assert.deepEqual((await v.get('/api/visits')).json, {}, 'no total publicly');
+  let s = (await v.get('/api/creatorstat')).json;
+  assert.equal(s.on, true); assert.match(s.label, /days since the channel began/); assert.ok(s.value > 2000 && s.value < 20000);
+  assert.equal(s.note, '', 'no repeated date: the footer already says Est. June 10, 2021');
+  // tracked numbers hide when there's no data, never estimated
+  let d = await A.post('/api/admin/creatorstat', { on: true, kind: 'hours', label: '<b>Hours</b> on air' });
+  assert.equal(d.status, 200); assert.equal(typeof d.json.visitors, 'number', 'the dashboard sees the private total');
+  const tracked = await S.db.prepare('SELECT COUNT(*) AS n FROM stream_stats').first().catch(() => ({ n: 0 }));
+  s = (await v.get('/api/creatorstat')).json;
+  if (tracked?.n) { assert.equal(s.on, true); assert.ok(!/[<>]/.test(s.label)); assert.match(s.note, /Tracked live/); }
+  else assert.deepEqual(s, { on: false });
+  await A.post('/api/admin/creatorstat', { on: false });
+  assert.deepEqual((await v.get('/api/creatorstat')).json, { on: false });
+  assert.equal((await S.visitor(251).post('/api/admin/creatorstat', { on: true })).status, 401);
+  await A.post('/api/admin/creatorstat', { on: true, kind: 'days', start: '2021-06-10', placement: 'all' });
+});
+
+test('The Signal: one feed with What’s New; drafts and scheduled posts stay private; sources and hiding work', async () => {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const future = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(Date.now() + 5 * 86400000));
+  const save = await A.post('/api/admin/content', { key: 'updates', data: [
+    { date: today, title: 'Pluto learned a few new tricks', text: 'Ask him things.', cat: 'website', pinned: true },
+    { date: today, title: 'Secret draft post', cat: 'voice', draft: true },
+    { date: future, title: 'Future scheduled post', cat: 'automotive' },
+    { date: '2026-01-05', title: 'Old garage note', cat: 'automotive', link: '/garage/', label: 'See the car' },
+  ] });
+  assert.equal(save.status, 200);
+  const v = S.visitor(260);
+  const upd = (await v.get('/api/content/updates')).json.updates.map(u => u.title);
+  assert.deepEqual(upd.sort(), ['Old garage note', 'Pluto learned a few new tricks'], 'notice board: no drafts, nothing from the future');
+  assert.ok(!JSON.stringify((await v.get('/api/content/updates')).json).includes('"draft"'));
+  await S.db.prepare("INSERT INTO stream_stats (day, title, minutes, created) VALUES (?, 'Ghost night', 150, ?)").bind(today, Date.now()).run();
+  let feed = (await v.get('/api/signal')).json.items;
+  assert.equal(feed[0].title, 'Pluto learned a few new tricks', 'pinned first'); assert.equal(feed[0].pinned, true);
+  assert.ok(feed.some(i => i.title === 'Stream: Ghost night' && i.source === 'auto' && /2.5 hours/.test(i.text)));
+  assert.ok(!feed.some(i => /Secret draft|Future scheduled/.test(i.title)));
+  assert.ok(feed.find(i => i.title === 'Old garage note').link === '/garage/');
+  assert.equal((await v.get('/api/signal?cat=automotive')).json.items.every(i => i.cat === 'automotive'), true);
+  // dashboard: sees drafts and scheduled (marked); can hide one automatic entry, switch a source off, set the count
+  const adm = await A.get('/api/admin/signal');
+  assert.equal(adm.json.items.find(i => i.title === 'Secret draft post').state, 'draft');
+  assert.equal(adm.json.items.find(i => i.title === 'Future scheduled post').state, 'scheduled');
+  const st = adm.json.items.find(i => i.title === 'Stream: Ghost night');
+  await A.post('/api/admin/signal', { action: 'hide', id: st.id });
+  assert.ok(!(await v.get('/api/signal')).json.items.some(i => i.id === st.id));
+  await A.post('/api/admin/signal', { action: 'unhide', id: st.id });
+  await A.post('/api/admin/signal', { action: 'settings', sources: { streams: false }, home: 3, hideCats: ['website'] });
+  feed = (await v.get('/api/signal')).json.items;
+  assert.ok(!feed.some(i => i.source === 'auto' && i.cat === 'streaming')); assert.ok(!feed.some(i => i.cat === 'website'));
+  assert.ok((await v.get('/api/signal?home=1')).json.items.length <= 3);
+  assert.equal((await S.visitor(261).post('/api/admin/signal', { action: 'settings', home: 5 })).status, 401);
+  // a scheduled Journey chapter stays out until its day
+  const j = await A.post('/api/admin/journey', { action: 'save', title: 'Later chapter', published: true, publishOn: future, category: 'voice' });
+  assert.ok(!(await v.get('/api/journey')).json.sessions.some(s => s.title === 'Later chapter'));
+  assert.equal(j.json.items.find(i => i.title === 'Later chapter').scheduled, true);
+  await A.post('/api/admin/journey', { action: 'delete', id: j.json.id });
+  await A.post('/api/admin/signal', { action: 'settings', sources: { streams: true }, home: 4, hideCats: [] });
+  await S.db.prepare("DELETE FROM stream_stats WHERE title = 'Ghost night'").run();
+  // the homepage gets a mix: a pile of garage notes can't crowd out everything else
+  await A.post('/api/admin/content', { key: 'updates', data: [
+    ...[1, 2, 3, 4, 5].map(d => ({ date: `2026-02-0${d}`, title: `Garage note ${d}`, cat: 'automotive' })),
+    { date: '2026-01-02', title: 'Older voice news', cat: 'voice' },
+  ] });
+  const home = (await v.get('/api/signal?home=1')).json.items;
+  assert.ok(home.filter(i => i.cat === 'automotive').length <= 2, 'homepage is not crowded by one category');
+  assert.ok(new Set(home.map(i => i.cat)).size >= 2, 'homepage shows a mix');
+  await A.post('/api/admin/content', { key: 'updates', data: [] });
+});

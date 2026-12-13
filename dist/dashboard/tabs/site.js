@@ -316,7 +316,23 @@
     if (del && confirm('Delete this automation?')) auSend({ action: 'delete', id: Number(del.dataset.auDel) }, 'Deleted.');
   });
 
+
+  // ---------- Footer creator statistic (lib/creatorstat.js) ----------
+  function odsDraw(d) {
+    const s = d.settings;
+    $('ods-on').checked = s.on; $('ods-label').value = s.label || ''; $('ods-start').value = s.start || ''; $('ods-place').value = s.placement || 'all';
+    $('ods-kinds').innerHTML = Object.entries(d.kinds).map(([k, name]) => { const p = d.previews[k]; return `<label class="ods-radio"><input type="radio" name="ods-kind" value="${esc(k)}" ${k === s.kind ? 'checked' : ''} ${p?.on ? '' : 'disabled'}> ${esc(name)} <span class="dash-meta">${p?.on ? `${p.value.toLocaleString('en-US')} ${esc(p.label)}${p.note ? ` &middot; ${esc(p.note)}` : ''}` : 'no data yet'}</span></label>`; }).join('');
+    const cur = d.previews[s.kind];
+    $('ods-preview').innerHTML = s.on && cur?.on ? `<p class="footer-visitor"><span class="odo" aria-hidden="true">${String(cur.value).padStart(5, '0').split('').map(c => `<b>${c}</b>`).join('')}</span> <span>${esc(s.label || cur.label)}</span></p>` : '<p class="dash-meta">Hidden right now.</p>';
+    $('ods-visitors').textContent = Number.isInteger(d.visitors) ? `Private: ${d.visitors.toLocaleString('en-US')} visitors counted so far (only you see this).` : '';
+  }
+  $('ods-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { data } = await api('creatorstat', { on: $('ods-on').checked, kind: document.querySelector('input[name="ods-kind"]:checked')?.value, label: $('ods-label').value, start: $('ods-start').value, placement: $('ods-place').value });
+    if (data.error) return flash($('ods-msg'), data.error); odsDraw(data); flash($('ods-msg'), 'Saved. The footer updates within 10 minutes.');
+  });
   loaders.site = async () => {
+    api('creatorstat').then(r => { if (r.status === 200) odsDraw(r.data); }).catch(() => {});
     loadScheduled(); loadAuto();
     loadDebut(); loadVitals(); loadPluto(); loadClipSlots();
     loadErrs(); loadCsp(); loadTrash(); loadLinks();

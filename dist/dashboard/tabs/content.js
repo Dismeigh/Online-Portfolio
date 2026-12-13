@@ -57,8 +57,8 @@
     if (!$('jy-cat').options.length) $('jy-cat').innerHTML = Object.entries(d.categories).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
     if (!$('jy-pages').children.length) $('jy-pages').innerHTML = Object.entries(d.pages).map(([k, v]) => `<label class="dash-check"><input type="checkbox" value="${esc(k)}"> ${esc(v)}</label>`).join('');
     $('jy-list').innerHTML = d.items.length ? d.items.map((it, i) => `<li class="dash-row"><div class="dash-row-main">
-        <b>${it.session ? `Session ${jyNum(it.session)}` : 'Draft'} · ${esc(it.title)}</b>
-        <span class="dash-meta">${esc(it.categoryName)}${it.when ? ` · ${esc(it.when)}` : ''}${it.media.length ? ` · ${it.media.length} picture${it.media.length > 1 ? 's' : ''}` : ''}${it.featured ? ' · featured' : ''}${it.published ? '' : ' · not published'}</span></div>
+        <b>${it.session ? `Session ${jyNum(it.session)}` : it.scheduled ? 'Scheduled' : 'Draft'} · ${esc(it.title)}</b>
+        <span class="dash-meta">${esc(it.categoryName)}${it.when ? ` · ${esc(it.when)}` : ''}${it.media.length ? ` · ${it.media.length} picture${it.media.length > 1 ? 's' : ''}` : ''}${it.featured ? ' · featured' : ''}${it.published ? (it.scheduled ? ` · scheduled for ${new Date(it.publishAt).toLocaleDateString()}` : '') : ' · not published'}</span></div>
         <div class="dash-row-actions">
           <button type="button" class="dash-btn dash-small" data-jy="up" data-id="${it.id}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(it.title)} earlier">Up</button>
           <button type="button" class="dash-btn dash-small" data-jy="down" data-id="${it.id}" ${i === d.items.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(it.title)} later">Down</button>
@@ -83,7 +83,7 @@
   function jyOpen(it) {
     $('jy-form').hidden = false; $('jy-form-h').textContent = it ? `Edit: ${it.title}` : 'New milestone';
     $('jy-id').value = it ? it.id : '';
-    $('jy-title').value = it?.title || ''; $('jy-when').value = it?.when || ''; $('jy-sortdate').value = it?.sortDate || '';
+    $('jy-title').value = it?.title || ''; $('jy-subtitle').value = it?.subtitle || ''; $('jy-publishon').value = it?.publishAt ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(it.publishAt) : ''; $('jy-when').value = it?.when || ''; $('jy-sortdate').value = it?.sortDate || '';
     $('jy-cat').value = it?.category || 'personal'; $('jy-summary').value = it?.summary || ''; $('jy-story').value = it?.story || '';
     $('jy-video').value = it?.video || ''; $('jy-audio').value = it?.audio || '';
     const ls = it?.links || []; $('jy-l1l').value = ls[0]?.label || ''; $('jy-l1u').value = ls[0]?.url || ''; $('jy-l2l').value = ls[1]?.label || ''; $('jy-l2u').value = ls[1]?.url || '';
@@ -99,7 +99,7 @@
   });
   $('jy-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const body = { action: 'save', id: Number($('jy-id').value) || 0, title: $('jy-title').value, when: $('jy-when').value, sortDate: $('jy-sortdate').value, category: $('jy-cat').value,
+    const body = { action: 'save', id: Number($('jy-id').value) || 0, title: $('jy-title').value, subtitle: $('jy-subtitle').value, publishOn: $('jy-publishon').value, when: $('jy-when').value, sortDate: $('jy-sortdate').value, category: $('jy-cat').value,
       summary: $('jy-summary').value, story: $('jy-story').value, video: $('jy-video').value.trim(), audio: $('jy-audio').value.trim(),
       links: [[$('jy-l1l').value, $('jy-l1u').value], [$('jy-l2l').value, $('jy-l2u').value]].filter(([, u]) => u.trim()).map(([label, url]) => ({ label, url: url.trim() })),
       pages: [...$('jy-pages').querySelectorAll('input:checked')].map(c => c.value), featured: $('jy-featured').checked, published: $('jy-published').checked };
@@ -196,7 +196,33 @@
     if (!confirm(`Remove the trailer ${what}?${what === 'video' ? ' If there’s no YouTube link, the trailer hides again.' : ''}`)) return;
     const { data } = await api('trailer', { action: 'remove', what }); if (data.error) return flash($('tl-msg'), data.error); tlDraw(data); flash($('tl-msg'), 'Removed.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); jyLoad(); tlLoad(); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
+
+  // ---------- The Signal (lib/signal.js) ----------
+  function sgnDraw(d) {
+    const st = d.settings;
+    $('sgn-sources').innerHTML = Object.entries(d.sources).map(([k, v]) => `<label class="dash-check"><input type="checkbox" data-src="${esc(k)}" ${st.sources[k] ? 'checked' : ''}> ${esc(v)}</label>`).join('');
+    $('sgn-cats').innerHTML = Object.entries(d.categories).map(([k, v]) => `<label class="dash-check"><input type="checkbox" data-hcat="${esc(k)}" ${st.hideCats.includes(k) ? 'checked' : ''}> ${esc(v)}</label>`).join('');
+    $('sgn-home').value = String(st.home);
+    const tag = it => it.hidden ? 'hidden' : it.state === 'draft' ? 'draft' : it.state === 'scheduled' ? 'scheduled' : '';
+    $('sgn-list').innerHTML = d.items.length ? d.items.map(it => `<li class="dash-row${it.hidden || it.state !== 'published' ? ' is-dim' : ''}"><div class="dash-row-main">
+        <b>${esc(it.title)}</b><span class="dash-meta">${esc(it.catName)} · ${new Date(it.date).toLocaleDateString()} · ${it.source === 'auto' ? 'automatic' : 'your post'}${it.pinned ? ' · pinned' : ''}${tag(it) ? ` · <strong>${tag(it)}</strong>` : ''}</span></div>
+        ${it.source === 'auto' ? `<div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-sgn="${it.hidden ? 'unhide' : 'hide'}" data-id="${esc(it.id)}">${it.hidden ? 'Show' : 'Hide'}</button></div>` : ''}</li>`).join('')
+      : '<li class="dash-empty">Nothing yet. Write a What’s new post, or wait for a stream or video.</li>';
+  }
+  const sgnLoad = () => api('signal').then(r => { if (r.status === 200) sgnDraw(r.data); }).catch(() => {});
+  $('sgn-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const sources = Object.fromEntries([...$('sgn-sources').querySelectorAll('[data-src]')].map(c => [c.dataset.src, c.checked]));
+    const hideCats = [...$('sgn-cats').querySelectorAll('[data-hcat]:checked')].map(c => c.dataset.hcat);
+    const { data } = await api('signal', { action: 'settings', sources, hideCats, home: Number($('sgn-home').value) });
+    if (data.error) return flash($('sgn-msg'), data.error); sgnDraw(data); flash($('sgn-msg'), 'Saved. Visitors see it within 5 minutes.');
+  });
+  $('sgn-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-sgn]'); if (!b) return;
+    const { data } = await api('signal', { action: b.dataset.sgn, id: b.dataset.id }); if (data.error) return flash($('sgn-msg'), data.error); sgnDraw(data);
+  });
+  $('sgn-write').addEventListener('click', () => { document.querySelector('[data-content="updates"]')?.click(); $('content-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); jyLoad(); tlLoad(); sgnLoad(); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
   // Viewer suggestions (quotes and clips)
   let sugRows = [];
   function drawSug() {

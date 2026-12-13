@@ -53,7 +53,8 @@ const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '
 async function withNotices(res, ctx, path) {
   if (!/^\/map\/(index\.html)?$/.test(path) || res.status !== 200 || !(res.headers.get('Content-Type') || '').includes('text/html')) return res;
   try {
-    const list = ((await readContent(ctx.env, 'updates', new URL(ctx.request.url).origin)).updates || []).slice(0, 3);
+    const { postLive } = await import('../lib/signal.js');
+    const list = ((await readContent(ctx.env, 'updates', new URL(ctx.request.url).origin)).updates || []).filter(u => postLive(u)).slice(0, 3);
     if (!list.length) return res;
     const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
     const items = list.map(u => `<li class="new-item"><time class="new-date" datetime="${escHtml(u.date)}">${escHtml(day(u.date))}</time><h3 class="new-title">${escHtml(u.title)}</h3>${u.text ? `<p class="new-text">${escHtml(u.text)}</p>` : ''}${/^(https:\/\/|\/(?!\/))/.test(u.link || '') ? `<a class="new-link" href="${escHtml(u.link)}"${u.link.startsWith('https:') ? ' target="_blank" rel="noopener noreferrer"' : ''}>Check it out</a>` : ''}</li>`).join('');

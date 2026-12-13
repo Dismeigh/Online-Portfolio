@@ -15,6 +15,7 @@
 .jr-num{ margin: 0 0 0.2rem; font-family: var(--display); font-size: 1rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mustard); }
 .jr-draft{ margin-left: 0.5rem; padding: 0.05rem 0.4rem; background: var(--red); color: #fff; font-size: 0.8rem; letter-spacing: 0.08em; }
 .jr-title{ margin: 0 0 0.4rem; font-family: var(--display); font-size: clamp(1.7rem, 4.5vw, 2.4rem); line-height: 1.05; text-transform: uppercase; letter-spacing: 0.02em; }
+.jr-subtitle{ margin: -0.2rem 0 0.5rem; font-family: var(--typed); font-size: 1.05rem; color: var(--paper); opacity: 0.85; }
 .jr-meta{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; margin: 0 0 0.8rem; font-family: var(--typed); color: var(--paper-dim); }
 .jr-cat{ padding: 0.1rem 0.55rem; border: 2px solid currentColor; font-size: 0.85rem; color: var(--paper); }
 .jr-summary{ margin: 0 0 0.9rem; font-size: 1.06rem; line-height: 1.55; }
@@ -37,3 +38,13 @@
 .jr-next h2{ margin: 0 0 0.4rem; font-family: var(--display); font-size: clamp(1.8rem, 5vw, 2.6rem); text-transform: uppercase; }
 .jr-next-links{ display: flex; flex-wrap: wrap; gap: 0.6rem; }
 @media (max-width: 560px){.jr-list{ padding-left: 1.6rem; }.jr-list::before{ left: 0.25rem; }.jr-item::before{ left: -1.6rem; width: 0.8rem; height: 0.8rem; border-width: 3px; }.jr-next{ margin-left: 0; }.jr-card{ padding: 1rem; box-shadow: 5px 5px 0 var(--red); }}
+.jr-extras{ max-width: 52rem; margin: 2.6rem 0 0; }
+.jr-extras-h{ font-family: var(--display); font-size: clamp(1.6rem, 4vw, 2.1rem); text-transform: uppercase; margin: 0 0 0.8rem; }
+.jr-extras-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+.jr-extra{ padding: 1.1rem; border: 3px solid var(--paper); background: rgba(20, 17, 15, 0.86); box-shadow: 6px 6px 0 var(--teal); }
+.jr-extra h3{ margin: 0 0 0.5rem; font-family: var(--display); font-size: 1.5rem; text-transform: uppercase; }
+.jr-patches{ display: flex; gap: 0.4rem; margin: 0 0 0.6rem; }
+.jr-patch{ width: 3.4rem; height: 3.4rem; display: block; }
+.jr-patch svg{ width: 100%; height: 100%; }
+.jr-years{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.jr-year{ display: inline-flex; align-items: center; text-decoration: none; }

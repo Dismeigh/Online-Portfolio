@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=61013e6098"><link rel="stylesheet" href="/css/journey.css?v=a402f6db04">
+  <link rel="stylesheet" href="/core.css?v=19656d9447"><link rel="stylesheet" href="/css/journey.css?v=083bc757cc">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/journey/">
   <meta property="og:url" content="https://www.denizen-dismeigh.com/journey/">
   <meta property="og:type" content="website">
@@ -41,6 +41,24 @@
     <div class="jr-filters" id="jr-filters" role="group" aria-label="Show sessions about" hidden></div>
     <p class="jr-status" id="jr-status" role="status">Loading the archive&hellip;</p>
     <ol class="jr-list" id="jr-list" aria-live="polite"></ol>
+    <section class="jr-extras" aria-labelledby="jr-extras-h">
+      <h2 class="jr-extras-h" id="jr-extras-h">From the archives</h2>
+      <div class="jr-extras-grid">
+        <article class="jr-extra" aria-labelledby="jr-fj-h">
+          <p class="jr-num">Flight jacket</p>
+          <h3 id="jr-fj-h">Mission patches</h3>
+          <div class="jr-patches" id="jr-patches" aria-hidden="true"></div>
+          <p id="jr-fj-text">A patch for every channel milestone, earned automatically.</p>
+          <a class="social-btn" href="/patches/">See the jacket</a>
+        </article>
+        <article class="jr-extra" aria-labelledby="jr-rw-h">
+          <p class="jr-num">Yearly recaps</p>
+          <h3 id="jr-rw-h">Dismeigh Rewind</h3>
+          <p id="jr-rw-text">Every year of streams on the schedule: hours, games and the busiest nights.</p>
+          <p class="jr-years" id="jr-years"></p>
+        </article>
+      </div>
+    </section>
     <section class="jr-next" id="jr-next" aria-labelledby="jr-next-h" hidden>
       <p class="jr-num">Next session</p>
       <h2 id="jr-next-h">To Be Continued&hellip;</h2>
@@ -54,13 +72,13 @@
       <p class="footer-est">Est. June 10, 2021</p>
     <nav class="footer-nav" aria-label="All pages">
         <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/journey/">The Journey</a></li><li><a href="/shelf/">Shelf</a></li><li><a href="/games/">Game library</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/journey/">The Journey</a></li><li><a href="/signal/">The Signal</a></li><li><a href="/shelf/">Shelf</a></li><li><a href="/games/">Game library</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
       </nav>
     <p class="footer-legal">&copy; Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a> <span aria-hidden="true">&middot;</span> <a href="/terms/">Terms</a> <span aria-hidden="true">&middot;</span> <a href="/accessibility/">Accessibility</a></p>
   </footer>
   <script src="/suggest.js?v=1" defer></script>
-  <script src="/app.js?v=115" defer></script>
+  <script src="/app.js?v=116" defer></script>
   <script>
   {
     // The Journey So Far: published milestones from /api/journey, numbered as sessions, filterable by category.
@@ -86,8 +104,9 @@
       const story = s.story ? s.story.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('') : '';
       return `<li class="jr-item sweep" id="session-${s.session || 'draft-' + s.id}" data-cat="${esc(s.category)}">
         <article class="jr-card${s.featured ? ' is-featured' : ''}" aria-labelledby="jr-t-${s.id}">
-          <p class="jr-num">${s.session ? `Session ${num(s.session)}` : 'Draft'}${s.published === false ? ' <span class="jr-draft">Draft</span>' : ''}</p>
+          <p class="jr-num">${s.session ? `Session ${num(s.session)}` : s.scheduled ? 'Scheduled' : 'Draft'}${s.published === false ? ' <span class="jr-draft">Draft</span>' : s.scheduled ? ' <span class="jr-draft">Not out yet</span>' : ''}</p>
           <h2 class="jr-title" id="jr-t-${s.id}">${esc(s.title)}</h2>
+          ${s.subtitle ? `<p class="jr-subtitle">${esc(s.subtitle)}</p>` : ''}
           <p class="jr-meta">${s.when ? `<span>${esc(s.when)}</span>` : ''}<span class="jr-cat jr-cat-${esc(s.category)}">${esc(s.categoryName)}</span></p>
           ${s.summary ? `<p class="jr-summary">${esc(s.summary)}</p>` : ''}
           ${gallery}
@@ -132,6 +151,17 @@
       else { status.textContent = ''; drawFilters(d.categories || {}); draw(); }
       if (d.next && all.length) { $('jr-next-h').textContent = d.next.title || 'To Be Continued\u2026'; $('jr-next-text').textContent = d.next.text || ''; $('jr-next').hidden = false; }
       if (location.hash.startsWith('#session-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      // Flight jacket (latest patches) and Rewind (one link per year), from their own public data
+      fetch('/api/patches').then(r => (r.ok ? r.json() : null)).then(p => {
+        const got = (p?.earned || []).slice().sort((a, b) => String(b.earned).localeCompare(String(a.earned)));
+        if (!got.length) return;
+        const next = (p.next || [])[0];
+        $('jr-fj-text').textContent = `${got.length} patch${got.length === 1 ? '' : 'es'} earned so far. Latest: ${got[0].name}.${next ? ` Next up: ${next.name}.` : ''}`;
+        const draw = () => { if (window.MissionPatch) $('jr-patches').innerHTML = got.slice(0, 4).map(x => `<span class="jr-patch">${window.MissionPatch.svg(x)}</span>`).join(''); };
+        if (window.MissionPatch) draw(); else { const sc = document.createElement('script'); sc.src = '/patches/patch.js?v=1'; sc.onload = draw; document.head.append(sc); }
+      }).catch(() => {});
+      const nowY = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric' }).format(new Date()));
+      $('jr-years').innerHTML = Array.from({ length: nowY - 2021 + 1 }, (_, i) => nowY - i).map(y => `<a class="jr-chip jr-year" href="/rewind/?year=${y}">${y}</a>`).join('');
     })();
   }
   </script>
