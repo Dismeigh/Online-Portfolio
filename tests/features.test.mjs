@@ -2495,3 +2495,50 @@ test('Signing certificate: fingerprint of exactly what was signed; the page re-c
   const d2 = (await v.get(`/api/job?a=${ac}`)).json;
   assert.ok(d2.signed.seal?.hash); assert.equal(await fingerprint(d2, d2.signed), d2.signed.seal.hash);
 });
+
+test('NEXUS: understands common asks, answers from real data, confirms changes, voice yes/no, mic only on its page', async () => {
+  const { route, answerOf } = await import('../lib/nexus.js');
+  assert.deepEqual(route('Hey Nexus, what did I miss?'), { skill: 'missed' });
+  assert.equal(route('who raided me in the last 14 days').args.days, 14);
+  assert.equal(route('how much did I make this week').args.period, 'week');
+  assert.deepEqual(route('put up a banner saying "Back at 9 tonight!"'), { action: 'banner', args: { text: 'Back at 9 tonight' } });
+  assert.equal(route('take the banner down').action, 'banner_off');
+  assert.equal(route('start the death counter for Phasmophobia').args.game, 'Phasmophobia');
+  assert.equal(route('lock it down').action, 'lockdown');
+  assert.equal(answerOf('Yes, do it.'), null); assert.equal(answerOf('Go ahead!'), true); assert.equal(answerOf('cancel'), false);
+  // answers from the data
+  const now = Date.now();
+  await S.db.prepare("INSERT INTO twitch_raids (at, login, name, viewers) VALUES (?, 'emberlitknight', 'EmberlitKnight', 12)").bind(now - 3600000).run();
+  let r = await A.post('/api/admin/nexus', { say: 'who raided me this week?' });
+  assert.equal(r.status, 200); assert.match(r.json.say, /EmberlitKnight with 12/);
+  r = await A.post('/api/admin/nexus', { say: 'how much did I make this month' });
+  assert.match(r.json.say, /^This month: \$/); assert.equal(r.json.private, true);
+  r = await A.post('/api/admin/nexus', { say: 'what did I miss' });
+  assert.match(r.json.say, /since|Nothing new|last 3 days/i);
+  r = await A.post('/api/admin/nexus', { say: 'sing me a song' });
+  assert.match(r.json.say, /not sure/);
+  // changes wait for an OK; voice "yes" answers it; single use
+  r = await A.post('/api/admin/nexus', { say: 'put up a banner saying running 10 minutes late' });
+  assert.ok(r.json.confirm?.id); assert.match(r.json.say, /Should I go ahead\?$/);
+  const id = r.json.confirm.id;
+  assert.equal(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner'").first().then(x => (JSON.parse(x?.value || '{}') || {}).text || ''), '', 'nothing changed yet');
+  r = await A.post('/api/admin/nexus', { say: 'yes', pending: id });
+  assert.equal(r.json.did, 'banner');
+  assert.match(JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner'").first()).value).text, /running 10 minutes late/);
+  assert.equal((await A.post('/api/admin/nexus', { confirm: id, yes: true })).status, 400, 'used up');
+  r = await A.post('/api/admin/nexus', { say: 'take down the banner' });
+  r = await A.post('/api/admin/nexus', { confirm: r.json.confirm.id, yes: false });
+  assert.match(r.json.say, /won.t/);
+  await A.post('/api/admin/nexus', { confirm: (await A.post('/api/admin/nexus', { say: 'remove the banner' })).json.confirm.id, yes: true });
+  // push-to-talk: a WAV goes through Whisper (stand-in here)
+  const wav = new Uint8Array(44 + 32000); wav.set([...'RIFF'].map(c => c.charCodeAt(0)), 0); wav.set([...'WAVE'].map(c => c.charCodeAt(0)), 8);
+  const v = await A.raw('/api/admin/nexus', wav, 'audio/wav');
+  assert.equal(v.status, 200); assert.ok(v.json.heard);
+  assert.equal((await A.raw('/api/admin/nexus', new Uint8Array(16000 * 2 * 30), 'audio/wav')).status, 413);
+  // signed out: nothing
+  assert.equal((await S.visitor(220).post('/api/admin/nexus', { say: 'what did I miss' })).status, 401);
+  // the mic is allowed on the NEXUS page only
+  assert.match((await fetch(S.url + '/dashboard/nexus/')).headers.get('permissions-policy'), /microphone=\(self\)/);
+  assert.match((await fetch(S.url + '/dashboard/')).headers.get('permissions-policy'), /microphone=\(\)/);
+  assert.match((await fetch(S.url + '/')).headers.get('permissions-policy'), /microphone=\(\)/);
+});

@@ -40,7 +40,7 @@ async function withCSP(res, path) {
     out.headers.set('Content-Security-Policy', await cspFor(html, path));
     out.headers.set('Reporting-Endpoints', 'csp="/api/csp"');  // where browsers send blocked-script reports
     out.headers.set('X-Content-Type-Options', 'nosniff');
-    out.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    out.headers.set('Permissions-Policy', `camera=(), microphone=${/^\/dashboard\/nexus\//.test(path) ? '(self)' : '()'}, geolocation=(), payment=(), usb=()`);  // NEXUS push-to-talk needs the mic
     // Private-link pages (client status, invoice, agreement, sponsor report): never indexed, cached or leaked in a Referer
     if (/^\/(status|invoice|agree|sponsor|proposal)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
     if (!out.headers.has('Referrer-Policy')) out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
