@@ -52,6 +52,8 @@ jobs:
         run: python3 scripts/screens.py ${{ (inputs.update || contains(github.event.head_commit.message, '[new look]')) && '--update' || '' }}
       - name: Stream overlay behavior (Pluto remembers you)
         run: python3 scripts/overlay-check.py
+      - name: Pluto check (chat steering and AR)
+        run: python3 scripts/pluto-check.py
       - name: Upload what changed
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,4 +1,6 @@
 /* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.adv-cell.is-ready .adv-num{ background: #ffd36b; border-color: #fff4cf; color: #8f1f1a; box-shadow: 0 0 0 3px rgba(255, 211, 107, 0.45), 0 2px 0 rgba(0, 0, 0, 0.35); }
+@media (prefers-reduced-motion: no-preference){.adv-cell.is-ready .adv-num{ animation: advGlow 1.8s ease-in-out infinite; }}
 .pluto-photos{ max-width: 52rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
 .pluto-photos h2{ margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .pluto-photos > p{ color: var(--paper); }
@@ -10,6 +12,19 @@
 .pluto-photo.is-pixel svg{ aspect-ratio: 1; background: #2a2420; }
 .pluto-photo figcaption{ margin-top: 0.45rem; font-family: var(--typed); font-size: 0.88rem; text-align: center; }
 .pluto-photo a:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 2px; }
+.cat-ar{ max-width: 46rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
+.cat-ar-stage{ display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-top: 1rem; }
+.cat-ar-canvas{ flex: 0 1 20rem; width: 20rem; max-width: 100%; aspect-ratio: 1; background: radial-gradient(circle at 50% 60%, #2a241f, #14110f 70%); border: 4px solid var(--paper); box-shadow: 8px 8px 0 var(--teal); cursor: grab; touch-action: pan-y; }
+.cat-ar-canvas:active{ cursor: grabbing; }
+.cat-ar-canvas:focus-visible{ outline: 3px solid var(--mustard); outline-offset: 4px; }
+.cat-ar-canvas[hidden], .cat-ar-ios[hidden], .cat-ar-qr[hidden], .cat-ar-go[hidden]{ display: none; }
+.cat-ar-ios img{ display: block; border: 4px solid var(--paper); }
+.cat-ar-side{ flex: 1 1 14rem; display: grid; gap: 0.7rem; justify-items: start; }
+.cat-ar-go.is-ready{ box-shadow: 0 0 0 4px var(--mustard); }
+.cat-ar-note, .cat-ar-tip{ margin: 0; }
+.cat-ar-tip{ font-family: var(--typed); color: var(--paper-dim); font-size: 0.9rem; }
+.cat-ar-qr{ width: 9rem; padding: 0.4rem; background: #fff; }
+.cat-ar-qr svg{ display: block; width: 100%; height: auto; }
 .cat-pack{ max-width: 40rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
 .cat-pack h2{ margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .cat-pack p{ color: var(--paper); }

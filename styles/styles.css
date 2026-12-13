@@ -3609,6 +3609,30 @@ html:has(.dash-body) { background: var(--ink); }
 /* The ship's cat */
 .footer { position: relative; }
 .ship-cat { position: absolute; left: var(--x, 12%); top: 0; z-index: 3; transform: translateY(-100%); transition: left 0.22s linear; }
+/* Twitch chat steering Pluto (homepage, while live): he comes up to the bottom of the screen with a status bar */
+.ship-cat.is-steered { position: fixed; top: auto; bottom: var(--deck, 5rem); z-index: 1001; transform: none; }
+.ship-cat.is-steered .cat-btn { zoom: 1.8; }
+.cat-steer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 0.6rem max(3.2rem, calc((100% - 46rem) / 2)) 0.7rem; background: var(--ink); border-top: 3px solid var(--mustard); box-shadow: 0 -6px 0 rgba(183, 59, 44, 0.55); }
+.cat-steer[hidden] { display: none; }
+.cat-steer p { margin: 0; }
+.cat-steer-title { font-family: var(--display); letter-spacing: 0.03em; font-size: 1.05rem; text-transform: uppercase; display: flex; align-items: center; gap: 0.5rem; }
+.cat-steer-dot { width: 0.65rem; height: 0.65rem; flex: none; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 3px rgba(183, 59, 44, 0.35); }
+.cat-steer-how { margin-top: 0.3rem !important; font-size: 0.92rem; }
+.cat-steer-how b { font-family: var(--typed); font-weight: 400; color: var(--mustard); }
+.cat-steer-how a { color: var(--mustard); }
+.cat-steer-last { margin-top: 0.25rem !important; font-family: var(--typed); color: var(--paper-dim); font-size: 0.85rem; min-height: 1.1em; }
+.cat-steer-x { position: absolute; top: 0.3rem; right: 0.3rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: var(--paper); font-size: 1.5rem; cursor: pointer; }
+.cat-steer-x:focus-visible { outline: 3px solid var(--mustard); }
+.cat-mug { position: absolute; bottom: 0.2rem; left: 100%; width: 0.9rem; height: 1rem; background: var(--paper); border: 2px solid var(--ink); border-radius: 0 0 3px 3px; }
+.cat-mug::after { content: ""; position: absolute; right: -0.45rem; top: 0.2rem; width: 0.35rem; height: 0.45rem; border: 2px solid var(--paper); border-left: 0; border-radius: 0 4px 4px 0; }
+.ship-cat.is-left .cat-mug { left: auto; right: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .cat-mug.is-falling { animation: catMugFall 0.9s ease-in forwards; }
+  .ship-cat.is-jump .cat-btn { animation: catJump 0.6s ease-out; }
+}
+.cat-mug.is-falling { opacity: 0; transition: opacity 0.6s; }
+@keyframes catMugFall { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(1.6rem, 6rem) rotate(200deg); opacity: 0; } }
+@keyframes catJump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-2.6rem); } 70% { transform: translateY(-0.4rem); } }
 .cat-btn { display: block; padding: 0; margin: 0; background: none; border: 0; cursor: pointer; line-height: 0; }
 .cat-btn svg { display: block; }
 .ship-cat.is-left .cat-btn svg { transform: scaleX(-1); transform-origin: 24px 50%; }  /* flip around the body, so wider poses (swat, stretch) don't jump */
@@ -3810,6 +3834,19 @@ html:has(.dash-body) { background: var(--ink); }
 .pluto-photo.is-pixel svg { aspect-ratio: 1; background: #2a2420; }
 .pluto-photo figcaption { margin-top: 0.45rem; font-family: var(--typed); font-size: 0.88rem; text-align: center; }
 .pluto-photo a:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+.cat-ar { max-width: 46rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
+.cat-ar-stage { display: flex; flex-wrap: wrap; gap: 1.4rem; align-items: center; margin-top: 1rem; }
+.cat-ar-canvas { flex: 0 1 20rem; width: 20rem; max-width: 100%; aspect-ratio: 1; background: radial-gradient(circle at 50% 60%, #2a241f, #14110f 70%); border: 4px solid var(--paper); box-shadow: 8px 8px 0 var(--teal); cursor: grab; touch-action: pan-y; }
+.cat-ar-canvas:active { cursor: grabbing; }
+.cat-ar-canvas:focus-visible { outline: 3px solid var(--mustard); outline-offset: 4px; }
+.cat-ar-canvas[hidden], .cat-ar-ios[hidden], .cat-ar-qr[hidden], .cat-ar-go[hidden] { display: none; }
+.cat-ar-ios img { display: block; border: 4px solid var(--paper); }
+.cat-ar-side { flex: 1 1 14rem; display: grid; gap: 0.7rem; justify-items: start; }
+.cat-ar-go.is-ready { box-shadow: 0 0 0 4px var(--mustard); }
+.cat-ar-note, .cat-ar-tip { margin: 0; }
+.cat-ar-tip { font-family: var(--typed); color: var(--paper-dim); font-size: 0.9rem; }
+.cat-ar-qr { width: 9rem; padding: 0.4rem; background: #fff; }
+.cat-ar-qr svg { display: block; width: 100%; height: auto; }
 .cat-pack { max-width: 40rem; margin-top: 2.6rem; padding-top: 1.4rem; border-top: 2px dashed var(--paper-dim); }
 .cat-pack h2 { margin: 0 0 0.4rem; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .cat-pack p { color: var(--paper); }

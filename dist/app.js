@@ -455,8 +455,9 @@ if (!window.__dismeighErrors) {
     const todayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     const daySeed = [...todayKey].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
     let st = { mood: ['playful', 'happy', 'happy', 'sleepy', 'curious'][daySeed % 5], today: null }, pose = 'sit', pos = 12, dir = 1, walking = false, frame = 0;
+    let steered = false;  // Twitch chat is steering Pluto (homepage, while live): awake, and on screen
     const live = () => !!window.dismeighLive;
-    const draw = () => { btn.innerHTML = svg(pose); wrap.style.setProperty('--x', `${pos}%`); wrap.classList.toggle('is-left', dir < 0); wrap.dataset.mood = live() ? 'nap' : st.mood; wrap.classList.toggle('is-far', pos > 50); };
+    const draw = () => { btn.innerHTML = svg(pose); wrap.style.setProperty('--x', `${pos}%`); wrap.classList.toggle('is-left', dir < 0); wrap.dataset.mood = live() && !steered ? 'nap' : st.mood; wrap.classList.toggle('is-far', pos > 50); };
     const LINES = {
       playful: ['Full of energy today. Watch your shoelaces.', 'Zooming up and down the deck. Nobody knows why.', 'Batting at your cursor. You’re it.'],
       happy: ['Purring loudly. Life on the ship is good.', 'Tail up. He’s having a great day.', 'Blinking slowly at you. That means he likes you.'],
@@ -503,6 +504,7 @@ if (!window.__dismeighErrors) {
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read his diary and meet the real Pluto';
+      const ar = document.createElement('a'); ar.href = '/cat/#ar'; ar.className = 'cat-diary-link'; ar.textContent = 'Bring Pluto home: see him in your room (AR)';
       const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet Pluto';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
       const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask Pluto a question';
@@ -512,7 +514,7 @@ if (!window.__dismeighErrors) {
       const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold Pluto to pet him.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide Pluto)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, ...(location.pathname === '/cat/' ? [] : [ar]), hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
@@ -612,7 +614,8 @@ if (!window.__dismeighErrors) {
 
     // Behavior loop: nap while live, otherwise wander along the footer now and then (more when it's playful)
     function tick() {
-      if (live()) { pose = 'sleep'; walking = false; draw(); return; }
+      if (live() && !steered) { pose = 'sleep'; walking = false; draw(); return; }
+      if (steered) return;
       if (petting || swatting || idling) return;
       if (walking) {
         frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * (st.mood === 'playful' ? 1.6 : st.mood === 'sleepy' ? 0.7 : 1.1);
@@ -696,6 +699,86 @@ if (!window.__dismeighErrors) {
     }, 15000 + Math.random() * 20000);
     if (!still) setInterval(() => { if (!document.hidden) tick(); }, 220);
     addEventListener('dismeigh:live', tick);
+
+    // Twitch chat steers Pluto: on the homepage while Dismeigh is live, chat commands (!jump, !nap, !zoomies, !knock...)
+    // move the cat for everyone on the site at that moment. The browser reads the channel's public chat directly,
+    // read-only and anonymously (like the stream overlay); only the command word is used, never who sent it, and
+    // nothing is sent or kept. A short queue keeps it watchable when chat spams.
+    if (/^\/(index\.html)?$/.test(location.pathname)) (() => {
+      const CMDS = ['jump', 'nap', 'left', 'right', 'zoomies', 'knock', 'meow', 'stretch', 'groom', 'treat', 'tail'];
+      const MEOWS = ['mrrp!', 'meow!', 'mrow?', 'prrrt', 'MEOW', 'mew.'];
+      let ws = null, wait = 3000, retry = 0, queue = [], busy = false, recent = [], quietTimer = 0, dismissed = false;
+      const bar = document.createElement('div'); bar.className = 'cat-steer'; bar.hidden = true; bar.setAttribute('role', 'status');
+      bar.innerHTML = '<p class="cat-steer-title"><span class="cat-steer-dot" aria-hidden="true"></span>Pluto is being steered by Dismeigh&rsquo;s Twitch chat right now</p>'
+        + '<p class="cat-steer-how">Join in: type <b>!jump</b> <b>!zoomies</b> <b>!knock</b> <b>!nap</b> <b>!meow</b> in chat. <a href="https://www.twitch.tv/dismeigh" rel="noopener">Open the stream</a></p>'
+        + '<p class="cat-steer-last" aria-live="off"></p><button type="button" class="cat-steer-x" aria-label="Hide this and send Pluto back to the footer">&times;</button>';
+      document.body.append(bar);
+      const lastEl = bar.querySelector('.cat-steer-last');
+      bar.querySelector('.cat-steer-x').addEventListener('click', () => { dismissed = true; stop(); });
+      const wait2 = ms => new Promise(r => setTimeout(r, ms));
+      const seq = async (frames) => { for (const [p, ms] of frames) { pose = p; draw(); await wait2(ms); } };
+      const walkTo = async (target, speed = 1.4) => {
+        dir = target > pos ? 1 : -1; target = Math.max(4, Math.min(86, target));
+        while (Math.abs(pos - target) > speed) { frame++; pose = frame % 2 ? 'walkA' : 'walkB'; pos += dir * speed; draw(); await wait2(still ? 0 : 110); }
+        pos = target; pose = 'sit'; draw();
+      };
+      const ACT = {
+        jump: async () => { pose = 'sit'; draw(); wrap.classList.remove('is-jump'); void wrap.offsetWidth; wrap.classList.add('is-jump'); await wait2(700); wrap.classList.remove('is-jump'); },
+        nap: async () => { pose = 'sleep'; draw(); puff('z'); await wait2(2600); puff('z'); await wait2(1800); },
+        left: () => walkTo(pos - 14),
+        right: () => walkTo(pos + 14),
+        zoomies: async () => { puff('!'); await walkTo(pos > 45 ? 6 : 84, 4.2); },
+        knock: async () => {
+          const mug = document.createElement('span'); mug.className = 'cat-mug'; mug.setAttribute('aria-hidden', 'true'); wrap.append(mug);
+          await seq([['swatReady', 260], ['swat', 220]]); mug.classList.add('is-falling'); await seq([['swatReady', 200], ['sit', 700]]); mug.remove();
+        },
+        meow: async () => { pose = 'yawn'; draw(); puff(MEOWS[Math.floor(Math.random() * MEOWS.length)]); await wait2(900); },
+        stretch: () => seq([['stretch', 1600], ['sit', 200]]),
+        groom: () => seq([['groomA', 230], ['groomB', 230], ['groomA', 230], ['groomB', 230], ['sit', 150]]),
+        treat: async () => { puff('\u2665'); await wait2(300); puff('\u2665'); await seq([['tail', 260], ['sit', 200], ['tail', 260], ['sit', 300]]); },
+        tail: () => seq([['tail', 260], ['sit', 200], ['tail', 260], ['sit', 200]]),
+      };
+      async function run() {
+        if (busy) return; busy = true;
+        while (queue.length && steered) { const c = queue.shift(); lastEl.textContent = `Chat says: !${c}`; try { await ACT[c](); } catch {} await wait2(250); }
+        busy = false;
+      }
+      function command(text) {
+        const m = /^!(\w+)/.exec(String(text).trim().toLowerCase()); if (!m || !CMDS.includes(m[1])) return;
+        if (!steered) begin();
+        const now = Date.now(); recent = recent.filter(t => now - t < 60000); recent.push(now);
+        if (queue.length < 5) queue.push(m[1]);
+        bar.querySelector('.cat-steer-title').lastChild.textContent = ` Pluto is being steered by Dismeigh\u2019s Twitch chat right now${recent.length > 2 ? ` (${recent.length} commands in the last minute)` : ''}`;
+        clearTimeout(quietTimer); quietTimer = setTimeout(() => { steered = false; wrap.classList.remove('is-steered'); bar.hidden = true; tick(); }, 90000);  // quiet chat: back to napping
+        run();
+      }
+      function begin() {
+        if (dismissed) return;
+        steered = true; walking = false; bub.hidden = true; pose = 'sit'; draw();
+        bar.hidden = false; wrap.style.setProperty('--deck', `${bar.offsetHeight}px`); wrap.classList.add('is-steered'); puff('!');
+      }
+      function connect() {
+        if (ws || dismissed || !live() || document.hidden) return;
+        try { ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443'); } catch { return; }
+        ws.onopen = () => { wait = 3000; ws.send('PASS SCHMOOPIIE'); ws.send(`NICK justinfan${10000 + Math.floor(Math.random() * 89999)}`); ws.send('JOIN #dismeigh'); };
+        ws.onmessage = e => {
+          for (const line of String(e.data).split('\r\n')) {
+            if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
+            const m = /^(?:@\S+ )?:\w+!\S+ PRIVMSG #dismeigh :(.*)$/.exec(line);
+            if (m) command(m[1]);
+          }
+        };
+        ws.onclose = () => { ws = null; if (live() && !dismissed) { clearTimeout(retry); retry = setTimeout(connect, wait); wait = Math.min(60000, wait * 2); } };
+      }
+      function stop() {
+        clearTimeout(retry); clearTimeout(quietTimer); queue = [];
+        if (ws) { ws.onclose = null; try { ws.close(); } catch {} ws = null; }
+        steered = false; wrap.classList.remove('is-steered'); bar.hidden = true; tick();
+      }
+      addEventListener('dismeigh:live', e => (e.detail ? connect() : stop()));
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) connect(); });
+      if (live()) connect();
+    })();
 
     // Cat sightings: now and then the cat peeks out from behind something on the page. Catch it 5 times for the
     // "Pluto spotter" secret (counted only in this browser).
