@@ -3,6 +3,39 @@
   "updates": [
     {
       "date": "2026-12-13",
+      "title": "The Signal",
+      "text": "Everything happening aboard in one feed: new videos, finished streams, voice work, the Garage, community events and upgrades to this site. Filter it by what you care about.",
+      "link": "/signal/",
+      "label": "Tune in",
+      "cat": "website",
+      "pinned": true
+    },
+    {
+      "date": "2026-12-13",
+      "title": "The Journey So Far",
+      "text": "The story of the channel, one session at a time. It also has every mission patch and a recap for each year.",
+      "link": "/journey/",
+      "label": "Start reading",
+      "cat": "milestones",
+      "draft": true
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Stuck on a secret? Ask Pluto",
+      "text": "Ask Pluto for a hint and he'll give you a clue for a secret you haven't found yet. Ask again for a bigger nudge. He also knows which parts of the ship you haven't explored.",
+      "link": "/secrets/",
+      "label": "See the secrets",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "The footer odometer counts the voyage",
+      "text": "The little odometer at the bottom of every page now counts the days since the channel began.",
+      "link": "",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-13",
       "title": "Pluto learned a few new tricks",
       "text": "Tap Pluto and ask him about Dismeigh: if he's live, the next stream, the car, the Discord, or how to hire him. He also answers to Twitch chat now: type !zoomies during a stream.",
       "link": ""

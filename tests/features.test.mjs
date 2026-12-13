@@ -2690,4 +2690,11 @@ test('The Signal: one feed with What’s New; drafts and scheduled posts stay pr
   assert.ok(home.filter(i => i.cat === 'automotive').length <= 2, 'homepage is not crowded by one category');
   assert.ok(new Set(home.map(i => i.cat)).size >= 2, 'homepage shows a mix');
   await A.post('/api/admin/content', { key: 'updates', data: [] });
+  // nothing saved from the dashboard yet: The Signal still shows the built-in What's New posts
+  await S.db.prepare("DELETE FROM site_settings WHERE key = 'content:updates'").run();
+  const { readContent } = await import('../lib/content.js');
+  const fallback = { ...S.env, ASSETS: { fetch: async u => new URL(u.url ?? u).pathname === '/updates.json' ? Response.json({ updates: [{ date: '2026-01-03', title: 'Built-in post', cat: 'voice' }] }) : new Response('', { status: 404 }) } };
+  assert.equal((await readContent(fallback, 'updates')).updates[0].title, 'Built-in post', 'readContent finds the built-in file without an origin');
+  const { signalFeed } = await import('../lib/signal.js');
+  assert.ok((await signalFeed(fallback, {})).items.some(i => i.title === 'Built-in post'), 'The Signal includes built-in posts');
 });
