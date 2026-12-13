@@ -22,7 +22,7 @@ export const NAV = [
   ] },
   { id: 'voice', label: 'Voice', href: '/voice/', items: [['/voice/', 'Voice acting']] },
   { id: 'work', label: 'Work', items: [
-    ['/work/', 'Websites & Discord'], ['/under-the-hood/', 'Under the hood'], ['/checkup/', 'Free check-ups'], ['/press/', 'Press kit'],
+    ['/work/', 'Work With Dismeigh'], ['/under-the-hood/', 'Under the Hood'], ['/casting/', 'Casting sheet'], ['/checkup/', 'Free check-ups'], ['/press/', 'Press kit'],
   ] },
   { id: 'garage', label: 'Garage', href: '/garage/', items: [['/garage/', 'The Garage']] },
   { id: 'explore', label: 'Explore', items: [
@@ -30,6 +30,18 @@ export const NAV = [
     ['/mail/', 'Crew mail'], ['/dispatch/', 'The Dispatch'], ['/#support-heading', 'Support & shop'], ['/install/', 'Get the app', 'footer-install', true],
   ] },
 ];
+
+// Plain-language descriptions under the themed names in the dropdowns, so nobody needs the lore to find things
+export const DESC = {
+  '/#highlights': 'Featured clips & YouTube', '/games/': 'Every game I’ve streamed', '/ghosts/': 'Phasmophobia hunts', '/vote/': 'Pick the next game',
+  '/rewind/': 'My year in review', '/guide/': 'Stream & chat basics', '/journey/': 'History & milestones', '/signal/': 'Latest news & updates',
+  '/lore/': 'Running jokes explained', '/crew/': 'Streamer friends', '/shelf/': 'Favorites & recommendations', '/patches/': 'Channel milestones',
+  '/cat/': 'Pluto on every stream', '/transmissions/': 'Stories & articles', '/gear/': 'Behind the scenes', '/voice/': 'Characters & narration',
+  '/work/': 'Voice, development & collabs', '/under-the-hood/': 'Development portfolio & tools', '/casting/': 'For voice auditions',
+  '/checkup/': 'Website & Discord check-ups', '/press/': 'Bios, images & collabs', '/garage/': 'Automotive projects', '/map/': 'Explore the whole site',
+  '/secrets/': 'Hidden around the ship', '/arcade/': 'Bounty Run & the leaderboard', '/quiz/': 'Find your crew role', '/mail/': 'Guestbook & questions',
+  '/dispatch/': 'Monthly community newspaper',
+};
 
 // The footer: the same sections, with the one-page ones paired up so there are no one-link columns
 const FOOTER = [
@@ -57,7 +69,8 @@ export function topBar(page, brand) {
     out.push(`  <div class="nav-col" data-group="${g.id}"><p class="nav-col-h">${g.label}</p>`);
     for (const [href, label, cls, , when] of g.items) {
       const c = cls && cls !== 'footer-install' ? ` class="${cls}"` : '';
-      out.push(`    <a href="${href}"${c}${pathOf(href) === page ? ' aria-current="page"' : ''}${href === '/install/' ? ' data-install' : ''}${when ? ` data-when="${when}" hidden` : ''}>${esc(label)}</a>`);
+      const d = DESC[href] ? `<small class="nav-desc">${esc(DESC[href])}</small>` : '';
+      out.push(`    <a href="${href}"${c}${pathOf(href) === page ? ' aria-current="page"' : ''}${href === '/install/' ? ' data-install' : ''}${when ? ` data-when="${when}" hidden` : ''}>${d ? `<span>${esc(label)}</span>${d}` : esc(label)}</a>`);
     }
     out.push(`  </div>`);
   }

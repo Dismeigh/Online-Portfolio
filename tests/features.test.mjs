@@ -2808,3 +2808,18 @@ test('Homepage refinement: one Clip Chaos with two tabs, no auto tour, Currently
   assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), `section order ${order}`);
   assert.match(fs.readFileSync('dist/crew/index.html', 'utf8'), /id="hall-of-fame"/, 'Hall of Fame has a home on the Crew page');
 });
+
+test('Work With Dismeigh is the professional hub, with voice acting up top; themed names have plain descriptions', () => {
+  const work = fs.readFileSync('dist/work/index.html', 'utf8');
+  assert.match(work, /<h1 class="split-title">Work With Dismeigh<\/h1>/);
+  const areas = [...work.matchAll(/class="work-area-h" id="[^"]+">([^<]+)</g)].map(m => m[1]);
+  assert.deepEqual(areas, ['Development &amp; Technology', 'Voice Acting', 'Content &amp; Collaborations', 'Community Building']);
+  assert.ok(work.indexOf('id="voice-work"') < work.indexOf('id="rates"'), 'voice comes before the website price list');
+  assert.match(work, /href="\/voice\/">My voice acting portfolio/); assert.match(work, /href="\/work\/\?service=voice#quote"/); assert.match(work, /href="\/casting\/"/);
+  assert.match(work, /href="\/under-the-hood\/"/); assert.match(work, /href="\/press\/#collab"/); assert.match(work, /href="\/press\/#sponsor"/);
+  assert.match(work, /side quest/, 'the side-quest wording stays (Dismeigh’s call)');
+  const home = fs.readFileSync('dist/index.html', 'utf8');
+  for (const phrase of ['VTuber in progress', 'rising VTuber', 'side quest']) assert.ok(home.toLowerCase().includes(phrase.toLowerCase()), `kept: ${phrase}`);
+  for (const [href, desc] of [['/signal/', 'Latest news &amp; updates'], ['/gear/', 'Behind the scenes'], ['/under-the-hood/', 'Development portfolio'], ['/dispatch/', 'Monthly community newspaper'], ['/mail/', 'Guestbook &amp; questions']])
+    assert.match(home, new RegExp(`<a href="${href.replace(/\//g, '\\/')}"[^>]*><span>[^<]+</span><small class="nav-desc">${desc}`), `${href} has a plain description in the menu`);
+});

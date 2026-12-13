@@ -54,6 +54,13 @@ is sent until the visitor submits. The case file's numbers are checked by a test
   `lib/livepages.js` decides; `/api/livepages` tells the menu (links carry `data-when`), and `/sitemap.xml` is served
   by `functions/sitemap.xml.js`, adding them when live.
 
+### Work With Dismeigh (/work/)
+
+The professional hub: four areas up top (Development & Technology, Voice Acting, Content & Collaborations, Community
+Building), each linking to its own place (rates, builder and quote form below; /voice/ and /casting/; the press kit's
+collab and sponsorship forms at /press/#collab and /press/#sponsor; the 757 Anime Club case file and /crew/). Voice is
+quoted per project (`/work/?service=voice#quote`), never from the website price list.
+
 ### Home page layout (after the profile, sponsors and Support & Shop)
 
 Trailer (when on) → Ship's Console (live status, next stream, the follower goal, which always shows; the co-op, streak,
@@ -66,7 +73,7 @@ There's no automatic first-visit tour: Pluto gives it when asked ("Show me aroun
 
 ### Navigation
 
-The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs`: six sections (Watch, About,
+The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs` (with `DESC`: the short plain-language line under themed names in the dropdowns, like "The Signal: Latest news & updates"): six sections (Watch, About,
 Voice, Work, Garage, Explore). Edit the list, then run `node scripts/nav.mjs` to write it into every page. The
 tests fail if a page's menu is out of date or links to a page that doesn't exist. The Ship map tags each room
 with the same sections.

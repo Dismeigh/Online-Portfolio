@@ -1349,3 +1349,10 @@ input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }
 .sig-item.is-pinned{ border-left-color: var(--mustard); }
 .tb-checks .is-ok b{ color: #8fd18a; }
 .tb-checks .is-bad b{ color: #ff8a7a; }
+.work-area .social-btn{ margin-top: auto; align-self: flex-start; }
+.nav-menu a:has(.nav-desc){ flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.05rem; padding-block: 0.35rem; }
+.nav-desc{ font-family: var(--body); font-size: 0.76rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--paper-dim); }
+.nav-menu a:hover .nav-desc, .nav-menu a:focus-visible .nav-desc{ color: var(--ink); }
+.nav-menu a[aria-current="page"] .nav-desc{ color: var(--paper-dim); }
+.nav-menu a.nav-new-link.has-new{ position: relative; padding-right: 1.8rem; }
+.nav-menu a.nav-new-link.has-new::after{ position: absolute; top: 0.75rem; right: 0.7rem; margin: 0; }

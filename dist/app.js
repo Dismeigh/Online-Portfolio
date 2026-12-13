@@ -522,7 +522,7 @@ if (!window.__dismeighErrors) {
     let guideLoad = null;
     async function openGuide() {
       clearTimeout(say.t); bub.replaceChildren(Object.assign(document.createElement('p'), { className: 'cat-name', textContent: 'Ask Pluto' }), Object.assign(document.createElement('p'), { textContent: 'Waking up\u2026' })); bub.hidden = false;
-      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=4'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=5'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
       try { await guideLoad; window.plutoGuide.open(bub, { back: () => say() }); }
       catch { guideLoad = null; bub.lastChild.textContent = 'Pluto couldn\u2019t wake up. Try again in a moment.'; }
     }
@@ -973,7 +973,7 @@ if (!window.__dismeighErrors) {
       let seen = ''; try { seen = localStorage.getItem('dm-seen-new') || ''; } catch {}
       const fresh = latest && latest > seen && Date.now() - Date.parse(`${latest}T12:00:00`) < 14 * 86400000 && location.pathname !== '/map/' && location.pathname !== '/signal/';
       more.forEach(b => b.classList.toggle('has-new', !!fresh)); link.classList.toggle('has-new', !!fresh);
-      if (fresh) link.setAttribute('aria-label', 'What’s new (new update)'); else link.removeAttribute('aria-label');
+      if (fresh) link.setAttribute('aria-label', 'The Signal: latest news (new update)'); else link.removeAttribute('aria-label');
     };
     window.dismeighNewSeen = () => show('');
     let cached = null; try { cached = JSON.parse(sessionStorage.getItem('dm-new-latest') || 'null'); } catch {}

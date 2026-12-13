@@ -1263,10 +1263,7 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
   line-height: 1.1;
   text-transform: uppercase;
 }
-.side-quest-card { background: var(--mustard); border-top-color: var(--red); }
-.side-quest-card h3, .side-quest-card p { color: var(--ink) !important; }
 .card-tag { margin-bottom: 0.3rem; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
-.side-quest-card .card-tag { color: var(--ink); }
 
 /* Scroll-in: a slab wipes across like an episode title card */
 .sweep::after {
@@ -4404,15 +4401,6 @@ html:has(.dash-body) { background: var(--ink); }
 .golive-topics small { color: var(--paper-dim); }
 
 /* Work page: voice acting callout (links to /voice/) */
-.work-voice { display: grid; grid-template-columns: auto 1fr; gap: 1.4rem; align-items: start; margin-top: 2rem; padding: 1.5rem 1.6rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--teal); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35); }
-.work-voice-mic { width: 64px; height: 64px; fill: var(--teal); stroke: var(--teal); stroke-width: 4; stroke-linecap: round; }
-.work-voice-mic rect { stroke: none; }
-.work-voice h3 { margin: 0.2rem 0 0.5rem; }
-.work-voice p { margin: 0 0 0.8rem; max-width: 62ch; }
-.work-voice .card-tag { margin: 0; }
-.work-voice-actions { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin-top: 1rem; }
-.work-voice-quote { color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
-@media (max-width: 560px) { .work-voice { grid-template-columns: 1fr; gap: 0.6rem; } .work-voice-mic { width: 44px; height: 44px; } }
 
 /* Outage mode: shown at the top of pages when the database isn't answering (functions/_middleware.js) */
 .outage-note { position: relative; z-index: 50; padding: 0.6rem 1rem; text-align: center; background: var(--mustard); color: var(--ink); font-weight: 600; font-size: 0.92rem; }
@@ -5211,3 +5199,28 @@ input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
 
 .follow-goal-note { color: var(--paper-dim); font-family: var(--typed); font-size: 0.8rem; margin-left: 0.3rem; }
 .follow-goal.is-unknown .follow-goal-fill { width: 0 !important; }
+
+/* Work With Dismeigh: the four ways to work together */
+.work-lede { max-width: 68ch; }
+.work-jump { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.6rem 0 1.4rem; }
+.work-jump a { color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
+.work-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.2rem; margin-bottom: 2rem; }
+.work-area { display: flex; flex-direction: column; gap: 0.6rem; padding: 1.3rem 1.4rem; background: var(--ink-2); border: 1px solid var(--line); border-top: 6px solid var(--mustard); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35); scroll-margin-top: 5rem; }
+.work-area p { margin: 0; }
+.work-area .card-tag { margin: 0; }
+.work-area-h { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.6rem, 3.5vw, 2.1rem); line-height: 1.05; text-transform: uppercase; color: var(--paper); }
+.work-area-voice { border-top-color: var(--teal); }
+.work-area-collab { border-top-color: var(--red); }
+.work-area-community { border-top-color: #9fd39a; }
+.work-area-links { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; display: grid; gap: 0.35rem; color: var(--paper-dim); }
+.work-area-links a { color: var(--mustard); text-underline-offset: 3px; }
+.work-area .social-btn { margin-top: auto; align-self: flex-start; }
+.case-files { scroll-margin-top: 5rem; }
+
+/* Menu items with a plain-language description under the themed name */
+.nav-menu a:has(.nav-desc) { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.05rem; padding-block: 0.35rem; }
+.nav-desc { font-family: var(--body); font-size: 0.76rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--paper-dim); }
+.nav-menu a:hover .nav-desc, .nav-menu a:focus-visible .nav-desc { color: var(--ink); }
+.nav-menu a[aria-current="page"] .nav-desc { color: var(--paper-dim); }
+.nav-menu a.nav-new-link.has-new { position: relative; padding-right: 1.8rem; }
+.nav-menu a.nav-new-link.has-new::after { position: absolute; top: 0.75rem; right: 0.7rem; margin: 0; }
