@@ -3,7 +3,8 @@
 // pages that are out of date (the tests run that, so a hand-edited menu can't drift from the rest).
 //
 // Six sections: Watch, About, Voice, Work, Garage, Explore. A section with one page is a plain link;
-// the rest open a dropdown.
+// the rest open a dropdown. An item's 5th field ("when") marks a section that stays hidden until it's live
+// (lib/livepages.js): it's written with data-when and hidden, and app.js shows it once /api/livepages says so.
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,6 +18,7 @@ export const NAV = [
   { id: 'about', label: 'About', items: [
     ['/guide/', 'New viewer guide'], ['/journey/', 'The Journey'], ['/signal/', 'The Signal', 'nav-new-link'], ['/lore/', 'Channel lore'],
     ['/crew/', 'The Crew'], ['/shelf/', 'Dismeigh’s Shelf'], ['/patches/', 'Flight jacket'], ['/cat/', 'Pluto’s diary'],
+    ['/transmissions/', 'Transmissions', '', false, 'transmissions'], ['/gear/', 'Captain’s Quarters', '', false, 'gear'],
   ] },
   { id: 'voice', label: 'Voice', href: '/voice/', items: [['/voice/', 'Voice acting']] },
   { id: 'work', label: 'Work', items: [
@@ -53,9 +55,9 @@ export function topBar(page, brand) {
   out.push(`<div class="nav-menu" id="nav-menu" hidden>`);
   for (const g of NAV) {
     out.push(`  <div class="nav-col" data-group="${g.id}"><p class="nav-col-h">${g.label}</p>`);
-    for (const [href, label, cls] of g.items) {
+    for (const [href, label, cls, , when] of g.items) {
       const c = cls && cls !== 'footer-install' ? ` class="${cls}"` : '';
-      out.push(`    <a href="${href}"${c}${pathOf(href) === page ? ' aria-current="page"' : ''}${href === '/install/' ? ' data-install' : ''}>${esc(label)}</a>`);
+      out.push(`    <a href="${href}"${c}${pathOf(href) === page ? ' aria-current="page"' : ''}${href === '/install/' ? ' data-install' : ''}${when ? ` data-when="${when}" hidden` : ''}>${esc(label)}</a>`);
     }
     out.push(`  </div>`);
   }
@@ -66,8 +68,8 @@ export function topBar(page, brand) {
 export function footer() {
   const byId = Object.fromEntries(NAV.map(g => [g.id, g]));
   const cols = FOOTER.map(c => {
-    const li = c.from.flatMap(id => byId[id].items).map(([href, label, cls, install]) =>
-      install ? `<li data-install><a class="footer-install" href="${href}">${esc(label)}</a></li>` : `<li><a href="${href}">${esc(label)}</a></li>`).join('');
+    const li = c.from.flatMap(id => byId[id].items).map(([href, label, cls, install, when]) =>
+      install ? `<li data-install><a class="footer-install" href="${href}">${esc(label)}</a></li>` : `<li${when ? ` data-when="${when}" hidden` : ''}><a href="${href}">${esc(label)}</a></li>`).join('');
     return `<div class="footer-col"><p class="footer-col-h">${c.h}</p><ul>${li}</ul></div>`;
   });
   return ['<nav class="footer-nav" aria-label="All pages">', ...cols.map(c => `  ${c}`), '</nav>'];

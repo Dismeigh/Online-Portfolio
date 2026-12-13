@@ -1,0 +1,17 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.tx-rss{ color: var(--mustard); font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+.tx-preview-note{ margin: 1rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid var(--mustard); background: rgba(224, 168, 46, 0.1); color: var(--paper); }
+.tx-list{ display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.tx-card{ display: flex; }
+.tx-card-link{ display: flex; flex-direction: column; gap: 0.35rem; width: 100%; padding: 0 0 1rem; background: var(--ink-2); border: 2px solid var(--line); color: var(--paper); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.tx-card-link:hover, .tx-card-link:focus-visible{ border-color: var(--mustard); transform: translateY(-2px); }
+.tx-card-link:focus-visible{ outline: 3px solid var(--paper); outline-offset: 2px; }
+.tx-card-img{ display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 2px solid var(--line); }
+.tx-card-link > :not(img){ margin-inline: 1rem; }
+.tx-card-link > .tx-meta:first-child{ margin-top: 1rem; }
+.tx-meta{ margin: 0.6rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.tx-cat{ color: var(--mustard); text-transform: uppercase; letter-spacing: 0.04em; }
+.tx-state{ color: #ff8a7a; text-transform: uppercase; }
+.tx-title{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; }
+.tx-summary{ margin: 0; color: var(--paper-dim); }
+.tx-status{ color: var(--paper-dim); }

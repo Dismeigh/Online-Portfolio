@@ -2575,15 +2575,16 @@ test('The Journey: drafts stay private, published ones are numbered sessions, pi
   const up = await A.raw(`/api/admin/journey?item=${first}&w=1000&h=940&alt=${encodeURIComponent('First <setup>')}`, webp, 'image/webp');
   assert.equal(up.status, 200);
   const pic = up.json.items.find(i => i.id === first).media[0]; assert.ok(!/[<>]/.test(pic.alt));
-  const img = await fetch(S.url + pic.src); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/webp');
+  const img = await fetch(`${S.url}/api/journeyimg?id=${pic.id}`); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/webp');
   assert.match(img.headers.get('content-security-policy') || '', /sandbox/);
   const dpic = (await A.raw(`/api/admin/journey?item=${draft}&w=1000&h=940`, webp, 'image/webp')).json.items.find(i => i.id === draft).media[0];
-  assert.equal((await fetch(S.url + dpic.src)).status, 404, 'a draft’s picture is not public');
+  assert.equal((await fetch(`${S.url}/api/journeyimg?id=${dpic.id}`)).status, 404, 'a draft’s picture is not public');
   // next-session card, then delete everything (pictures go too)
   await A.post('/api/admin/journey', { action: 'next', on: true, title: 'To Be Continued…', text: 'Bigger things <soon>' });
   pub = (await S.visitor(231).get('/api/journey')).json; assert.equal(pub.next.text, 'Bigger things soon');
   for (const id of [first, draft, third]) assert.equal((await A.post('/api/admin/journey', { action: 'delete', id })).status, 200);
-  assert.equal((await fetch(S.url + pic.src)).status, 404);
+  assert.equal((await fetch(`${S.url}/api/journeyimg?id=${pic.id}`)).status, 404);
+  assert.equal((await A.get(pic.src)).status, 404, 'gone from the dashboard too');
   assert.equal((await S.visitor(231).get('/api/journey')).json.sessions.length, 0);
 });
 
@@ -2697,4 +2698,94 @@ test('The Signal: one feed with What’s New; drafts and scheduled posts stay pr
   assert.equal((await readContent(fallback, 'updates')).updates[0].title, 'Built-in post', 'readContent finds the built-in file without an origin');
   const { signalFeed } = await import('../lib/signal.js');
   assert.ok((await signalFeed(fallback, {})).items.some(i => i.title === 'Built-in post'), 'The Signal includes built-in posts');
+});
+
+test('Transmissions and Captain’s Quarters stay hidden until there’s something in them', async () => {
+  const v = S.visitor(270);
+  const hiddenNow = async () => {
+    assert.equal((await v.get('/transmissions/')).status, 404, 'list hidden');
+    assert.equal((await v.get('/transmissions/feed.xml')).status, 404, 'feed hidden');
+    assert.ok(!(await v.get('/sitemap.xml')).text.includes('/transmissions/'), 'not in the sitemap');
+  };
+  await hiddenNow();
+  assert.deepEqual((await v.get('/api/livepages')).json, { gear: false, transmissions: false });
+  // a draft doesn't open anything, and can't be read by visitors
+  const d = await A.post('/api/admin/transmissions', { action: 'save', title: 'First light <b>', summary: 'Hello aboard', body: '## Hi\n\nA **bold** start. [Garage](/garage/) and [bad](javascript:alert(1))', category: 'dev', published: false });
+  assert.equal(d.status, 200); const slug = d.json.slug; assert.match(slug, /^first-light(-b)?$/);
+  await hiddenNow();
+  assert.equal((await v.get(`/transmissions/${slug}/`)).status, 404, 'draft post is a 404');
+  assert.equal((await v.get(`/api/transmissions?slug=${slug}`)).status, 404);
+  assert.equal((await v.get('/transmissions/post/')).status, 404, 'template only opens as a preview');
+  assert.equal((await v.post('/api/admin/transmissions', { action: 'save', title: 'x' })).status, 401, 'dashboard only');
+  assert.equal((await A.post('/api/admin/transmissions', { action: 'save', title: 'Empty', published: true })).status, 400, 'can’t publish an empty post');
+  // scheduled for later: still hidden
+  const future = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(Date.now() + 5 * 86400000);
+  const sch = await A.post('/api/admin/transmissions', { action: 'save', title: 'Later', body: 'Soon.', published: true, publishOn: future });
+  assert.equal(sch.json.posts.find(p => p.slug === sch.json.slug).scheduled, true);
+  await hiddenNow();
+  // publish the first one: everything opens
+  await A.post('/api/admin/transmissions', { action: 'publish', id: d.json.id });
+  const page = await v.get(`/transmissions/${slug}/`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<title>First light &lt;b&gt; \| Transmissions \| Dismeigh<\/title>/, 'title escaped in the page');
+  assert.match(page.text, /"@type":"BlogPosting"/);
+  assert.ok(!page.text.includes('<b> |'), 'no raw HTML from the title');
+  assert.equal((await v.get('/transmissions/')).status, 200);
+  const list = (await v.get('/api/transmissions')).json.posts;
+  assert.deepEqual(list.map(p => p.slug), [slug], 'only the live post; no drafts, no scheduled');
+  assert.ok(!('body' in list[0]) && !('id' in list[0]) && !('published' in list[0]), 'list leaks nothing extra');
+  const feed = await v.get('/transmissions/feed.xml');
+  assert.equal(feed.status, 200); assert.match(feed.text, /<title>First light &lt;b&gt;<\/title>/); assert.ok(!feed.text.includes('Later'));
+  const map = (await v.get('/sitemap.xml')).text;
+  assert.ok(map.includes(`/transmissions/${slug}/`) && !map.includes('/later/'));
+  assert.equal((await v.get('/api/livepages')).json.transmissions, true);
+  const sig = (await v.get('/api/signal')).json.items;
+  assert.ok(sig.some(i => i.id === `tx:${slug}` && i.link === `/transmissions/${slug}/`), 'on The Signal');
+  // the address stays put once it's been live, even if the title changes
+  const ed = await A.post('/api/admin/transmissions', { action: 'save', id: d.json.id, title: 'A new name', body: 'Still here.', published: true });
+  assert.equal(ed.json.slug, slug);
+  // unpublishing everything hides it all again
+  await A.post('/api/admin/transmissions', { action: 'unpublish', id: d.json.id });
+  await hiddenNow();
+  for (const p of (await A.get('/api/admin/transmissions')).json.posts) await A.post('/api/admin/transmissions', { action: 'delete', id: p.id });
+
+  // Captain's Quarters: switched on but empty -> still hidden; one item -> live
+  await A.post('/api/admin/site', { what: 'gear', on: true });
+  assert.equal((await v.get('/api/livepages')).json.gear, false, 'on but empty stays hidden');
+  await A.post('/api/admin/content', { key: 'gear', data: [{ group: 'audio', name: 'A good mic' }] });
+  assert.equal((await v.get('/api/livepages')).json.gear, true);
+  assert.ok((await v.get('/sitemap.xml')).text.includes('/gear/'));
+  await A.post('/api/admin/site', { what: 'gear', on: false });
+  await A.post('/api/admin/content', { key: 'gear', data: [] });
+  assert.equal((await v.get('/api/livepages')).json.gear, false);
+});
+
+test('Hidden-until-ready links are in every menu, hidden, and the post renderer never makes HTML', () => {
+  for (const f of ['dist/index.html', 'dist/garage/index.html', 'dist/under-the-hood/index.html']) {
+    const html = fs.readFileSync(f, 'utf8');
+    assert.match(html, /<a href="\/transmissions\/" data-when="transmissions" hidden>/, `${f}: Transmissions link hidden in the menu`);
+    assert.match(html, /<li data-when="gear" hidden><a href="\/gear\/">/, `${f}: Captain's Quarters hidden in the footer`);
+  }
+  const js = fs.readFileSync('dist/transmissions.js', 'utf8');
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML|document\.write/.test(js), 'transmissions.js never writes HTML');
+});
+
+test('Draft pictures: the dashboard sees them through /api/admin/, visitors never do (Transmissions and Journey)', async () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]);
+  const t = await A.post('/api/admin/transmissions', { action: 'save', title: 'Cover test', body: 'x' });
+  const up = await A.raw(`/api/admin/transmissions?id=${t.json.id}&w=200&h=120&alt=Bars`, png, 'image/png');
+  assert.equal(up.status, 200);
+  const src = up.json.posts.find(p => p.id === t.json.id).cover.src;
+  assert.match(src, /^\/api\/admin\/transmissions\?cover=cover-test&v=\d+$/);
+  assert.equal((await A.get(src)).status, 200, 'dashboard sees the draft cover');
+  assert.equal((await S.visitor(271).get(src)).status, 401, 'visitors can’t use the dashboard address');
+  assert.equal((await S.visitor(271).get('/api/transmissionimg?slug=cover-test')).status, 404, 'public address refuses a draft cover');
+  await A.post('/api/admin/transmissions', { action: 'delete', id: t.json.id });
+  const j = await A.post('/api/admin/journey', { action: 'save', title: 'Pic test', published: false });
+  const jm = await A.raw(`/api/admin/journey?item=${j.json.id}&w=200&h=120&alt=x`, png, 'image/png');
+  const jsrc = jm.json.items.find(i => i.id === j.json.id).media[0].src;
+  assert.match(jsrc, /^\/api\/admin\/journey\?img=\d+$/);
+  assert.equal((await A.get(jsrc)).status, 200);
+  assert.equal((await S.visitor(271).get(`/api/journeyimg?id=${jsrc.split('=')[1]}`)).status, 404);
+  await A.post('/api/admin/journey', { action: 'delete', id: j.json.id });
 });

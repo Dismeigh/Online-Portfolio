@@ -1,0 +1,41 @@
+/* Built from styles/styles.css by scripts/split-css.py. Edit that file, then run the script again. */
+.uth-link{ padding: 0.4rem 0.2rem; border: 0; background: none; color: var(--mustard); font: 600 0.95rem var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 2.75rem; display: inline-flex; align-items: center; }
+.uth-link:focus-visible{ outline: 3px solid var(--paper); outline-offset: 2px; }
+.uth-note{ font-family: var(--typed); font-size: 0.85rem; color: var(--teal); }
+.tx-preview-note{ margin: 1rem 0; padding: 0.6rem 0.9rem; border-left: 4px solid var(--mustard); background: rgba(224, 168, 46, 0.1); color: var(--paper); }
+.tx-card{ display: flex; }
+.tx-card-link{ display: flex; flex-direction: column; gap: 0.35rem; width: 100%; padding: 0 0 1rem; background: var(--ink-2); border: 2px solid var(--line); color: var(--paper); text-decoration: none; transition: border-color 0.15s ease, transform 0.15s ease; }
+.tx-card-link:hover, .tx-card-link:focus-visible{ border-color: var(--mustard); transform: translateY(-2px); }
+.tx-card-link:focus-visible{ outline: 3px solid var(--paper); outline-offset: 2px; }
+.tx-card-img{ display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 2px solid var(--line); }
+.tx-card-link > :not(img){ margin-inline: 1rem; }
+.tx-card-link > .tx-meta:first-child{ margin-top: 1rem; }
+.tx-meta{ margin: 0.6rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.tx-cat{ color: var(--mustard); text-transform: uppercase; letter-spacing: 0.04em; }
+.tx-state{ color: #ff8a7a; text-transform: uppercase; }
+.tx-title{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; }
+.tx-summary{ margin: 0; color: var(--paper-dim); }
+.tx-main{ max-width: 760px; }
+.tx-back{ margin: 0 0 1.5rem; }
+.tx-back a, .tx-body a{ color: var(--mustard); text-underline-offset: 3px; }
+.tx-h{ margin: 0.3rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: clamp(2.2rem, 7vw, 3.6rem); line-height: 1; text-transform: uppercase; color: var(--paper); overflow-wrap: anywhere; }
+.tx-lede{ margin: 0 0 1.2rem; font-size: 1.15rem; color: var(--paper-dim); }
+.tx-cover{ margin: 0 0 1.6rem; }
+.tx-cover img{ display: block; width: 100%; height: auto; border: 3px solid var(--paper); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.5); }
+.tx-body{ font-size: 1.08rem; line-height: 1.7; color: var(--paper); overflow-wrap: anywhere; }
+.tx-body > *{ margin: 0 0 1.1rem; }
+.tx-body h2{ margin-top: 2rem; font-family: var(--display); font-weight: 400; font-size: 1.9rem; line-height: 1.1; text-transform: uppercase; color: var(--mustard); }
+.tx-body h3{ margin-top: 1.6rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; }
+.tx-body ul, .tx-body ol{ padding-left: 1.4rem; }
+.tx-body li + li{ margin-top: 0.35rem; }
+.tx-body blockquote{ margin-inline: 0; padding: 0.4rem 1rem; border-left: 4px solid var(--teal); color: var(--paper-dim); font-style: italic; }
+.tx-body blockquote p{ margin: 0; }
+.tx-body hr{ border: 0; border-top: 2px dashed var(--line); margin: 2rem 0; }
+.tx-status{ color: var(--paper-dim); }
+.tx-share{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 2px solid var(--line); }
+.tx-pager{ display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
+.tx-pager a{ display: grid; gap: 0.2rem; padding: 0.8rem 1rem; border: 2px solid var(--line); color: var(--paper); text-decoration: none; }
+.tx-pager a:hover, .tx-pager a:focus-visible{ border-color: var(--mustard); }
+.tx-pager small{ font-family: var(--typed); color: var(--mustard); }
+.tx-pager .tx-older{ grid-column: 2; text-align: right; }
+@media (max-width: 560px){.tx-pager{ grid-template-columns: 1fr; }.tx-pager .tx-older{ grid-column: 1; text-align: left; }}

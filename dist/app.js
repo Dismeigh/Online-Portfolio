@@ -1016,6 +1016,15 @@ if (!window.__dismeighErrors) {
     update();
   }
 
+  // Sections hidden until they're filled in from the dashboard (Transmissions, Captain's Quarters): their links carry
+  // data-when and stay hidden until /api/livepages says the section is live (cached for 5 minutes in this tab)
+  window.dismeighLivePages = (async () => {
+    let v = null; try { const c = JSON.parse(sessionStorage.getItem('dm-live') || 'null'); if (c && Date.now() - c.at < 300000) v = c.v; } catch {}
+    if (!v) { v = await fetch('/api/livepages').then(r => (r.ok ? r.json() : null)).catch(() => null); if (v) try { sessionStorage.setItem('dm-live', JSON.stringify({ v, at: Date.now() })); } catch {} }
+    if (v) document.querySelectorAll('[data-when]').forEach(e => { if (v[e.dataset.when] === true) e.hidden = false; });
+    return v || {};
+  })();
+
   // Top nav: Watch, About, Work and Explore open their own dropdown; on phones, Menu opens all six sections.
   // One panel (#nav-menu) serves both: data-show says which section is showing ('all' on phones).
   const menu = document.getElementById('nav-menu');
@@ -1242,13 +1251,17 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const slug = s => String(s).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 6).join('-');
   const buildIndex = async () => {
     if (index) return index;
-    const [lore, quotes, crew, verdicts, journey] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts'), getJSON('/api/journey')]);
+    const [lore, quotes, crew, verdicts, journey, live] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts'), getJSON('/api/journey'), window.dismeighLivePages]);
+    const tx = live?.transmissions ? await getJSON('/api/transmissions') : null;
     index = [
       ...PAGES,
       ...(lore?.entries || []).map(e => ({ title: e.term, url: `/lore/#lore-${slug(e.term)}`, kind: 'Lore', text: e.what, words: e.game || '' })),
       ...quotes.map(q => ({ title: `“${q.text}”`, url: `/lore/#quote-${slug(q.text)}`, kind: 'Quote', text: [q.game, q.context].filter(Boolean).join(' · '), words: '' })),
       ...(crew?.crew || []).map(c => ({ title: c.name, url: '/crew/', kind: 'Crew', text: c.note || 'Part of the crew.', words: c.twitch || '' })),
       ...(verdicts?.verdicts || []).filter(v => v && v.game).map(v => ({ title: v.game, url: '/shelf/#verdicts', kind: 'Verdict', text: `${Math.round(v.score)}/5${v.take ? ` \u00b7 ${v.take}` : ''}`, words: 'verdict rating review' })),
+      ...(live?.transmissions ? [{ title: 'Transmissions', url: '/transmissions/', kind: 'Page', text: 'Posts from Dismeigh: stream notes, dev logs, the Garage, voice acting and more.', words: 'transmissions blog posts articles news log writing rss' }] : []),
+      ...(live?.gear ? [{ title: 'Captain\u2019s Quarters', url: '/gear/', kind: 'Page', text: 'The setup behind the streams: camera, mic, PC, VTuber rig and the desk.', words: 'gear setup equipment camera mic microphone pc specs vtuber rig desk captains quarters' }] : []),
+      ...(tx?.posts || []).map(t => ({ title: t.title, url: `/transmissions/${t.slug}/`, kind: 'Post', text: t.summary || t.categoryName, words: t.categoryName })),
       ...(journey?.sessions || []).map(j => ({ title: `Session ${String(j.session).padStart(3, '0')}: ${j.title}`, url: `/journey/#session-${Number(j.session)}`, kind: 'Journey', text: j.summary || j.when || '', words: `${j.categoryName || ''} ${j.when || ''} journey story` })),
     ];
     return index;

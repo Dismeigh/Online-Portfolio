@@ -39,14 +39,94 @@
     if (status !== 200) { $('content-msg').textContent = data.error || 'Couldn’t save.'; return; }
     const v = data[WRAP[kind]], sent = SCHEMA[kind].single ? (items[0] ? 1 : 0) : items.length, kept = SCHEMA[kind].single ? (v ? 1 : 0) : (v || []).length;
     items = SCHEMA[kind].single ? (v ? [v] : []) : v.map(x => ({ ...x })); dirty = false; drawContent();
-    flash($('content-msg'), kept < sent ? `Saved. ${sent - kept} entr${sent - kept === 1 ? 'y was' : 'ies were'} skipped (something was missing or not valid${kind === 'captions' ? ', like an end time before the start time' : ''}).` : kind === 'gear' && !$('gear-on').checked ? 'Saved. The page is still hidden: tick the box above when you\u2019re ready.' : 'Saved. It’s live on the site now.');
+    flash($('content-msg'), kept < sent ? `Saved. ${sent - kept} entr${sent - kept === 1 ? 'y was' : 'ies were'} skipped (something was missing or not valid${kind === 'captions' ? ', like an end time before the start time' : ''}).` : kind === 'gear' && !$('gear-on').checked ? 'Saved. Captain\u2019s Quarters is still hidden: tick the box above when you\u2019re ready.' : 'Saved. It’s live on the site now.');
   });
   $('gear-on').addEventListener('change', async e => {
     const on = e.target.checked;
-    if (on && !items.length && !confirm('The gear list is empty. Turn the page on anyway?')) { e.target.checked = false; return; }
+
     const { status, data } = await api('site', { what: 'gear', on });
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
-    flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
+    flash($('gear-msg'), on ? (items.length ? 'On. Captain\u2019s Quarters and its menu links show for visitors within a few minutes.' : 'On, but it stays hidden until you add at least one item and save.') : 'Off. Visitors get \u201cpage not found\u201d now.');
+  });
+
+  // ---------- Transmissions (lib/transmissions.js) ----------
+  let trm = null;
+  const trmDay = t => (t ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(t) : '');
+  function trmDraw(d) {
+    trm = d;
+    if (!$('trm-cat').options.length) $('trm-cat').innerHTML = Object.entries(d.categories).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    $('trm-chip-t').textContent = d.live ? 'Live' : 'Hidden: nothing published yet';
+    $('trm-chip').className = `dash-chip ${d.live ? 'dash-chip-ok' : ''}`;
+    $('trm-list').innerHTML = d.posts.length ? d.posts.map(p => `<li class="dash-row${p.published ? '' : ' is-dim'}"><div class="dash-row-main">
+        <b>${esc(p.title)}</b>
+        <span class="dash-meta">${p.published ? (p.scheduled ? `Scheduled for ${esc(new Date(p.date).toLocaleDateString())}` : `Published ${esc(new Date(p.date).toLocaleDateString())}`) : 'Draft'} · ${esc(d.categories[p.category] || '')} · ${p.minutes} min read${p.cover ? ' · cover' : ''} · /transmissions/${esc(p.slug)}/</span></div>
+        <div class="dash-row-actions">
+          <button type="button" class="dash-btn dash-small" data-trm="edit" data-id="${p.id}">Edit</button>
+          <a class="dash-btn dash-small" href="/transmissions/post/?preview=1&amp;slug=${encodeURIComponent(p.slug)}" target="_blank" rel="noopener">Preview</a>
+          <button type="button" class="dash-btn dash-small" data-trm="${p.published ? 'unpublish' : 'publish'}" data-id="${p.id}">${p.published ? 'Unpublish' : 'Publish'}</button>
+          <button type="button" class="dash-btn dash-small dash-danger" data-trm="delete" data-id="${p.id}">Delete</button>
+        </div></li>`).join('') : '<li class="dash-empty">No posts yet. Write the first one; it stays a draft until you publish it.</li>';
+    const open = Number($('trm-id').value); if (open) trmCover(d.posts.find(x => x.id === open));
+    if (!d.uploads) { $('trm-upload').disabled = true; $('trm-file').disabled = true; }
+  }
+  function trmCover(p) {
+    $('trm-cover').hidden = !p;
+    if (!p) return;
+    $('trm-cover-now').innerHTML = p.cover ? `<img class="jy-thumb" src="${esc(p.cover.src)}" alt=""> <span class="dash-meta">${esc(p.cover.alt || 'No description yet')}</span>` : '<p class="dash-meta">No cover yet.</p>';
+    $('trm-cover-rm').hidden = !p.cover;
+    $('trm-preview').hidden = false; $('trm-preview').href = `/transmissions/post/?preview=1&slug=${encodeURIComponent(p.slug)}`;
+  }
+  const trmLoad = () => api('transmissions').then(r => { if (r.status === 200) trmDraw(r.data); }).catch(() => {});
+  const trmCount = () => { const w = ($('trm-body').value.match(/[A-Za-z0-9\u2019']+/g) || []).length; $('trm-count').textContent = `${w} word${w === 1 ? '' : 's'} \u00b7 about ${Math.max(1, Math.ceil(w / 200))} min read`; };
+  $('trm-body').addEventListener('input', trmCount);
+  function trmOpen(p) {
+    $('trm-form').hidden = false; $('trm-form-h').textContent = p ? `Edit: ${p.title}` : 'New post';
+    $('trm-id').value = p ? p.id : '';
+    $('trm-title').value = p?.title || ''; $('trm-slug').value = p?.slug || ''; $('trm-cat').value = p?.category || 'log';
+    $('trm-summary').value = p?.summary || ''; $('trm-body').value = p?.body || ''; $('trm-published').checked = !!p?.published;
+    $('trm-publishon').value = p?.scheduled ? trmDay(p.date) : '';
+    $('trm-preview').hidden = !p; trmCover(p || null); trmCount(); $('trm-title').focus();
+  }
+  $('trm-new').addEventListener('click', () => trmOpen(null));
+  $('trm-cancel').addEventListener('click', () => { $('trm-form').hidden = true; $('trm-id').value = ''; });
+  $('trm-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = { action: 'save', id: Number($('trm-id').value) || 0, title: $('trm-title').value, slug: $('trm-slug').value.trim(), category: $('trm-cat').value,
+      summary: $('trm-summary').value, body: $('trm-body').value, published: $('trm-published').checked, publishOn: $('trm-publishon').value };
+    const { data } = await api('transmissions', body);
+    if (data.error) return flash($('trm-msg'), data.error);
+    $('trm-id').value = data.id; $('trm-slug').value = data.slug; trmDraw(data); $('trm-form-h').textContent = `Edit: ${body.title}`;
+    const p = data.posts.find(x => x.id === data.id);
+    flash($('trm-msg'), !body.published ? 'Saved as a draft. Only you can see it (use Preview).' : p?.scheduled ? 'Saved. It goes out on the day you picked.' : 'Published. It\u2019s live, and on The Signal.');
+  });
+  $('trm-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-trm]'); if (!b) return;
+    const id = Number(b.dataset.id), p = trm.posts.find(x => x.id === id);
+    if (b.dataset.trm === 'edit') return trmOpen(p);
+    if (b.dataset.trm === 'delete' && !confirm(`Delete "${p?.title}" and its cover? This can\u2019t be undone.`)) return;
+    const { data } = await api('transmissions', { action: b.dataset.trm, id });
+    if (data.error) return flash($('trm-msg'), data.error);
+    if (b.dataset.trm === 'delete' && Number($('trm-id').value) === id) { $('trm-form').hidden = true; $('trm-id').value = ''; }
+    trmDraw(data);
+  });
+  $('trm-upload').addEventListener('click', async () => {
+    const id = Number($('trm-id').value), f = $('trm-file').files[0];
+    if (!id) return flash($('trm-msg'), 'Save the post first.');
+    if (!f) return flash($('trm-msg'), 'Pick a picture first.');
+    $('trm-msg').textContent = 'Cleaning and uploading\u2026';
+    try {
+      const { b, w, h } = await cleanPhoto(f);
+      const r = await fetch(`/api/admin/transmissions?id=${id}&w=${w}&h=${h}&alt=${encodeURIComponent($('trm-alt').value.trim())}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b, credentials: 'same-origin' });
+      if (r.status === 401) { location.reload(); return; }
+      const d = await r.json().catch(() => ({}));
+      if (d.error) { $('trm-msg').textContent = d.error; return; }
+      $('trm-file').value = ''; $('trm-alt').value = ''; trmDraw(d); flash($('trm-msg'), 'Cover added.');
+    } catch { $('trm-msg').textContent = 'Couldn\u2019t read that picture. Try a JPG or PNG.'; }
+  });
+  $('trm-cover-rm').addEventListener('click', async () => {
+    if (!confirm('Remove the cover picture?')) return;
+    const { data } = await api('transmissions', { action: 'coverRemove', id: Number($('trm-id').value) });
+    if (data.error) return flash($('trm-msg'), data.error); trmDraw(data);
   });
 
   // ---------- The Journey So Far (lib/journey.js) ----------
@@ -222,7 +302,7 @@
     const { data } = await api('signal', { action: b.dataset.sgn, id: b.dataset.id }); if (data.error) return flash($('sgn-msg'), data.error); sgnDraw(data);
   });
   $('sgn-write').addEventListener('click', () => { document.querySelector('[data-content="updates"]')?.click(); $('content-body')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); jyLoad(); tlLoad(); sgnLoad(); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); trmLoad(); jyLoad(); tlLoad(); sgnLoad(); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
   // Viewer suggestions (quotes and clips)
   let sugRows = [];
   function drawSug() {

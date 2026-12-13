@@ -9,14 +9,15 @@ before(async () => { S = await site(); v = S.visitor(); });
 after(() => S.close());
 const DIST = path.resolve('dist');
 const PAGES = fs.readdirSync(DIST, { withFileTypes: true }).filter(d => d.isDirectory() && fs.existsSync(path.join(DIST, d.name, 'index.html'))).map(d => `/${d.name}/`);
-const HIDDEN = ['/gear/', '/debut/', '/dashboard/'];
+const HIDDEN = ['/gear/', '/debut/', '/dashboard/', '/transmissions/'];
+const FROM_CODE = ['/transmissions/feed.xml'];  // served by functions/, not a file in dist/
 
 test('home page loads', async () => { const r = await v.get('/'); assert.equal(r.status, 200); assert.match(r.text, /<title>/); });
 for (const p of ['/', ...PAGES]) {
   test(`${p}: every local file it points to exists`, () => {
     const html = fs.readFileSync(path.join(DIST, p === '/' ? 'index.html' : p.slice(1) + 'index.html'), 'utf8');
     const refs = [...html.matchAll(/(?:src|href)="(\/[^"#?]*)(?:\?[^"]*)?"/g)].map(m => m[1]).filter(u => !u.startsWith('//') && !/^\/(api|q)\//.test(u));
-    const missing = refs.filter(u => { const f = path.join(DIST, decodeURIComponent(u)); return !(fs.existsSync(f) && (fs.statSync(f).isFile() || fs.existsSync(path.join(f, 'index.html')))) && !HIDDEN.includes(u); });
+    const missing = refs.filter(u => { const f = path.join(DIST, decodeURIComponent(u)); return !(fs.existsSync(f) && (fs.statSync(f).isFile() || fs.existsSync(path.join(f, 'index.html')))) && !HIDDEN.includes(u) && !FROM_CODE.includes(u); });
     assert.deepEqual([...new Set(missing)], []);
   });
 }

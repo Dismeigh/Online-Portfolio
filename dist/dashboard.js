@@ -261,7 +261,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '6dec8714ff', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: '516527c4f6', streams: '0a6f7f2b63' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: 'fe3f41da47', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: '516527c4f6', streams: '0a6f7f2b63' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -613,7 +613,7 @@
       F('title', 'Show', 'text', { max: 80, required: true }), F('ep', 'Episode you\u2019re on', 'text', { max: 4 }), F('total', 'Total episodes (optional)', 'text', { max: 4 }),
       F('note', 'Note (optional, like \u201cno spoilers please\u201d)', 'text', { max: 120 }),
     ] },
-    gear: { note: 'The Gear page: what you stream with. Pick a section for each item. Links are optional (a store or product page). Nothing shows until you switch the page on below.', fields: [
+    gear: { note: 'Captain\u2019s Quarters (/gear/): what you stream with. Pick a section for each item. Links are optional (a store or product page). Nothing shows until you switch the page on below.', fields: [
       F('group', 'Section', 'select', { options: [['stream', 'Streaming (camera, capture, lights)'], ['audio', 'Audio (mic, headphones)'], ['pc', 'PC'], ['vtuber', 'VTuber setup'], ['desk', 'Desk & extras'], ['car', 'In the car']] }),
       F('name', 'What it is', 'text', { max: 80, required: true }), F('note', 'Note (optional, like why you like it)', 'text', { max: 200 }), F('link', 'Link (https://..., optional)', 'text', { max: 300 }),
     ] },

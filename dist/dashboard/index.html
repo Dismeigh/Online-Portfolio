@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=3bacc62722"><link rel="stylesheet" href="/css/dashboard.css?v=c1d91eba52">
-  <link rel="stylesheet" href="/dashboard.css?v=59">
+  <link rel="stylesheet" href="/core.css?v=82ea327fa0"><link rel="stylesheet" href="/css/dashboard.css?v=fd7c294de6">
+  <link rel="stylesheet" href="/dashboard.css?v=60">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -270,15 +270,15 @@
           <div class="dash-card-head"><div><p class="dash-card-kicker">Edit the site</p><h2 id="content-h">Content</h2></div></div>
           <div class="dash-pick" id="content-pick" role="group" aria-label="What to edit">
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="pinned" aria-pressed="true">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button><button type="button" data-content="approved">Pluto approved</button></div></div>
-            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="watching">Currently watching</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="watching">Currently watching</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Captain&rsquo;s Quarters</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button><button type="button" data-content="casting">Voice casting sheet</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-4">Pluto the guide</p><div class="dash-sub" role="group" aria-labelledby="cp-4"><button type="button" data-content="plutoqa">His answers</button><button type="button" data-content="plutohints">Secret hints</button><button type="button" data-content="plutoguide">Guide settings</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
           </div>
           <p class="dash-note" id="content-note"></p>
           <div class="dash-gear-switch" id="gear-switch" hidden>
-            <label class="dash-check-line"><input type="checkbox" id="gear-on"> <span>Show the Gear page on the site <small>(off = the page is hidden from visitors)</small></span></label>
-            <p class="dash-hint"><a href="/gear/?preview=1" target="_blank" rel="noopener">Preview the Gear page</a> (shows what you&rsquo;ve saved, even while it&rsquo;s off). <span id="gear-msg" role="status"></span></p>
+            <label class="dash-check-line"><input type="checkbox" id="gear-on"> <span>Open Captain&rsquo;s Quarters to visitors <small>(it goes live once this is on and at least one item is saved; until then it&rsquo;s hidden everywhere)</small></span></label>
+            <p class="dash-hint"><a href="/gear/?preview=1" target="_blank" rel="noopener">Preview Captain&rsquo;s Quarters</a> (shows what you&rsquo;ve saved, even while it&rsquo;s off). <span id="gear-msg" role="status"></span></p>
           </div>
           <div id="content-body"></div>
           <div class="dash-actions dash-sticky-save">
@@ -300,6 +300,42 @@
           <ul class="dash-list" id="sgn-list"><li class="dash-empty">Loading&hellip;</li></ul>
           <p class="dash-msg" id="sgn-msg" role="status"></p>
         </section>
+        <section class="dash-card" aria-labelledby="trm-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">/transmissions/ &middot; your posts</p><h2 id="trm-h">Transmissions</h2></div><span class="dash-chip" id="trm-chip"><span class="dash-dot" aria-hidden="true"></span><span id="trm-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">Write posts: stream notes, dev logs, Garage updates, anything. The whole section (page, menu links, search, sitemap and RSS feed) stays hidden until your first post is published. New posts also show up on The Signal. <a href="/transmissions/?preview=1" target="_blank" rel="noopener">Preview the page</a></p>
+          <ul class="dash-list" id="trm-list"><li class="dash-empty">Loading&hellip;</li></ul>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="trm-new">Write a post</button></div>
+          <p class="dash-msg" id="trm-msg" role="status"></p>
+          <form class="dash-form" id="trm-form" hidden>
+            <h3 class="dash-h3" id="trm-form-h">New post</h3>
+            <input type="hidden" id="trm-id">
+            <label for="trm-title">Title</label><input id="trm-title" maxlength="120" required>
+            <div class="jy-row">
+              <div><label for="trm-cat">Category</label><select id="trm-cat"></select></div>
+              <div><label for="trm-slug">Address <span class="dash-meta">(optional: /transmissions/<b>this-part</b>/; made from the title if empty)</span></label><input id="trm-slug" maxlength="60" pattern="[a-z0-9-]*" placeholder="made from the title"></div>
+            </div>
+            <label for="trm-summary">Summary <span class="dash-meta">(one or two lines: shows on the list, in link previews and the feed)</span></label><textarea id="trm-summary" rows="2" maxlength="300"></textarea>
+            <label for="trm-body">The post</label><textarea id="trm-body" rows="14" maxlength="20000"></textarea>
+            <details class="trm-help"><summary>How to format a post</summary>
+              <p>A blank line starts a new paragraph. <code>## Heading</code> and <code>### Smaller heading</code> on their own line. Lines starting with <code>- </code> make a list (<code>1. </code> for numbered). <code>&gt; </code> makes a quote. <code>---</code> on its own line is a divider. <code>**bold**</code>, <code>*italic*</code> and <code>[link text](https://...)</code> work inside a line; links can also point to pages here, like <code>[the Garage](/garage/)</code>.</p>
+            </details>
+            <p class="dash-meta" id="trm-count"></p>
+            <label class="dash-check"><input type="checkbox" id="trm-published"> Published (visitors can read it)</label>
+            <label for="trm-publishon">Publish on <span class="dash-meta">(optional: a published post waits until this day; it also becomes the post&rsquo;s date)</span></label><input id="trm-publishon" type="date">
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save post</button><a class="dash-btn dash-btn-ghost" id="trm-preview" href="#" target="_blank" rel="noopener" hidden>Preview</a><button type="button" class="dash-btn dash-btn-ghost" id="trm-cancel">Close</button></div>
+            <div class="jy-media" id="trm-cover" hidden>
+              <h4 class="dash-h3">Cover picture <span class="dash-meta">(optional)</span></h4>
+              <div id="trm-cover-now"></div>
+              <div class="jy-row">
+                <div><label for="trm-file">Pick a picture</label><input type="file" id="trm-file" accept="image/jpeg,image/png,image/webp"></div>
+                <div><label for="trm-alt">What&rsquo;s in it</label><input id="trm-alt" maxlength="160" placeholder="The Sojourn ST on the dyno"></div>
+              </div>
+              <div class="dash-actions"><button type="button" class="dash-btn" id="trm-upload">Use this picture</button><button type="button" class="dash-btn dash-btn-ghost dash-danger" id="trm-cover-rm" hidden>Remove the cover</button></div>
+              <p class="dash-meta">Pictures are shrunk and cleaned in your browser first, which removes hidden photo data like location.</p>
+            </div>
+          </form>
+        </section>
+
         <section class="dash-card" aria-labelledby="jy-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">/journey/ &middot; your story as episodes</p><h2 id="jy-h">The Journey So Far</h2></div><a class="dash-link" href="/journey/?preview=1" target="_blank" rel="noopener">Preview (with drafts)</a></div>
           <p class="dash-note">Each milestone becomes a session (SESSION 001, 002&hellip;) in the order below. Drafts stay here until you publish them. Featured ones (up to 3) also show on the home page. If you don&rsquo;t know the exact date, write what you know (&ldquo;Summer 2021&rdquo;, &ldquo;Around 2019&rdquo;) or leave it blank.</p>
@@ -1487,7 +1523,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=134" defer></script>
+  <script src="/dashboard.js?v=135" defer></script>
 <!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

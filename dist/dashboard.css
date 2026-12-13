@@ -741,3 +741,7 @@
 .ods-radio input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--gold, #e0a82e); flex: none; }
 .ods-radio:has(input:disabled) { opacity: 0.6; cursor: default; }
 .ods-radio:focus-within { outline: 2px solid var(--paper, #efe6d2); outline-offset: 2px; }
+.trm-help { margin: 0.4rem 0; padding: 0.5rem 0.75rem; border: 1px dashed var(--line, #3a322b); }
+.trm-help summary { cursor: pointer; font-weight: 600; min-height: 2rem; display: flex; align-items: center; }
+.trm-help code { padding: 0 0.25rem; background: #0b0908; font-size: 0.88em; }
+#trm-cover-now { display: flex; align-items: center; gap: 0.6rem; margin: 0.3rem 0 0.6rem; }

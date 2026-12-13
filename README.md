@@ -42,6 +42,18 @@ builder (with WCAG contrast checks, CSS export and share links). Both run only i
 request" hands a short summary to the Work page's quote form through sessionStorage (`dm-blueprint`), and nothing
 is sent until the visitor submits. The case file's numbers are checked by a test, so update them if it fails.
 
+### Transmissions and Captain's Quarters (hidden until ready)
+
+- **Transmissions** (`/transmissions/`, posts at `/transmissions/<slug>/`, RSS at `/transmissions/feed.xml`): written in
+  the dashboard (Content tab → Transmissions) with drafts, a "publish on" date and a cover picture (cleaned of photo
+  data in the browser). `lib/transmissions.js`, migration 39. The body uses a few simple marks and is only ever turned
+  into page elements by `dist/transmissions.js`, never inserted as HTML. New posts also appear on The Signal.
+- **Captain's Quarters** (`/gear/`): the gear list (Content tab → Captain's Quarters).
+- Both stay hidden everywhere (404, no menu links, not in search or the sitemap) until they're live: Transmissions once
+  a post is published and its day has come; Captain's Quarters once it's switched on and has at least one item.
+  `lib/livepages.js` decides; `/api/livepages` tells the menu (links carry `data-when`), and `/sitemap.xml` is served
+  by `functions/sitemap.xml.js`, adding them when live.
+
 ### Navigation
 
 The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs`: six sections (Watch, About,

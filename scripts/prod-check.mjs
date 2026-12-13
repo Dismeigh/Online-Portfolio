@@ -42,7 +42,7 @@ for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/d
 }
 
 // 3. private endpoints say "not signed in", aren't cached, and refuse other sites
-for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus', '/api/admin/journey', '/api/admin/trailer', '/api/admin/signal', '/api/admin/creatorstat']) {
+for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus', '/api/admin/journey', '/api/admin/trailer', '/api/admin/signal', '/api/admin/creatorstat', '/api/admin/transmissions']) {
   const r = await get(p).catch(() => ({ status: 0, headers: new Headers() }));
   check([401, 403].includes(r.status), `${p} needs a sign-in (${r.status})`);
   check(/no-store/.test(r.headers.get('cache-control') || ''), `${p} is never cached`);
@@ -58,6 +58,10 @@ const sig = await get('/api/signal').then(r => r.text()).catch(() => '');
 check(sig.startsWith('{') && !/"(state|hidden|draft|settings)"/.test(sig), '/api/signal has no drafts or dashboard-only fields');
 const cs = await get('/api/creatorstat').then(r => r.text()).catch(() => '');
 check(cs.startsWith('{') && !/visitor/i.test(cs), '/api/creatorstat shows no visitor count');
+const lp = await get('/api/livepages').then(r => r.text()).catch(() => '');
+check(/^\{"gear":(true|false),"transmissions":(true|false)\}$/.test(lp.trim()), `/api/livepages answers with true/false only (${lp.slice(0, 60)})`);
+const txl = await get('/api/transmissions').then(r => r.text()).catch(() => '');
+check(txl.startsWith('{') && !/"(body|published|scheduled|id)":/.test(txl), '/api/transmissions list has no drafts or dashboard-only fields');
 const vis = await get('/api/visits').then(r => r.text()).catch(() => 'x');
 check(vis.trim() === '{}', `/api/visits reveals nothing (${vis.slice(0, 40)})`);
 const nf = await get(`/no-such-page-${Date.now()}/`).catch(() => ({ status: 0, headers: new Headers() }));

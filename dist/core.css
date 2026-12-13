@@ -1329,6 +1329,12 @@ html.less-motion .season-fx, html.less-motion .snow-layer, html.less-motion .cur
 .gw-card .social-btn{ background: var(--ink); color: var(--paper); }
 .gw-card .social-btn:hover, .gw-card .social-btn:focus-visible{ background: var(--mustard); color: var(--ink); }
 input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }
+.jr-filters{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.6rem; }
+.jr-chip{ min-height: 44px; padding: 0 1rem; border: 2px solid var(--line); background: transparent; color: var(--paper); font: 600 0.95rem var(--body); cursor: pointer; }
+.jr-chip:hover, .jr-chip:focus-visible{ border-color: var(--mustard); }
+.jr-chip[aria-pressed="true"]{ background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+.jr-status{ font-family: var(--typed); color: var(--paper-dim); }
+.jr-status a{ color: var(--mustard); }
 .jr-cat-voice, .jr-cat-vtubing{ color: var(--mustard); }
 .jr-cat-dev, .jr-cat-business{ color: #7fc8c5; }
 .jr-cat-automotive{ color: #f08a6e; }

@@ -79,3 +79,13 @@
 @media print{.dp-comic canvas{ min-width: 0; }}
 @media print{.dp-comic{ break-inside: avoid; }}
 .case-score.is-good dd{ color: #1f6b2a; }
+.tx-back a, .tx-body a{ color: var(--mustard); text-underline-offset: 3px; }
+.tx-body{ font-size: 1.08rem; line-height: 1.7; color: var(--paper); overflow-wrap: anywhere; }
+.tx-body > *{ margin: 0 0 1.1rem; }
+.tx-body h2{ margin-top: 2rem; font-family: var(--display); font-weight: 400; font-size: 1.9rem; line-height: 1.1; text-transform: uppercase; color: var(--mustard); }
+.tx-body h3{ margin-top: 1.6rem; font-family: var(--display); font-weight: 400; font-size: 1.4rem; text-transform: uppercase; }
+.tx-body ul, .tx-body ol{ padding-left: 1.4rem; }
+.tx-body li + li{ margin-top: 0.35rem; }
+.tx-body blockquote{ margin-inline: 0; padding: 0.4rem 1rem; border-left: 4px solid var(--teal); color: var(--paper-dim); font-style: italic; }
+.tx-body blockquote p{ margin: 0; }
+.tx-body hr{ border: 0; border-top: 2px dashed var(--line); margin: 2rem 0; }
