@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=19656d9447"><link rel="stylesheet" href="/css/map.css?v=25075ae0f7">
+  <link rel="stylesheet" href="/core.css?v=3590f0070a"><link rel="stylesheet" href="/css/map.css?v=d7fe35c02e">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Ship Map", "item": "https://www.denizen-dismeigh.com/map/"}]}</script>
 </head>
@@ -130,31 +130,63 @@
   <div class="site-wrapper">
     <nav class="site-nav has-menu" aria-label="Primary navigation">
       <a href="/" class="nav-brand">Dismeigh</a>
-      <a href="/#live">Live</a>
-      <a href="/#schedule">Schedule</a>
-      <a href="/#highlights">Clips</a>
-      <a href="/garage/">Garage</a>
-      <a href="/work/">Work</a>
-      <a href="/voice/">Voice</a>
-      <a href="/lore/">Lore</a>
-      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">More</button>
+      <button class="nav-group" type="button" aria-expanded="false" aria-controls="nav-menu" data-group="watch">Watch</button>
+      <button class="nav-group" type="button" aria-expanded="false" aria-controls="nav-menu" data-group="about">About</button>
+      <a href="/voice/" class="nav-top">Voice</a>
+      <button class="nav-group" type="button" aria-expanded="false" aria-controls="nav-menu" data-group="work">Work</button>
+      <a href="/garage/" class="nav-top">Garage</a>
+      <button class="nav-group" type="button" aria-expanded="false" aria-controls="nav-menu" data-group="explore" data-here>Explore</button>
+      <button class="nav-more" type="button" aria-expanded="false" aria-controls="nav-menu">Menu</button>
       <span class="fuel-gauge" aria-hidden="true"><span id="fuel-gauge-fill"></span></span>
     </nav>
     <div class="nav-menu" id="nav-menu" hidden>
-      <a href="/signal/" class="nav-new-link">What&rsquo;s new</a>
-      <a href="/guide/">New Viewer Guide</a>
-      <a href="/crew/">The Crew</a>
-      <a href="/mail/">Crew mail</a>
-      <a href="/dispatch/">The Dispatch</a>
-      <a href="/#support-heading">Support &amp; Shop</a>
-      <a href="/map/" class="nav-all-link">All pages</a>
+      <div class="nav-col" data-group="watch"><p class="nav-col-h">Watch</p>
+        <a href="/#live">Live now</a>
+        <a href="/#schedule">Stream schedule</a>
+        <a href="/#highlights">Clips</a>
+        <a href="/games/">Game library</a>
+        <a href="/ghosts/">Ghost tracker</a>
+        <a href="/vote/">Your Choice vote</a>
+        <a href="/rewind/">Dismeigh Rewind</a>
+      </div>
+      <div class="nav-col" data-group="about"><p class="nav-col-h">About</p>
+        <a href="/guide/">New viewer guide</a>
+        <a href="/journey/">The Journey</a>
+        <a href="/signal/" class="nav-new-link">The Signal</a>
+        <a href="/lore/">Channel lore</a>
+        <a href="/crew/">The Crew</a>
+        <a href="/shelf/">Dismeigh&rsquo;s Shelf</a>
+        <a href="/patches/">Flight jacket</a>
+        <a href="/cat/">Pluto&rsquo;s diary</a>
+      </div>
+      <div class="nav-col" data-group="voice"><p class="nav-col-h">Voice</p>
+        <a href="/voice/">Voice acting</a>
+      </div>
+      <div class="nav-col" data-group="work"><p class="nav-col-h">Work</p>
+        <a href="/work/">Websites &amp; Discord</a>
+        <a href="/checkup/">Free check-ups</a>
+        <a href="/press/">Press kit</a>
+      </div>
+      <div class="nav-col" data-group="garage"><p class="nav-col-h">Garage</p>
+        <a href="/garage/">The Garage</a>
+      </div>
+      <div class="nav-col" data-group="explore"><p class="nav-col-h">Explore</p>
+        <a href="/map/" class="nav-all-link" aria-current="page">Ship map</a>
+        <a href="/secrets/">Secret hints</a>
+        <a href="/arcade/">Arcade</a>
+        <a href="/quiz/">Crew quiz</a>
+        <a href="/mail/">Crew mail</a>
+        <a href="/dispatch/">The Dispatch</a>
+        <a href="/#support-heading">Support &amp; shop</a>
+        <a href="/install/" data-install>Get the app</a>
+      </div>
     </div>
 
     <main id="main-content" class="split-main" tabindex="-1">
       <section id="map" class="content-section map-section sweep">
         <div class="section-kicker"><span>Side B</span> Find your way around</div>
         <h1 class="split-title">Ship map</h1>
-        <p class="wp-lede">Every page on the site lives here. Tap a room to go there, check the notice board for the latest upgrades, or find the rest under &ldquo;Also aboard.&rdquo;</p>
+        <p class="wp-lede">Every page on the site lives here. Tap a room to go there, check the notice board for the latest upgrades, or find the rest under &ldquo;Also aboard.&rdquo; Rooms are tagged with the same six sections as the menu: Watch, About, Voice, Work, Garage and Explore.</p>
         <section class="map-notice" id="new" aria-labelledby="new-h">
           <h2 id="new-h" class="map-notice-h">Notice board: what&rsquo;s new</h2>
           <ol class="new-list" id="new-list"></ol>
@@ -175,40 +207,53 @@
             <p>Don&rsquo;t worry, your secret&rsquo;s safe with the crew.</p>
           </div></div>
           <ol class="map-dir" aria-label="Deck directory">
-            <li><a href="/#live"><b>Bridge</b> <span>Live + schedule</span></a><p>Where the stream happens. See if I’m live and when the next stream is.</p></li>
-            <li><a href="/mail/"><b>Comms</b> <span>Crew mail</span></a><p>Sign the Ship&rsquo;s Log, or ask the captain a question and read the answers.</p></li>
-            <li><a href="/guide/"><b>Briefing</b> <span>Viewer guide</span></a><p>New here? House rules, chat commands and what to expect.</p></li>
-            <li><a href="/vote/"><b>Voting booth</b> <span>Your Choice vote</span></a><p>Vote on what Dismeigh streams next.</p></li>
-            <li><a href="/lore/"><b>Archives</b> <span>Channel lore</span></a><p>Running jokes, legendary moments and the Quote Board.</p></li>
-            <li><a href="#new"><b>Notice board</b> <span>What’s new</span></a><p>The latest upgrades to the ship.</p></li>
-            <li><a href="/secrets/"><b>Intel room</b> <span>Secret hints</span></a><p>Clues for every secret hidden on board.</p></li>
-            <li><a href="/shelf/"><b>Lounge</b> <span>Dismeigh’s Shelf</span></a><p>Favorite anime, games, cars and music.</p></li>
-            <li><a href="/voice/"><b>Voice booth</b> <span>Voice</span></a><p>Voice acting work and open roles.</p></li>
-            <li><a href="/work/"><b>Workshop</b> <span>Work</span></a><p>Websites and Discord servers, with pricing.</p></li>
-            <li><a href="/crew/"><b>Quarters</b> <span>The Crew</span></a><p>Streamer friends, with live status.</p></li>
-            <li><a href="/arcade/"><b>Arcade</b> <span>Bounty Run</span></a><p>The arcade game and its scoreboard.</p></li>
-            <li><a href="/dispatch/"><b>Print shop</b> <span>The Dispatch</span></a><p>The monthly paper from the ship. Write a letter to the editor or to Pluto.</p></li>
-            <li><a href="/press/"><b>Airlock</b> <span>Press kit</span></a><p>Bios, images and links for events and collabs.</p></li>
-            <li><a href="/birthday/"><b>Mess hall</b> <span>Birthday Wall</span></a><p>Birthday wishes from every April 12, kept forever.</p></li>
-            <li><a href="/garage/"><b>Hangar</b> <span>The Garage</span></a><p>The Sojourn ST: the build, the dyno sheet and upcoming meets.</p></li>
-            <li><a href="/rewind/"><b>Engine room</b> <span>Rewind</span></a><p>The year in streams: hours, games and busiest nights.</p></li>
+            <li><a data-sec="watch" href="/#live"><b>Bridge</b> <span>Live + schedule</span><i class="map-sec">Watch</i></a><p>Where the stream happens. See if I’m live and when the next stream is.</p></li>
+            <li><a data-sec="watch" href="/vote/"><b>Voting booth</b> <span>Your Choice vote</span><i class="map-sec">Watch</i></a><p>Vote on what Dismeigh streams next.</p></li>
+            <li><a data-sec="watch" href="/rewind/"><b>Engine room</b> <span>Rewind</span><i class="map-sec">Watch</i></a><p>The year in streams: hours, games and busiest nights.</p></li>
+            <li><a data-sec="about" href="/guide/"><b>Briefing</b> <span>Viewer guide</span><i class="map-sec">About</i></a><p>New here? House rules, chat commands and what to expect.</p></li>
+            <li><a data-sec="about" href="/lore/"><b>Archives</b> <span>Channel lore</span><i class="map-sec">About</i></a><p>Running jokes, legendary moments and the Quote Board.</p></li>
+            <li><a data-sec="about" href="#new"><b>Notice board</b> <span>What’s new</span><i class="map-sec">About</i></a><p>The latest upgrades to the ship.</p></li>
+            <li><a data-sec="about" href="/shelf/"><b>Lounge</b> <span>Dismeigh’s Shelf</span><i class="map-sec">About</i></a><p>Favorite anime, games, cars and music.</p></li>
+            <li><a data-sec="about" href="/crew/"><b>Quarters</b> <span>The Crew</span><i class="map-sec">About</i></a><p>Streamer friends, with live status.</p></li>
+            <li><a data-sec="voice" href="/voice/"><b>Voice booth</b> <span>Voice</span><i class="map-sec">Voice</i></a><p>Voice acting work and open roles.</p></li>
+            <li><a data-sec="work" href="/work/"><b>Workshop</b> <span>Work</span><i class="map-sec">Work</i></a><p>Websites and Discord servers, with pricing.</p></li>
+            <li><a data-sec="work" href="/press/"><b>Airlock</b> <span>Press kit</span><i class="map-sec">Work</i></a><p>Bios, images and links for events and collabs.</p></li>
+            <li><a data-sec="garage" href="/garage/"><b>Hangar</b> <span>The Garage</span><i class="map-sec">Garage</i></a><p>The Sojourn ST: the build, the dyno sheet and upcoming meets.</p></li>
+            <li><a data-sec="explore" href="/mail/"><b>Comms</b> <span>Crew mail</span><i class="map-sec">Explore</i></a><p>Sign the Ship&rsquo;s Log, or ask the captain a question and read the answers.</p></li>
+            <li><a data-sec="explore" href="/secrets/"><b>Intel room</b> <span>Secret hints</span><i class="map-sec">Explore</i></a><p>Clues for every secret hidden on board.</p></li>
+            <li><a data-sec="explore" href="/arcade/"><b>Arcade</b> <span>Bounty Run</span><i class="map-sec">Explore</i></a><p>The arcade game and its scoreboard.</p></li>
+            <li><a data-sec="explore" href="/dispatch/"><b>Print shop</b> <span>The Dispatch</span><i class="map-sec">Explore</i></a><p>The monthly paper from the ship. Write a letter to the editor or to Pluto.</p></li>
+            <li><a data-sec="explore" href="/birthday/"><b>Mess hall</b> <span>Birthday Wall</span><i class="map-sec">Explore</i></a><p>Birthday wishes from every April 12, kept forever.</p></li>
           </ol>
         </div>
         <section class="map-also" aria-labelledby="map-also-h">
-          <h2 id="map-also-h" class="map-notice-h">Also aboard</h2>
-          <ul class="map-also-list">
-            <li><a href="/journey/"><b>The Journey So Far</b></a><span>Dismeigh&rsquo;s story, one session at a time.</span></li>
-            <li><a href="/games/"><b>Game library</b></a><span>Every game with 6+ hours on stream, and the stories behind them.</span></li>
-            <li><a href="/patches/"><b>Flight jacket</b></a><span>A mission patch for every channel milestone, and what&rsquo;s next.</span></li>
-            <li><a href="/quiz/"><b>Crew quiz</b></a><span>Find your spot on the ship.</span></li>
-            <li><a href="/cat/"><b>Pluto&rsquo;s Diary</b></a><span>What the ship&rsquo;s cat thought of each stream.</span></li>
-            <li><a href="/ghosts/"><b>Ghost tracker</b></a><span>Guesses and results from ghost-hunting nights.</span></li>
-            <li><a href="/checkup/"><b>Free check-ups</b></a><span>A quick health check for your website.</span></li>
-            <li class="map-season" data-season="dec" hidden><a href="/advent/"><b>December countdown</b></a><span>A door to open every day in December.</span></li>
-            <li class="map-season" data-season="nye" hidden><a href="/newyear/"><b>New Year&rsquo;s countdown</b></a><span>Counting down to midnight with the crew.</span></li>
-            <li data-install><a href="/install/"><b>Get the app</b></a><span>Put the ship on your home screen.</span></li>
-            <li><a href="/privacy/"><b>Privacy</b></a><span>What the site keeps, and what it doesn&rsquo;t.</span></li>
-          </ul>
+          <h2 id="map-also-h" class="map-notice-h">Also aboard, by section</h2>
+          <div class="map-also-groups">
+            <div class="map-also-group"><h3 class="map-also-h" data-sec="watch">Watch</h3>
+            <ul class="map-also-list">
+              <li><a href="/games/"><b>Game library</b></a><span>Every game with 6+ hours on stream, and the stories behind them.</span></li>
+              <li><a href="/ghosts/"><b>Ghost tracker</b></a><span>Guesses and results from ghost-hunting nights.</span></li>
+            </ul></div>
+            <div class="map-also-group"><h3 class="map-also-h" data-sec="about">About</h3>
+            <ul class="map-also-list">
+              <li><a href="/journey/"><b>The Journey So Far</b></a><span>Dismeigh&rsquo;s story, one session at a time.</span></li>
+              <li><a href="/signal/"><b>The Signal</b></a><span>Everything happening aboard, in one feed.</span></li>
+              <li><a href="/patches/"><b>Flight jacket</b></a><span>A mission patch for every channel milestone, and what&rsquo;s next.</span></li>
+              <li><a href="/cat/"><b>Pluto&rsquo;s Diary</b></a><span>What the ship&rsquo;s cat thought of each stream.</span></li>
+            </ul></div>
+            <div class="map-also-group"><h3 class="map-also-h" data-sec="work">Work</h3>
+            <ul class="map-also-list">
+              <li><a href="/checkup/"><b>Free check-ups</b></a><span>A quick health check for your website.</span></li>
+            </ul></div>
+            <div class="map-also-group"><h3 class="map-also-h" data-sec="explore">Explore</h3>
+            <ul class="map-also-list">
+              <li><a href="/quiz/"><b>Crew quiz</b></a><span>Find your spot on the ship.</span></li>
+              <li class="map-season" data-season="dec" hidden><a href="/advent/"><b>December countdown</b></a><span>A door to open every day in December.</span></li>
+              <li class="map-season" data-season="nye" hidden><a href="/newyear/"><b>New Year&rsquo;s countdown</b></a><span>Counting down to midnight with the crew.</span></li>
+              <li data-install><a href="/install/"><b>Get the app</b></a><span>Put the ship on your home screen.</span></li>
+              <li><a href="/privacy/"><b>Privacy</b></a><span>What the site keeps, and what it doesn&rsquo;t.</span></li>
+            </ul></div>
+          </div>
         </section>
       </section>
     </main>
@@ -219,9 +264,10 @@
       <p class="footer-brand">Dismeigh</p>
       <p class="footer-est">Est. June 10, 2021</p>
       <nav class="footer-nav" aria-label="All pages">
-        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/journey/">The Journey</a></li><li><a href="/signal/">The Signal</a></li><li><a href="/shelf/">Shelf</a></li><li><a href="/games/">Game library</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Watch</p><ul><li><a href="/#live">Live now</a></li><li><a href="/#schedule">Stream schedule</a></li><li><a href="/#highlights">Clips</a></li><li><a href="/games/">Game library</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">About</p><ul><li><a href="/guide/">New viewer guide</a></li><li><a href="/journey/">The Journey</a></li><li><a href="/signal/">The Signal</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/shelf/">Dismeigh&rsquo;s Shelf</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/cat/">Pluto&rsquo;s diary</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/checkup/">Free check-ups</a></li><li><a href="/press/">Press kit</a></li><li><a href="/voice/">Voice acting</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/garage/">The Garage</a></li><li><a href="/map/">Ship map</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/#support-heading">Support &amp; shop</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
       <p class="footer-legal">&copy; <span id="year"></span> Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a> <span aria-hidden="true">&middot;</span> <a href="/terms/">Terms</a> <span aria-hidden="true">&middot;</span> <a href="/accessibility/">Accessibility</a></p>
@@ -289,6 +335,6 @@
     }
   }
   </script>
-  <script src="/app.js?v=116" defer></script>
+  <script src="/app.js?v=117" defer></script>
 </body>
 </html>

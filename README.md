@@ -35,6 +35,13 @@ Redeploy once after adding the variable. Every push to `main` deploys automatica
 
 `www.denizen-dismeigh.com` and `denizen-dismeigh.com` are connected as custom domains on the Pages project (project name `online-portfolio`). The site moved off GitHub Pages in November 2026.
 
+### Navigation
+
+The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs`: six sections (Watch, About,
+Voice, Work, Garage, Explore). Edit the list, then run `node scripts/nav.mjs` to write it into every page. The
+tests fail if a page's menu is out of date or links to a page that doesn't exist. The Ship map tags each room
+with the same sections.
+
 ## Twitch live status
 
 `/api/live` (`functions/api/live.js`, `lib/twitch.js`) tells the site, the go-live alerts and the dashboard health light whether Dismeigh is live.

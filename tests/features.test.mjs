@@ -1233,12 +1233,12 @@ test('On this day: today’s date in earlier years, from public records only', a
   assert.equal((await S.visitor().get('/api/onthisday')).status, 200);
 });
 
-test('menu and pages: a short menu, Crew mail replaces the Log and Ask pages, Wallpapers is gone', async () => {
+test('menu and pages: six sections, Crew mail replaces the Log and Ask pages, Wallpapers is gone', async () => {
   const fs = await import('node:fs');
   const page = fs.readFileSync('dist/dispatch/index.html', 'utf8');
-  const menu = page.match(/<div class="nav-menu" id="nav-menu" hidden>([\s\S]*?)<\/div>/)[1];
-  assert.equal([...menu.matchAll(/<a /g)].length, 7);
-  assert.ok(menu.includes('/mail/') && menu.includes('All pages') && !menu.includes('/wallpapers/'));
+  const menu = page.match(/<div class="nav-menu" id="nav-menu" hidden>([\s\S]*?)\n {4}<\/div>/)[1];
+  assert.deepEqual([...menu.matchAll(/class="nav-col-h">([^<]+)/g)].map(m => m[1]), ['Watch', 'About', 'Voice', 'Work', 'Garage', 'Explore']);
+  assert.ok(menu.includes('/mail/') && menu.includes('/map/') && !menu.includes('/wallpapers/'));
   const go = async (p) => fetch(S.url + p, { redirect: 'manual' });
   let r = await go('/log/'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/mail\/$/);
   r = await go('/ask/?about=turbo&from=mod-planned'); assert.equal(r.status, 301); assert.match(r.headers.get('location'), /\/mail\/\?about=turbo&from=mod-planned&tab=ask$/);

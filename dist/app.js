@@ -966,12 +966,12 @@ if (!window.__dismeighErrors) {
   // "What's new" dot: shows on the menu button and the What's new link when there's a post this visitor hasn't seen.
   // It goes away when they open the notice board on /map/, or on its own 14 days after the newest post.
   (() => {
-    const more = document.querySelector('.nav-more'), link = document.querySelector('.nav-new-link');
-    if (!more || !link) return;
+    const more = [...document.querySelectorAll('.site-nav .nav-more, .site-nav .nav-group[data-group="about"]')], link = document.querySelector('.nav-new-link');
+    if (!more.length || !link) return;
     const show = latest => {
       let seen = ''; try { seen = localStorage.getItem('dm-seen-new') || ''; } catch {}
-      const fresh = latest && latest > seen && Date.now() - Date.parse(`${latest}T12:00:00`) < 14 * 86400000 && location.pathname !== '/map/';
-      more.classList.toggle('has-new', !!fresh); link.classList.toggle('has-new', !!fresh);
+      const fresh = latest && latest > seen && Date.now() - Date.parse(`${latest}T12:00:00`) < 14 * 86400000 && location.pathname !== '/map/' && location.pathname !== '/signal/';
+      more.forEach(b => b.classList.toggle('has-new', !!fresh)); link.classList.toggle('has-new', !!fresh);
       if (fresh) link.setAttribute('aria-label', 'What’s new (new update)'); else link.removeAttribute('aria-label');
     };
     window.dismeighNewSeen = () => show('');
@@ -1016,37 +1016,45 @@ if (!window.__dismeighErrors) {
     update();
   }
 
-  // "More" menu in the top nav
-  const moreBtn = document.querySelector('.nav-more');
+  // Top nav: Watch, About, Work and Explore open their own dropdown; on phones, Menu opens all six sections.
+  // One panel (#nav-menu) serves both: data-show says which section is showing ('all' on phones).
   const menu = document.getElementById('nav-menu');
-  if (moreBtn && menu) {
-    // Phones: the top bar shrinks to the name, Menu and Search, and the Menu holds every link
-    // (the main links are copied in above the usual "More" ones, and only shown on small screens)
-    const navEl = moreBtn.closest('.site-nav');
-    navEl.classList.add('has-menu');
-    const primary = document.createElement('div');
-    primary.className = 'nav-menu-primary';
-    navEl.querySelectorAll(':scope > a:not(.nav-brand)').forEach(link => primary.append(link.cloneNode(true)));
-    menu.prepend(primary);
-    const small = matchMedia('(max-width: 900px)');
-    const label = () => { moreBtn.textContent = small.matches ? 'Menu' : 'More'; };
-    label();
-    small.addEventListener?.('change', label);
+  const openers = [...document.querySelectorAll('.site-nav .nav-group, .site-nav .nav-more')];
+  if (menu && openers.length) {
+    let opener = null;
     const place = () => {
-      const nav = moreBtn.closest('.site-nav').getBoundingClientRect();
-      const b = moreBtn.getBoundingClientRect();
+      const nav = opener.closest('.site-nav').getBoundingClientRect(), b = opener.getBoundingClientRect();
       menu.style.top = `${Math.round(nav.bottom)}px`;
-      menu.style.right = `${Math.max(8, Math.round(innerWidth - b.right))}px`;
+      if (menu.dataset.show === 'all') { menu.style.left = ''; menu.style.right = `${Math.max(8, Math.round(innerWidth - b.right))}px`; }
+      else { menu.style.right = ''; menu.style.left = `${Math.max(8, Math.min(Math.round(b.left), innerWidth - menu.offsetWidth - 8))}px`; }
     };
-    const setOpen = open => {
-      menu.hidden = !open; moreBtn.setAttribute('aria-expanded', String(open));
-      if (open) { place(); [...menu.querySelectorAll('a:not([hidden])')].find(l => l.offsetParent)?.focus({ preventScroll: true }); }
+    const close = (focusBack = false) => {
+      if (menu.hidden) return;
+      menu.hidden = true; openers.forEach(b => b.setAttribute('aria-expanded', 'false'));
+      if (focusBack) opener?.focus(); opener = null;
     };
-    moreBtn.addEventListener('click', e => { e.stopPropagation(); setOpen(menu.hidden); });
-    document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) setOpen(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); moreBtn.focus(); } });
-    menu.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
-    window.addEventListener('resize', () => { if (!menu.hidden) place(); });
+    const open = btn => {
+      openers.forEach(b => b.setAttribute('aria-expanded', String(b === btn)));
+      opener = btn; menu.dataset.show = btn.dataset.group || 'all'; menu.hidden = false; place();
+      [...menu.querySelectorAll('a:not([hidden])')].find(l => l.offsetParent)?.focus({ preventScroll: true });
+    };
+    window.dismeighCloseMenu = () => close();
+    openers.forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); if (opener === btn) close(); else open(btn); }));
+    document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+    document.addEventListener('keydown', e => {
+      if (menu.hidden) return;
+      if (e.key === 'Escape') { close(true); return; }
+      // Up/down arrows move through the open section's links
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const links = [...menu.querySelectorAll('a')].filter(l => l.offsetParent), k = links.indexOf(document.activeElement);
+        if (!links.length) return; e.preventDefault();
+        links[(k + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length].focus();
+      }
+    });
+    // Tabbing out of the panel closes it
+    menu.addEventListener('focusout', e => { if (!menu.hidden && e.relatedTarget && !menu.contains(e.relatedTarget) && !openers.includes(e.relatedTarget)) close(); });
+    menu.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    window.addEventListener('resize', () => { if (!menu.hidden) { if (!opener.offsetParent) close(); else place(); } });
     window.addEventListener('scroll', () => { if (!menu.hidden) place(); }, { passive: true });
   }
 
@@ -1331,7 +1339,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const open = (query) => {
     if (typeof query === 'string') input.value = query;
     if (dlg.open) { if (typeof query === 'string') render(); return; }
-    document.querySelector('#nav-menu:not([hidden])') && document.querySelector('.nav-more')?.click();
+    window.dismeighCloseMenu?.();
     dlg.showModal();
     document.documentElement.classList.add('search-open');
     input.select();
@@ -1386,11 +1394,12 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     { sel: '#shelf-strip-heading', title: 'Dismeigh\u2019s Shelf', text: 'My favorite anime, games, cars and music, plus my verdicts on the games I\u2019ve played.' },
     { sel: '#bounty-run-heading', title: 'The arcade', text: 'Play Bounty Run, set a high score, and get your name on the board.' },
     { sel: '#log-strip-heading', title: 'Ship\u2019s Log', text: 'The guestbook. Sign it before you head out.' },
-    { sel: '.site-nav a[href="/lore/"]', title: 'Channel lore', text: 'The running jokes, explained, plus the Quote Board. Start here if chat isn\u2019t making sense.',
-      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything else lives in here: the lore and Quote Board, the Garage, my voice and web work, the viewer guide, the Dispatch and more.' } },
-    { sel: '.site-nav a[href="/garage/"]', title: 'The Garage', text: 'My car, the Sojourn ST, plus Launch Control: a drag race you can play.' },
+    { sel: '.nav-group[data-group="watch"]', title: 'Watch', text: 'Live, the schedule, clips, the game library, the Ghost tracker and the Your Choice vote.',
+      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything lives in here, sorted into Watch, About, Voice, Work, Garage and Explore.' } },
+    { sel: '.nav-group[data-group="about"]', title: 'About', text: 'The Journey, the crew, The Signal for what\u2019s new, and Channel lore: start there if chat isn\u2019t making sense.' },
     { sel: '.site-nav a[href="/voice/"]', title: 'Voice and Work', text: 'Voice is my voice acting, like Sir Ian in Alvion. Work is the websites and Discord servers I build.' },
-    { sel: '.nav-more', wide: true, title: 'More', text: 'The rest of the ship: the new viewer guide, the crew page, Crew mail, the Dispatch, and All pages for everything else.' },
+    { sel: '.site-nav a[href="/garage/"]', title: 'The Garage', text: 'My car, the Sojourn ST, plus Launch Control: a drag race you can play.' },
+    { sel: '.nav-group[data-group="explore"]', title: 'Explore', text: 'The ship map, secret hints, the arcade, Crew mail and the Dispatch.' },
     { sel: '.nav-search', title: 'Search the ship', text: 'Looking for something? Search the whole site from here. On a keyboard, just press /.' },
     { sel: null, title: 'That\u2019s the tour', text: 'One more thing: there are a few secrets hidden around the ship. Happy hunting.' },
   ];

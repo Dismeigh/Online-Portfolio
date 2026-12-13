@@ -131,3 +131,15 @@ test('The offline cache precaches the same file versions the home page loads', (
     if (used.length) assert.ok(used.includes(q.slice(2)), `sw.js precaches ${u} but the pages load ${[...new Set(used)].join(', ')}`);
   }
 });
+
+test('Every page has the same menu and footer (scripts/nav.mjs), and every menu link goes to a real page', async () => {
+  const { execFileSync } = await import('node:child_process');
+  execFileSync(process.execPath, ['scripts/nav.mjs', '--check'], { cwd: new URL('..', import.meta.url).pathname, stdio: 'pipe' });
+  const { NAV } = await import('../scripts/nav.mjs');
+  for (const g of NAV) for (const [href] of g.items) {
+    const p = href.split('#')[0];
+    assert.ok(fs.existsSync(new URL(`../dist${p}index.html`, import.meta.url)), `menu link ${href} has no page`);
+  }
+  const home = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
+  for (const id of ['live', 'schedule', 'highlights', 'support-heading']) assert.ok(home.includes(`id="${id}"`), `homepage has #${id}`);
+});
