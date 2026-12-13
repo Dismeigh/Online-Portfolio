@@ -11,7 +11,6 @@
 .ag-cert-list [hidden]{ display: none; }
 .ag-cert-list code{ font-size: 0.9rem; letter-spacing: 0.03em; word-spacing: 0.2em; }
 .ag-cert-result{ font-weight: 700; }
-.ag-cert-result.is-bad{ color: #a12a1c; }
 @media (max-width: 520px){.ag-cert-list{ grid-template-columns: 1fr; }.ag-cert-list dd{ margin-bottom: 0.4rem; }}
 @media print{#ag-cert-check{ display: none; }}
 .ag-small{ font-size: 0.88rem; color: #5a4c41; }

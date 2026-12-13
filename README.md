@@ -35,6 +35,13 @@ Redeploy once after adding the variable. Every push to `main` deploys automatica
 
 `www.denizen-dismeigh.com` and `denizen-dismeigh.com` are connected as custom domains on the Pages project (project name `online-portfolio`). The site moved off GitHub Pages in November 2026.
 
+### Under the Hood (/under-the-hood/)
+
+"Building Dismeigh" case file plus two free tools in `dist/hood.js`: the Discord server builder and the theme
+builder (with WCAG contrast checks, CSS export and share links). Both run only in the browser; "Send with a quote
+request" hands a short summary to the Work page's quote form through sessionStorage (`dm-blueprint`), and nothing
+is sent until the visitor submits. The case file's numbers are checked by a test, so update them if it fails.
+
 ### Navigation
 
 The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs`: six sections (Watch, About,

@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=3590f0070a"><link rel="stylesheet" href="/css/work.css?v=9e470ea418">
+  <link rel="stylesheet" href="/core.css?v=3bacc62722"><link rel="stylesheet" href="/css/work.css?v=de57cf008e">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -164,6 +164,7 @@
       </div>
       <div class="nav-col" data-group="work"><p class="nav-col-h">Work</p>
         <a href="/work/" aria-current="page">Websites &amp; Discord</a>
+        <a href="/under-the-hood/">Under the hood</a>
         <a href="/checkup/">Free check-ups</a>
         <a href="/press/">Press kit</a>
       </div>
@@ -230,6 +231,7 @@
 
         <div class="case-files">
           <h3 aria-level="2">Case files</h3>
+          <p class="case-hood">This site is a case file too. <a href="/under-the-hood/">See how it&rsquo;s built</a>, or plan a <a href="/under-the-hood/#discord">Discord server</a> or a <a href="/under-the-hood/#theme">website theme</a> with the free tools.</p>
           <article class="case-card">
             <div class="case-shot">
               <figure class="shot-back">
@@ -330,7 +332,7 @@
       <nav class="footer-nav" aria-label="All pages">
         <div class="footer-col"><p class="footer-col-h">Watch</p><ul><li><a href="/#live">Live now</a></li><li><a href="/#schedule">Stream schedule</a></li><li><a href="/#highlights">Clips</a></li><li><a href="/games/">Game library</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">About</p><ul><li><a href="/guide/">New viewer guide</a></li><li><a href="/journey/">The Journey</a></li><li><a href="/signal/">The Signal</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/shelf/">Dismeigh&rsquo;s Shelf</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/cat/">Pluto&rsquo;s diary</a></li></ul></div>
-        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/checkup/">Free check-ups</a></li><li><a href="/press/">Press kit</a></li><li><a href="/voice/">Voice acting</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/under-the-hood/">Under the hood</a></li><li><a href="/checkup/">Free check-ups</a></li><li><a href="/press/">Press kit</a></li><li><a href="/voice/">Voice acting</a></li></ul></div>
         <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/garage/">The Garage</a></li><li><a href="/map/">Ship map</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/#support-heading">Support &amp; shop</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
       </nav>
       <p class="footer-contact"><a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a></p>
@@ -430,6 +432,15 @@
           document.getElementById('q-message').value = `From the free ${ck.kind === 'discord' ? 'Discord' : 'website'} check-up: ${clip(ck.name, 80)} scored ${Number(ck.score) | 0}/100.${(ck.fixes || []).length ? `\nTop fixes:\n${ck.fixes.slice(0, 3).map(f => `- ${clip(f, 120)}`).join('\n')}` : ''}\n\nWhat I'd like help with: `;
         }
       } catch {}
+      // Came from a builder on /under-the-hood/: its summary goes in the message, to edit before sending
+      try {
+        const bp = JSON.parse(sessionStorage.getItem('dm-blueprint') || 'null');
+        if (!fromCheckup && bp && Date.now() - bp.at < 3600000 && ['discord', 'theme'].includes(bp.kind) && typeof bp.summary === 'string') {
+          if (bp.kind === 'discord') document.getElementById('q-service').value = 'Discord server setup';
+          document.getElementById('q-message').value = `${bp.summary.slice(0, 1100)}\n\nAnything else I should know: `;
+          sessionStorage.removeItem('dm-blueprint');
+        }
+      } catch {}
       // Referral links (/work/?ref=CODE): remembered for this visit so the request shows who sent them
       try { const ref = (params.get('ref') || '').toUpperCase(); if (/^[A-Z2-9]{6}$/.test(ref)) sessionStorage.setItem('dm-ref', ref); } catch {}
       // Live "starting at" from the Rates cards
@@ -526,6 +537,6 @@
     const n = document.getElementById('booking-note'); if (b.note) { n.textContent = b.note; n.hidden = false; }
   }).catch(() => {});
   </script>
-  <script src="/app.js?v=117" defer></script>
+  <script src="/app.js?v=118" defer></script>
 </body>
 </html>

@@ -30,7 +30,7 @@
   const EXPLORE = [
     ['/journey/', 'The Journey So Far', 'the whole story, one session at a time'], ['/lore/', 'Channel Lore', 'every inside joke, explained'],
     ['/garage/', 'the Garage', 'the Sojourn ST and its build sheet'], ['/voice/', 'Voice work', 'the voice acting side'],
-    ['/work/', 'Work', 'websites and Discord servers he builds'], ['/arcade/', 'the Arcade', 'a game with a weekly leaderboard'],
+    ['/work/', 'Work', 'websites and Discord servers he builds'], ['/under-the-hood/', 'Under the Hood', 'how this site works, and a Discord server builder'], ['/arcade/', 'the Arcade', 'a game with a weekly leaderboard'],
     ['/dispatch/', 'The Dispatch', 'the ship\u2019s monthly newspaper'], ['/ghosts/', 'the Ghost tracker', 'every Phasmophobia hunt, with chat\u2019s guesses'],
     ['/shelf/', 'Dismeigh\u2019s Shelf', 'favorite games, anime and music'], ['/crew/', 'the Crew', 'the people around the channel'],
     ['/mail/', 'Crew mail', 'the guestbook and Ask the Captain'], ['/patches/', 'the Flight jacket', 'a patch for every milestone'],

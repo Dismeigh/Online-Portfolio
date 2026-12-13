@@ -94,8 +94,6 @@
 .quote-est{ margin: -0.3rem 0 0; padding: 0.5rem 0.7rem; background: #f3e7c9; border-left: 4px solid var(--mustard); color: var(--ink); font-weight: 600; font-size: 0.95rem; }
 .quote-est[hidden]{ display: none; }
 @media (min-width: 720px){.quote-est{ grid-column: 1 / -1; }}
-.builder{ margin-top: 2.6rem; max-width: 52rem; }
-.builder > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .builder-tabs{ display: flex; gap: 0.4rem; margin: 0.4rem 0 0; }
 .builder-tabs button{ min-height: 2.75rem; padding: 0.4rem 1rem; border: 2px solid var(--paper-dim); border-bottom: 0; background: transparent; color: var(--paper); font-family: var(--display); font-size: 1.1rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
 .builder-tabs button[aria-selected="true"]{ background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
@@ -151,3 +149,5 @@
 .case-score dd{ margin: 0; font-family: var(--display); font-size: 1.5rem; line-height: 1.1; }
 .case-score.is-good dd{ color: #1f6b2a; }
 .case-results-note a{ color: #7a2a1f; text-decoration: underline; }
+.uth-card a, .case-hood a{ color: var(--mustard); text-underline-offset: 3px; }
+.case-hood{ margin: 0 0 1rem; color: var(--paper-dim); }

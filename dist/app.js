@@ -524,7 +524,7 @@ if (!window.__dismeighErrors) {
     let guideLoad = null;
     async function openGuide() {
       clearTimeout(say.t); bub.replaceChildren(Object.assign(document.createElement('p'), { className: 'cat-name', textContent: 'Ask Pluto' }), Object.assign(document.createElement('p'), { textContent: 'Waking up\u2026' })); bub.hidden = false;
-      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=2'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=3'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
       try { await guideLoad; window.plutoGuide.open(bub, { back: () => say() }); }
       catch { guideLoad = null; bub.lastChild.textContent = 'Pluto couldn\u2019t wake up. Try again in a moment.'; }
     }
@@ -1231,6 +1231,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],
     ['Press kit', '/press/', 'Page', 'Bios, images, colors and links for events and collabs.', 'press kit media kit bio logo avatar colors fonts collab event feature contact'],
     ['Get the app', '/install/', 'Page', 'Add the site to your phone or computer as an app.', 'install app home screen download'],
+    ['Under the Hood', '/under-the-hood/', 'Page', 'How this site is built, plus a free Discord server builder and website theme builder.', 'under the hood case study how built tech stack discord server builder planner template channels roles theme builder colors fonts contrast website design tools free'],
     ['The Signal', '/signal/', 'Page', 'What\u2019s happening across the ship: streams, videos, voice work, the Garage, community and site upgrades.', 'signal news updates whats new what\'s new announcements activity feed latest'],
     ['The Journey So Far', '/journey/', 'Page', 'Dismeigh\u2019s story, told one session at a time: streaming, VTubing, voice acting, development and more.', 'journey story timeline history milestones sessions about biography began beginning'],
     ['Ask Pluto', '#ask-pluto', 'Setting', 'Ask Pluto, the ship\u2019s cat, about Dismeigh and the site.', 'ask pluto help guide question questions cat assistant who is dismeigh'],

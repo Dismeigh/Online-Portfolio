@@ -20,7 +20,7 @@ export const NAV = [
   ] },
   { id: 'voice', label: 'Voice', href: '/voice/', items: [['/voice/', 'Voice acting']] },
   { id: 'work', label: 'Work', items: [
-    ['/work/', 'Websites & Discord'], ['/checkup/', 'Free check-ups'], ['/press/', 'Press kit'],
+    ['/work/', 'Websites & Discord'], ['/under-the-hood/', 'Under the hood'], ['/checkup/', 'Free check-ups'], ['/press/', 'Press kit'],
   ] },
   { id: 'garage', label: 'Garage', href: '/garage/', items: [['/garage/', 'The Garage']] },
   { id: 'explore', label: 'Explore', items: [

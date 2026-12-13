@@ -143,3 +143,19 @@ test('Every page has the same menu and footer (scripts/nav.mjs), and every menu 
   const home = fs.readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   for (const id of ['live', 'schedule', 'highlights', 'support-heading']) assert.ok(home.includes(`id="${id}"`), `homepage has #${id}`);
 });
+
+test('Under the Hood: the case file’s numbers are still true', () => {
+  const page = fs.readFileSync(new URL('../dist/under-the-hood/index.html', import.meta.url), 'utf8');
+  const stat = label => Number(page.match(new RegExp(`<b>(\\d+)\\+?</b><span>${label}`))[1]);
+  const root = new URL('../dist/', import.meta.url).pathname;
+  let pages = 0; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = `${d}/${e.name}`; if (e.isDirectory()) walk(p); else if (e.name === 'index.html' && !/noindex/.test(fs.readFileSync(p, 'utf8'))) pages++; } };
+  walk(root.replace(/\/$/, ''));
+  assert.ok(pages >= stat('public pages'), `says ${stat('public pages')}+ pages, there are ${pages}`);
+  const tests = fs.readdirSync(new URL('.', import.meta.url)).filter(f => f.endsWith('.test.mjs')).map(f => (fs.readFileSync(new URL(f, import.meta.url), 'utf8').match(/\btest\(/g) || []).length).reduce((a, b) => a + b, 0);
+  assert.ok(tests >= stat('automated tests'), `says ${stat('automated tests')}+ tests, there are ${tests}`);
+  const flows = fs.readdirSync(new URL('../.github/workflows/', import.meta.url)).filter(f => /\.ya?ml$/.test(f)).length;
+  assert.equal(stat('automated checks'), flows, 'number of automated checks matches .github/workflows');
+  const html = fs.readdirSync(root, { recursive: true }).filter(f => f.endsWith('.html')).map(f => fs.readFileSync(root + f, 'utf8')).join('');
+  assert.ok(!/googletagmanager|google-analytics|gtag\(|plausible\.io|umami|hotjar|facebook\.net\/.*fbevents/i.test(html), 'still no trackers');
+  assert.ok(!/fonts\.googleapis|fonts\.gstatic/.test(html), 'fonts still self-hosted');
+});

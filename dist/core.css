@@ -1024,6 +1024,7 @@ html:has(.dash-body){ background: var(--ink); }
 .log-react button:disabled{ opacity: 0.5; cursor: default; }
 .log-react button:not(:disabled):hover, .log-react button:focus-visible{ border-color: var(--mustard); }
 .ag-cert-result.is-ok{ color: #1d6b37; }
+.ag-cert-result.is-bad{ color: #a12a1c; }
 .privacy-body{ max-width: 46rem; text-align: left; }
 .privacy-body h2{ margin: 2rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
 .privacy-body ul{ margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }
@@ -1031,6 +1032,8 @@ html:has(.dash-body){ background: var(--ink); }
 .privacy-body b{ color: var(--paper); }
 .privacy-body a{ color: var(--mustard); }
 @media print{body.print-report::before, body.print-report::after, html:has(body.print-report)::before, body.print-report .fixed-bg{ display: none !important; }}
+.builder{ margin-top: 2.6rem; max-width: 52rem; }
+.builder > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .builder-total .social-btn{ background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .checkup{ max-width: 52rem; }
 .checkup .ck-fixes span{ color: #3d342d; }
@@ -1347,3 +1350,5 @@ input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }
 .pg-thinking{ font-family: var(--typed); opacity: 0.75; }
 .pg-links{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .sig-item.is-pinned{ border-left-color: var(--mustard); }
+.tb-checks .is-ok b{ color: #8fd18a; }
+.tb-checks .is-bad b{ color: #ff8a7a; }

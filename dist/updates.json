@@ -12,6 +12,14 @@
     },
     {
       "date": "2026-12-13",
+      "title": "Under the Hood",
+      "text": "How this site is built, plus two free tools: plan a whole Discord server (channels, roles and settings) or build a website color theme that's readable for everyone.",
+      "link": "/under-the-hood/",
+      "label": "Take a look",
+      "cat": "projects"
+    },
+    {
+      "date": "2026-12-13",
       "title": "The Journey So Far",
       "text": "The story of the channel, one session at a time. It also has every mission patch and a recap for each year.",
       "link": "/journey/",
