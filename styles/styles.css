@@ -821,7 +821,19 @@ body.is-onair .site-nav { top: var(--onair-h, 0px); }
 .discord-count[hidden] { display: none; }
 
 /* Fresh off YouTube */
-.yt-latest { margin-top: 2rem; padding-top: 1.4rem; border-top: 1px dashed var(--line); }
+.yt-latest { margin-top: 0.4rem; }
+/* Gaming Clip Chaos tabs (Featured Clips | YouTube) */
+.cc-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.2rem; border-bottom: 3px solid var(--mustard); }
+.cc-tab { min-height: 2.75rem; padding: 0.4rem 1.1rem; border: 2px solid var(--line); border-bottom: 0; background: var(--ink-2); color: var(--paper-dim); cursor: pointer;
+  font-family: var(--display); font-size: 1.05rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.cc-tab[aria-selected="true"] { background: var(--mustard); border-color: var(--mustard); color: var(--ink); }
+.cc-tab:hover { color: var(--paper); }
+.cc-tab[aria-selected="true"]:hover { color: var(--ink); }
+.cc-tab:focus-visible, .cc-panel:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.cc-panel[hidden] { display: none; }
+.yt-lede { margin: 0; color: var(--paper-dim); }
+.yt-status { color: var(--paper-dim); }
+.yt-status a { color: var(--mustard); }
 .yt-latest[hidden] { display: none; }
 .yt-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 1rem; }
 .yt-head h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; }
@@ -2567,8 +2579,6 @@ html.search-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .to-top svg { transition: none; } .to-top.is-flying svg { transform: rotate(45deg); } }
 
 /* First-visit tour */
-.tour-offer { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 1250; width: min(380px, calc(100vw - 1.5rem)); transform: translateX(-50%); padding: 0.9rem 1rem 1rem; background: var(--paper); color: var(--ink); border-left: 6px solid var(--mustard); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55); }
-.tour-offer p { margin: 0 0 0.7rem; }
 .tour-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tour-actions button { min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--ink); background: none; color: var(--ink); font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 .tour-actions button:first-child { background: var(--ink); color: var(--paper); }
@@ -4225,7 +4235,7 @@ html:has(.dash-body) { background: var(--ink); }
 .teaser-card { display: flex; flex-direction: column; gap: 0.5rem; padding: 1.2rem 1.3rem 1.3rem; background: var(--ink-2); border: 2px solid var(--line); border-top: 6px solid var(--mustard); box-shadow: 7px 7px 0 rgba(0, 0, 0, 0.5); }
 .teaser-log { border-top-color: var(--teal); }
 .teaser-kicker { margin: 0; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
-.teaser-card h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1; text-transform: uppercase; color: var(--paper); }
+.teaser-card h2, .teaser-card h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(1.8rem, 4vw, 2.4rem); line-height: 1; text-transform: uppercase; color: var(--paper); }
 .teaser-text { margin: 0; color: var(--paper); }
 .teaser-stat { margin: 0; font-family: var(--typed); color: var(--mustard); overflow-wrap: anywhere; }
 .teaser-card .social-btn { align-self: flex-start; margin-top: auto; }
@@ -4364,13 +4374,11 @@ html:has(.dash-body) { background: var(--ink); }
 @keyframes welcome-up { from { opacity: 0; transform: translate(-50%, 30px); } }
 .welcome-x { position: absolute; top: 0.3rem; right: 0.4rem; width: 40px; height: 40px; background: none; border: 0; color: inherit; font-size: 1.6rem; cursor: pointer; }
 .welcome-kicker { margin: 0 2rem 0.4rem 0; font-family: "Special Elite", monospace; color: var(--mustard); }
-.welcome-who, .welcome-next { margin: 0 0 0.5rem; }
+.welcome-next { margin: 0 0 0.5rem; }
 .welcome-live { color: #ff5d5d; }
 .welcome-btns { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 0.8rem; }
 .welcome-tour { color: var(--paper-dim); }
 @media (prefers-reduced-motion: reduce) { .welcome-card { animation: none; } }
-html[data-welcome] .tour-offer { display: none !important; }
-
 /* "Since you were last here" (home, returning visitors) */
 .since { width: min(1100px, calc(100% - 2rem)); margin: 1.2rem auto 0; padding: 0.9rem 1.1rem 1rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--teal); }
 .since-head { display: flex; align-items: baseline; gap: 0.7rem; flex-wrap: wrap; }
@@ -5168,3 +5176,38 @@ input[type="checkbox"], input[type="radio"] { width: 1.5rem; height: 1.5rem; }
 .tx-pager small { font-family: var(--typed); color: var(--mustard); }
 .tx-pager .tx-older { grid-column: 2; text-align: right; }
 @media (max-width: 560px) { .tx-pager { grid-template-columns: 1fr; } .tx-pager .tx-older { grid-column: 1; text-align: left; } }
+
+/* Currently in Session (home): what Dismeigh is into right now, from the Shelf, Garage, Signal and game library */
+.session-lede { margin: 0 0 1rem; color: var(--paper-dim); }
+.session-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.session-tile a { display: grid; gap: 0.25rem; height: 100%; padding: 0.85rem 1rem; border: 2px solid var(--line); border-left: 5px solid var(--mustard); background: var(--ink-2); color: var(--paper); text-decoration: none; box-sizing: border-box; transition: border-color 0.15s ease, transform 0.15s ease; }
+.session-tile a:hover, .session-tile a:focus-visible { border-color: var(--mustard); transform: translateY(-2px); }
+.session-tile a:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.session-k { font-family: var(--typed); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--mustard); }
+.session-tile b { font-family: var(--display); font-weight: 400; font-size: 1.3rem; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.session-d { color: var(--paper-dim); font-size: 0.92rem; }
+.session-play a { border-left-color: var(--red); }
+.session-listen a { border-left-color: var(--teal); }
+.session-garage a { border-left-color: #9fd39a; }
+.session-build a { border-left-color: #c9b8f0; }
+.session-more { margin: 1.2rem 0 0; }
+@media (prefers-reduced-motion: reduce) { .session-tile a { transition: none; } .session-tile a:hover { transform: none; } }
+
+/* Hall of Fame on the Crew page (crew game nights) */
+.crew-hall { margin-top: 2rem; }
+.crew-hall-next a, .gnights-hall-more { color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
+.crew-hall-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.8rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.crew-hall-item { padding: 0.8rem 1rem; border: 2px solid var(--line); border-left: 5px solid var(--mustard); background: rgba(0, 0, 0, 0.2); }
+.crew-hall-item p { margin: 0.15rem 0; }
+.crew-hall-when { font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
+.crew-hall-winner { font-weight: 700; }
+.crew-hall-moment { font-style: italic; color: var(--paper-dim); }
+.gnights-hall-more { display: inline-block; margin-top: 0.4rem; }
+
+/* Explore the Ship (home): heading over the arcade, vote and guestbook cards */
+.explore-h { margin: 0.2rem 0 0.3rem; }
+.explore-lede { margin: 0 0 1.2rem; color: var(--paper-dim); }
+.explore-lede a { color: var(--mustard); font-weight: 600; text-underline-offset: 3px; }
+
+.follow-goal-note { color: var(--paper-dim); font-family: var(--typed); font-size: 0.8rem; margin-left: 0.3rem; }
+.follow-goal.is-unknown .follow-goal-fill { width: 0 !important; }

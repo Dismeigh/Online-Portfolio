@@ -54,6 +54,16 @@ is sent until the visitor submits. The case file's numbers are checked by a test
   `lib/livepages.js` decides; `/api/livepages` tells the menu (links carry `data-when`), and `/sitemap.xml` is served
   by `functions/sitemap.xml.js`, adding them when live.
 
+### Home page layout (after the profile, sponsors and Support & Shop)
+
+Trailer (when on) → Ship's Console (live status, next stream, the follower goal, which always shows; the co-op, streak,
+On this day and death counter rows only appear when they apply) → This Week's Streams (game nights only when one is
+scheduled) → The Signal → Gaming Clip Chaos (tabs: Featured Clips, the site-hosted clips, default; YouTube, from
+`/api/youtube`) → Currently in Session (built from the game library, Currently watching, the music spotlight, the
+Garage build and The Signal; no editor of its own) → The Journey So Far → Explore the Ship (Bounty Run, Your Choice
+while a vote is open, Ship's Log). The full game-night Hall of Fame is on `/crew/#hall-of-fame`.
+There's no automatic first-visit tour: Pluto gives it when asked ("Show me around", or `/?tour=1`).
+
 ### Navigation
 
 The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs`: six sections (Watch, About,

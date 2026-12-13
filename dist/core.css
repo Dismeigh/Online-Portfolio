@@ -213,15 +213,6 @@ main{ flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
   text-transform: uppercase;
   transform: rotate(-2deg);
 }
-.status-console{
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.9rem;
-  background: #0f0d0b;
-  border: 2px solid var(--ink-3);
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-family: var(--typed);
-}
 .stream-status.is-live{ border-left-color: #6fbf73; }
 .stream-status.is-live .status-dot{ background: #6fbf73; }
 .stream-status.is-offline{ border-left-color: var(--red); }
@@ -639,7 +630,6 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .hall-optin input{ width: 1.5rem; height: 1.5rem; accent-color: var(--mustard); }
 .hall-optin a{ color: var(--mustard); font-weight: 600; }
 .hall-status{ font-family: var(--typed); color: var(--paper-dim); }
-.hall-list{ margin: 0.6rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
 .hall-card{ display: grid; grid-template-columns: auto 56px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; gap: 0 0.8rem; padding: 0.9rem 1rem; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.5); }
 .hall-rank{ grid-row: span 2; font-family: var(--display); font-size: 1.6rem; color: var(--red); }
 .hall-card img{ grid-row: span 2; border-radius: 50%; border: 3px solid var(--ink); object-fit: cover; }
@@ -757,7 +747,11 @@ a.extra-card:hover{ transform: translate(-3px, -3px) rotate(-0.5deg); box-shadow
 .crew-live-row[hidden]{ display: none; }
 .guide-cta .icon{ font-size: 1.2rem; }
 .guide-section .guide-lede, .shelf-section .shelf-lede, .shelf-strip .shelf-lede{ max-width: 42rem; margin: 0.4rem 0 1.6rem; font-size: 1.1rem; color: var(--paper); }
+.shelf-chips{ display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 1.3rem; padding: 0; list-style: none; }
+.shelf-chip{ display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.8rem; background: var(--ink-2); border: 2px solid var(--line); }
 .shelf-chip .icon{ color: var(--mustard); }
+.shelf-chip-cat{ font-family: var(--typed); font-size: 0.78rem; color: var(--paper-dim); }
+.shelf-chip-name{ font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--paper); }
 .crew-chip.is-live{ border-color: var(--red); box-shadow: 4px 4px 0 var(--red); }
 .crew-chip.is-live .crew-chip-pic{ border-color: var(--red); }
 .crew-chip-status.live{ color: #ff9a8a; }
@@ -876,8 +870,6 @@ html.search-open{ overflow: hidden; }
 .to-top:focus-visible{ outline: 3px solid var(--paper); outline-offset: 2px; }
 .to-top.is-flying svg{ transform: rotate(45deg) translate(-60vh, -60vh); }
 @media (prefers-reduced-motion: reduce){.to-top svg{ transition: none; }.to-top.is-flying svg{ transform: rotate(45deg); }}
-.tour-offer{ position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 1250; width: min(380px, calc(100vw - 1.5rem)); transform: translateX(-50%); padding: 0.9rem 1rem 1rem; background: var(--paper); color: var(--ink); border-left: 6px solid var(--mustard); box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.55); }
-.tour-offer p{ margin: 0 0 0.7rem; }
 .tour-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .tour-actions button{ min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--ink); background: none; color: var(--ink); font-family: var(--display); letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; }
 .tour-actions button:first-child{ background: var(--ink); color: var(--paper); }
@@ -1242,12 +1234,11 @@ html:has(.dash-body){ background: var(--ink); }
 @keyframes welcome-up{ from { opacity: 0; transform: translate(-50%, 30px); } }
 .welcome-x{ position: absolute; top: 0.3rem; right: 0.4rem; width: 40px; height: 40px; background: none; border: 0; color: inherit; font-size: 1.6rem; cursor: pointer; }
 .welcome-kicker{ margin: 0 2rem 0.4rem 0; font-family: "Special Elite", monospace; color: var(--mustard); }
-.welcome-who, .welcome-next{ margin: 0 0 0.5rem; }
+.welcome-next{ margin: 0 0 0.5rem; }
 .welcome-live{ color: #ff5d5d; }
 .welcome-btns{ display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; margin-top: 0.8rem; }
 .welcome-tour{ color: var(--paper-dim); }
 @media (prefers-reduced-motion: reduce){.welcome-card{ animation: none; }}
-html[data-welcome] .tour-offer{ display: none !important; }
 .since{ width: min(1100px, calc(100% - 2rem)); margin: 1.2rem auto 0; padding: 0.9rem 1.1rem 1rem; background: var(--ink-2); border: 1px solid var(--line); border-left: 6px solid var(--teal); }
 .log-report{ margin-top: 0.3rem; min-height: 32px; padding: 0.15rem 0.5rem; background: none; border: 0; color: var(--paper-dim); font: inherit; font-size: 0.78rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; opacity: 0.75; }
 .log-report:hover, .log-report:focus-visible{ opacity: 1; color: #ff8c6e; }

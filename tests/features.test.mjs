@@ -2230,7 +2230,8 @@ test('Weekly coach: moves backed by numbers, sent once on Sunday evening, and "I
   assert.ok(r.moves.some(m => m.title === 'Lead with R.E.P.O.'));
   assert.ok(r.moves.some(m => /^Wrap up around/.test(m.title)));
   // once a week, Sunday evening only
-  await S.db.prepare("DELETE FROM site_settings WHERE key = 'coach:week'").run();
+  // (clear the real job's output too: on an actual Sunday evening, the site's own scheduler may have already run)
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('coach:week', 'coach:last')").run();
   await maybeCoach(S.env, sunday - 24 * 3600000);  // Saturday
   assert.equal(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'coach:last'").first(), null);
   await maybeCoach(S.env, sunday);
@@ -2788,4 +2789,22 @@ test('Draft pictures: the dashboard sees them through /api/admin/, visitors neve
   assert.equal((await A.get(jsrc)).status, 200);
   assert.equal((await S.visitor(271).get(`/api/journeyimg?id=${jsrc.split('=')[1]}`)).status, 404);
   await A.post('/api/admin/journey', { action: 'delete', id: j.json.id });
+});
+
+test('Homepage refinement: one Clip Chaos with two tabs, no auto tour, Currently in Session, Explore the Ship, follower goal always shown', () => {
+  const home = fs.readFileSync('dist/index.html', 'utf8'), app = fs.readFileSync('dist/app.js', 'utf8'), guide = fs.readFileSync('dist/pluto-guide.js', 'utf8');
+  const hl = home.slice(home.indexOf('<section id="highlights"'), home.indexOf('</section>', home.indexOf('<section id="highlights"')));
+  assert.deepEqual([...hl.matchAll(/role="tab"[^>]*>([^<]+)</g)].map(m => m[1]), ['Featured Clips', 'YouTube'], 'exactly two tabs');
+  assert.match(hl, /id="cc-tab-clips" aria-controls="cc-clips" aria-selected="true"/, 'Featured Clips is the default');
+  assert.match(hl, /id="cc-yt"[^>]*hidden/); assert.ok(hl.includes('id="yt-row"') && hl.includes('<video'), 'both sources still there');
+  assert.ok(!home.includes('Fresh off YouTube'), 'no standalone YouTube section');
+  assert.ok(!/tour-offer|dismeigh-tour/.test(app), 'no automatic first-visit tour');
+  assert.match(guide, /tourgrad/, 'the tour (and its secret) live in Pluto’s guide');
+  assert.match(home, /id="session-heading">Currently in Session/); assert.ok(!home.includes('id="shelf-strip"'));
+  assert.match(home, /id="explore-heading" class="explore-h">Explore the Ship/);
+  assert.match(home, /<div class="follow-goal" id="follow-goal">/, 'follower goal is never hidden');
+  // the profile area, sponsors and Support & Shop still come first, in order
+  const order = ['class="profile-card"', 'id="sponsor-heading"', 'id="support-heading"', 'id="live"', 'id="highlights"', 'id="session"', 'id="more-aboard"'].map(k => home.indexOf(k));
+  assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), `section order ${order}`);
+  assert.match(fs.readFileSync('dist/crew/index.html', 'utf8'), /id="hall-of-fame"/, 'Hall of Fame has a home on the Crew page');
 });

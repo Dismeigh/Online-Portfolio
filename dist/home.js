@@ -658,23 +658,37 @@ if (!window.__dismeighErrors) {
 
     // Twitch follower goal: fills toward the next milestone, then moves the goal up
     const milestones = [50, 100, 200, 250, 500, 750, 1000, 1500, 2000, 2500, 5000, 7500, 10000, 25000, 50000, 100000];
+    // Always shown. The count comes from Twitch (via decapi.me); the last good one is remembered on this device, so if
+    // the count can't be fetched, the bar shows that one with its date, or says the count is unavailable. Never made up.
+    const showGoal = (count, stale) => {
+      const target = milestones.find(m => m > count) || Math.ceil((count + 1) / 100000) * 100000;
+      const pct = Math.min(100, (count / target) * 100);
+      document.getElementById('follow-goal-target').textContent = target.toLocaleString();
+      document.getElementById('follow-goal-unit').textContent = ' followers';
+      document.getElementById('follow-goal-count').textContent = count.toLocaleString();
+      document.getElementById('follow-goal-left').textContent = `${(target - count).toLocaleString()} to go`;
+      const bar = document.getElementById('follow-goal-bar');
+      bar.setAttribute('aria-valuemax', String(target)); bar.setAttribute('aria-valuenow', String(count));
+      const note = document.getElementById('follow-goal-note');
+      note.textContent = stale ? `Last checked ${new Date(stale).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : ''; note.hidden = !stale;
+      document.getElementById('follow-goal').classList.remove('is-unknown');
+      requestAnimationFrame(() => { document.getElementById('follow-goal-fill').style.width = `${pct}%`; });
+    };
     async function refreshFollowGoal() {
+      let count = NaN;
       try {
         const r = await fetch('https://decapi.me/twitch/followcount/dismeigh', { cache: 'no-store' });
-        if (!r.ok) return;
-        const count = parseInt((await r.text()).trim(), 10);
-        if (!Number.isFinite(count) || count < 0) return;
-        const target = milestones.find(m => m > count) || Math.ceil((count + 1) / 100000) * 100000;
-        const pct = Math.min(100, (count / target) * 100);
-        document.getElementById('follow-goal-target').textContent = target.toLocaleString();
-        document.getElementById('follow-goal-count').textContent = count.toLocaleString();
-        document.getElementById('follow-goal-left').textContent = `${(target - count).toLocaleString()} to go`;
-        const bar = document.getElementById('follow-goal-bar');
-        bar.setAttribute('aria-valuemax', String(target));
-        bar.setAttribute('aria-valuenow', String(count));
-        document.getElementById('follow-goal').hidden = false;
-        requestAnimationFrame(() => { document.getElementById('follow-goal-fill').style.width = `${pct}%`; });
+        if (r.ok) count = parseInt((await r.text()).trim(), 10);
       } catch {}
+      if (Number.isFinite(count) && count >= 0) {
+        try { localStorage.setItem('dm-follow', JSON.stringify({ count, at: Date.now() })); } catch {}
+        return showGoal(count, 0);
+      }
+      let last = null; try { last = JSON.parse(localStorage.getItem('dm-follow') || 'null'); } catch {}
+      if (last && Number.isFinite(last.count) && last.count >= 0) return showGoal(last.count, last.at);
+      document.getElementById('follow-goal-count').textContent = '\u2014';
+      document.getElementById('follow-goal-left').textContent = 'count unavailable right now';
+      document.getElementById('follow-goal').classList.add('is-unknown');
     }
     refreshFollowGoal();
     window.setInterval(refreshFollowGoal, 600000);
@@ -695,12 +709,16 @@ if (!window.__dismeighErrors) {
     })();
 
     // #4 Fresh off YouTube: newest uploads, played in place on click
+    // Gaming Clip Chaos, YouTube tab: the newest uploads from /api/youtube (cached on the server). Loaded once the page is
+    // ready; a player only loads when a thumbnail is pressed (youtube-nocookie), and leaving the tab stops it.
     (async () => {
+      const status = document.getElementById('yt-status');
+      const fail = () => { status.textContent = ''; status.append('The latest videos didn\u2019t load. ', Object.assign(document.createElement('a'), { href: 'https://youtube.com/@dismeigh', target: '_blank', rel: 'noopener noreferrer', textContent: 'Watch them on YouTube \u2192' })); };
       try {
         const r = await fetch('/api/youtube');
-        if (!r.ok) return;
+        if (!r.ok) return fail();
         const { videos } = await r.json();
-        if (!videos?.length) return;
+        if (!videos?.length) return fail();
         const row = document.getElementById('yt-row');
         const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
         videos.forEach((v, i) => {
@@ -733,14 +751,81 @@ if (!window.__dismeighErrors) {
             const holder = document.createElement('div');
             holder.className = 'yt-thumb is-playing';
             holder.append(frame);
+            holder.restore = () => holder.replaceWith(play);  // used when the visitor leaves the YouTube tab
             play.replaceWith(holder);
           });
           card.append(play, title, date);
           row.append(card);
         });
-        document.getElementById('yt-latest').hidden = false;
-      } catch {}
+        status.hidden = true;
+      } catch { fail(); }
     })();
+
+    // Currently in Session: what Dismeigh is into right now, only from things he's already filled in (no separate
+    // editor): games marked "playing" (or the most recent stream's game), Currently watching, the music spotlight,
+    // the next planned Garage mod and the newest ship or project upgrade on The Signal. A tile only shows with real data.
+    // Loads when the section comes near the screen.
+    {
+      const grid = document.getElementById('session-grid');
+      const tile = (cls, href, k, title, detail, external) => {
+        const li = document.createElement('li'), a = document.createElement('a');
+        li.className = `session-tile ${cls}`; a.href = href;
+        if (external) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+        a.append(Object.assign(document.createElement('span'), { className: 'session-k', textContent: k }), Object.assign(document.createElement('b'), { textContent: title }));
+        if (detail) a.append(Object.assign(document.createElement('span'), { className: 'session-d', textContent: detail }));
+        li.append(a); return li;
+      };
+      const get = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+      const load = async () => {
+        const [games, watching, spotlight, garage, signal] = await Promise.all([get('/api/games'), get('/api/content/watching'), get('/api/content/spotlight'), get('/api/content/garage'), get('/api/signal')]);
+        const out = [];
+        const lib = games?.games || [], playing = lib.filter(g => g.status === 'playing');
+        const recent = [...lib].filter(g => g.last && Date.now() - Date.parse(g.last) < 30 * 86400000).sort((x, y) => Date.parse(y.last) - Date.parse(x.last))[0];
+        if (playing.length) out.push(tile('session-play', `/games/${playing[0].slug}/`, 'Playing', playing[0].name, playing.length > 1 ? `plus ${playing.slice(1, 3).map(g => g.name).join(' and ')}` : `${playing[0].hours} hours so far`));
+        else if (recent) out.push(tile('session-play', `/games/${recent.slug}/`, 'Last on stream', recent.name, `${recent.hours} hours so far`));
+        const w = (watching?.watching || []).find(x => x.status === 'watching');
+        if (w) out.push(tile('session-watch', '/shelf/#watching', 'Watching', w.title, w.ep ? `Episode ${w.ep}${w.total ? ` of ${w.total}` : ''}` : w.note || ''));
+        const tracks = Array.isArray(spotlight?.spotlight) ? spotlight.spotlight : spotlight?.spotlight ? [spotlight.spotlight] : [];
+        if (tracks[0]?.url) out.push(tile('session-listen', tracks[0].url, 'Listening to', tracks[0].title, tracks[0].artist || '', true));
+        const mic = grid.querySelector('.session-mic'); if (mic) out.push(mic);  // the static tile, kept in the middle
+        const mod = (garage?.garage || []).find(m => m.status === 'planned');
+        if (mod) out.push(tile('session-garage', '/garage/', 'Next on the Sojourn ST', mod.name, 'In the Garage'));
+        const up = (signal?.items || []).find(i => i.cat === 'website' || i.cat === 'projects');
+        if (up) out.push(tile('session-build', /^\/(?!\/)/.test(up.link || '') ? up.link : '/signal/', 'Building', up.title, 'Latest upgrade aboard'));
+        grid.replaceChildren(...out);
+      };
+      const sec = document.getElementById('session');
+      if (sec && 'IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: '400px 0px' }); io.observe(sec); }
+      else if (sec) load();
+    }
+
+    // Gaming Clip Chaos tabs: Featured Clips (default) and YouTube. Arrow keys, Home and End move between tabs.
+    // Switching away pauses the clip that was playing, or stops the YouTube player, so two never play at once.
+    {
+      const tabs = [...document.querySelectorAll('#highlights .cc-tab')];
+      const pick = (tab, focus) => {
+        for (const t of tabs) {
+          const on = t === tab, panel = document.getElementById(t.getAttribute('aria-controls'));
+          t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+          if (!on && !panel.hidden) {
+            panel.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
+            panel.querySelectorAll('.yt-thumb.is-playing').forEach(h => h.restore?.());
+          }
+          panel.hidden = !on;
+        }
+        if (focus) tab.focus();
+      };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => pick(t));
+        t.addEventListener('keydown', e => {
+          const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+          if (k === undefined) return; e.preventDefault(); pick(tabs[(k + tabs.length) % tabs.length], true);
+        });
+      });
+      // Old links to the YouTube row (#yt-latest, #youtube) open that tab
+      const fromHash = () => { if (/^#(yt-latest|youtube)$/.test(location.hash) && tabs[1]) { pick(tabs[1]); document.getElementById('highlights').scrollIntoView(); } };
+      addEventListener('hashchange', fromHash); fromHash();
+    }
 
     // #10 Easter egg: up up down down left right left right B A, or tap the avatar 5 times
     const bang = document.getElementById('bang');
@@ -1266,7 +1351,7 @@ if (!window.__dismeighErrors) {
     const when = ms => new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     let hall = [];
     function draw() {
-      box.hidden = !nights.length && !hall.length;
+      box.hidden = !nights.length;  // only when a game night is scheduled; the full Hall of Fame lives on /crew/
       list.hidden = !nights.length;
       document.getElementById('gnights-intro').hidden = !nights.length;
       list.innerHTML = nights.map((n, i) => {
@@ -1284,8 +1369,8 @@ if (!window.__dismeighErrors) {
         <div class="gnight-btns">${btns}</div></li>`;
       }).join('');
       const hf = document.getElementById('gnights-hall');
-      hf.hidden = !hall.length;
-      document.getElementById('gnights-hall-list').innerHTML = hall.slice(0, 4).map(h => `<li><span class="gnight-when">${esc(new Date(h.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))} &middot; ${esc(h.game)}</span>
+      hf.hidden = !hall.length || !nights.length;
+      document.getElementById('gnights-hall-list').innerHTML = hall.slice(0, 2).map(h => `<li><span class="gnight-when">${esc(new Date(h.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))} &middot; ${esc(h.game)}</span>
         ${h.winner ? `<b>&#127942; ${esc(h.winner)}</b>` : ''}${h.moment ? `<span class="gnight-moment">&ldquo;${esc(h.moment)}&rdquo;</span>` : ''}</li>`).join('');
     }
     const load = () => fetch('/api/gamenights', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d) { nights = d.nights || []; hall = d.hall || []; draw(); } }).catch(() => {});
@@ -1394,7 +1479,7 @@ if (!window.__dismeighErrors) {
   const $ = id => document.getElementById(id);
   fetch('/api/trailer').then(r => (r.ok ? r.json() : null)).then(t => {
     if (!t?.on || (!t.video && !t.youtube)) return;
-    if (t.placement === 'middle') document.getElementById('shelf-strip')?.before(sec);
+    if (t.placement === 'middle') document.getElementById('session')?.before(sec);
     $('trailer-heading').textContent = t.title || 'Dismeigh: More Than Meets the Eye';
     if (t.description) { $('trailer-desc').textContent = t.description; $('trailer-desc').hidden = false; }
     if (t.poster) { $('trailer-poster').src = t.poster; $('trailer-poster').hidden = false; }

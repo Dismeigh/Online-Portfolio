@@ -90,19 +90,17 @@ if (!window.__dismeighErrors) {
       const card = document.createElement('aside'); card.className = 'welcome-card'; card.setAttribute('aria-label', 'Welcome');
       card.innerHTML = `<button type="button" class="welcome-x" aria-label="Close">&times;</button>
         <p class="welcome-kicker">Found me on ${from}? Welcome aboard!</p>
-        <p class="welcome-who"><b>I&rsquo;m Dismeigh.</b> I stream co-op chaos and Fallout on Twitch, voice act, and work on my Focus ST.</p>
         <p class="welcome-next" id="welcome-next">Checking when I&rsquo;m live next&hellip;</p>
-        <div class="welcome-btns"><a class="subscribe-btn" href="https://www.twitch.tv/dismeigh" target="_blank" rel="noopener noreferrer" data-welcome="follow">Follow on Twitch</a><a class="welcome-tour" href="/guide/">New here? Start with the guide</a></div>`;
-      // This card replaces the "New here? Take a quick tour" offer for this visit; on the home page it can start the tour itself
-      document.documentElement.dataset.welcome = '';
-      card.querySelector('.welcome-tour').addEventListener('click', e => { const t = document.querySelector('.tour-offer .tour-start'); if (t) { e.preventDefault(); close(); t.click(); } });
+        <div class="welcome-btns"><a class="subscribe-btn" href="https://www.twitch.tv/dismeigh" target="_blank" rel="noopener noreferrer" data-welcome="follow">Follow on Twitch</a><a class="welcome-tour" href="/?tour=1">New here? Pluto will show you around</a></div>`;
+      // On the home page, Pluto's tour starts right here; elsewhere the link opens it on the home page
+      card.querySelector('.welcome-tour').addEventListener('click', e => { if (window.dismeighPlutoTour && /^\/(index\.html)?$/.test(location.pathname)) { e.preventDefault(); close(); window.dismeighPlutoTour(); } });
       const close = () => { card.classList.add('is-out'); setTimeout(() => card.remove(), 300); };
       card.querySelector('.welcome-x').addEventListener('click', close);
       card.querySelector('[data-welcome]').addEventListener('click', () => setTimeout(close, 400));
       addEventListener('keydown', e => { if (e.key === 'Escape' && card.isConnected) close(); });
       // Wait for the home page's title intro to finish so the card isn't hidden behind it
       let waited = 0;
-      const show = () => { const intro = document.getElementById('title-intro'); if (intro && !intro.hidden && intro.isConnected && getComputedStyle(intro).display !== 'none' && (waited += 300) < 9000) return setTimeout(show, 300); if (document.querySelector('.tour-offer')) card.querySelector('.welcome-tour').textContent = 'New here? Take the quick tour'; document.body.append(card); };
+      const show = () => { const intro = document.getElementById('title-intro'); if (intro && !intro.hidden && intro.isConnected && getComputedStyle(intro).display !== 'none' && (waited += 300) < 9000) return setTimeout(show, 300); document.body.append(card); };
       setTimeout(show, 1200);
       const when = d => { const t = new Date(d), today = new Date(), tm = new Date(Date.now() + 86400000);
         const day = t.toDateString() === today.toDateString() ? 'today' : t.toDateString() === tm.toDateString() ? 'tomorrow' : t.toLocaleDateString([], { weekday: 'long' });
@@ -524,11 +522,14 @@ if (!window.__dismeighErrors) {
     let guideLoad = null;
     async function openGuide() {
       clearTimeout(say.t); bub.replaceChildren(Object.assign(document.createElement('p'), { className: 'cat-name', textContent: 'Ask Pluto' }), Object.assign(document.createElement('p'), { textContent: 'Waking up\u2026' })); bub.hidden = false;
-      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=3'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=4'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
       try { await guideLoad; window.plutoGuide.open(bub, { back: () => say() }); }
       catch { guideLoad = null; bub.lastChild.textContent = 'Pluto couldn\u2019t wake up. Try again in a moment.'; }
     }
     window.dismeighAskPluto = openGuide;
+    // "Show me around": Pluto's guided tour of the home page (lives in pluto-guide.js). /?tour=1 starts it too.
+    window.dismeighPlutoTour = async () => { await openGuide(); window.plutoGuide?.tour?.(); };
+    if (/^\/(index\.html)?$/.test(location.pathname) && new URLSearchParams(location.search).has('tour')) setTimeout(() => window.dismeighPlutoTour(), 900);
     const askHash = () => { if (location.hash === '#ask-pluto') { history.replaceState(null, '', location.pathname + location.search); openGuide(); } };
     addEventListener('hashchange', askHash); setTimeout(askHash, 0);
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
@@ -1240,6 +1241,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],
     ['Press kit', '/press/', 'Page', 'Bios, images, colors and links for events and collabs.', 'press kit media kit bio logo avatar colors fonts collab event feature contact'],
     ['Get the app', '/install/', 'Page', 'Add the site to your phone or computer as an app.', 'install app home screen download'],
+    ['Currently in Session', '/#session', 'Page', 'What Dismeigh is playing, watching, listening to and working on right now.', 'currently in session right now playing watching listening working on now what is he doing'],
     ['Under the Hood', '/under-the-hood/', 'Page', 'How this site is built, plus a free Discord server builder and website theme builder.', 'under the hood case study how built tech stack discord server builder planner template channels roles theme builder colors fonts contrast website design tools free'],
     ['The Signal', '/signal/', 'Page', 'What\u2019s happening across the ship: streams, videos, voice work, the Garage, community and site upgrades.', 'signal news updates whats new what\'s new announcements activity feed latest'],
     ['The Journey So Far', '/journey/', 'Page', 'Dismeigh\u2019s story, told one session at a time: streaming, VTubing, voice acting, development and more.', 'journey story timeline history milestones sessions about biography began beginning'],
@@ -1370,10 +1372,9 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   });
 })();
 
-// Back-to-top ship (long pages) and the first-visit tour (home page)
+// Back-to-top ship (long pages). (The old automatic first-visit tour now lives in Pluto's guide: "Show me around".)
 (() => {
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
   // Back to top: appears once you've scrolled a good way down, and flies you back up
   const ship = document.createElement('button');
@@ -1394,99 +1395,6 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
       (document.querySelector('.nav-brand') || document.body).focus?.({ preventScroll: true });
     }, reduce() ? 0 : 700);
   });
-
-  // First-visit tour: home page only, offered once. Preview again with ?tour=1
-  if (location.pathname !== '/' && location.pathname !== '/index.html') return;
-  const forced = new URLSearchParams(location.search).has('tour');
-  if (store.get('dismeigh-tour') && !forced) return;
-  // alt: used when the main target is hidden (phones, where top-bar links live in the Menu)
-  const STEPS = [
-    { sel: '.status-console', title: 'Am I live?', text: 'Check here. When I\u2019m on, an On Air bar pops up at the top too.' },
-    { sel: '#crew-strip-heading', title: 'The crew', text: 'The streamers I run with, with their live status. If we\u2019re in the same game, you\u2019ll see it.' },
-    { sel: '#schedule-heading', title: 'When I\u2019m live', text: 'The stream schedule. Add it to your own calendar so you never miss a session.' },
-    { sel: '#highlights h2', title: 'Clips', text: 'The best bursts of chaos from past streams, playable right here.' },
-    { sel: '#shelf-strip-heading', title: 'Dismeigh\u2019s Shelf', text: 'My favorite anime, games, cars and music, plus my verdicts on the games I\u2019ve played.' },
-    { sel: '#bounty-run-heading', title: 'The arcade', text: 'Play Bounty Run, set a high score, and get your name on the board.' },
-    { sel: '#log-strip-heading', title: 'Ship\u2019s Log', text: 'The guestbook. Sign it before you head out.' },
-    { sel: '.nav-group[data-group="watch"]', title: 'Watch', text: 'Live, the schedule, clips, the game library, the Ghost tracker and the Your Choice vote.',
-      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything lives in here, sorted into Watch, About, Voice, Work, Garage and Explore.' } },
-    { sel: '.nav-group[data-group="about"]', title: 'About', text: 'The Journey, the crew, The Signal for what\u2019s new, and Channel lore: start there if chat isn\u2019t making sense.' },
-    { sel: '.site-nav a[href="/voice/"]', title: 'Voice and Work', text: 'Voice is my voice acting, like Sir Ian in Alvion. Work is the websites and Discord servers I build.' },
-    { sel: '.site-nav a[href="/garage/"]', title: 'The Garage', text: 'My car, the Sojourn ST, plus Launch Control: a drag race you can play.' },
-    { sel: '.nav-group[data-group="explore"]', title: 'Explore', text: 'The ship map, secret hints, the arcade, Crew mail and the Dispatch.' },
-    { sel: '.nav-search', title: 'Search the ship', text: 'Looking for something? Search the whole site from here. On a keyboard, just press /.' },
-    { sel: null, title: 'That\u2019s the tour', text: 'One more thing: there are a few secrets hidden around the ship. Happy hunting.' },
-  ];
-  const done = () => store.set('dismeigh-tour', '1');
-
-  const offer = document.createElement('div');
-  offer.className = 'tour-offer';
-  offer.setAttribute('role', 'dialog');
-  offer.setAttribute('aria-label', 'Site tour');
-  offer.hidden = true;
-  offer.innerHTML = '<p><strong>New here?</strong> Take a quick tour of the ship.</p><div class="tour-actions"><button type="button" class="tour-start">Start tour</button><button type="button" class="tour-skip">No thanks</button></div>';
-  document.body.append(offer);
-  offer.querySelector('.tour-skip').addEventListener('click', () => { offer.hidden = true; done(); });
-  offer.querySelector('.tour-start').addEventListener('click', () => { offer.hidden = true; done(); run(0); });
-  setTimeout(() => { if (!document.querySelector('.title-intro:not([hidden])')) offer.hidden = false; else setTimeout(() => { offer.hidden = false; }, 2500); }, forced ? 600 : 4500);
-
-  const spot = document.createElement('div');
-  spot.className = 'tour-spot';
-  spot.hidden = true;
-  const card = document.createElement('div');
-  card.className = 'tour-card';
-  card.setAttribute('role', 'dialog');
-  card.setAttribute('aria-modal', 'false');
-  card.setAttribute('aria-labelledby', 'tour-title');
-  card.hidden = true;
-  card.innerHTML = '<p class="tour-count"></p><h2 id="tour-title"></h2><p class="tour-text"></p><div class="tour-actions"><button type="button" class="tour-next">Next</button><button type="button" class="tour-end">End tour</button></div>';
-  document.body.append(spot, card);
-  let step = -1, target = null;
-  const place = () => {
-    if (!target) { card.style.width = `${Math.min(340, innerWidth - 24)}px`; card.style.left = `${(innerWidth - card.offsetWidth) / 2}px`; card.style.top = `${Math.max(12, (innerHeight - card.offsetHeight) / 2)}px`; return; }
-    const r = target.getBoundingClientRect(), pad = 8;
-    Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
-    const cw = Math.min(340, innerWidth - 24);
-    card.style.width = `${cw}px`;
-    card.style.left = `${Math.min(Math.max(12, r.left), innerWidth - cw - 12)}px`;
-    const below = r.bottom + 18, ch = card.offsetHeight;
-    card.style.top = `${below + ch < innerHeight - 12 ? below : Math.max(12, r.top - ch - 18)}px`;
-  };
-  const end = () => { step = -1; target = null; spot.hidden = card.hidden = true; window.removeEventListener('scroll', place); window.removeEventListener('resize', place); };
-  // Work out which stops apply on this screen (phones swap top-bar stops for the Menu), so the count is right
-  let plan = [];
-  const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const buildPlan = () => STEPS.map(st => {
-    if (!st.sel) return st;
-    if (st.wide && matchMedia('(max-width: 900px)').matches) return null;
-    if (visible(document.querySelector(st.sel))) return st;
-    if (st.alt && visible(document.querySelector(st.alt.sel))) return { ...st, ...st.alt };
-    return null;
-  }).filter(Boolean);
-  function run(i) {
-    if (i === 0) plan = buildPlan();
-    step = i;
-    if (i >= plan.length) return end();
-    const s = plan[i];
-    target = s.sel ? document.querySelector(s.sel) : null;
-    if (target && !target.closest('.site-nav')) target.scrollIntoView({ block: 'center', behavior: reduce() ? 'auto' : 'smooth' });
-    card.querySelector('.tour-count').textContent = `${i + 1} of ${plan.length}`;
-    card.querySelector('#tour-title').textContent = s.title;
-    card.querySelector('.tour-text').textContent = s.text;
-    card.querySelector('.tour-next').textContent = i === plan.length - 1 ? 'Done' : 'Next';
-    spot.hidden = !target;
-    card.hidden = false;
-    card.classList.toggle('is-center', !target);
-    place();
-    setTimeout(place, reduce() ? 0 : 450);
-    window.addEventListener('scroll', place, { passive: true });
-    window.addEventListener('resize', place);
-    card.querySelector('.tour-next').focus({ preventScroll: true });
-  }
-
-  card.querySelector('.tour-next').addEventListener('click', () => { if (step === plan.length - 1) setTimeout(() => window.dismeighUnlock?.('tourgrad'), 300); run(step + 1); });
-  card.querySelector('.tour-end').addEventListener('click', end);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && step > -1) end(); });
 })();
 
 // Live favicon: a red dot on the browser tab icon while Dismeigh is live

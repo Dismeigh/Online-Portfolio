@@ -37,6 +37,8 @@
     ['/signal/', 'The Signal', 'everything happening aboard'], ['/cat/', 'my diary', 'my thoughts on every stream'],
   ];
   const INTENTS = [
+    // first, so "show me around" isn't taken by "surprise me" or the explore suggestions
+    { re: /show me around|\btour\b|walk me through|guide me|look around|what'?s (on )?(this|the) (site|page)/, go: async () => A('Sure. Follow me, and don\u2019t touch the buttons. (Kidding. Touch everything.)', L('Start the tour', '#pluto-tour')) },
     { re: /\b(bigger|more|another|harder|better) (hint|clue|nudge)|\bnudge\b|still stuck|^more$/, when: () => !!lastHint, go: async () => {
       const h = lastHint; lastHint = null;
       return A(h.nudge ? `Fine. Bigger nudge: ${h.nudge}` : 'That\u2019s all I\u2019ve got for that one. The Secret hints page has the big hints.', L('Secret hints', '/secrets/'));
@@ -130,7 +132,7 @@
 
   // Suggested questions: the page you're on first, then the usual ones (or Dismeigh's own list)
   const PAGE_PROMPTS = {
-    '/': ['Who is Dismeigh?', 'Is he live right now?', 'When’s the next stream?'],
+    '/': ['Show me around', 'Who is Dismeigh?', 'Is he live right now?'],
     '/garage/': ['What car does he drive?', 'Where are the car meets?'],
     '/voice/': ['What voice acting has he done?', 'Can I hire him?'],
     '/casting/': ['What voice acting has he done?', 'Can I hire him?'],
@@ -143,6 +145,78 @@
     '/ghosts/': ['Is he live right now?', 'When’s the next stream?'],
   };
   const DEFAULT_PROMPTS = ['Who is Dismeigh?', 'Is he live right now?', 'When\u2019s the next stream?', 'Can I hire him?', 'What should I explore next?', 'Give me a hint', 'What\u2019s new aboard?', 'Surprise me'];
+
+
+  // ---------- "Show me around": Pluto's guided tour of the home page ----------
+  // Only ever started by the visitor (a chip, a question, the welcome card or /?tour=1). Stops that aren't on screen
+  // (a hidden section, or top-bar buttons on phones) are skipped, or swapped for their phone version (alt).
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STEPS = [
+    { sel: '.status-console', title: 'Am I live?', text: 'The Ship’s Console: live status, the next stream and the road to the next follower goal.' },
+    { sel: '#schedule-heading', title: 'When I’m live', text: 'This week’s streams. Add them to your own calendar or get a ping when I go live.' },
+    { sel: '#signal-heading', title: 'The Signal', text: 'The latest news from every corner of the ship: videos, streams, voice work, the Garage and site upgrades.' },
+    { sel: '#highlights h2', title: 'Gaming Clip Chaos', text: 'Featured clips from past streams, plus my newest YouTube videos in the second tab.' },
+    { sel: '#session-heading', title: 'Currently in Session', text: 'What I’m playing, watching, listening to and working on right now.' },
+    { sel: '#journey-strip-heading', title: 'The Journey So Far', text: 'The story so far, one session at a time.' },
+    { sel: '#explore-heading', title: 'Explore the Ship', text: 'The arcade, the guestbook, votes and everything else aboard.' },
+    { sel: '.nav-group[data-group="watch"]', title: 'Watch', text: 'Live, the schedule, clips, the game library and the Your Choice vote.',
+      alt: { sel: '.nav-more', title: 'The Menu', text: 'Everything lives in here, sorted into Watch, About, Voice, Work, Garage and Explore.' } },
+    { sel: '.nav-group[data-group="about"]', title: 'About', text: 'The Journey, the crew, The Signal and Channel lore: start there if chat isn’t making sense.' },
+    { sel: '.site-nav a[href="/voice/"]', title: 'Voice and Work', text: 'Voice is my voice acting, like Sir Ian in Alvion. Work is everything you can hire me for.' },
+    { sel: '.site-nav a[href="/garage/"]', title: 'The Garage', text: 'My car, the Sojourn ST, plus a drag race you can play.' },
+    { sel: '.nav-group[data-group="explore"]', title: 'Explore', text: 'The ship map, secret hints, the arcade, Crew mail and the Dispatch.' },
+    { sel: '.nav-search', title: 'Search the ship', text: 'Looking for something? Search the whole site from here. On a keyboard, just press /.' },
+    { sel: null, title: 'That’s the tour', text: 'I’m always around: tap me to ask anything. And there are secrets hidden all over the ship. Happy hunting.' },
+  ];
+  let tourUI = null;
+  function tour() {
+    if (!/^\/(index\.html)?$/.test(location.pathname)) { location.href = '/?tour=1'; return; }
+    document.querySelector('.cat-bubble.is-guide, .is-guide')?.setAttribute('hidden', '');
+    if (!tourUI) {
+      const spot = document.createElement('div'); spot.className = 'tour-spot'; spot.hidden = true;
+      const card = document.createElement('div'); card.className = 'tour-card'; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'false'); card.setAttribute('aria-labelledby', 'tour-title'); card.hidden = true;
+      card.innerHTML = '<p class="tour-count"></p><h2 id="tour-title"></h2><p class="tour-text"></p><div class="tour-actions"><button type="button" class="tour-next">Next</button><button type="button" class="tour-end">End tour</button></div>';
+      document.body.append(spot, card);
+      let step = -1, target = null, plan = [];
+      const place = () => {
+        if (!target) { card.style.width = `${Math.min(340, innerWidth - 24)}px`; card.style.left = `${(innerWidth - card.offsetWidth) / 2}px`; card.style.top = `${Math.max(12, (innerHeight - card.offsetHeight) / 2)}px`; return; }
+        const r = target.getBoundingClientRect(), pad = 8, cw = Math.min(340, innerWidth - 24);
+        Object.assign(spot.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
+        card.style.width = `${cw}px`; card.style.left = `${Math.min(Math.max(12, r.left), innerWidth - cw - 12)}px`;
+        const below = r.bottom + 18, ch = card.offsetHeight;
+        card.style.top = `${below + ch < innerHeight - 12 ? below : Math.max(12, r.top - ch - 18)}px`;
+      };
+      const end = () => { step = -1; target = null; spot.hidden = card.hidden = true; removeEventListener('scroll', place); removeEventListener('resize', place); };
+      const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden]');
+      const buildPlan = () => STEPS.map(st => {
+        if (!st.sel) return st;
+        if (visible(document.querySelector(st.sel))) return st;
+        if (st.alt && visible(document.querySelector(st.alt.sel))) return { ...st, ...st.alt };
+        return null;
+      }).filter(Boolean);
+      const run = i => {
+        if (i === 0) plan = buildPlan();
+        step = i;
+        if (i >= plan.length) return end();
+        const st = plan[i];
+        target = st.sel ? document.querySelector(st.sel) : null;
+        if (target && !target.closest('.site-nav')) target.scrollIntoView({ block: 'center', behavior: reduceMotion() ? 'auto' : 'smooth' });
+        card.querySelector('.tour-count').textContent = `${i + 1} of ${plan.length}`;
+        card.querySelector('#tour-title').textContent = st.title;
+        card.querySelector('.tour-text').textContent = st.text;
+        card.querySelector('.tour-next').textContent = i === plan.length - 1 ? 'Done' : 'Next';
+        spot.hidden = !target; card.hidden = false; card.classList.toggle('is-center', !target);
+        place(); setTimeout(place, reduceMotion() ? 0 : 450);
+        addEventListener('scroll', place, { passive: true }); addEventListener('resize', place);
+        card.querySelector('.tour-next').focus({ preventScroll: true });
+      };
+      card.querySelector('.tour-next').addEventListener('click', () => { if (step === plan.length - 1) setTimeout(() => window.dismeighUnlock?.('tourgrad'), 300); run(step + 1); });
+      card.querySelector('.tour-end').addEventListener('click', end);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && step > -1) end(); });
+      tourUI = { run };
+    }
+    tourUI.run(0);
+  }
 
   // ---------- the panel inside Pluto's speech bubble ----------
   async function open(box, { back }) {
@@ -165,6 +239,7 @@
       const r = await answer(q);
       out.innerHTML = `<p>${esc(r.say)}</p>${r.links.length ? `<p class="pg-links">${r.links.map(l => `<a class="cat-diary-link" href="${esc(l.href)}"${/^https:/.test(l.href) ? ' rel="noopener"' : ''}>${esc(l.label)} →</a>`).join(' ')}</p>` : ''}`;
       out.querySelector('a[href="#search"]')?.addEventListener('click', e => { e.preventDefault(); window.dismeighSearch?.(String(q).slice(0, 60)); });
+      out.querySelector('a[href="#pluto-tour"]')?.addEventListener('click', e => { e.preventDefault(); tour(); });
       window.dismeighBuzz?.(10);
     };
     box.querySelectorAll('.pg-chip').forEach(b => b.addEventListener('click', () => { inp.value = ''; ask(b.textContent); }));
@@ -172,5 +247,5 @@
     box.querySelector('.pg-back').addEventListener('click', back);
     inp.focus({ preventScroll: true });
   }
-  window.plutoGuide = { open, answer };
+  window.plutoGuide = { open, answer, tour };
 })();

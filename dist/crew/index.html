@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=82ea327fa0"><link rel="stylesheet" href="/css/crew.css?v=5fbcca9a5b">
+  <link rel="stylesheet" href="/core.css?v=47b6e80734"><link rel="stylesheet" href="/css/crew.css?v=a3caf2ef1d">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Crew", "item": "https://www.denizen-dismeigh.com/crew/"}]}</script>
 </head>
@@ -193,6 +193,13 @@
         <p class="crew-summary" id="crew-summary" role="status">Checking who&rsquo;s live&hellip;</p>
         <div class="crew-grid" id="crew-grid"></div>
       </section>
+      <section id="hall-of-fame" class="content-section crew-hall sweep" aria-labelledby="hall-h" hidden>
+        <div class="section-kicker"><span>Side B</span> Crew game nights</div>
+        <h2 id="hall-h" class="split-title">Hall of Fame</h2>
+        <p class="crew-lede">Winners and best moments from crew game nights, where viewers play with me.</p>
+        <p class="crew-hall-next" id="hall-next" hidden></p>
+        <ol class="crew-hall-list" id="hall-list"></ol>
+      </section>
     </main>
 
     <footer class="footer">
@@ -224,6 +231,29 @@
   }
   </script>
   <script src="/crew.js?v=7" defer></script>
-  <script src="/app.js?v=119" defer></script>
+  <script src="/app.js?v=120" defer></script>
+  <script>
+  // Hall of Fame (crew game nights): winners and moments Dismeigh typed in the dashboard, newest first. Upcoming nights
+  // are signed up for on the home page. Shown as text only.
+  addEventListener('DOMContentLoaded', () => {
+    fetch('/api/gamenights').then(r => (r.ok ? r.json() : null)).then(d => {
+      if (!d) return;
+      const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+      const hall = d.hall || [], nights = d.nights || [], sec = document.getElementById('hall-of-fame');
+      if (nights.length) {
+        const p = document.getElementById('hall-next'), a = el('a', '', 'Claim a spot on the home page \u2192'); a.href = '/#gnights';
+        p.append(`${nights.length === 1 ? 'A game night is' : `${nights.length} game nights are`} coming up. `, a); p.hidden = false;
+      }
+      document.getElementById('hall-list').replaceChildren(...hall.map(h => {
+        const li = el('li', 'crew-hall-item');
+        li.append(el('p', 'crew-hall-when', `${new Date(h.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })} \u00b7 ${h.game}`));
+        if (h.winner) li.append(el('p', 'crew-hall-winner', `\u{1F3C6} ${h.winner}`));
+        if (h.moment) li.append(el('p', 'crew-hall-moment', `\u201c${h.moment}\u201d`));
+        return li;
+      }));
+      sec.hidden = !hall.length && !nights.length;
+    }).catch(() => {});
+  });
+  </script>
 </body>
 </html>

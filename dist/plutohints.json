@@ -58,8 +58,8 @@
     },
     {
       "id": "tourgrad",
-      "clue": "First-timers get shown around. Finish the whole thing.",
-      "nudge": "The ship tour starts from the home page."
+      "clue": "Ask the ship’s cat to show you around. Finish the whole thing.",
+      "nudge": "Literally ask me: “show me around.” Then don’t leave early."
     },
     {
       "id": "stowaway",
