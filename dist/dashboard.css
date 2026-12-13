@@ -714,3 +714,8 @@
 .su-dialog label span { font-weight: 400; color: var(--paper-dim); }
 .su-dialog input { width: 100%; min-height: 2.9rem; margin-top: 0.3rem; padding: 0.5rem 0.75rem; border: 2px solid var(--paper-dim); background: #0b0908; color: var(--paper); font: 600 1.3rem/1 var(--typed, monospace); letter-spacing: 0.15em; }
 .su-dialog input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
+
+/* Lockdown (Security tab) */
+.ld-card { border-left-color: #b73b2c; }
+.ld-go { background: #8f2d22; border-color: #8f2d22; color: #fff; }
+.ld-go:hover, .ld-go:focus-visible { background: #b73b2c; }

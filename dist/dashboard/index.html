@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=3ae0faedb9"><link rel="stylesheet" href="/css/dashboard.css?v=105e0d45a8">
-  <link rel="stylesheet" href="/dashboard.css?v=56">
+  <link rel="stylesheet" href="/core.css?v=c7b72992e8"><link rel="stylesheet" href="/css/dashboard.css?v=d3c8b4da76">
+  <link rel="stylesheet" href="/dashboard.css?v=57">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -977,6 +977,7 @@
             <label><input type="checkbox" value="briefing" checked> <span>Morning briefing <small>(once a day, at the time set below)</small></span></label>
             <label><input type="checkbox" value="spike" checked> <span>Traffic spikes <small>(when visits suddenly jump, with where they&rsquo;re coming from)</small></span></label>
             <label><input type="checkbox" value="coach" checked> <span>Weekly stream coach <small>(Sunday evenings)</small></span></label>
+            <label><input type="checkbox" value="security" checked> <span>Weekly security check <small>(Sunday evenings)</small></span></label>
             <label><input type="checkbox" value="auto" checked> <span>Automations <small>(alerts your automations send)</small></span></label>
             <label><input type="checkbox" value="recap" checked> <span>Weekly recap &amp; monthly report <small>(Monday mornings, and the 1st of each month)</small></span></label>
           </fieldset>
@@ -1254,6 +1255,19 @@
       </div>
 
       <div data-panel="security" hidden>
+        <section class="dash-card ld-card" aria-labelledby="ld-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">If you think someone got in</p><h2 id="ld-h">Lockdown</h2></div><span class="dash-chip" id="ld-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ld-chip-t">&hellip;</span></span></div>
+          <p class="dash-note" id="ld-note">One tap signs out every other device, pauses every public form, puts up a &ldquo;paused for maintenance&rdquo; banner, and makes every risky change (payment links, backups, passkeys, deletes) need Face ID or a code, even right after signing in. Lifting it needs Face ID or a code too, so whoever got in can&rsquo;t undo it.</p>
+          <div class="dash-actions"><button type="button" class="dash-btn ld-go" id="ld-btn">Turn on lockdown</button></div>
+          <p class="dash-msg" id="ld-msg" role="status"></p>
+        </section>
+        <section class="dash-card" aria-labelledby="swd-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Every Sunday evening</p><h2 id="swd-h">Weekly security check</h2></div><span class="dash-chip" id="swd-chip"><span class="dash-dot" aria-hidden="true"></span><span id="swd-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">One summary of the week: trap hits, failed sign-ins, sensitive changes, keys coming due, whether the audit trail is still sealed, and the latest ZAP scan and Scorecard results for the site&rsquo;s code.</p>
+          <div id="swd-body"><p class="dash-empty">Loading&hellip;</p></div>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-btn-ghost" id="swd-refresh">Check now</button><label class="dash-check"><input type="checkbox" id="swd-off"> <span>Pause the Sunday alert</span></label></div>
+          <p class="dash-msg" id="swd-msg" role="status"></p>
+        </section>
         <section class="dash-card" aria-labelledby="ks-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">If something gets abused or breaks</p><h2 id="ks-h">Pause switches</h2></div><span class="dash-chip" id="ks-chip"><span class="dash-dot" aria-hidden="true"></span><span id="ks-chip-text">All on</span></span></div>
           <p class="dash-note">Flip one to pause that feature right away for everyone. Visitors get a friendly &ldquo;paused for a bit&rdquo; message; nothing is deleted. Flip it back when things calm down. Reporting Ship&rsquo;s Log entries and turning off alerts always keep working.</p>
@@ -1362,7 +1376,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=131" defer></script>
+  <script src="/dashboard.js?v=132" defer></script>
 <!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

@@ -29,6 +29,7 @@
 .cal-key{ vertical-align: 0.05em; margin: 0 0.15rem 0 0.4rem; }
 .cal-key.cal-job{ background: var(--mustard); }
 .cal-key.cal-stream{ background: #8fb8ff; }
+.ag-cert-result.is-bad{ color: #a12a1c; }
 .is-neg{ color: #f08a75 !important; }
 .cal-aud, .cal-key.cal-aud{ display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #d85fa0; }
 #help-find{ width: 100%; margin: 0.4rem 0 0.4rem; }

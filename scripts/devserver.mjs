@@ -122,7 +122,7 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
     }
     return { response: '1. It Was Behind Me The Whole Time\n2. Why Is It Chasing ME\n3. Run First, Ask Later' };
   } };
-  const env = { ASSETS, ARCADE: DB, UPLOADS, AI, DASHBOARD_PASSWORD: PASSWORD, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...(process.env.DECOYS ? { DECOYS: process.env.DECOYS } : {}), ...extraEnv };
+  const env = { ASSETS, ARCADE: DB, UPLOADS, AI, DASHBOARD_PASSWORD: PASSWORD, SECDIGEST_OUTSIDE: process.env.SECDIGEST_OUTSIDE, KOFI_VERIFICATION_TOKEN: 'tok-abc', CALENDAR_FEED_URL: 'https://calendar.test/feed.ics', ...(process.env.DECOYS ? { DECOYS: process.env.DECOYS } : {}), ...extraEnv };
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host}`);
@@ -130,6 +130,7 @@ export async function startServer({ port = 8790, env: extraEnv = {}, quiet = tru
       const headers = new Headers(); for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
       headers.set('CF-Connecting-IP', req.headers['x-fake-ip'] || '1.2.3.4');
       const request = new Request(url, { method: req.method, headers, body: chunks.length && !['GET', 'HEAD'].includes(req.method) ? Buffer.concat(chunks) : undefined });
+      if (req.headers['x-fake-country'] || req.headers['x-fake-asn']) Object.defineProperty(request, 'cf', { value: { country: req.headers['x-fake-country'] || undefined, asn: Number(req.headers['x-fake-asn']) || undefined, city: req.headers['x-fake-city'] || undefined } });  // like Cloudflare's request.cf
       const ctxEnv = { ...env };
       const waits = [];
       const runRoute = async () => {

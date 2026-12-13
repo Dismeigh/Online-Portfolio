@@ -2395,3 +2395,103 @@ test('Client data encryption: stored encrypted, read normally, searchable, old r
     delete S.env.CLIENT_DATA_KEY_OLD; if (KEEP_KEY) S.env.CLIENT_DATA_KEY = KEEP_KEY; else delete S.env.CLIENT_DATA_KEY;
   }
 });
+
+test('Lockdown: one tap signs out other devices, pauses forms, banner, risky changes need a fresh check; lifting does too', async () => {
+  const codes = (await A.post('/api/admin/backupcodes', { action: 'make' })).json.codes;
+  const oldCookie = A.cookie();
+  const r = await fetch(S.url + '/api/admin/lockdown', { method: 'POST', headers: { Origin: S.url, 'Content-Type': 'application/json', Cookie: oldCookie, 'x-fake-ip': '203.0.113.250' }, body: '{"action":"on"}' });
+  assert.equal(r.status, 200);
+  const fresh = r.headers.getSetCookie().map(c => c.split(';')[0]).filter(c => !c.endsWith('=')).join('; ');
+  assert.ok(fresh && fresh !== oldCookie, 'this device gets a new sign-in');
+  A.setCookie(fresh);
+  const stale = await fetch(S.url + '/api/admin/notes', { headers: { Cookie: oldCookie } });
+  assert.equal(stale.status, 401, 'every other sign-in is gone');
+  const q = await S.visitor(201).post('/api/quote', { name: 'X', contact: 'x@example.com', service: 'One-page website', message: 'hello there friend', elapsed: 5000 });
+  assert.equal(q.status, 503, 'public forms are paused');
+  const site = JSON.parse((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner'").first()).value);
+  assert.match(site.text, /paused for maintenance/);
+  assert.equal((await A.get('/api/admin/backup')).status, 403, 'risky actions need a fresh check even right after signing in');
+  let off = await A.post('/api/admin/lockdown', { action: 'off' });
+  assert.equal(off.status, 403); assert.equal(off.json.stepUp, true, 'lifting needs a fresh check');
+  assert.equal((await A.post('/api/admin/stepup', { action: 'code', code: codes[0] })).status, 200);
+  off = await A.post('/api/admin/lockdown', { action: 'off' });
+  assert.equal(off.status, 200); assert.equal(off.json.on, false);
+  assert.notEqual((await S.visitor(202).post('/api/quote', { name: 'Y', contact: 'y@example.com', service: 'One-page website', message: 'hello there friend', elapsed: 5000 })).status, 503, 'forms are back');
+  assert.equal(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'site:banner'").first().then(x => (JSON.parse(x?.value || '{}') || {}).text || ''), '', 'banner removed');
+  await S.db.prepare("DELETE FROM site_settings WHERE key LIKE 'stepup:%'").run();
+});
+
+test('Session guard: the same sign-in from a new country or network is locked until re-verified', async () => {
+  const codes = (await A.post('/api/admin/backupcodes', { action: 'make' })).json.codes;
+  const go = (country, asn, path = '/api/admin/notes', body) => fetch(S.url + path, { method: body ? 'POST' : 'GET', headers: { Origin: S.url, 'Content-Type': 'application/json', Cookie: A.cookie(), 'x-fake-ip': '203.0.113.250', 'x-fake-country': country, 'x-fake-asn': String(asn) }, body: body ? JSON.stringify(body) : undefined });
+  assert.equal((await go('US', 7922)).status, 200, 'first place seen: adopted');
+  assert.equal((await go('US', 7922)).status, 200);
+  let r = await go('BR', 28573);
+  assert.equal(r.status, 403); assert.match((await r.json()).what, /new country/);
+  r = await go('US', 21928);
+  assert.equal(r.status, 403); assert.match((await r.json()).what, /new network/);
+  // re-verifying from the new place is allowed, and then that place is fine for this sign-in
+  assert.equal((await go('BR', 28573, '/api/admin/stepup', { action: 'code', code: codes[0] })).status, 200);
+  assert.equal((await go('BR', 28573)).status, 200);
+  await S.db.prepare("DELETE FROM site_settings WHERE key LIKE 'stepup:%' OR key LIKE 'sess:%'").run();
+});
+
+test('Weekly security check: sums up traps, failed sign-ins, sensitive changes, audit seal; Sunday 5 PM once', async () => {
+  S.env.SECDIGEST_OUTSIDE = 'off';
+  const { buildDigest, maybeDigest, digestLine } = await import('../lib/secdigest.js');
+  const now = Date.now();
+  await S.db.prepare("INSERT INTO admin_log (at, event, place, device) VALUES (?, 'Wrong password', 'Somewhere', 'Chrome'), (?, 'Wrong password', 'Somewhere', 'Chrome')").bind(now - 1000, now - 2000).run();
+  await S.db.prepare("INSERT INTO decoy_hits (who, at, until, bait, targeted, place) VALUES ('digest-test', ?, ?, '/backups/site-export-2025.zip', 1, 'Test')").bind(now - 5000, now - 4000).run();
+  const d = await buildDigest(S.env, now);
+  assert.equal(d.grade, 'act', JSON.stringify(d.act));
+  assert.ok(d.numbers.failed >= 2 && d.numbers.targeted >= 1);
+  assert.equal(d.chain.ok, true);
+  assert.match(digestLine(d), /^Act now:.*audit trail sealed/);
+  assert.equal(d.zap, null, 'no outside calls when off');
+  const api = await A.get('/api/admin/secdigest');
+  assert.equal(api.status, 200); assert.ok(api.json.digest.numbers);
+  assert.ok(!JSON.stringify(api.json).includes('digest-test'), 'no visitor ids');
+  // Sunday from 5 PM Eastern, once
+  const sun = Date.parse('2026-12-13T22:30:00Z');  // Sunday 5:30 PM Eastern
+  await S.db.prepare("DELETE FROM site_settings WHERE key IN ('secdigest:week', 'secdigest:last')").run();
+  await maybeDigest(S.env, sun - 2 * 3600000);  // 3:30 PM
+  assert.equal(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'secdigest:last'").first(), null);
+  await maybeDigest(S.env, sun);
+  assert.ok(await S.db.prepare("SELECT value FROM site_settings WHERE key = 'secdigest:last'").first());
+  await S.db.prepare("UPDATE site_settings SET value = 'x' WHERE key = 'secdigest:last'").run();
+  await maybeDigest(S.env, sun + 60000);
+  assert.equal((await S.db.prepare("SELECT value FROM site_settings WHERE key = 'secdigest:last'").first()).value, 'x', 'once a week');
+  await S.db.prepare("DELETE FROM decoy_hits WHERE who = 'digest-test'").run();
+  await S.db.prepare("DELETE FROM site_settings WHERE key LIKE 'secdigest:%'").run();
+});
+
+test('Signing certificate: fingerprint of exactly what was signed; the page re-checks it; tampering breaks it', async () => {
+  const { fingerprint } = await import('../dist/agree/seal.js');
+  const v = S.visitor(211);
+  await A.post('/api/admin/clients', { action: 'jobSave', client: 'Seal Test Co', service: 'One-page website', stage: 'quote' });
+  const job = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Seal Test Co');
+  await A.post('/api/admin/clients', { action: 'agreementSave', id: job.id, agreement: { scope: 'A one-page site\nWith a contact form', price: '$300', timeline: '2 weeks' } });
+  const code = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === job.id).agr_token;
+  const r = await v.post('/api/job', { a: code, name: 'Pat Sealer', agree: true });
+  assert.equal(r.status, 200);
+  const seal = r.json.signed.seal;
+  assert.match(seal.hash, /^[0-9a-f]{64}$/); assert.match(seal.net, /^[0-9A-F]{10}$/); assert.ok(seal.device);
+  const d = (await v.get(`/api/job?a=${code}`)).json;
+  assert.equal(await fingerprint(d, d.signed), seal.hash, 'the page can recompute the same fingerprint');
+  assert.ok(!JSON.stringify(d).includes('203.0.113'), 'no raw address');
+  // someone edits the stored agreement behind the client's back: the fingerprint no longer matches
+  const raw = JSON.parse((await S.db.prepare('SELECT agreement FROM jobs WHERE id = ?').bind(job.id).first()).agreement);
+  raw.price = '$3000';
+  await S.db.prepare('UPDATE jobs SET agreement = ? WHERE id = ?').bind(JSON.stringify(raw), job.id).run();
+  const t = (await v.get(`/api/job?a=${code}`)).json;
+  assert.notEqual(await fingerprint(t, t.signed), t.signed.seal.hash);
+  // accepting a proposal seals too
+  await A.post('/api/admin/clients', { action: 'jobSave', client: 'Seal Prop Co', service: 'One-page website', stage: 'quote' });
+  const j2 = (await A.get('/api/admin/clients')).json.jobs.find(j => j.client === 'Seal Prop Co');
+  await A.post('/api/admin/clients', { action: 'proposalSave', id: j2.id, proposal: { options: [{ name: 'Basic', price: '$200', points: 'One page' }] } });
+  const pc = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === j2.id).prop_token;
+  assert.equal((await v.post('/api/job', { p: pc, accept: true, option: 0, name: 'Sam Prop', agree: true })).status, 200);
+  const ac = (await A.get('/api/admin/clients')).json.jobs.find(j => j.id === j2.id).agr_token;
+  const d2 = (await v.get(`/api/job?a=${ac}`)).json;
+  assert.ok(d2.signed.seal?.hash); assert.equal(await fingerprint(d2, d2.signed), d2.signed.seal.hash);
+});

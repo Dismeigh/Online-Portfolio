@@ -42,7 +42,7 @@ for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/d
 }
 
 // 3. private endpoints say "not signed in", aren't cached, and refuse other sites
-for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat']) {
+for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest']) {
   const r = await get(p).catch(() => ({ status: 0, headers: new Headers() }));
   check([401, 403].includes(r.status), `${p} needs a sign-in (${r.status})`);
   check(/no-store/.test(r.headers.get('cache-control') || ''), `${p} is never cached`);
@@ -60,6 +60,10 @@ if (HTTPS) {
   const plain = await fetch(BASE.replace('https://', 'http://') + '/', { redirect: 'manual', signal: AbortSignal.timeout(20000) }).catch(() => null);
   check(plain && [301, 302, 307, 308].includes(plain.status) && /^https:\/\//.test(plain.headers.get('location') || ''), `http:// sends visitors to https:// (${plain?.status})`);
 }
+
+// 5. signing certificates: the checker the client's browser uses is live
+const seal = await get('/agree/seal.js').catch(() => null);
+check(seal?.status === 200 && /signing certificate v1/.test(await seal.text().catch(() => '')), `the agreement fingerprint checker is live (${seal?.status})`);
 
 console.log(`${ok.length} checks passed.`);
 if (problems.length) { console.log(`\n${problems.length} problem(s) on ${BASE}:\n  - ${problems.join('\n  - ')}`); process.exit(1); }

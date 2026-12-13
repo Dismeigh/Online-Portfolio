@@ -1,5 +1,5 @@
 {
- "core.css": "3ae0faedb9",
+ "core.css": "c7b72992e8",
  "css/offline.css": "ca35cf67e5",
  "css/404.css": "10779bf5f5",
  "css/home.css": "bd0815284b",
@@ -21,7 +21,7 @@
  "css/debut.css": "66ad3ec28f",
  "css/quiz.css": "d1d0af0330",
  "css/card.css": "af356ddeb8",
- "css/agree.css": "703f106a98",
+ "css/agree.css": "60014ede4d",
  "css/gear.css": "652c10a03f",
  "css/crew.css": "5fbcca9a5b",
  "css/shelf.css": "491af6ada4",
@@ -40,7 +40,7 @@
  "css/guide.css": "1adbc882e8",
  "css/advent.css": "fb342c9987",
  "css/arcade.css": "9f4c0886de",
- "css/dashboard.css": "105e0d45a8",
+ "css/dashboard.css": "d3c8b4da76",
  "css/games.css": "3295912468",
  "css/games-game.css": "97af3df859",
  "css/patches.css": "7ac012decd"

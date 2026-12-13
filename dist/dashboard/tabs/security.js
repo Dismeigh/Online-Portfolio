@@ -143,7 +143,55 @@
     if (e.target.id === 'ce-copy') { try { await navigator.clipboard.writeText($('ce-key').querySelector('code').textContent); flash($('ce-msg'), 'Copied.'); } catch { flash($('ce-msg'), 'Select the key and copy it.'); } }
     if (e.target.id === 'ce-run') { e.target.disabled = true; const { status, data } = await api('crypto', { action: 'encrypt' }); e.target.disabled = false; if (status !== 200) return flash($('ce-msg'), data.error || 'That didn’t work.'); drawCrypto(data); flash($('ce-msg'), `Done: ${data.changed} record${data.changed === 1 ? '' : 's'} encrypted.`); }
   });
+
+  // ---------- Lockdown (lib/lockdown.js) ----------
+  let ldOn = false;
+  function drawLock(d) {
+    ldOn = d.on;
+    $('ld-chip-t').textContent = d.on ? 'ON' : 'Off'; $('ld-chip').className = `dash-chip ${d.on ? 'dash-chip-warn' : 'dash-chip-ok'}`;
+    $('ld-btn').textContent = d.on ? 'Lift lockdown' : 'Turn on lockdown';
+    $('ld-btn').classList.toggle('ld-go', !d.on);
+    if (d.on) $('ld-msg').textContent = `On since ${new Date(d.since).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} (${d.by}).`;
+  }
+  async function loadLock() { const { status, data } = await api('lockdown'); if (status === 200) drawLock(data); }
+  $('ld-btn').addEventListener('click', async () => {
+    if (!ldOn && !confirm('Turn on lockdown? Every other device is signed out and public forms pause until you lift it.')) return;
+    $('ld-btn').disabled = true;
+    const { status, data } = await api('lockdown', { action: ldOn ? 'off' : 'on' });
+    $('ld-btn').disabled = false;
+    if (status !== 200) return flash($('ld-msg'), data.error || 'That didn’t work.');
+    drawLock(data); flash($('ld-msg'), data.on ? 'Lockdown is on. Other devices are signed out.' : 'Lockdown lifted. Public forms are back.');
+  });
+
+  // ---------- Weekly security check (lib/secdigest.js) ----------
+  function drawDigest(r) {
+    const d = r.digest, n = d.numbers, when = t => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const label = { clear: 'All clear', look: 'Worth a look', act: 'Act now' }[d.grade];
+    $('swd-chip-t').textContent = label; $('swd-chip').className = `dash-chip ${d.grade === 'clear' ? 'dash-chip-ok' : 'dash-chip-warn'}`;
+    $('swd-off').checked = r.off;
+    const li = (t, cls = '') => `<li class="dash-row${cls}"><div class="dash-row-main">${t}</div></li>`;
+    const zap = d.zap ? `ZAP: last scan ${d.zap.last.ok ? 'passed' : '<b>found something</b>'} (${when(d.zap.last.at)})${d.zap.full ? `, full attack scan ${d.zap.full.ok ? 'passed' : '<b>failed</b>'} (${when(d.zap.full.at)})` : ''}` : 'ZAP: couldn’t reach GitHub just now';
+    const sc = d.scorecard ? `OpenSSF Scorecard: <b>${esc(String(d.scorecard.score))}/10</b>${d.scorecard.low.length ? ` (weakest: ${esc(d.scorecard.low.join(', '))})` : ''}` : 'Scorecard: not available just now';
+    $('swd-body').innerHTML = `
+      ${d.act.length || d.look.length ? `<ul class="dash-list">${d.act.map(x => li(esc(x), ' is-bad')).join('')}${d.look.map(x => li(esc(x))).join('')}</ul>` : '<p class="dash-note">Nothing needs you this week.</p>'}
+      <ul class="dash-list">
+        ${li(`<b>${n.scans}</b> scanner probes caught, <b>${n.targeted}</b> targeted bait hits, <b>${n.blockedNow}</b> blocked right now`)}
+        ${li(`<b>${n.signins}</b> sign-ins, <b>${n.failed}</b> failed, <b>${n.sensitive}</b> sensitive changes`)}
+        ${li(`Audit trail: ${d.chain.ok ? `sealed (${d.chain.count} entries)` : `<b>broken</b>: ${esc(d.chain.why || '')}`}`, d.chain.ok ? '' : ' is-bad')}
+        ${li(zap)}${li(sc)}
+      </ul>
+      <p class="dash-meta">Checked ${new Date(d.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</p>`;
+  }
+  async function loadDigest() { const { status, data } = await api('secdigest'); if (status === 200) drawDigest(data); }
+  $('swd-refresh').addEventListener('click', async () => {
+    $('swd-refresh').disabled = true; const { status, data } = await api('secdigest', { action: 'refresh' }); $('swd-refresh').disabled = false;
+    if (status !== 200) return flash($('swd-msg'), data.error || 'That didn’t work.');
+    drawDigest(data); flash($('swd-msg'), 'Up to date.');
+  });
+  $('swd-off').addEventListener('change', async e => { const { status, data } = await api('secdigest', { action: 'off', off: e.target.checked }); if (status === 200) drawDigest(data); });
   loaders.security = async () => {
+    loadDigest();
+    loadLock();
     loadCrypto();
     loadAudit();
     loadDecoys();

@@ -1015,6 +1015,7 @@ html:has(.dash-body){ background: var(--ink); }
 .log-react button[aria-pressed="true"]{ border-color: var(--mustard); background: rgba(227, 169, 47, 0.2); }
 .log-react button:disabled{ opacity: 0.5; cursor: default; }
 .log-react button:not(:disabled):hover, .log-react button:focus-visible{ border-color: var(--mustard); }
+.ag-cert-result.is-ok{ color: #1d6b37; }
 .privacy-body{ max-width: 46rem; text-align: left; }
 .privacy-body h2{ margin: 2rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: 1.6rem; text-transform: uppercase; color: var(--mustard); }
 .privacy-body ul{ margin: 0; padding-left: 1.2rem; display: grid; gap: 0.6rem; }

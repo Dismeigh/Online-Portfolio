@@ -1,6 +1,8 @@
 // Public, private-link pages for clients: GET /api/job?s=<status code>, ?i=<invoice code> or ?a=<agreement code>. See lib/clients.js.
 import { clientTables, jobStatus, jobInvoice, jobAgreement, signAgreement, tickNeed, submitChange, jobProposal, acceptProposal, submitIntake } from '../../lib/clients.js';
 import { sameOrigin } from '../../lib/arcade.js';
+import { deviceName, placeOf } from '../../lib/admin.js';
+const whoOf = request => ({ ip: request.headers.get('CF-Connecting-IP') || '', device: deviceName(request.headers.get('User-Agent') || ''), place: placeOf(request) });
 import { alert } from '../../lib/push.js';
 import { reviewTables, reviewState, submitReview } from '../../lib/reviews.js';
 import { fileTables, clientFiles, uploadsOn } from '../../lib/jobfiles.js';
@@ -64,7 +66,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
     // Accepting a proposal (becomes the signed agreement)
     if (b.accept) {
-      const r = await acceptProposal(env.ARCADE, b);
+      const r = await acceptProposal(env.ARCADE, b, whoOf(request));
       if (r.error) return out(r, 400);
       const a = r.alert, ping = alert(env, 'quote', { title: `${a.client} accepted your proposal`, body: `${a.option}${a.price ? ` (${a.price})` : ''}. Their agreement is signed and the job moved to Booked.`, tab: 'clients', focus: `job-${a.id}` });
       if (waitUntil) waitUntil(ping); else await ping;
@@ -101,7 +103,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
       return out({ ok: true });
     }
     if (b.agree !== true) return out({ error: 'Tick the box to agree.' }, 400);
-    const r = await signAgreement(env.ARCADE, b.a, b.name);
+    const r = await signAgreement(env.ARCADE, b.a, b.name, whoOf(request));
     if (r.error) return out(r, 400);
     const job = alert(env, 'quote', { title: 'Agreement signed', body: `${r.signed.name} signed their project agreement.`, tab: 'clients' });
     if (waitUntil) waitUntil(job); else await job;

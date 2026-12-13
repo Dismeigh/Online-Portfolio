@@ -3099,6 +3099,18 @@ html:has(.dash-body) { background: var(--ink); }
 /* Agreement page */
 .ag-list { margin: 0 0 1rem; } .ag-list dt { margin-top: 0.8rem; font-family: var(--typed); font-size: 0.85rem; color: #5a4c41; } .ag-list dd { margin: 0.15rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ag-list [hidden] { display: none; }
+.ag-cert { margin: 1.4rem 0 1rem; padding: 1rem 1.1rem; border: 2px dashed #8a7564; border-radius: 6px; background: rgba(255, 250, 240, 0.5); break-inside: avoid; }
+.ag-cert h2 { margin: 0 0 0.6rem; font-family: var(--typed); font-size: 1rem; letter-spacing: 0.04em; text-transform: uppercase; color: #3a2e25; }
+.ag-cert-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.3rem 1rem; margin: 0 0 0.8rem; }
+.ag-cert-list dt { font-family: var(--typed); font-size: 0.82rem; color: #5a4c41; }
+.ag-cert-list dd { margin: 0; overflow-wrap: anywhere; }
+.ag-cert-list [hidden] { display: none; }
+.ag-cert-list code { font-size: 0.9rem; letter-spacing: 0.03em; word-spacing: 0.2em; }
+.ag-cert-result { font-weight: 700; }
+.ag-cert-result.is-ok { color: #1d6b37; }
+.ag-cert-result.is-bad { color: #a12a1c; }
+@media (max-width: 520px) { .ag-cert-list { grid-template-columns: 1fr; } .ag-cert-list dd { margin-bottom: 0.4rem; } }
+@media print { #ag-cert-check { display: none; } }
 .ag-small { font-size: 0.88rem; color: #5a4c41; }
 .ag-form { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 1rem; border: 2px dashed #14110f; }
 .ag-form input[type="text"], .ag-form #ag-name, .ag-form #pp-name { padding: 0.6rem 0.75rem; border: 3px solid #14110f; background: #fff; font: inherit; }
