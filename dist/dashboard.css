@@ -719,3 +719,13 @@
 .ld-card { border-left-color: #b73b2c; }
 .ld-go { background: #8f2d22; border-color: #8f2d22; color: #fff; }
 .ld-go:hover, .ld-go:focus-visible { background: #b73b2c; }
+
+/* dashboard: Journey editor */
+.jy-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 1rem; }
+.jy-pages { border: 1px solid var(--line); padding: 0.5rem 0.8rem; margin: 0.6rem 0; }
+.jy-pages div { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.jy-media { margin-top: 1rem; padding-top: 0.6rem; border-top: 2px dashed var(--line); }
+.jy-thumb { width: 88px; height: 66px; object-fit: cover; border: 2px solid var(--paper); flex: none; }
+
+.tl-preview { max-width: 36rem; margin: 0.6rem 0 1rem; border: 3px solid var(--paper); background: #000; }
+.tl-preview video, .tl-preview img { display: block; width: 100%; height: auto; }

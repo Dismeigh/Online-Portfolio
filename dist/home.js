@@ -1374,3 +1374,51 @@ if (!window.__dismeighErrors) {
       document.getElementById('since-x').addEventListener('click', () => { box.hidden = true; });
     });
   })();
+
+// The Journey So Far preview: up to 3 milestones Dismeigh featured in the dashboard (hidden until there are some)
+(() => {
+  const sec = document.getElementById('journey-strip'), ol = document.getElementById('jr-mini');
+  if (!sec || !ol) return;
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  fetch('/api/journey?featured=1').then(r => (r.ok ? r.json() : null)).then(d => {
+    const f = d?.featured || []; if (!f.length) return;
+    ol.innerHTML = f.map(s => `<li class="jr-mini-item"><a href="/journey/#session-${Number(s.session)}">${s.image ? `<img src="${esc(s.image.src)}" alt="" width="${Number(s.image.w)}" height="${Number(s.image.h)}" loading="lazy" decoding="async">` : ''}<span class="jr-num">Session ${String(Number(s.session)).padStart(3, '0')}</span><span class="jr-mini-title">${esc(s.title)}</span>${s.when ? `<span class="jr-mini-when">${esc(s.when)}</span>` : ''}</a></li>`).join('');
+    sec.hidden = false;
+  }).catch(() => {});
+})();
+
+// Intro trailer ("More Than Meets the Eye"): hidden until Dismeigh switches it on with a real video. Nothing loads or
+// plays by itself: the poster and a play button show, and the video (or YouTube player) loads only after a press.
+(() => {
+  const sec = document.getElementById('trailer'); if (!sec) return;
+  const $ = id => document.getElementById(id);
+  fetch('/api/trailer').then(r => (r.ok ? r.json() : null)).then(t => {
+    if (!t?.on || (!t.video && !t.youtube)) return;
+    if (t.placement === 'middle') document.getElementById('shelf-strip')?.before(sec);
+    $('trailer-heading').textContent = t.title || 'Dismeigh: More Than Meets the Eye';
+    if (t.description) { $('trailer-desc').textContent = t.description; $('trailer-desc').hidden = false; }
+    if (t.poster) { $('trailer-poster').src = t.poster; $('trailer-poster').hidden = false; }
+    $('trailer-play').setAttribute('aria-label', `Play ${t.title || 'the trailer'}`);
+    if (t.transcript) {
+      const box = $('trailer-transcript-text'); box.replaceChildren(...t.transcript.split('\n\n').map(p => Object.assign(document.createElement('p'), { textContent: p })));
+      $('trailer-transcript').hidden = false;
+    }
+    $('trailer-play').addEventListener('click', () => {
+      const stage = $('trailer-stage');
+      if (t.video) {
+        const v = document.createElement('video'); v.controls = true; v.playsInline = true; v.preload = 'auto'; v.autoplay = true;
+        if (t.poster) v.poster = t.poster;
+        v.setAttribute('aria-label', t.title || 'Trailer');
+        const src = document.createElement('source'); src.src = t.video.src; src.type = t.video.type; v.append(src);
+        if (t.captions) { const tr = document.createElement('track'); tr.kind = 'captions'; tr.srclang = 'en'; tr.label = 'English'; tr.src = t.captions; v.append(tr); }
+        stage.replaceChildren(v); v.focus();
+      } else {
+        const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(t.youtube)}?autoplay=1&cc_load_policy=1&rel=0`;
+        f.title = t.title || 'Trailer'; f.allowFullscreen = true; f.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+        stage.replaceChildren(f); f.focus();
+      }
+    });
+    sec.hidden = false;
+  }).catch(() => {});
+})();
+

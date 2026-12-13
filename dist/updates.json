@@ -2,6 +2,12 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-13",
+      "title": "Pluto learned a few new tricks",
+      "text": "Tap Pluto and ask him about Dismeigh: if he's live, the next stream, the car, the Discord, or how to hire him. He also answers to Twitch chat now: type !zoomies during a stream.",
+      "link": ""
+    },
+    {
       "date": "2026-12-11",
       "title": "Flight jacket",
       "text": "The ship now sews on a mission patch every time the channel hits a milestone: stream counts, hours live, new crew, marathons, games played and more. See what's earned and what's next.",

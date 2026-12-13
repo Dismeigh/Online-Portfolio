@@ -56,6 +56,19 @@ def main():
             off = b.new_page(service_workers='block'); off.add_init_script(INIT + "window.__n = 0; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('cmd')) window.__n++; }))).observe(document, { subtree: true, childList: true });")
             off.goto(url + '/overlay/?w=cat&bg=1&every=0&commands=off'); off.wait_for_timeout(5000)
             check(off.evaluate('window.__n') == 0, '&commands=off did not turn commands off')
+            # Pluto the site guide: answers from public info, admits what it doesn't know, never sends what's typed
+            g = b.new_page(service_workers='block'); g.on('pageerror', lambda e: errs.append(str(e))); sent = []
+            g.on('request', lambda r: sent.append(r.url + (r.post_data or '')))
+            g.goto(url + '/work/'); g.wait_for_timeout(1000)
+            g.evaluate('window.dismeighAskPluto()'); g.wait_for_timeout(1200)
+            check(g.locator('.pg-chip').first.inner_text() == 'Does he build websites?', 'guide prompts are not page-aware')
+            def ask(q):
+                g.fill('#pg-q', q); g.press('#pg-q', 'Enter'); g.wait_for_timeout(700); return g.inner_text('.pg-answer')
+            check('/work/' in g.inner_html('.pg-answer') if 'websites' in ask('Can I hire him?') else False, 'hire answer does not link to Work')
+            check('Discord' in ask('Where is the discord?'), 'discord answer missing')
+            unknown = ask('What is his zodiac sign xyzzy?')
+            check(any(w in unknown for w in ("don\u2019t know", 'refuse to make something up', 'pay grade')), f'guide did not admit it does not know: {unknown!r}')
+            check(not any('xyzzy' in u for u in sent), 'the guide sent what the visitor typed')
             check(not errs, f'page errors: {errs}')
             b.close()
     finally:

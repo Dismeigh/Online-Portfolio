@@ -42,7 +42,7 @@ for (const p of ['/', '/work/', '/privacy/', '/patches/', '/accessibility/', '/d
 }
 
 // 3. private endpoints say "not signed in", aren't cached, and refuse other sites
-for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus']) {
+for (const p of ['/api/admin/notes', '/api/admin/clients', '/api/admin/backup', '/api/admin/automations', '/api/admin/heartbeat', '/api/admin/lockdown', '/api/admin/secdigest', '/api/admin/nexus', '/api/admin/journey', '/api/admin/trailer']) {
   const r = await get(p).catch(() => ({ status: 0, headers: new Headers() }));
   check([401, 403].includes(r.status), `${p} needs a sign-in (${r.status})`);
   check(/no-store/.test(r.headers.get('cache-control') || ''), `${p} is never cached`);
@@ -65,6 +65,16 @@ if (HTTPS) {
 const nx = await get('/dashboard/nexus/').catch(() => null), home = await get('/').catch(() => null);
 check(/microphone=\(self\)/.test(nx?.headers.get('permissions-policy') || ''), 'the NEXUS page may use the microphone');
 check(/microphone=\(\)/.test(home?.headers.get('permissions-policy') || ''), 'no other page may use the microphone');
+
+// The Journey, Pluto's guide and the trailer: public parts answer, private parts stay private
+const jr = await get('/journey/').catch(() => null);
+check(jr?.status === 200, `the Journey page loads (${jr?.status})`);
+const jd = await get('/api/journey').then(r => r.json()).catch(() => null);
+check(Array.isArray(jd?.sessions) && !JSON.stringify(jd).includes('sortDate'), 'the Journey API shows published sessions only');
+const td = await get('/api/trailer').then(r => r.json()).catch(() => null);
+check(td && typeof td.on === 'boolean' && !JSON.stringify(td).includes('public/trailer'), 'the trailer API answers without storage details');
+const pg = await get('/pluto-guide.js').catch(() => null);
+check(pg?.status === 200, `Pluto's guide script is live (${pg?.status})`);
 
 // 5. signing certificates: the checker the client's browser uses is live
 const seal = await get('/agree/seal.js').catch(() => null);

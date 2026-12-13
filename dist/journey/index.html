@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The Journey So Far | Dismeigh</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dismeigh&rsquo;s story so far, told one session at a time: streaming, VTubing, voice acting, building websites, the car and everything in between.">
+  <meta name="theme-color" content="#14110f">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta property="og:title" content="The Journey So Far | Dismeigh">
+  <meta property="og:description" content="Dismeigh&rsquo;s story so far, told one session at a time: streaming, VTubing, voice acting, building websites, the car and everything in between.">
+  <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/core.css?v=61013e6098"><link rel="stylesheet" href="/css/journey.css?v=a402f6db04">
+  <link rel="canonical" href="https://www.denizen-dismeigh.com/journey/">
+  <meta property="og:url" content="https://www.denizen-dismeigh.com/journey/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Dismeigh">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "The Journey So Far", "item": "https://www.denizen-dismeigh.com/journey/"}]}</script>
+</head>
+<body class="subpage">
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="fixed-bg" aria-hidden="true"></div>
+  <nav class="site-nav" aria-label="Primary navigation">
+    <a href="/" class="nav-brand">Dismeigh</a>
+    <a href="/">&larr; Back to the ship</a>
+  </nav>
+  <main id="content" class="sub-main" tabindex="-1">
+    <header class="sub-hero">
+      <span class="sub-slab sub-slab-a" aria-hidden="true"></span>
+      <span class="sub-slab sub-slab-b" aria-hidden="true"></span>
+      <p class="sub-kicker">Session archive</p>
+      <h1 class="sub-title">The Journey So Far</h1>
+      <p class="sub-intro">Every crew has a story. This is mine, told one session at a time: streaming, VTubing, voice acting, building things, the car, and everything in between.</p>
+    </header>
+    <p class="jr-preview" id="jr-preview" hidden>Preview: drafts show here only for you, marked DRAFT. Visitors see published sessions only.</p>
+    <div class="jr-filters" id="jr-filters" role="group" aria-label="Show sessions about" hidden></div>
+    <p class="jr-status" id="jr-status" role="status">Loading the archive&hellip;</p>
+    <ol class="jr-list" id="jr-list" aria-live="polite"></ol>
+    <section class="jr-next" id="jr-next" aria-labelledby="jr-next-h" hidden>
+      <p class="jr-num">Next session</p>
+      <h2 id="jr-next-h">To Be Continued&hellip;</h2>
+      <p id="jr-next-text"></p>
+      <p class="jr-next-links"><a class="social-btn" href="https://www.twitch.tv/dismeigh" rel="noopener">Follow on Twitch</a> <a class="social-btn" href="/#schedule">See the schedule</a></p>
+    </section>
+  </main>
+  <footer class="footer">
+    <p class="footer-signoff">See you next session.</p>
+    <p class="footer-brand">Dismeigh</p>
+      <p class="footer-est">Est. June 10, 2021</p>
+    <nav class="footer-nav" aria-label="All pages">
+        <div class="footer-col"><p class="footer-col-h">Hang out</p><ul><li><a href="/guide/">Viewer guide</a></li><li><a href="/quiz/">Crew quiz</a></li><li><a href="/vote/">Your Choice vote</a></li><li><a href="/ghosts/">Ghost tracker</a></li><li><a href="/dispatch/">The Dispatch</a></li><li><a href="/crew/">The Crew</a></li><li><a href="/mail/">Crew mail</a></li><li><a href="/lore/">Channel lore</a></li><li><a href="/rewind/">Dismeigh Rewind</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Explore</p><ul><li><a href="/journey/">The Journey</a></li><li><a href="/shelf/">Shelf</a></li><li><a href="/games/">Game library</a></li><li><a href="/patches/">Flight jacket</a></li><li><a href="/arcade/">Arcade</a></li><li><a href="/garage/">Garage</a></li><li><a href="/secrets/">Secret hints</a></li><li><a href="/map/">Ship map &amp; what&rsquo;s new</a></li><li data-install><a class="footer-install" href="/install/">Get the app</a></li></ul></div>
+        <div class="footer-col"><p class="footer-col-h">Work with me</p><ul><li><a href="/work/">Websites &amp; Discord</a></li><li><a href="/voice/">Voice acting</a></li><li><a href="/press/">Press kit</a></li><li><a href="/checkup/">Free check-ups</a></li></ul></div>
+      </nav>
+    <p class="footer-legal">&copy; Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a> <span aria-hidden="true">&middot;</span> <a href="/terms/">Terms</a> <span aria-hidden="true">&middot;</span> <a href="/accessibility/">Accessibility</a></p>
+  </footer>
+  <script src="/suggest.js?v=1" defer></script>
+  <script src="/app.js?v=115" defer></script>
+  <script>
+  {
+    // The Journey So Far: published milestones from /api/journey, numbered as sessions, filterable by category.
+    // ?preview=1 in the signed-in browser also shows drafts (from the dashboard API), marked DRAFT.
+    const $ = id => document.getElementById(id);
+    const list = $('jr-list'), status = $('jr-status'), filters = $('jr-filters');
+    const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const num = n => String(n).padStart(3, '0');
+    const preview = new URLSearchParams(location.search).get('preview') === '1';
+    const ytId = u => { try { const x = new URL(u); if (/youtu\.be$/.test(x.hostname)) return x.pathname.slice(1, 12); if (/youtube\.com$/.test(x.hostname)) return x.searchParams.get('v') || (x.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1] || ''; } catch {} return ''; };
+    const linkOut = (href, label) => `<a class="jr-link" href="${esc(href)}" rel="noopener">${esc(label)} <span aria-hidden="true">&#8599;</span></a>`;
+    let all = [], pick = 'all';
+    function card(s) {
+      const pics = s.media || [];
+      const gallery = pics.length ? `<div class="jr-media${pics.length === 1 ? ' is-one' : ''}">${pics.map((m, i) => `<a href="${esc(m.src)}" class="jr-pic"><img src="${esc(m.src)}" width="${m.w}" height="${m.h}" alt="${esc(m.alt)}" loading="lazy" decoding="async"></a>`).join('')}</div>` : '';
+      const yt = s.video ? ytId(s.video) : '';
+      const extras = [
+        s.video ? (yt && /^[\w-]{11}$/.test(yt) ? `<button type="button" class="social-btn jr-play" data-yt="${esc(yt)}">Play the video</button>` : linkOut(s.video, 'Watch the video')) : '',
+        s.audio ? linkOut(s.audio, 'Listen') : '',
+        ...(s.pages || []).map(p => `<a class="jr-link" href="${esc(p.href)}">${esc(p.label)} <span aria-hidden="true">&rarr;</span></a>`),
+        ...(s.links || []).map(l => linkOut(l.url, l.label)),
+      ].filter(Boolean);
+      const story = s.story ? s.story.split('\n\n').map(p => `<p>${esc(p)}</p>`).join('') : '';
+      return `<li class="jr-item sweep" id="session-${s.session || 'draft-' + s.id}" data-cat="${esc(s.category)}">
+        <article class="jr-card${s.featured ? ' is-featured' : ''}" aria-labelledby="jr-t-${s.id}">
+          <p class="jr-num">${s.session ? `Session ${num(s.session)}` : 'Draft'}${s.published === false ? ' <span class="jr-draft">Draft</span>' : ''}</p>
+          <h2 class="jr-title" id="jr-t-${s.id}">${esc(s.title)}</h2>
+          <p class="jr-meta">${s.when ? `<span>${esc(s.when)}</span>` : ''}<span class="jr-cat jr-cat-${esc(s.category)}">${esc(s.categoryName)}</span></p>
+          ${s.summary ? `<p class="jr-summary">${esc(s.summary)}</p>` : ''}
+          ${gallery}
+          ${story || extras.length ? `<details class="jr-more"><summary>${story ? 'Read the full story' : 'More from this session'}</summary><div class="jr-story">${story}<div class="jr-yt" hidden></div>${extras.length ? `<p class="jr-links">${extras.join(' ')}</p>` : ''}</div></details>` : ''}
+        </article>
+      </li>`;
+    }
+    function draw() {
+      const shown = all.filter(s => pick === 'all' || s.category === pick);
+      list.innerHTML = shown.map(card).join('');
+      status.textContent = !all.length ? '' : shown.length ? '' : 'No sessions in that part of the story yet.';
+      const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in-view'); io.unobserve(e.target); } }), { threshold: 0.12 }) : null;
+      list.querySelectorAll('.sweep').forEach(el => (io ? io.observe(el) : el.classList.add('in-view')));
+    }
+    function drawFilters(cats) {
+      const used = Object.keys(cats).filter(c => all.some(s => s.category === c));
+      if (used.length < 2) { filters.hidden = true; return; }
+      filters.innerHTML = [['all', 'Everything'], ...used.map(c => [c, cats[c]])].map(([k, v]) => `<button type="button" class="jr-chip" data-cat="${esc(k)}" aria-pressed="${k === pick}">${esc(v)}</button>`).join('');
+      filters.hidden = false;
+    }
+    filters.addEventListener('click', e => {
+      const b = e.target.closest('[data-cat]'); if (!b) return;
+      pick = b.dataset.cat; filters.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw();
+    });
+    // A YouTube video loads only when asked for (no autoplay, nothing from YouTube until you press play)
+    list.addEventListener('click', e => {
+      const b = e.target.closest('[data-yt]'); if (!b) return;
+      const box = b.closest('.jr-story').querySelector('.jr-yt'), f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.yt)}`; f.title = 'Video'; f.allowFullscreen = true; f.loading = 'lazy';
+      f.setAttribute('allow', 'encrypted-media; fullscreen; picture-in-picture'); box.replaceChildren(f); box.hidden = false; b.remove();
+    });
+    (async () => {
+      let d = null;
+      if (preview) {
+        const r = await fetch('/api/admin/journey', { credentials: 'same-origin' }).catch(() => null);
+        if (r && r.ok) { const a = await r.json(); d = { sessions: a.items, next: a.next?.on ? a.next : null, categories: a.categories }; $('jr-preview').hidden = false; }
+      }
+      if (!d) d = await fetch('/api/journey').then(r => r.json()).catch(() => null);
+      if (!d) { status.textContent = 'The archive couldn\u2019t be opened right now. Try again in a bit.'; return; }
+      all = d.sessions || [];
+      if (!all.length) { status.innerHTML = 'The first sessions are still being written. Check back soon, or <a href="/guide/">start with the viewer guide</a>.'; }
+      else { status.textContent = ''; drawFilters(d.categories || {}); draw(); }
+      if (d.next && all.length) { $('jr-next-h').textContent = d.next.title || 'To Be Continued\u2026'; $('jr-next-text').textContent = d.next.text || ''; $('jr-next').hidden = false; }
+      if (location.hash.startsWith('#session-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    })();
+  }
+  </script>
+</body>
+</html>

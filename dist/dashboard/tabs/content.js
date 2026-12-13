@@ -48,7 +48,155 @@
     if (status !== 200) { e.target.checked = !on; return flash($('gear-msg'), data.error || 'Couldn\u2019t save.'); }
     flash($('gear-msg'), on ? 'On. The page and footer link show for visitors within a minute.' : 'Off. Visitors get \u201cpage not found\u201d now.');
   });
-  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
+
+  // ---------- The Journey So Far (lib/journey.js) ----------
+  let jy = null;
+  const jyNum = n => String(n).padStart(3, '0');
+  function jyDraw(d) {
+    jy = d;
+    if (!$('jy-cat').options.length) $('jy-cat').innerHTML = Object.entries(d.categories).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('');
+    if (!$('jy-pages').children.length) $('jy-pages').innerHTML = Object.entries(d.pages).map(([k, v]) => `<label class="dash-check"><input type="checkbox" value="${esc(k)}"> ${esc(v)}</label>`).join('');
+    $('jy-list').innerHTML = d.items.length ? d.items.map((it, i) => `<li class="dash-row"><div class="dash-row-main">
+        <b>${it.session ? `Session ${jyNum(it.session)}` : 'Draft'} · ${esc(it.title)}</b>
+        <span class="dash-meta">${esc(it.categoryName)}${it.when ? ` · ${esc(it.when)}` : ''}${it.media.length ? ` · ${it.media.length} picture${it.media.length > 1 ? 's' : ''}` : ''}${it.featured ? ' · featured' : ''}${it.published ? '' : ' · not published'}</span></div>
+        <div class="dash-row-actions">
+          <button type="button" class="dash-btn dash-small" data-jy="up" data-id="${it.id}" ${i === 0 ? 'disabled' : ''} aria-label="Move ${esc(it.title)} earlier">Up</button>
+          <button type="button" class="dash-btn dash-small" data-jy="down" data-id="${it.id}" ${i === d.items.length - 1 ? 'disabled' : ''} aria-label="Move ${esc(it.title)} later">Down</button>
+          <button type="button" class="dash-btn dash-small" data-jy="edit" data-id="${it.id}">Edit</button>
+          <button type="button" class="dash-btn dash-small" data-jy="${it.published ? 'unpublish' : 'publish'}" data-id="${it.id}">${it.published ? 'Unpublish' : 'Publish'}</button>
+          <button type="button" class="dash-btn dash-small" data-jy="${it.featured ? 'unfeature' : 'feature'}" data-id="${it.id}">${it.featured ? 'Unfeature' : 'Feature'}</button>
+          <button type="button" class="dash-btn dash-small dash-danger" data-jy="delete" data-id="${it.id}">Delete</button>
+        </div></li>`).join('') : '<li class="dash-empty">No milestones yet. Add the first one: where it all began.</li>';
+    const n = d.next || {}; $('jy-next-on').checked = n.on !== false; $('jy-next-title').value = n.title || ''; $('jy-next-text').value = n.text || '';
+    const open = Number($('jy-id').value); if (open) jyMedia(d.items.find(x => x.id === open));
+    if (!d.uploads) { $('jy-upload').disabled = true; $('jy-file').disabled = true; }
+  }
+  function jyMedia(it) {
+    $('jy-media').hidden = !it;
+    if (!it) return;
+    $('jy-media-list').innerHTML = it.media.length ? it.media.map((m, i) => `<li class="dash-row"><img class="jy-thumb" src="${esc(m.src)}" alt="">
+      <div class="dash-row-main"><label class="dash-sr" for="jy-alt-${m.id}">Description</label><input id="jy-alt-${m.id}" data-jyalt="${m.id}" maxlength="140" value="${esc(m.alt)}" placeholder="What's in it"></div>
+      <div class="dash-row-actions"><button type="button" class="dash-btn dash-small" data-jym="mediaUp" data-m="${m.id}" ${i === 0 ? 'disabled' : ''}>Make it earlier</button><button type="button" class="dash-btn dash-small dash-danger" data-jym="mediaRemove" data-m="${m.id}">Remove</button></div></li>`).join('')
+      : '<li class="dash-empty">No pictures yet.</li>';
+  }
+  const jyLoad = () => api('journey').then(r => { if (r.status === 200) jyDraw(r.data); }).catch(() => {});
+  function jyOpen(it) {
+    $('jy-form').hidden = false; $('jy-form-h').textContent = it ? `Edit: ${it.title}` : 'New milestone';
+    $('jy-id').value = it ? it.id : '';
+    $('jy-title').value = it?.title || ''; $('jy-when').value = it?.when || ''; $('jy-sortdate').value = it?.sortDate || '';
+    $('jy-cat').value = it?.category || 'personal'; $('jy-summary').value = it?.summary || ''; $('jy-story').value = it?.story || '';
+    $('jy-video').value = it?.video || ''; $('jy-audio').value = it?.audio || '';
+    const ls = it?.links || []; $('jy-l1l').value = ls[0]?.label || ''; $('jy-l1u').value = ls[0]?.url || ''; $('jy-l2l').value = ls[1]?.label || ''; $('jy-l2u').value = ls[1]?.url || '';
+    const pg = new Set((it?.pages || []).map(p => p.href)); $('jy-pages').querySelectorAll('input').forEach(c => { c.checked = pg.has(c.value); });
+    $('jy-featured').checked = !!it?.featured; $('jy-published').checked = !!it?.published;
+    jyMedia(it || null); $('jy-title').focus();
+  }
+  $('jy-new').addEventListener('click', () => jyOpen(null));
+  $('jy-cancel').addEventListener('click', () => { $('jy-form').hidden = true; $('jy-id').value = ''; });
+  $('jy-sort').addEventListener('click', async () => {
+    if (!confirm('Put every milestone that has a "date for ordering" in date order? Undated ones go after them, in their current order.')) return;
+    const { data } = await api('journey', { action: 'sortByDate' }); if (data.error) return flash($('jy-msg'), data.error); jyDraw(data); flash($('jy-msg'), 'Sorted.');
+  });
+  $('jy-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = { action: 'save', id: Number($('jy-id').value) || 0, title: $('jy-title').value, when: $('jy-when').value, sortDate: $('jy-sortdate').value, category: $('jy-cat').value,
+      summary: $('jy-summary').value, story: $('jy-story').value, video: $('jy-video').value.trim(), audio: $('jy-audio').value.trim(),
+      links: [[$('jy-l1l').value, $('jy-l1u').value], [$('jy-l2l').value, $('jy-l2u').value]].filter(([, u]) => u.trim()).map(([label, url]) => ({ label, url: url.trim() })),
+      pages: [...$('jy-pages').querySelectorAll('input:checked')].map(c => c.value), featured: $('jy-featured').checked, published: $('jy-published').checked };
+    const { data } = await api('journey', body);
+    if (data.error) return flash($('jy-msg'), data.error);
+    $('jy-id').value = data.id; jyDraw(data); $('jy-form-h').textContent = `Edit: ${body.title}`;
+    flash($('jy-msg'), body.published ? 'Saved. It’s on the Journey page.' : 'Saved as a draft. Publish it when it’s ready.');
+  });
+  $('jy-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-jy]'); if (!b) return;
+    const id = Number(b.dataset.id), it = jy.items.find(x => x.id === id);
+    if (b.dataset.jy === 'edit') return jyOpen(it);
+    if (b.dataset.jy === 'delete' && !confirm(`Delete "${it?.title}" and its pictures? This can’t be undone.`)) return;
+    if (b.dataset.jy === 'feature' && jy.items.filter(x => x.featured && x.published).length >= 3) flash($('jy-msg'), 'The home page shows the 3 newest featured ones.');
+    const { data } = await api('journey', { action: b.dataset.jy, id });
+    if (data.error) return flash($('jy-msg'), data.error);
+    if (b.dataset.jy === 'delete' && Number($('jy-id').value) === id) { $('jy-form').hidden = true; $('jy-id').value = ''; }
+    jyDraw(data);
+  });
+  $('jy-upload').addEventListener('click', async () => {
+    const item = Number($('jy-id').value), f = $('jy-file').files[0];
+    if (!item) return flash($('jy-msg'), 'Save the milestone first.');
+    if (!f) return flash($('jy-msg'), 'Pick a picture first.');
+    $('jy-msg').textContent = 'Cleaning and uploading…';
+    try {
+      const { b, w, h } = await cleanPhoto(f);
+      const r = await fetch(`/api/admin/journey?item=${item}&w=${w}&h=${h}&alt=${encodeURIComponent($('jy-alt').value.trim())}`, { method: 'POST', headers: { 'Content-Type': b.type }, body: b, credentials: 'same-origin' });
+      if (r.status === 401) { location.reload(); return; }
+      const d = await r.json().catch(() => ({}));
+      if (d.error) { $('jy-msg').textContent = d.error; return; }
+      $('jy-file').value = ''; $('jy-alt').value = ''; jyDraw(d); flash($('jy-msg'), 'Picture added.');
+    } catch { $('jy-msg').textContent = 'Couldn’t read that picture. Try a JPG or PNG.'; }
+  });
+  $('jy-media-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-jym]'); if (!b) return;
+    if (b.dataset.jym === 'mediaRemove' && !confirm('Remove this picture?')) return;
+    const { data } = await api('journey', { action: b.dataset.jym, id: Number($('jy-id').value), media: Number(b.dataset.m) });
+    if (data.error) return flash($('jy-msg'), data.error); jyDraw(data);
+  });
+  $('jy-media-list').addEventListener('change', async e => {
+    const inp = e.target.closest('[data-jyalt]'); if (!inp) return;
+    const { data } = await api('journey', { action: 'mediaAlt', id: Number($('jy-id').value), media: Number(inp.dataset.jyalt), alt: inp.value });
+    flash($('jy-msg'), data.error || 'Description saved.');
+  });
+  $('jy-next-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { data } = await api('journey', { action: 'next', on: $('jy-next-on').checked, title: $('jy-next-title').value, text: $('jy-next-text').value });
+    if (data.error) return flash($('jy-msg'), data.error); jyDraw(data); flash($('jy-msg'), 'Saved.');
+  });
+
+  // ---------- Intro trailer (lib/trailer.js) ----------
+  function tlDraw(d) {
+    const t = d.trailer;
+    $('tl-chip-t').textContent = t.on ? 'Showing' : t.ready ? 'Ready, off' : 'Hidden: no video yet';
+    $('tl-chip').className = `dash-chip ${t.on ? 'dash-chip-ok' : ''}`;
+    $('tl-youtube').value = t.youtube || ''; $('tl-title').value = t.title || ''; $('tl-desc').value = t.description || ''; $('tl-place').value = t.placement || 'top';
+    $('tl-captions').value = t.captions || ''; $('tl-transcript').value = t.transcript || ''; $('tl-on').checked = !!t.on;
+    $('tl-rm-video').hidden = !t.hasUpload; $('tl-rm-poster').hidden = !t.hasPoster;
+    const pv = $('tl-preview');
+    pv.innerHTML = t.video ? `<video controls preload="metadata" ${t.poster ? `poster="${esc(t.poster)}"` : ''} src="${esc(t.video)}"></video>` : t.poster ? `<img src="${esc(t.poster)}" alt="Trailer poster">` : '';
+    pv.hidden = !pv.innerHTML;
+    if (!d.uploads) { $('tl-upload').querySelector('button[type=submit]').disabled = true; $('tl-msg').textContent = 'Uploads need the file storage (R2) switched on. A YouTube link still works.'; }
+  }
+  const tlLoad = () => api('trailer').then(r => { if (r.status === 200) tlDraw(r.data); }).catch(() => {});
+  $('tl-vtt').addEventListener('change', async e => { const f = e.target.files[0]; if (f) { $('tl-captions').value = (await f.text()).slice(0, 60000); flash($('tl-msg'), 'Captions loaded. Press Save to keep them.'); } });
+  $('tl-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const { data } = await api('trailer', { action: 'save', youtube: $('tl-youtube').value.trim(), title: $('tl-title').value, description: $('tl-desc').value, placement: $('tl-place').value,
+      captions: $('tl-captions').value, transcript: $('tl-transcript').value, on: $('tl-on').checked });
+    if (data.error) return flash($('tl-msg'), data.error);
+    tlDraw(data); flash($('tl-msg'), data.trailer.on ? 'Saved. It shows on the home page within a minute.' : 'Saved. It stays hidden until you switch it on.');
+  });
+  $('tl-upload').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = $('tl-video').files[0], p = $('tl-poster').files[0];
+    if (!v && !p) return flash($('tl-msg'), 'Pick a video or a poster first.');
+    const fd = new FormData();
+    if (v) fd.append('video', v);
+    if (p) { try { const { b } = await cleanPhoto(p); fd.append('poster', b, 'poster'); } catch { return flash($('tl-msg'), 'Couldn’t read that poster. Try a JPG or PNG.'); } }
+    const bar = $('tl-bar'); bar.hidden = false; bar.firstElementChild.style.width = '0%'; $('tl-msg').textContent = 'Uploading…';
+    const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/admin/trailer'); xhr.withCredentials = true;
+    xhr.upload.onprogress = ev => { if (ev.lengthComputable) bar.firstElementChild.style.width = `${Math.round(ev.loaded / ev.total * 100)}%`; };
+    xhr.onload = () => {
+      bar.hidden = true;
+      if (xhr.status === 401) { location.reload(); return; }
+      let d = {}; try { d = JSON.parse(xhr.responseText); } catch {}
+      if (d.error) { $('tl-msg').textContent = d.error; return; }
+      $('tl-upload').reset(); tlDraw(d); flash($('tl-msg'), 'Uploaded. Check it in the preview, then switch it on when you’re happy.');
+    };
+    xhr.onerror = () => { bar.hidden = true; $('tl-msg').textContent = 'Upload failed. Check your connection and try again.'; };
+    xhr.send(fd);
+  });
+  for (const what of ['video', 'poster']) $(`tl-rm-${what}`).addEventListener('click', async () => {
+    if (!confirm(`Remove the trailer ${what}?${what === 'video' ? ' If there’s no YouTube link, the trailer hides again.' : ''}`)) return;
+    const { data } = await api('trailer', { action: 'remove', what }); if (data.error) return flash($('tl-msg'), data.error); tlDraw(data); flash($('tl-msg'), 'Removed.');
+  });
+  loaders.content = () => { if (!$('content-body').children.length) loadContent(kind); jyLoad(); tlLoad(); loadEvent(); loadClips(); loadVotes(); loadTot(); loadDp().then(() => { loadLetters(); loadDpp(); loadDpComic(); }); loadRecs(); loadWords(); loadGames(); loadCx(); loadSug(); };
   // Viewer suggestions (quotes and clips)
   let sugRows = [];
   function drawSug() {

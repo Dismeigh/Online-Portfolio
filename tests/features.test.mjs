@@ -2542,3 +2542,79 @@ test('NEXUS: understands common asks, answers from real data, confirms changes, 
   assert.match((await fetch(S.url + '/dashboard/')).headers.get('permissions-policy'), /microphone=\(\)/);
   assert.match((await fetch(S.url + '/')).headers.get('permissions-policy'), /microphone=\(\)/);
 });
+
+test('The Journey: drafts stay private, published ones are numbered sessions, pictures are cleaned and gated', async () => {
+  const fs = await import('node:fs');
+  const webp = new Uint8Array(fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url)));
+  assert.equal((await S.visitor(230).post('/api/admin/journey', { action: 'save', title: 'x' })).status, 401);
+  let r = await A.post('/api/admin/journey', { action: 'save', title: 'Where It All <b>Began</b>', when: 'June 10, 2021', sortDate: '2021-06-10', category: 'streaming',
+    summary: 'The first stream.', story: 'Para one.\n\nPara <script>two</script>.', pages: ['/guide/', '/evil/'], links: [{ label: 'VOD', url: 'https://www.twitch.tv/dismeigh' }, { label: 'bad', url: 'javascript:alert(1)' }],
+    video: 'https://youtu.be/dQw4w9WgXcQ', published: true, featured: true });
+  assert.equal(r.status, 200); const first = r.json.id;
+  const saved = r.json.items.find(i => i.id === first);
+  assert.ok(!/[<>]/.test(saved.title + saved.story)); assert.match(saved.story, /\n\n/);
+  assert.deepEqual(saved.pages.map(p => p.href), ['/guide/']); assert.equal(saved.links.length, 1);
+  assert.equal((await A.post('/api/admin/journey', { action: 'save', title: 'Bad video', video: 'https://evil.example/v' })).status, 400);
+  r = await A.post('/api/admin/journey', { action: 'save', title: 'Secret draft', category: 'voice', summary: 'Not yet', published: false });
+  const draft = r.json.id;
+  r = await A.post('/api/admin/journey', { action: 'save', title: 'Behind the Microphone', when: '2026', sortDate: '2026', category: 'voice', published: true });
+  const third = r.json.id;
+  // public: only published, numbered in order, no drafts, no ordering dates
+  let pub = (await S.visitor(231).get('/api/journey')).json;
+  assert.deepEqual(pub.sessions.map(s => [s.session, s.title.split(' ')[0]]), [[1, 'Where'], [2, 'Behind']]);
+  assert.ok(!JSON.stringify(pub).includes('Secret draft')); assert.ok(!('sortDate' in pub.sessions[0])); assert.ok(!('published' in pub.sessions[0]));
+  assert.equal((await S.visitor(231).get('/api/journey?featured=1')).json.featured[0].title.startsWith('Where'), true);
+  // reorder: move the third before the first, then put them back in date order
+  await A.post('/api/admin/journey', { action: 'up', id: third }); await A.post('/api/admin/journey', { action: 'up', id: third });
+  pub = (await S.visitor(231).get('/api/journey')).json; assert.match(pub.sessions[0].title, /^Behind/);
+  await A.post('/api/admin/journey', { action: 'sortByDate' });
+  pub = (await S.visitor(231).get('/api/journey')).json; assert.match(pub.sessions[0].title, /^Where/);
+  // pictures: hidden photo data refused; draft pictures not public; published ones served safely
+  const exifJpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, ...Buffer.from('Exif\0\0'), 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xda, 0, 2]);
+  assert.equal((await A.raw(`/api/admin/journey?item=${first}&w=200&h=200`, exifJpg, 'image/jpeg')).status, 400);
+  const up = await A.raw(`/api/admin/journey?item=${first}&w=1000&h=940&alt=${encodeURIComponent('First <setup>')}`, webp, 'image/webp');
+  assert.equal(up.status, 200);
+  const pic = up.json.items.find(i => i.id === first).media[0]; assert.ok(!/[<>]/.test(pic.alt));
+  const img = await fetch(S.url + pic.src); assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/webp');
+  assert.match(img.headers.get('content-security-policy') || '', /sandbox/);
+  const dpic = (await A.raw(`/api/admin/journey?item=${draft}&w=1000&h=940`, webp, 'image/webp')).json.items.find(i => i.id === draft).media[0];
+  assert.equal((await fetch(S.url + dpic.src)).status, 404, 'a draft’s picture is not public');
+  // next-session card, then delete everything (pictures go too)
+  await A.post('/api/admin/journey', { action: 'next', on: true, title: 'To Be Continued…', text: 'Bigger things <soon>' });
+  pub = (await S.visitor(231).get('/api/journey')).json; assert.equal(pub.next.text, 'Bigger things soon');
+  for (const id of [first, draft, third]) assert.equal((await A.post('/api/admin/journey', { action: 'delete', id })).status, 200);
+  assert.equal((await fetch(S.url + pic.src)).status, 404);
+  assert.equal((await S.visitor(231).get('/api/journey')).json.sessions.length, 0);
+});
+
+test('Intro trailer: hidden until a real video is added and switched on; uploads checked; files gated', async () => {
+  const fs = await import('node:fs');
+  assert.deepEqual((await S.visitor(240).get('/api/trailer')).json, { on: false });
+  let r = await A.post('/api/admin/trailer', { action: 'save', title: 'More <b>Than</b>', on: true });
+  assert.equal(r.status, 400, 'cannot switch on without a video'); assert.match(r.json.error, /Add the video first/);
+  assert.equal((await A.post('/api/admin/trailer', { action: 'save', youtube: 'https://evil.example/watch?v=dQw4w9WgXcQ' })).status, 400);
+  assert.equal((await A.post('/api/admin/trailer', { action: 'save', youtube: 'https://youtu.be/dQw4w9WgXcQ', captions: 'not a vtt file' })).status, 400);
+  r = await A.post('/api/admin/trailer', { action: 'save', title: 'More <b>Than</b>', youtube: 'https://youtu.be/dQw4w9WgXcQ', captions: 'WEBVTT\n\n00:00.000 --> 00:02.000\nEvery ship has a captain.', transcript: 'Line one.\n\nLine two.', placement: 'middle', on: false });
+  assert.equal(r.status, 200); assert.equal(r.json.trailer.ready, true);
+  assert.deepEqual((await S.visitor(240).get('/api/trailer')).json, { on: false }, 'saved but switched off: still hidden');
+  assert.equal((await fetch(S.url + '/api/trailerfile?kind=captions')).status, 404, 'files hidden while off');
+  await A.post('/api/admin/trailer', { action: 'save', title: 'More <b>Than</b>', youtube: 'https://youtu.be/dQw4w9WgXcQ', captions: r.json.trailer.captions, transcript: 'Line one.\n\nLine two.', placement: 'middle', on: true });
+  const pub = (await S.visitor(240).get('/api/trailer')).json;
+  assert.equal(pub.on, true); assert.equal(pub.youtube, 'dQw4w9WgXcQ'); assert.equal(pub.placement, 'middle'); assert.ok(!/[<>]/.test(pub.title));
+  assert.ok(!('vkey' in pub) && !JSON.stringify(pub).includes('public/trailer'), 'no storage keys leak');
+  const cap = await fetch(S.url + pub.captions); assert.equal(cap.status, 200); assert.match(cap.headers.get('content-type'), /text\/vtt/);
+  // uploads: a non-video is refused; a phone video with a saved location is refused (same check as clips)
+  const bad = new FormData(); bad.append('video', new Blob([new TextEncoder().encode('<html>not a video</html>')], { type: 'video/mp4' }), 'x.mp4');
+  const br = await fetch(S.url + '/api/admin/trailer', { method: 'POST', headers: { Origin: S.url, Cookie: A.cookie() }, body: bad });
+  assert.equal(br.status, 400);
+  const posterOnly = new FormData(); posterOnly.append('poster', new Blob([fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url))], { type: 'image/webp' }), 'p.webp');
+  const pr = await fetch(S.url + '/api/admin/trailer', { method: 'POST', headers: { Origin: S.url, Cookie: A.cookie() }, body: posterOnly });
+  assert.equal(pr.status, 200);
+  const poster = (await S.visitor(240).get('/api/trailer')).json.poster; assert.ok(poster);
+  assert.equal((await fetch(S.url + poster)).headers.get('content-type'), 'image/webp');
+  assert.equal((await S.visitor(241).post('/api/admin/trailer', { action: 'save', on: false })).status, 401);
+  // switch it off again: hidden, files hidden
+  await A.post('/api/admin/trailer', { action: 'save', youtube: '', on: false });
+  await A.post('/api/admin/trailer', { action: 'remove', what: 'poster' });
+  assert.deepEqual((await S.visitor(240).get('/api/trailer')).json, { on: false });
+});

@@ -12,7 +12,7 @@
 .map-page{ fill: var(--mustard); font-family: var(--typed); font-size: 11px; }
 .map-room:hover rect, .map-room:focus-visible rect{ fill: var(--mustard); stroke: var(--paper); }
 .map-room:hover text, .map-room:focus-visible text{ fill: var(--ink); }
-.map-room:focus-visible{ outline: none; }
+.map-room:focus-visible{ outline: 3px solid var(--paper); outline-offset: 2px; }
 .map-room:focus-visible rect{ stroke: var(--red); stroke-width: 4; }
 .map-dir{ margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; counter-reset: deck; }
 .map-dir li{ padding: 0.55rem 0.8rem; border-left: 4px solid var(--mustard); background: var(--ink-2); }

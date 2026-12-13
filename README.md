@@ -77,3 +77,18 @@ force or turn off holiday looks), Logins (last 90 days of logins and failed trie
   Until a section is saved once, the site keeps using its file. The site reads content from `/api/content/<name>`.
 - Stats: `/api/hit` counts views per page per day (table `page_views`), with no IP, cookie or browser details.
 - The dashboard installs as its own app (`/dashboard/manifest.webmanifest`, scope `/dashboard/`).
+
+### The Journey, Pluto the guide and the intro trailer
+
+- **The Journey So Far** (`/journey/`): milestones written in the dashboard (Content tab) become numbered sessions.
+  Tables `journey_items` and `journey_media` (migration 37, `lib/journey.js`); pictures in R2 under `public/journey/`,
+  cleaned of photo data. Drafts never leave the dashboard (`/journey/?preview=1` shows them to you). Up to 3 featured
+  milestones appear on the homepage. APIs: `/api/journey`, `/api/journeyimg`, `/api/admin/journey`.
+- **Pluto, the site guide**: tap Pluto, then "Ask Pluto about Dismeigh". Answers come from your own answers
+  (Content tab → Pluto the guide) and from public site data (live, schedule, games, Journey, What's new), never made
+  up. Runs entirely in the visitor's browser (`dist/pluto-guide.js`, loaded only when opened); nothing typed is sent.
+  Chat commands (`!zoomies` etc.) move Pluto on the homepage and the stream overlay; see `scripts/pluto-check.py`.
+- **Intro trailer** ("More Than Meets the Eye"): hidden until you add a video (upload or YouTube) and switch it on
+  (Content tab → Intro trailer). Poster, captions (WebVTT) and transcript supported; nothing loads until play.
+  Settings in `site_settings` (`trailer`, `trailer:vtt`), files in R2 under `public/trailer/` (`lib/trailer.js`).
+  How to make the trailer: [docs/intro-trailer-production.md](docs/intro-trailer-production.md).

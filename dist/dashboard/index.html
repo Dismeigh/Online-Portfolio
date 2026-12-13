@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=0a1a16ca53"><link rel="stylesheet" href="/css/dashboard.css?v=d3c8b4da76">
-  <link rel="stylesheet" href="/dashboard.css?v=57">
+  <link rel="stylesheet" href="/core.css?v=61013e6098"><link rel="stylesheet" href="/css/dashboard.css?v=d3c8b4da76">
+  <link rel="stylesheet" href="/dashboard.css?v=58">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -272,6 +272,7 @@
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-0">Home page</p><div class="dash-sub" role="group" aria-labelledby="cp-0"><button type="button" data-content="pinned" aria-pressed="true">Pinned clip</button><button type="button" data-content="spotlight">Track spotlight</button><button type="button" data-content="captions">Clip captions</button><button type="button" data-content="approved">Pluto approved</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-1">Pages</p><div class="dash-sub" role="group" aria-labelledby="cp-1"><button type="button" data-content="quotes">Quotes</button><button type="button" data-content="lore">Lore</button><button type="button" data-content="verdicts">Verdicts</button><button type="button" data-content="backlog">Game backlog</button><button type="button" data-content="watching">Currently watching</button><button type="button" data-content="crew">Crew</button><button type="button" data-content="gear">Gear</button><button type="button" data-content="updates">What&rsquo;s new</button><button type="button" data-content="advent">December calendar</button><button type="button" data-content="newyear">New Year goals</button><button type="button" data-content="collabs">Past collabs</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-2">Work &amp; press kit</p><div class="dash-sub" role="group" aria-labelledby="cp-2"><button type="button" data-content="pricing">Rates</button><button type="button" data-content="faq">Work FAQ</button><button type="button" data-content="builder">Price builder</button><button type="button" data-content="sponsors">Sponsor packages</button><button type="button" data-content="casting">Voice casting sheet</button></div></div>
+            <div class="dash-pick-group"><p class="dash-pick-h" id="cp-4">Pluto the guide</p><div class="dash-sub" role="group" aria-labelledby="cp-4"><button type="button" data-content="plutoqa">His answers</button><button type="button" data-content="plutoguide">Guide settings</button></div></div>
             <div class="dash-pick-group"><p class="dash-pick-h" id="cp-3">Garage</p><div class="dash-sub" role="group" aria-labelledby="cp-3"><button type="button" data-content="garage">Garage build</button><button type="button" data-content="meets">Car meets</button><button type="button" data-content="dyno">Dyno sheet</button></div></div>
           </div>
           <p class="dash-note" id="content-note"></p>
@@ -284,6 +285,83 @@
             <button type="button" class="dash-btn dash-primary" id="content-save">Save changes</button>
             <span class="dash-msg" id="content-msg" role="status"></span>
           </div>
+        </section>
+        <section class="dash-card" aria-labelledby="jy-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">/journey/ &middot; your story as episodes</p><h2 id="jy-h">The Journey So Far</h2></div><a class="dash-link" href="/journey/?preview=1" target="_blank" rel="noopener">Preview (with drafts)</a></div>
+          <p class="dash-note">Each milestone becomes a session (SESSION 001, 002&hellip;) in the order below. Drafts stay here until you publish them. Featured ones (up to 3) also show on the home page. If you don&rsquo;t know the exact date, write what you know (&ldquo;Summer 2021&rdquo;, &ldquo;Around 2019&rdquo;) or leave it blank.</p>
+          <ul class="dash-list" id="jy-list"><li class="dash-empty">Loading&hellip;</li></ul>
+          <div class="dash-actions"><button type="button" class="dash-btn dash-primary" id="jy-new">Add a milestone</button><button type="button" class="dash-btn dash-btn-ghost" id="jy-sort">Put dated ones in date order</button></div>
+          <p class="dash-msg" id="jy-msg" role="status"></p>
+          <form class="dash-form jy-form" id="jy-form" hidden>
+            <h3 class="dash-h3" id="jy-form-h">New milestone</h3>
+            <input type="hidden" id="jy-id">
+            <label for="jy-title">Title</label><input id="jy-title" maxlength="90" required placeholder="Where It All Began">
+            <div class="jy-row">
+              <div><label for="jy-when">When <span class="dash-meta">(as it should show)</span></label><input id="jy-when" maxlength="40" placeholder="June 10, 2021 or Summer 2021"></div>
+              <div><label for="jy-sortdate">Date for ordering <span class="dash-meta">(optional: 2021, 2021-06 or 2021-06-10)</span></label><input id="jy-sortdate" maxlength="10" pattern="\d{4}(-\d{2}(-\d{2})?)?" placeholder="2021-06"></div>
+              <div><label for="jy-cat">Category</label><select id="jy-cat"></select></div>
+            </div>
+            <label for="jy-summary">Short description <span class="dash-meta">(shows on the card)</span></label><textarea id="jy-summary" rows="2" maxlength="300"></textarea>
+            <label for="jy-story">The full story <span class="dash-meta">(optional; a blank line starts a new paragraph)</span></label><textarea id="jy-story" rows="7" maxlength="6000"></textarea>
+            <fieldset class="jy-pages"><legend>Related pages on the site</legend><div id="jy-pages"></div></fieldset>
+            <div class="jy-row">
+              <div><label for="jy-video">Video link <span class="dash-meta">(YouTube, Twitch or TikTok)</span></label><input id="jy-video" type="url" maxlength="300" placeholder="https://youtu.be/..."></div>
+              <div><label for="jy-audio">Audio link <span class="dash-meta">(SoundCloud, Spotify or YouTube)</span></label><input id="jy-audio" type="url" maxlength="300"></div>
+            </div>
+            <div class="jy-row">
+              <div><label for="jy-l1l">Extra link label</label><input id="jy-l1l" maxlength="40" placeholder="Read the article"></div>
+              <div><label for="jy-l1u">Extra link</label><input id="jy-l1u" type="url" maxlength="300" placeholder="https://"></div>
+            </div>
+            <div class="jy-row">
+              <div><label for="jy-l2l">Second link label</label><input id="jy-l2l" maxlength="40"></div>
+              <div><label for="jy-l2u">Second link</label><input id="jy-l2u" type="url" maxlength="300" placeholder="https://"></div>
+            </div>
+            <label class="dash-check"><input type="checkbox" id="jy-featured"> Feature it on the home page</label>
+            <label class="dash-check"><input type="checkbox" id="jy-published"> Published (visitors can see it)</label>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save milestone</button><button type="button" class="dash-btn dash-btn-ghost" id="jy-cancel">Close</button></div>
+            <div class="jy-media" id="jy-media" hidden>
+              <h3 class="dash-h3">Pictures <span class="dash-meta">(up to 6; the first is the big one)</span></h3>
+              <p class="dash-hint">Pictures are shrunk and cleaned of hidden photo data (like location) before upload. Describe each one for people using screen readers.</p>
+              <ul class="dash-list" id="jy-media-list"></ul>
+              <div class="jy-row">
+                <div><label for="jy-file">Add a picture</label><input type="file" id="jy-file" accept="image/jpeg,image/png,image/webp"></div>
+                <div><label for="jy-alt">What&rsquo;s in it</label><input id="jy-alt" maxlength="140" placeholder="My first stream setup, two monitors and a ring light"></div>
+              </div>
+              <div class="dash-actions"><button type="button" class="dash-btn" id="jy-upload">Upload picture</button></div>
+            </div>
+          </form>
+          <h3 class="dash-h3">The &ldquo;next session&rdquo; card at the end</h3>
+          <form class="dash-form" id="jy-next-form">
+            <label class="dash-check"><input type="checkbox" id="jy-next-on"> Show it</label>
+            <label for="jy-next-title">Heading</label><input id="jy-next-title" maxlength="60" placeholder="To Be Continued&hellip;">
+            <label for="jy-next-text">A line about what&rsquo;s next <span class="dash-meta">(optional)</span></label><input id="jy-next-text" maxlength="300">
+            <div class="dash-actions"><button type="submit" class="dash-btn">Save</button></div>
+          </form>
+        </section>
+        <section class="dash-card" aria-labelledby="tl-h">
+          <div class="dash-card-head"><div><p class="dash-card-kicker">Home page &middot; opening sequence</p><h2 id="tl-h">Intro trailer</h2></div><span class="dash-chip" id="tl-chip"><span class="dash-dot" aria-hidden="true"></span><span id="tl-chip-t">&hellip;</span></span></div>
+          <p class="dash-note">Your 45&ndash;60 second &ldquo;More Than Meets the Eye&rdquo; trailer. It stays hidden on the site until you add the video and switch it on. Visitors see a poster and a play button; nothing plays or loads until they press play. The step-by-step production guide is in the repo at <code>docs/intro-trailer-production.md</code>.</p>
+          <div class="tl-preview" id="tl-preview" hidden></div>
+          <form class="dash-form" id="tl-upload">
+            <div class="jy-row">
+              <div><label for="tl-video">Upload the video <span class="dash-meta">(MP4 or WEBM, up to 95 MB)</span></label><input type="file" id="tl-video" accept="video/mp4,video/webm"></div>
+              <div><label for="tl-poster">Poster picture <span class="dash-meta">(shows before it plays)</span></label><input type="file" id="tl-poster" accept="image/jpeg,image/png,image/webp"></div>
+            </div>
+            <div class="dash-cm-bar" id="tl-bar" hidden><span></span></div>
+            <div class="dash-actions"><button type="submit" class="dash-btn">Upload</button><button type="button" class="dash-btn dash-btn-ghost dash-small" id="tl-rm-video" hidden>Remove the uploaded video</button><button type="button" class="dash-btn dash-btn-ghost dash-small" id="tl-rm-poster" hidden>Remove the poster</button></div>
+          </form>
+          <form class="dash-form" id="tl-form">
+            <label for="tl-youtube">Or a YouTube link instead of an upload</label><input id="tl-youtube" type="url" maxlength="200" placeholder="https://youtu.be/...">
+            <label for="tl-title">Title</label><input id="tl-title" maxlength="80">
+            <label for="tl-desc">Short description <span class="dash-meta">(optional)</span></label><textarea id="tl-desc" rows="2" maxlength="600"></textarea>
+            <label for="tl-place">Where on the home page</label><select id="tl-place"><option value="top">Near the top, before the live panel</option><option value="middle">Further down, before the Shelf</option></select>
+            <label for="tl-vtt">Captions <span class="dash-meta">(a WebVTT .vtt file; for uploaded videos)</span></label><input type="file" id="tl-vtt" accept=".vtt,text/vtt">
+            <textarea id="tl-captions" rows="4" maxlength="60000" placeholder="WEBVTT&#10;&#10;00:00.000 --> 00:03.000&#10;Every ship has a captain..."></textarea>
+            <label for="tl-transcript">Transcript <span class="dash-meta">(everything said and shown, for people who can&rsquo;t watch; a blank line starts a new paragraph)</span></label><textarea id="tl-transcript" rows="5" maxlength="8000"></textarea>
+            <label class="dash-check"><input type="checkbox" id="tl-on"> Show the trailer on the home page</label>
+            <div class="dash-actions"><button type="submit" class="dash-btn dash-primary">Save</button></div>
+          </form>
+          <p class="dash-msg" id="tl-msg" role="status"></p>
         </section>
         <section class="dash-card" aria-labelledby="sg2-h">
           <div class="dash-card-head"><div><p class="dash-card-kicker">From viewers</p><h2 id="sg2-h">Suggestions</h2></div><button type="button" class="dash-btn dash-small" id="sug-refresh">Refresh</button></div>
@@ -1376,7 +1454,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=132" defer></script>
+  <script src="/dashboard.js?v=133" defer></script>
 <!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

@@ -261,7 +261,7 @@
   // Tab files: each tab's code is its own file, loaded the first time the tab opens (or when you point at its button),
   // so the dashboard starts faster and a broken tab can't stop the others. TAB_NEEDS lists tabs whose code calls into
   // another tab's. Version numbers come from scripts/dash-tabs.mjs (run it after editing a tab file; the tests check).
-  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '11cd7c9f33', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: 'f33b31c844', streams: '0a6f7f2b63' };
+  const TAB_FILES = { alerts: '3512b6beba', arcade: '19eba996cd', clients: 'e1af26489a', content: '3388519d74', guestbook: 'b0af1da7ad', help: '25cfc67513', notes: 'b3ba3baaa2', security: 'e9e958e2ec', site: 'f33b31c844', streams: '0a6f7f2b63' };
   const TAB_NEEDS = { site: ['clients'], clients: ['site'] };
   const tabScripts = {};
   const loadTabScript = name => tabScripts[name] ||= new Promise((ok, fail) => {
@@ -569,6 +569,15 @@
       F('group', 'Section', 'select', { options: [['web', 'Websites'], ['discord', 'Discord']] }), F('kind', 'Type', 'select', { options: [['base', 'Base (pick one)'], ['addon', 'Add-on'], ['monthly', 'Monthly']] }),
       F('name', 'Name', 'text', { max: 60, required: true }), F('price', 'Price in dollars', 'text', { max: 7 }),
       F('per', 'Charged', 'select', { options: [['once', 'Once'], ['each', 'Each (they pick how many)']] }), F('note', 'Small note (optional)', 'text', { max: 80 }),
+    ] },
+    plutoqa: { note: 'Pluto\u2019s own answers when visitors ask him things (the paw button on any page). He already answers the basics himself from the site (live, schedule, games, work, voice, the car, Discord, what\u2019s new); add answers here for anything else, or to say it your way. Yours win when the words match.', fields: [
+      F('keys', 'Words that bring it up (comma separated, like: merch, shirt, hoodie)', 'text', { max: 300, required: true }), F('say', 'What Pluto says (one per line; he picks one at random)', 'textarea', { max: 1200, required: true }),
+      F('link', 'Button (optional): Label | /page/ or https://...', 'text', { max: 300 }), F('page', 'Only on this page (optional, like /garage/)', 'text', { max: 60 }),
+    ] },
+    plutoguide: { single: true, note: 'Pluto as the site guide: whether he answers questions, the suggested questions he offers, and a short note he shows first (like \u201cSubathon this Saturday!\u201d).', fields: [
+      F('on', 'Pluto answers questions', 'select', { options: [['true', 'On'], ['false', 'Off']] }), F('prompts', 'Suggested questions (one per line, up to 8; leave empty for his usual ones)', 'textarea', { max: 600 }),
+      F('note', 'Note at the top (optional)', 'text', { max: 160 }), F('noteLink', 'Note button (optional): Label | link', 'text', { max: 300 }), F('noteUntil', 'Show the note until (YYYY-MM-DD, optional)', 'text', { max: 10 }),
+      F('pick', '\u201cSurprise me\u201d sometimes picks this (optional): Label | link', 'text', { max: 300 }),
     ] },
     faq: { note: 'Questions and answers on the Work page, in this order.', fields: [
       F('q', 'Question', 'text', { max: 140, required: true }), F('a', 'Answer', 'textarea', { max: 600, required: true }),

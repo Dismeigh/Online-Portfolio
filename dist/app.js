@@ -496,6 +496,7 @@ if (!window.__dismeighErrors) {
     };
     const pageLines = PAGE_LINES[location.pathname.replace(/index\.html$/, '')] || null;
     function say(extra = '') {
+      bub.classList.remove('is-guide');
       const mood = live() ? 'nap' : st.mood;
       bub.replaceChildren();
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
@@ -506,16 +507,30 @@ if (!window.__dismeighErrors) {
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read his diary and meet the real Pluto';
       const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet Pluto';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
-      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask Pluto a question';
+      const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask a yes-or-no (just for fun)';
+      const guide = document.createElement('button'); guide.type = 'button'; guide.className = 'cat-ask-btn cat-guide-btn'; guide.textContent = 'Ask Pluto about Dismeigh';
+      guide.addEventListener('click', openGuide);
       ask.addEventListener('click', askForm);
       const rec = document.createElement('button'); rec.type = 'button'; rec.className = 'cat-ask-btn'; rec.textContent = 'What does Pluto recommend?';
       rec.addEventListener('click', recommend);
       const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold Pluto to pet him.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide Pluto)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), guide, ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
+    // Pluto, the site guide: answers questions about Dismeigh and the site from public info (/pluto-guide.js, loaded
+    // only when someone opens it). Nothing typed is sent anywhere.
+    let guideLoad = null;
+    async function openGuide() {
+      clearTimeout(say.t); bub.replaceChildren(Object.assign(document.createElement('p'), { className: 'cat-name', textContent: 'Ask Pluto' }), Object.assign(document.createElement('p'), { textContent: 'Waking up\u2026' })); bub.hidden = false;
+      guideLoad ||= new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = '/pluto-guide.js?v=1'; sc.onload = ok; sc.onerror = no; document.head.append(sc); });
+      try { await guideLoad; window.plutoGuide.open(bub, { back: () => say() }); }
+      catch { guideLoad = null; bub.lastChild.textContent = 'Pluto couldn\u2019t wake up. Try again in a moment.'; }
+    }
+    window.dismeighAskPluto = openGuide;
+    const askHash = () => { if (location.hash === '#ask-pluto') { history.replaceState(null, '', location.pathname + location.search); openGuide(); } };
+    addEventListener('hashchange', askHash); setTimeout(askHash, 0);
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets
     // the same answer all day (the cat is consistent, if nothing else).
     const ANSWERS = [
@@ -524,6 +539,7 @@ if (!window.__dismeighErrors) {
       'Ask again after my nap.', 'Pluto is busy staring at a wall. Try again later.', 'Unclear. The red dot got in the way.', 'Maybe. Depends on the fish situation.', 'Pluto yawned. Read into that however you want.',
     ];
     function askForm() {
+      bub.classList.remove('is-guide');
       clearTimeout(say.t); bub.replaceChildren();
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Ask Pluto';
       const f = document.createElement('form'); f.className = 'cat-ask';
@@ -1220,6 +1236,8 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['Clip of the Month', '/#highlights', 'Page', 'Vote for your favorite home page clip.', 'clip of the month vote voting favorite clips'],
     ['Press kit', '/press/', 'Page', 'Bios, images, colors and links for events and collabs.', 'press kit media kit bio logo avatar colors fonts collab event feature contact'],
     ['Get the app', '/install/', 'Page', 'Add the site to your phone or computer as an app.', 'install app home screen download'],
+    ['The Journey So Far', '/journey/', 'Page', 'Dismeigh\u2019s story, told one session at a time: streaming, VTubing, voice acting, development and more.', 'journey story timeline history milestones sessions about biography began beginning'],
+    ['Ask Pluto', '#ask-pluto', 'Setting', 'Ask Pluto, the ship\u2019s cat, about Dismeigh and the site.', 'ask pluto help guide question questions cat assistant who is dismeigh'],
   ].map(([title, url, kind, text, words]) => ({ title, url, kind, text, words }));
 
   let index = null;
@@ -1227,13 +1245,14 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const slug = s => String(s).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 6).join('-');
   const buildIndex = async () => {
     if (index) return index;
-    const [lore, quotes, crew, verdicts] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts')]);
+    const [lore, quotes, crew, verdicts, journey] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts'), getJSON('/api/journey')]);
     index = [
       ...PAGES,
       ...(lore?.entries || []).map(e => ({ title: e.term, url: `/lore/#lore-${slug(e.term)}`, kind: 'Lore', text: e.what, words: e.game || '' })),
       ...quotes.map(q => ({ title: `“${q.text}”`, url: `/lore/#quote-${slug(q.text)}`, kind: 'Quote', text: [q.game, q.context].filter(Boolean).join(' · '), words: '' })),
       ...(crew?.crew || []).map(c => ({ title: c.name, url: '/crew/', kind: 'Crew', text: c.note || 'Part of the crew.', words: c.twitch || '' })),
       ...(verdicts?.verdicts || []).filter(v => v && v.game).map(v => ({ title: v.game, url: '/shelf/#verdicts', kind: 'Verdict', text: `${Math.round(v.score)}/5${v.take ? ` \u00b7 ${v.take}` : ''}`, words: 'verdict rating review' })),
+      ...(journey?.sessions || []).map(j => ({ title: `Session ${String(j.session).padStart(3, '0')}: ${j.title}`, url: `/journey/#session-${Number(j.session)}`, kind: 'Journey', text: j.summary || j.when || '', words: `${j.categoryName || ''} ${j.when || ''} journey story` })),
     ];
     return index;
   };

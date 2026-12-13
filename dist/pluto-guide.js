@@ -1,0 +1,143 @@
+// Pluto, the site guide: visitors ask Pluto (the footer cat) about Dismeigh and the site, by tapping a suggested
+// question or typing one. Loaded only when someone opens "Ask Pluto about Dismeigh" (see the cat in /app.js).
+//
+// How it answers, in this order:
+//   1. Dismeigh's own answers from the dashboard (Content > Pluto the guide), when their words match.
+//   2. Built-in answers built from the site's public data: live status, the schedule, the game library, the Journey,
+//      What's new, plus the facts the site already states (Work, Voice, the Garage, Discord).
+//   3. Otherwise a cat shrug and a few useful places to look. Pluto never makes up an answer.
+// Everything runs in this browser. What a visitor types is not sent anywhere or kept.
+(() => {
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const get = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const cache = {};
+  const data = name => (cache[name] ||= get({ live: '/api/live', schedule: '/api/schedule', games: '/api/games', journey: '/api/journey', updates: '/api/content/updates',
+    qa: '/api/content/plutoqa', guide: '/api/content/plutoguide', verdicts: '/api/content/verdicts' }[name]));
+  const DISCORD = 'https://discord.gg/ttKfZbHnsj', TWITCH = 'https://www.twitch.tv/dismeigh';
+  const when = iso => new Date(iso).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const norm = t => ` ${String(t ?? '').toLowerCase().replace(/[‘’]/g, "'").replace(/[^a-z0-9' &.-]+/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  // a link is a site page ("/work/") or https only
+  const safeHref = h => (/^\/(?!\/)/.test(h) || /^https:\/\//.test(h) ? h : '');
+  const linkOf = v => { const [label, href] = String(v || '').split('|').map(x => x.trim()); return href && safeHref(href) ? { label: label || 'Take a look', href } : null; };
+
+  // ---------- built-in answers (facts only from the site itself) ----------
+  const A = (say, ...links) => ({ say, links: links.filter(Boolean) });
+  const L = (label, href) => ({ label, href });
+  const INTENTS = [
+    { re: /\b(are|is) (he|dismeigh|the captain) (live|on|streaming)|live (right )?now|streaming (right )?now|on air/, go: async () => {
+      const l = await data('live');
+      if (l?.live) return A(`He's live right now${l.game ? `, playing ${l.game}` : ''}. Go! I'll guard the couch.`, L('Watch on Twitch', TWITCH));
+      const s = await data('schedule'), n = s?.next;
+      return A(`Not right now. ${n ? `Next up: “${n.title}”, ${when(n.start)}.` : 'Nothing on the schedule yet, so I’m napping in the meantime.'}`, L('See the schedule', '/#schedule'), L('Follow on Twitch', TWITCH));
+    } },
+    { re: /next stream|when (is|does) (he|dismeigh) (stream|go live)|schedule|stream (times|today|tonight)|when.*(live|stream)/, go: async () => {
+      const s = await data('schedule'), n = s?.next;
+      if (!n) return A('Nothing on the schedule yet. Follow on Twitch and you’ll know the moment he’s on.', L('Follow on Twitch', TWITCH));
+      return A(n.live ? `“${n.title}” is on right now!` : `Next stream: “${n.title}”, ${when(n.start)} (your time). I’ll be asleep on the keyboard by then.`, L('Full schedule', '/#schedule'));
+    } },
+    { re: /\b(hire|hiring|commissions?|book (him|dismeigh)|work with|for hire|freelance|rates|prices?|pricing|quotes?|cost)\b/, go: async () => A('Absolutely. He builds websites and Discord servers, and he does voice acting. Personally, I think he should accept payment in tuna.', L('Explore his work', '/work/'), L('Voice work', '/voice/')) },
+    { re: /website|web ?site|web design|build (a |my )?(site|website|app)|developer|coding|programm/, go: async () => A('Yep. He builds websites (this one included, I supervised) and Discord servers, through Denizen Technologies.', L('See websites & Discord', '/work/'), L('Free check-ups', '/checkup/')) },
+    { re: /\bdiscord\b/, go: async () => A('The Discord is where the crew hangs out between streams. Wipe your paws before you come in.', L('Join the Discord', DISCORD)) },
+    { re: /voice|acting|actor|sir ian|alvion|audition|casting/, go: async () => A('He voices Sir Ian in the animated series Alvion, and he’s open for more roles. I do one voice: meow.', L('Voice work', '/voice/'), L('Casting sheet', '/casting/')) },
+    { re: /\b(car|cars|drive|drives|garage|focus st|sojourn|vehicle|mods|car meets?)\b/, go: async () => A('The Sojourn ST: a 2014 Ford Focus ST with a build sheet in the Garage. I like sitting on the warm hood.', L('Visit the Garage', '/garage/')) },
+    { re: /\b(games?|play|plays|playing|favorite games?)\b/, go: async () => {
+      const g = await data('games'), top = (g?.games || []).slice(0, 3).map(x => x.name);
+      if (top.length) return A(`Most-played on stream: ${top.join(', ')}. I’ve knocked every one of them off the shelf at least once.`, L('Game library', '/games/'), L('His shelf', '/shelf/'));
+      return A('His favorites are on the Shelf, with his verdicts. My verdict on every game: needs more cat.', L('Dismeigh’s Shelf', '/shelf/'));
+    } },
+    { re: /\b(equipment|gear|setup|pc|mic|microphone|camera|specs|hardware)\b/, go: async () => {
+      const gear = await get('/api/content/gear');
+      if (gear?.gear?.length) return A('His gear list is up. Most of it is warm, which is the important part.', L('See the gear', '/gear/'));
+      return A('He hasn’t posted his gear list yet. I know where the warm spot on the PC is, if that helps.', L('Ask him yourself', '/mail/#ask'));
+    } },
+    { re: /\b(projects?|working on|building|journey|story|history|began|started)\b/, go: async () => {
+      const j = await data('journey'), last = (j?.sessions || []).at(-1);
+      if (last) return A(`The latest chapter: Session ${String(last.session).padStart(3, '0')}, “${last.title}”${last.when ? ` (${last.when})` : ''}. The whole story is in the archive.`, L('The Journey So Far', '/journey/'), L('What’s new', '/map/#new'));
+      return A('He keeps busy with streams, voice work and building websites. The newest changes to the ship are on the map.', L('What’s new', '/map/#new'), L('His work', '/work/'));
+    } },
+    { re: /what'?s new|new on|updates?|changed|latest/, go: async () => {
+      const u = (await data('updates'))?.updates?.[0];
+      return u ? A(`Newest aboard: ${u.title}. ${u.text || ''}`.trim(), L('All the news', '/map/#new')) : A('Nothing new I can tell you about. Check the map, I keep losing it.', L('Ship map', '/map/'));
+    } },
+    { re: /who (is|are) (dismeigh|he|the captain|you'?re? owner)|about (dismeigh|him)|tell me about (dismeigh|him)|who'?s dismeigh|what does (he|dismeigh) do|content|kind of (stream|content)/, go: async () => A('Dismeigh is the captain of this ship: a streamer and VTuber on Twitch who also does voice acting and builds websites and Discord servers. Mostly he yells at ghosts. I keep him humble.', L('New here? Start here', '/guide/'), L('The Journey So Far', '/journey/')) },
+    { re: /who are you|your name|are you a cat|pluto/, go: async () => A('Pluto. Ship’s cat, unofficial navigator, professional napper. I keep a diary, if you’re into that.', L('Read my diary', '/cat/')) },
+    { re: /\b(support|donate|tips?|merch|shop|ko-?fi|sponsors?)\b/, go: async () => A('Every bit of support keeps the ship flying (and the snacks coming).', L('Support & shop', '/#support-heading'), L('Press kit', '/press/')) },
+    { re: /contact|email|reach|message (him|dismeigh)|ask (him|dismeigh)|question for/, go: async () => A('You can send him a question on Crew mail. He actually answers. I mostly ignore mine.', L('Ask the Captain', '/mail/#ask'), L('Work inquiries', '/work/')) },
+    { re: /surprise me|something (interesting|cool|fun)|random|bored|show me/, go: async () => {
+      const g = await data('guide'); const featured = linkOf(g?.guide?.pick);
+      const POOL = [A('There are secrets hidden all over the ship. I know where they are. I’m not telling.', L('Start hunting', '/secrets/')),
+        A('Play the arcade game and try to beat this week’s top score. Mine is one very long nap.', L('Bounty Run', '/arcade/')),
+        A('Every Phasmophobia hunt is tracked, with chat’s guesses. Spoiler: it’s always the Mimic.', L('Ghost tracker', '/ghosts/')),
+        A('The running jokes, explained. Some of them are about me. Not nearly enough.', L('Channel lore', '/lore/')),
+        A('Find your role on the crew in six questions. I already know mine: boss.', L('Crew quiz', '/quiz/')),
+        A('The whole story so far, one session at a time.', L('The Journey So Far', '/journey/'))];
+      if (featured && Math.random() < 0.5) return A('The captain wanted you to see this one. I approve.', featured);
+      return pick(POOL.filter(p => p.links[0]?.href !== location.pathname));
+    } },
+    { re: /help|what can (you|i) (do|ask)|how does this work/, go: async () => A('Ask me about Dismeigh: if he’s live, the next stream, his games, hiring him, voice work, his car, the Discord or what’s new. Or say “surprise me.”') },
+  ];
+  const FALLBACK = () => pick([
+    'I don’t know that one. I’m a cat. But here’s where I’d look:',
+    'No idea, and I refuse to make something up. Try one of these:',
+    'That’s above my pay grade (one fish a day). These might help:',
+  ]);
+
+  async function answer(q) {
+    const n = norm(q); if (n.trim().length < 2) return A('Pluto waits. That wasn’t really a question.');
+    // 1. Dismeigh's own answers: most matching words wins (a page-only answer counts only on that page)
+    const page = location.pathname;
+    const own = ((await data('qa'))?.answers || []).filter(a => !a.page || a.page === page)
+      .map(a => ({ a, score: a.keys.split(',').map(k => k.trim()).filter(k => k && n.includes(` ${k} `) || (k.includes(' ') && n.includes(k))).length }))
+      .filter(x => x.score > 0).sort((x, y) => y.score - x.score)[0];
+    if (own) { const l = linkOf(own.a.link); return A(pick(own.a.say.split('\n')), l); }
+    // 2. built-in
+    for (const it of INTENTS) if (it.re.test(n)) { try { return await it.go(); } catch { break; } }
+    // 3. never invent
+    return A(FALLBACK(), L('Ask the Captain', '/mail/#ask'), L(`Search the site`, '#search'), L('Ship map', '/map/'));
+  }
+
+  // Suggested questions: the page you're on first, then the usual ones (or Dismeigh's own list)
+  const PAGE_PROMPTS = {
+    '/': ['Who is Dismeigh?', 'Is he live right now?', 'When’s the next stream?'],
+    '/garage/': ['What car does he drive?', 'Where are the car meets?'],
+    '/voice/': ['What voice acting has he done?', 'Can I hire him?'],
+    '/casting/': ['What voice acting has he done?', 'Can I hire him?'],
+    '/work/': ['Does he build websites?', 'Can I hire him?'],
+    '/journey/': ['What projects is he working on?', 'Surprise me'],
+    '/games/': ['What games does he play?', 'When’s the next stream?'],
+    '/shelf/': ['What games does he play?', 'Surprise me'],
+    '/ghosts/': ['Is he live right now?', 'When’s the next stream?'],
+  };
+  const DEFAULT_PROMPTS = ['Who is Dismeigh?', 'Is he live right now?', 'When’s the next stream?', 'Can I hire him?', 'Where’s the Discord?', 'What’s new aboard?', 'Surprise me'];
+
+  // ---------- the panel inside Pluto's speech bubble ----------
+  async function open(box, { back }) {
+    box.classList.add('is-guide');
+    const g = (await data('guide'))?.guide || {};
+    if (g.on === false) { box.replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Pluto is off duty. (Napping.)' })); return; }
+    const own = String(g.prompts || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const prompts = [...new Set([...(PAGE_PROMPTS[location.pathname] || []), ...(own.length ? own : DEFAULT_PROMPTS)])].slice(0, 6);
+    const noteOn = g.note && (!g.noteUntil || g.noteUntil >= new Intl.DateTimeFormat('en-CA').format(new Date()));
+    const nl = noteOn ? linkOf(g.noteLink) : null;
+    box.innerHTML = `<p class="cat-name">Ask Pluto</p>
+      ${noteOn ? `<p class="pg-note">${esc(g.note)}${nl ? ` <a href="${esc(nl.href)}">${esc(nl.label)}</a>` : ''}</p>` : ''}
+      <div class="pg-prompts" role="group" aria-label="Questions you can ask">${prompts.map(p => `<button type="button" class="pg-chip">${esc(p)}</button>`).join('')}</div>
+      <form class="pg-form"><label class="pg-sr" for="pg-q">Ask Pluto about Dismeigh</label><input id="pg-q" maxlength="120" autocomplete="off" placeholder="Ask about Dismeigh or the site…"><button type="submit">Ask</button></form>
+      <div class="pg-answer" role="status" aria-live="polite"></div>
+      <button type="button" class="cat-hide pg-back">Back</button>`;
+    const out = box.querySelector('.pg-answer'), inp = box.querySelector('#pg-q');
+    const ask = async q => {
+      out.innerHTML = '<p class="pg-thinking">Pluto is thinking… (licking a paw)</p>';
+      const r = await answer(q);
+      out.innerHTML = `<p>${esc(r.say)}</p>${r.links.length ? `<p class="pg-links">${r.links.map(l => `<a class="cat-diary-link" href="${esc(l.href)}"${/^https:/.test(l.href) ? ' rel="noopener"' : ''}>${esc(l.label)} →</a>`).join(' ')}</p>` : ''}`;
+      out.querySelector('a[href="#search"]')?.addEventListener('click', e => { e.preventDefault(); window.dismeighSearch?.(String(q).slice(0, 60)); });
+      window.dismeighBuzz?.(10);
+    };
+    box.querySelectorAll('.pg-chip').forEach(b => b.addEventListener('click', () => { inp.value = ''; ask(b.textContent); }));
+    box.querySelector('.pg-form').addEventListener('submit', e => { e.preventDefault(); if (inp.value.trim()) ask(inp.value); });
+    box.querySelector('.pg-back').addEventListener('click', back);
+    inp.focus({ preventScroll: true });
+  }
+  window.plutoGuide = { open, answer };
+})();

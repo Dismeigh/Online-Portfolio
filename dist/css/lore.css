@@ -46,7 +46,6 @@
 .suggest-box input:focus, .suggest-box textarea:focus{ outline: 3px solid var(--mustard); outline-offset: 1px; }
 .suggest-box button[type="submit"]{ justify-self: start; min-height: 2.75rem; margin-top: 0.7rem; padding: 0 1.2rem; background: var(--ink); color: var(--mustard); border: 0; font-family: var(--display); font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase; cursor: pointer; }
 .suggest-box button[type="submit"]:hover, .suggest-box button[type="submit"]:focus-visible{ background: var(--red); color: var(--paper); }
-.suggest-box .suggest-msg{ margin: 0.2rem 0 0; font-weight: 700; color: #9e3326; }
 .suggest-box .suggest-fine{ margin: 0; font-size: 0.8rem; color: #4a3e35; }
 .clip-actions .suggest-box{ margin: 0; max-width: none; }
 .clip-actions .suggest-box[open]{ flex-basis: 100%; max-width: 40rem; }
