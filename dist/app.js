@@ -504,7 +504,6 @@ if (!window.__dismeighErrors) {
       const di = document.createElement('p'); di.className = 'cat-diary';
       if (st.today?.text) di.append(Object.assign(document.createElement('b'), { textContent: `Diary, day ${st.today.n}: ` }), st.today.text);
       const dl = document.createElement('a'); dl.href = '/cat/'; dl.className = 'cat-diary-link'; dl.textContent = 'Read his diary and meet the real Pluto';
-      const ar = document.createElement('a'); ar.href = '/cat/#ar'; ar.className = 'cat-diary-link'; ar.textContent = 'Bring Pluto home: see him in your room (AR)';
       const pet = document.createElement('button'); pet.type = 'button'; pet.className = 'cat-pet'; pet.textContent = 'Pet Pluto';
       pet.addEventListener('click', () => { startPet(); setTimeout(() => stopPet(true), 1600); });
       const ask = document.createElement('button'); ask.type = 'button'; ask.className = 'cat-ask-btn'; ask.textContent = 'Ask Pluto a question';
@@ -514,7 +513,7 @@ if (!window.__dismeighErrors) {
       const tip = document.createElement('p'); tip.className = 'cat-tip'; tip.textContent = 'Tip: press and hold Pluto to pet him.';
       const hide = document.createElement('button'); hide.type = 'button'; hide.className = 'cat-hide'; hide.textContent = 'Shoo (hide Pluto)';
       hide.addEventListener('click', () => { try { localStorage.setItem('dm-cat-hide', '1'); } catch {} wrap.remove(); });
-      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, ...(location.pathname === '/cat/' ? [] : [ar]), hide); bub.hidden = false;
+      bub.append(h, l, ...(st.today ? [di] : []), ...(live() ? [] : [pet, ask, rec, tip]), dl, hide); bub.hidden = false;
       clearTimeout(say.t); say.t = setTimeout(() => { bub.hidden = true; }, st.today ? 12000 : 7000);
     }
     // Ask the cat: a yes-or-no question gets an answer in cat logic. Nothing is sent anywhere; the same question gets

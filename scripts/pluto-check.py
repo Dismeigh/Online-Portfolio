@@ -1,8 +1,7 @@
-"""Homepage check for "Twitch chat steers Pluto" and the /cat/ "Bring Pluto home" section.
+"""Homepage check for "Twitch chat steers Pluto".
 Nothing connects to Twitch: the browser's WebSocket is swapped for a fake that plays the chat lines below.
 Checks: no chat connection until Dismeigh is live, and never on other pages; only real commands count; the status
-bar appears and shows what chat asked for; the close button stops it; the 3D preview draws and the AR files are
-served with the types phones need.
+bar appears and shows what chat asked for; and the close button stops it.
 
     python3 scripts/pluto-check.py
 """
@@ -46,13 +45,6 @@ def main():
             other = b.new_page(service_workers='block'); other.add_init_script(INIT); other.goto(url + '/garage/'); other.wait_for_timeout(800)
             other.evaluate(GO_LIVE); other.wait_for_timeout(800)
             check(other.evaluate('window.__ws') == 0, 'connected to chat on a page other than the homepage')
-            cat = b.new_page(service_workers='block', viewport={'width': 1100, 'height': 900}); cat.on('pageerror', lambda e: errs.append(str(e)))
-            cat.goto(url + '/cat/'); cat.wait_for_timeout(1500)
-            painted = cat.evaluate("(() => { const c = document.getElementById('ar-canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; })()")
-            check(painted > 2000, 'the 3D preview did not draw')
-            for f, t in (('pluto.usdz', 'model/vnd.usdz+zip'), ('pluto.glb', 'model/gltf-binary')):
-                r = cat.evaluate(f"fetch('/cat/ar/{f}').then(r => [r.status, r.headers.get('content-type')])")
-                check(r == [200, t], f'{f} served as {r}')
             check(not errs, f'page errors: {errs}')
             b.close()
     finally:

@@ -118,8 +118,6 @@ export function withBaseHeaders(res, path) {
   let out;
   try { out = new Response(res.body, res); } catch { return res; }  // a response that can't be copied stays as it is
   const h = out.headers, type = h.get('Content-Type') || '';
-  if (/\.usdz$/.test(path)) h.set('Content-Type', 'model/vnd.usdz+zip');   // AR Quick Look only opens these with the right type
-  else if (/\.glb$/.test(path)) h.set('Content-Type', 'model/gltf-binary');
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('Strict-Transport-Security', 'max-age=31536000');
   if (!h.has('Permissions-Policy')) h.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
