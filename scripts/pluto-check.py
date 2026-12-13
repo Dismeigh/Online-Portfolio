@@ -1,4 +1,4 @@
-"""Homepage check for "Twitch chat steers Pluto".
+"""Check for "Twitch chat steers Pluto", on the homepage and on the stream overlay (/overlay/?w=cat).
 Nothing connects to Twitch: the browser's WebSocket is swapped for a fake that plays the chat lines below.
 Checks: no chat connection until Dismeigh is live, and never on other pages; only real commands count; the status
 bar appears and shows what chat asked for; and the close button stops it.
@@ -45,6 +45,17 @@ def main():
             other = b.new_page(service_workers='block'); other.add_init_script(INIT); other.goto(url + '/garage/'); other.wait_for_timeout(800)
             other.evaluate(GO_LIVE); other.wait_for_timeout(800)
             check(other.evaluate('window.__ws') == 0, 'connected to chat on a page other than the homepage')
+            # the stream overlay's Pluto takes the same commands (no bot): each shows its command word above him
+            ov = b.new_page(service_workers='block', viewport={'width': 1920, 'height': 340}); ov.on('pageerror', lambda e: errs.append(str(e)))
+            ov.add_init_script(INIT + "window.__puffs = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('cmd')) window.__puffs.push(n.textContent); }))).observe(document, { subtree: true, childList: true });")
+            ov.goto(url + '/overlay/?w=cat&bg=1&every=0&hints=off'); ov.wait_for_timeout(20000)
+            puffs = ov.evaluate('window.__puffs')
+            check(puffs[:3] == ['!jump', '!zoomies', '!knock'], f'overlay commands: {puffs}')
+            check(not any('notacommand' in x or 'hello' in x for x in puffs), 'overlay acted on a non-command')
+            check(not any(s.startswith('PRIVMSG') for s in ov.evaluate('window.__sent')), 'overlay sent a chat message')
+            off = b.new_page(service_workers='block'); off.add_init_script(INIT + "window.__n = 0; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('cmd')) window.__n++; }))).observe(document, { subtree: true, childList: true });")
+            off.goto(url + '/overlay/?w=cat&bg=1&every=0&commands=off'); off.wait_for_timeout(5000)
+            check(off.evaluate('window.__n') == 0, '&commands=off did not turn commands off')
             check(not errs, f'page errors: {errs}')
             b.close()
     finally:
