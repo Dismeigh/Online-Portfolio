@@ -2856,3 +2856,39 @@ test('Public forms share one submit helper; Ship Configuration keeps the old pre
   for (const key of ['dm-cat-hide', 'dm-motion', 'dm-fx', 'dm-cat-hats', 'dm-intro', 'dm-seasonal', 'dm-cursor', 'dm-cat-quiet']) assert.ok(app.includes(`'${key}'`), `setting ${key}`);
   assert.match(app, /Ship Configuration/); assert.match(app, /Restore defaults/);
 });
+
+test('Turnstile human check: off without keys, required and verified with them, token never stored', async () => {
+  const { humanCheck, siteKey, FIELD } = await import('../lib/turnstile.js');
+  const req = (host = 'www.denizen-dismeigh.com') => new Request(`https://${host}/api/quote`, { method: 'POST', headers: { 'CF-Connecting-IP': '203.0.113.9' } });
+  // Off: no keys, passes and strips the field
+  const b0 = { name: 'A', [FIELD]: 'x' };
+  assert.equal(await humanCheck({}, req(), b0), null); assert.ok(!(FIELD in b0));
+  assert.equal(siteKey({ TURNSTILE_SITE_KEY: 'k' }), null, 'needs both keys');
+  const env = { TURNSTILE_SITE_KEY: '0xSITE', TURNSTILE_SECRET: '0xSECRET' };
+  assert.equal(siteKey(env), '0xSITE');
+  const realFetch = globalThis.fetch; let sent = null, reply = { success: true, hostname: 'www.denizen-dismeigh.com' };
+  globalThis.fetch = async (u, o) => { if (String(u).includes('challenges.cloudflare.com')) { sent = o.body; return new Response(JSON.stringify(reply)); } return realFetch(u, o); };
+  try {
+    assert.ok((await humanCheck(env, req(), { name: 'A' }))?.error, 'missing token is refused');
+    const b1 = { name: 'A', [FIELD]: 'tok' };
+    assert.equal(await humanCheck(env, req(), b1), null, 'verified token passes');
+    assert.equal(sent.get('secret'), '0xSECRET'); assert.equal(sent.get('response'), 'tok'); assert.equal(sent.get('remoteip'), '203.0.113.9');
+    assert.ok(!(FIELD in b1), 'token removed before saving');
+    assert.equal(await humanCheck(env, req('denizen-dismeigh.com'), { [FIELD]: 'tok' }), null, 'bare domain matches www');
+    reply = { success: true, hostname: 'evil.example' };
+    assert.ok((await humanCheck(env, req(), { [FIELD]: 'tok' }))?.error, 'token from another site is refused');
+    reply = { success: false };
+    assert.ok((await humanCheck(env, req(), { [FIELD]: 'tok' }))?.error, 'failed check is refused');
+    globalThis.fetch = async () => { throw new Error('outage'); };
+    assert.equal(await humanCheck(env, req(), { [FIELD]: 'tok' }), null, 'Cloudflare outage lets the message through');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('Every form that messages Dismeigh runs the Turnstile check', () => {
+  for (const f of ['ask.js', 'collab.js', 'feedback.js', 'letters.js', 'log/index.js', 'quote.js', 'recs.js', 'suggest.js']) {
+    const s = fs.readFileSync(new URL(`../functions/api/${f}`, import.meta.url), 'utf8');
+    assert.match(s, /humanCheck\(env, request, \w+\)/, f);
+  }
+  const app = fs.readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
+  for (const u of ['ask', 'collab', 'feedback', 'letters', 'log', 'quote', 'recs', 'suggest']) assert.ok(new RegExp(`\\b${u}\\b`).test(app.match(/run\.forms = (.*);/)[1]), `browser asks for a token on /api/${u}`);
+});

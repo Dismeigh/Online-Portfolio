@@ -43,11 +43,44 @@ window.dmFormMsg = (msg, text, ok) => {
   msg.classList.add('form-msg'); msg.classList.toggle('is-ok', ok === true); msg.classList.toggle('is-error', ok === false);
   msg.textContent = text || '';
 };
+// Cloudflare Turnstile ("are you human?") for the forms that send Dismeigh a message (lib/turnstile.js). Does nothing
+// until the keys are set in Cloudflare. The check script loads only when one of these forms is sent, and the widget
+// sits just above the form's status line: invisible unless Cloudflare needs a click. Returns a one-use token,
+// null when the check is off, or false when it failed or timed out.
+window.dmHuman = window.dmHuman || (() => {
+  let keyP, libP;
+  const key = () => keyP || (keyP = fetch('/api/turnstile').then(r => (r.ok ? r.json() : {})).then(d => d.siteKey || null).catch(() => null));
+  const lib = () => libP || (libP = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+    s.onload = () => res(window.turnstile); s.onerror = () => { libP = null; rej(new Error('turnstile')); };
+    document.head.append(s);
+  }));
+  const run = async msg => {
+    const k = await key(); if (!k) return null;
+    let ts; try { ts = await lib(); } catch { return false; }
+    const box = document.createElement('div'); box.className = 'dm-human';
+    (msg?.parentNode ? msg.before(box) : document.body.append(box));
+    return new Promise(done => {
+      let id; const end = v => { clearTimeout(t); try { ts.remove(id); } catch {} box.remove(); done(v); };
+      const t = setTimeout(() => end(false), 60000);
+      try { id = ts.render(box, { sitekey: k, appearance: 'interaction-only', callback: tok => end(tok), 'error-callback': () => end(false), 'timeout-callback': () => end(false) }); }
+      catch { end(false); }
+    });
+  };
+  run.forms = /^\/api\/(ask|collab|feedback|letters|log|quote|recs|suggest)$/;
+  return run;
+})();
 window.dmSubmit = async ({ btn, msg, url, data, ok, fail = 'Couldn’t send that. Try again.', focus, method = 'POST' }) => {
   if (btn?.getAttribute('aria-busy') === 'true') return null;
   if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
   window.dmFormMsg(msg, 'Sending…', null);
   try {
+    if (window.dmHuman.forms.test(url) && method === 'POST') {
+      const token = await window.dmHuman(msg);
+      if (token === false) { window.dmFormMsg(msg, 'The “are you human?” check didn’t finish. Please try again.', false); return null; }
+      if (token) data = { ...data, cfTurnstile: token };
+    }
     const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {

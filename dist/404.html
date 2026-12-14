@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=67dd9f9744"><link rel="stylesheet" href="/css/404.css?v=10779bf5f5">
+  <link rel="stylesheet" href="/core.css?v=de90df6d88"><link rel="stylesheet" href="/css/404.css?v=2b133846f5">
 </head>
 <body>
   <div class="fixed-bg" aria-hidden="true"></div>
@@ -31,17 +31,11 @@
       </form>
       <div class="lost-links">
         <a href="/" class="social-btn">Back home</a>
-        <a href="/#schedule" class="social-btn">Stream schedule</a>
-        <a href="/#highlights" class="social-btn">Clips</a>
       </div>
-      <figure class="lost-quote" id="lost-quote" hidden>
-        <figcaption>While you&rsquo;re here, something from the Quote Board:</figcaption>
-        <blockquote><p id="lost-quote-text"></p></blockquote>
-        <p class="lost-quote-by" id="lost-quote-by"></p>
-      </figure>
+      <p class="cta-more">Or jump to the <a href="/#schedule">stream schedule</a> &middot; <a href="/#highlights">clips</a></p>
     </section>
   </main>
-  <script src="/app.js?v=124" defer></script>
+  <script src="/app.js?v=125" defer></script>
   <script>
   {
     // Search from the 404 card opens the site search with the words filled in.
@@ -56,14 +50,6 @@
     // Guess from the broken address: /garage-pics -> "garage pics"
     const guess = decodeURIComponent(location.pathname).replace(/\.[a-z0-9]+$/i, '').replace(/[\/_-]+/g, ' ').trim();
     if (guess && guess.length < 40) q.value = guess;
-    fetch('/api/content/quotes').then(r => r.json()).then(d => {
-      const list = (d.quotes || []).filter(x => x && x.text);
-      if (!list.length) return;
-      const pick = list[Math.floor(Math.random() * list.length)];
-      document.getElementById('lost-quote-text').textContent = pick.text;
-      document.getElementById('lost-quote-by').textContent = `\u2014 Dismeigh${pick.game ? `, ${pick.game}` : ''}`;
-      document.getElementById('lost-quote').hidden = false;
-    }).catch(() => {});
   }
   </script>
 </body>

@@ -27,6 +27,7 @@ Then under **Settings → Variables and Secrets**, add:
 
 | Variable | Value |
 | --- | --- |
+| `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` | Optional spam check on the forms that message you (`lib/turnstile.js`). In Cloudflare: **Turnstile → Add widget**, hostnames `denizen-dismeigh.com` and `www.denizen-dismeigh.com`, mode **Managed**. Paste the site key and the secret here (secret as an encrypted secret). Needs both; with either missing the forms work without the check. |
 | `CALENDAR_FEED_URL` | Optional, only for the one-time "bring over past streams" button in the dashboard's Streams tab (the old Calendar.online ICS link). The stream schedule itself now lives in the dashboard. Safe to delete after importing. |
 
 Redeploy once after adding the variable. Every push to `main` deploys automatically.

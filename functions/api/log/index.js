@@ -1,4 +1,5 @@
 import { guard, json, sameOrigin, visitorKey, weekStart } from '../../../lib/arcade.js';
+import { humanCheck } from '../../../lib/turnstile.js';
 import { cleanName, cleanMessage, LOG_NAME_MAX } from '../../../lib/guestbook.js';
 import { checkWave } from '../../../lib/logshield.js';
 import { alert } from '../../../lib/push.js';
@@ -95,6 +96,7 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   const db = env.ARCADE; await ensureTable(db);
   let body; try { body = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
+  { const no = await humanCheck(env, request, body); if (no) return json(no, 400); }  // Turnstile (lib/turnstile.js), when switched on
   // Bot traps: a hidden field people never fill in, and a minimum time on the form
   if (body?.website) return json({ ok: true, entries: await latest(db) });
   if (!(Number(body?.elapsed) >= 3000)) return json({ error: 'Take a second, then try again.' }, 400);

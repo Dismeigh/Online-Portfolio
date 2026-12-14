@@ -706,6 +706,10 @@ body.subpage{ overflow-x: clip; }
 .crew-chip.is-live .crew-chip-pic{ border-color: var(--red); }
 .crew-chip-status.live{ color: #ff9a8a; }
 .crew-chip-status.live::before{ content: "\25CF  "; }
+.cta-more{ margin: 0.6rem 0 0; font-size: 0.92rem; color: var(--paper-dim); }
+.cta-more a{ color: var(--mustard); font-weight: 700; text-underline-offset: 3px; }
+.cta-more a:hover, .cta-more a:focus-visible{ color: var(--paper); }
+.lost-card .cta-more{ text-align: center; }
 .title-intro .skip-hint{ position: absolute; bottom: 1.4rem; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); opacity: 0; animation: fadeUp 0.3s ease-out 1.2s forwards; }
 .log-section .log-lede, .log-strip .log-lede{ max-width: 40rem; margin: 0.4rem 0 1.4rem; font-size: 1.1rem; color: var(--paper); }
 .log-form{ max-width: 44rem; margin-bottom: 2rem; padding: 1.1rem; background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 var(--red); }
@@ -907,6 +911,7 @@ html:has(.dash-body){ background: var(--ink); }
 .tip-alt a{ color: var(--paper-dim); }
 .rates{ margin-top: 2.6rem; }
 .rates > h3{ margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.dm-human:not(:empty){ margin: 0.6rem 0; }
 .commission-sep{ font-style: normal; color: var(--paper-dim); }
 .rate-status{ margin: 0 0 0 0.5rem; padding: 0.1rem 0.6rem; font-size: 0.8rem; vertical-align: 0.1em; letter-spacing: 0; text-transform: none; }
 .rate-status[hidden]{ display: none; }

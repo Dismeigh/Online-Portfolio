@@ -1,4 +1,5 @@
 // /api/ask: GET -> { answers } (answered questions only). POST { q, name, elapsed, website } -> { ok }. See lib/ask.js.
+import { humanCheck } from '../../lib/turnstile.js';
 import { guard, json, sameOrigin, visitorKey } from '../../lib/arcade.js';
 import { askTables, publicAnswers, submitQuestion } from '../../lib/ask.js';
 import { alert } from '../../lib/push.js';
@@ -11,6 +12,7 @@ export const onRequestPost = guard(async ({ request, env, waitUntil }) => {
   { const stop = await pausedResponse(env, 'ask'); if (stop) return stop; }  // pause switch (dashboard)
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request.' }, 400); }
+  { const no = await humanCheck(env, request, b); if (no) return json(no, 400); }  // Turnstile (lib/turnstile.js), when switched on
   await askTables(env.ARCADE);
   const r = await submitQuestion(env.ARCADE, b, await visitorKey(request, env));
   if (r.error) return json(r, 400);

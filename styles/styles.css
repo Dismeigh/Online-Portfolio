@@ -2279,6 +2279,11 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible { outline
 .crew-chip-status { font-family: var(--typed); font-size: 0.8rem; color: var(--paper-dim); }
 .crew-chip-status.live { color: #ff9a8a; }
 .crew-chip-status.live::before { content: "\25CF  "; }
+/* One main button per spot; the other choices sit under it as plain links */
+.cta-more { margin: 0.6rem 0 0; font-size: 0.92rem; color: var(--paper-dim); }
+.cta-more a { color: var(--mustard); font-weight: 700; text-underline-offset: 3px; }
+.cta-more a:hover, .cta-more a:focus-visible { color: var(--paper); }
+.lost-card .cta-more { text-align: center; }
 .crew-strip-more { color: var(--mustard); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .crew-strip-more:hover, .crew-strip-more:focus-visible { text-decoration: underline; }
 @media (max-width: 860px) { .crew-strip { grid-template-columns: 1fr; } .command-center .crew-strip-head p { max-width: none; } }
@@ -2431,13 +2436,6 @@ html.search-open { overflow: hidden; }
 .lost-search input { flex: 1; min-width: 0; min-height: 2.9rem; padding: 0.5rem 0.8rem; border: 2px solid var(--paper); background: var(--ink); color: var(--paper); font: 16px var(--body); }
 .lost-search input:focus-visible { outline: 3px solid var(--mustard); outline-offset: 2px; }
 .lost-search .lost-search-row button { flex: 0 0 auto; width: auto; min-width: 0; padding: 0 1.1rem; cursor: pointer; }
-.lost-quote { margin: 1.6rem auto 0; padding-top: 1.2rem; max-width: 420px; border-top: 1px dashed var(--line); }
-.lost-quote figcaption { font-family: var(--typed); font-size: 0.85rem; color: var(--paper-dim); }
-.lost-quote blockquote { margin: 0.5rem 0 0; }
-.lost-quote blockquote p { margin: 0; font-family: var(--display); font-size: 1.6rem; line-height: 1.05; text-transform: uppercase; color: var(--paper); }
-.lost-quote blockquote p::before { content: '\201C'; color: var(--red); }
-.lost-quote blockquote p::after { content: '\201D'; color: var(--red); }
-.lost-quote-by { margin: 0.4rem 0 0; font-family: var(--typed); font-size: 0.85rem; color: var(--mustard); }
 
 /* Dismeigh's Verdicts (shelf page) */
 .verdicts { scroll-margin-top: 5rem; }
@@ -2875,6 +2873,7 @@ html:has(.dash-body) { background: var(--ink); }
 /* Work page rates */
 .rates { margin-top: 2.6rem; }
 .rates > h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
+.dm-human:not(:empty) { margin: 0.6rem 0; }  /* Turnstile box, only takes space when Cloudflare needs a click */
 .rates-intro { margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
 .rate-groups { display: grid; gap: 1.6rem; margin-top: 1.2rem; }
 @media (min-width: 900px) { .rate-groups { grid-template-columns: 1fr 1fr; align-items: start; } }

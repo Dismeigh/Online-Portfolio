@@ -16,11 +16,11 @@ const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, 
 // Content Security Policy: the browser only runs scripts this site shipped. Inline scripts are allowed by their exact
 // fingerprint (SHA-256), worked out here for each page as it's served, so editing a page never needs a manual update.
 // Outside content is limited to the services the site actually embeds or calls.
-const FRAMES = ['https://player.twitch.tv', 'https://clips.twitch.tv', 'https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://open.spotify.com', 'https://w.soundcloud.com', 'https://ko-fi.com'];
+const FRAMES = ['https://player.twitch.tv', 'https://clips.twitch.tv', 'https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://open.spotify.com', 'https://w.soundcloud.com', 'https://ko-fi.com', 'https://challenges.cloudflare.com'];
 const CONNECT = ['https://decapi.me', 'https://discord.com', 'https://cloudflareinsights.com'];
 const CHECKUP_CONNECT = ['https://www.googleapis.com'];  // only on /checkup/ and the dashboard: Google's free PageSpeed test (check-ups, case-study results)
 const OVERLAY_CONNECT = ['wss://irc-ws.chat.twitch.tv'];  // only on /overlay/, the ghost logger and the homepage (chat steers Pluto while live): public chat, read-only and anonymous
-const SCRIPTS = ['https://static.cloudflareinsights.com'];  // Cloudflare's own visitor counter, if it's switched on
+const SCRIPTS = ['https://static.cloudflareinsights.com', 'https://challenges.cloudflare.com'];  // Cloudflare's visitor counter (if on) and Turnstile's human check (lib/turnstile.js)
 const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/gi;
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 export async function cspFor(html, path) {
