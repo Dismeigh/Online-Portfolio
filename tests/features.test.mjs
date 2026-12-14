@@ -625,7 +625,8 @@ test('giveaways: one entry each, fair draw anyone can check, winner masked in pu
   assert.equal((await gw({ action: 'create', title: 'Second', prize: 'x', endsAt: ends })).status, 400);   // one at a time
   const pub = (await S.visitor().get('/api/giveaway')).json.giveaway;
   assert.equal(pub.status, 'open'); assert.match(pub.fingerprint, /^[0-9a-f]{64}$/); assert.equal(pub.code, undefined);
-  const enter = (v, name, extra = {}) => v.post('/api/giveaway', { id: pub.id, name, elapsed: 5000, ...extra });
+  const enter = (v, name, extra = {}) => v.post('/api/giveaway', { id: pub.id, name, elapsed: 5000, adult: true, ...extra });
+  { const r0 = await enter(S.visitor(), 'no_box', { adult: false }); assert.equal(r0.status, 400); assert.match(r0.json.error, /18 or older/); }  // must confirm 18+ and US
   const tickets = [];
   for (const [i, n] of ['alpha_one', 'beta.two', '@Gamma3', 'delta4'].entries()) { const x = await enter(S.visitor(60 + i), n); assert.equal(x.status, 200, x.text); tickets.push(x.json.ticket); }
   assert.deepEqual(tickets, [1, 2, 3, 4]);

@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=de90df6d88"><link rel="stylesheet" href="/css/giveaway.css?v=fca56bf8b3">
+  <link rel="stylesheet" href="/core.css?v=de90df6d88"><link rel="stylesheet" href="/css/giveaway.css?v=ba536b6510">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Giveaway", "item": "https://www.denizen-dismeigh.com/giveaway/"}]}</script>
 </head>
@@ -237,11 +237,22 @@
       const box = $('gw-box');
       if (!g) { box.innerHTML = '<div class="gw-card"><h2>No giveaway right now</h2><p>The next one gets announced on stream and in the Discord. Turn on stream alerts so you don&rsquo;t miss it.</p><a class="social-btn" href="/#schedule">Turn on alerts</a></div>'; $('gw-fair').hidden = true; return; }
       const myTicket = mine?.id === g.id ? mine.ticket : null;
-      const rules = g.rules ? `<div class="gw-rules"><b>Rules</b>${g.rules.split(/\n+/).map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '';
+      // Official rules: the same for every giveaway; anything Dismeigh adds in the dashboard comes after.
+      const official = `<details class="gw-rules gw-official"><summary><b>Official rules</b></summary><ul>
+        <li><b>No purchase or payment is needed</b> to enter or win. Buying, subbing or tipping doesn&rsquo;t improve your chances.</li>
+        <li>Open to legal residents of the United States who are <b>18 or older</b>. Void where prohibited.</li>
+        <li>One entry per person. Entries made with fake or borrowed names, or several per person, are removed.</li>
+        <li>Winners are drawn at random when entries close, using the fair-draw code shown on this page, which anyone can check. Your odds depend on how many people enter.</li>
+        <li>Winners are contacted through Discord and must reply within <b>7 days</b>, or a new winner is drawn.</li>
+        <li>The prize is as described, can&rsquo;t be swapped for cash, and the winner covers any taxes on it.</li>
+        <li>Run by Dismeigh (Denizen Technologies). Not sponsored, endorsed or run by Twitch, Discord, YouTube or any game company. Governed by the laws of Virginia.</li>
+        <li>Questions: <a href="mailto:denizen.dismeigh@gmail.com">denizen.dismeigh@gmail.com</a>. Full <a href="/terms/#site">site terms</a>.</li>
+      </ul></details>`;
+      const rules = (g.rules ? `<div class="gw-rules"><b>This giveaway</b>${g.rules.split(/\n+/).map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '') + official;
       let action = '';
       if (g.status === 'open') {
         action = myTicket ? `<p class="gw-in">You&rsquo;re in! Your ticket is <b>#${myTicket}</b>. Good luck!</p>`
-          : `<form class="gw-form" id="gw-form" novalidate><label for="gw-name">Your Discord username</label><div class="gw-row"><input id="gw-name" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="like space_cowboy" required>
+          : `<form class="gw-form" id="gw-form" novalidate><label class="gw-check"><input type="checkbox" id="gw-adult"> I&rsquo;m 18 or older, I live in the US, and I agree to the official rules below.</label><label for="gw-name">Your Discord username</label><div class="gw-row"><input id="gw-name" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="like space_cowboy" required>
              <button type="submit" class="game-start">Enter</button></div><label class="log-trap" aria-hidden="true">Website <input id="gw-website" tabindex="-1" autocomplete="off"></label>
              <p class="gw-msg" id="gw-msg" role="alert"></p><p class="gw-small">One entry per person. Only Dismeigh sees your username; it&rsquo;s deleted 30 days after the giveaway ends. If you win, Dismeigh messages you on Discord.</p></form>`;
       } else if (g.status === 'closed') {
@@ -263,7 +274,7 @@
       e.preventDefault();
       const btn = e.target.querySelector('button'), msg = $('gw-msg'); btn.disabled = true; msg.textContent = '';
       try {
-        const r = await fetch('/api/giveaway', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: g.id, name: $('gw-name').value, website: $('gw-website').value, elapsed: Date.now() - opened }) });
+        const r = await fetch('/api/giveaway', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: g.id, name: $('gw-name').value, adult: $('gw-adult').checked, website: $('gw-website').value, elapsed: Date.now() - opened }) });
         const d = await r.json().catch(() => ({}));
         if (d.ticket) { mine = { id: g.id, ticket: d.ticket }; try { localStorage.setItem('dm-giveaway', JSON.stringify(mine)); } catch {} }
         if (!r.ok && !d.ticket) { window.dmFormMsg(msg, d.error || 'That didn’t go through. Try again.', false); btn.disabled = false; return; }

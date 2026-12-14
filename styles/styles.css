@@ -2874,6 +2874,12 @@ html:has(.dash-body) { background: var(--ink); }
 .rates { margin-top: 2.6rem; }
 .rates > h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 2rem; text-transform: uppercase; color: var(--mustard); }
 .dm-human:not(:empty) { margin: 0.6rem 0; }  /* Turnstile box, only takes space when Cloudflare needs a click */
+.gw-check { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0 0 0.8rem; font-size: 0.9rem; cursor: pointer; }
+.gw-check input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--mustard); flex: none; }
+.gw-official summary { cursor: pointer; }
+.gw-official ul { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; }
+.gw-official li { margin: 0.3rem 0; }
+.gw-official a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .rates-intro { margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
 .rate-groups { display: grid; gap: 1.6rem; margin-top: 1.2rem; }
 @media (min-width: 900px) { .rate-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
