@@ -28,7 +28,7 @@ PAGES = {  # name: path
 SIZES = {'phone': (390, 844, 1, True), 'desktop': (1280, 800, 1, False)}  # width, height, pixel ratio, touch
 # Parts of pages that change by themselves: covered with a solid box in every picture
 MASK = [
-    'iframe', 'video', '.footer-quote', '[class*="odometer"]', '[class*="visitor"]', '[id*="visitor"]', '.ship-cat', '[class*="cat-"]',
+    'iframe', 'video', '[class*="odometer"]', '[class*="visitor"]', '[id*="visitor"]', '.ship-cat', '[class*="cat-"]',
     '[class*="live"]', '[id*="live"]', '[class*="schedule"]', '[id*="schedule"]', '[class*="countdown"]', '[class*="today"]',
     'time', '[data-when]', '.site-banner', '[class*="discord-online"]', '[id*="discord"]',
 ]
@@ -38,7 +38,6 @@ FROZEN = datetime.datetime(2026, 9, 9, 15, 0, tzinfo=datetime.timezone.utc)  # a
 STEADY = {'#board-msg': 'No scores yet. Be the first on the board.',
           # The footer quote is random and can be one or two lines; the cat's wandering also uses random numbers,
           # so which quote shows depends on timing. One fixed short line keeps every page the same height.
-          '.footer-quote': 'A steady one-line quote.',
           # The cat signs the Ship's Log with a different line each week
           '.log-entry.is-cat .log-entry-msg': 'A steady line from the ship\u2019s cat.'}
 # The footer cat's height changes with its pose (sitting, walking, napping): give it one fixed box

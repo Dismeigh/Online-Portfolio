@@ -2348,11 +2348,6 @@ a.status-row.status-link:hover, a.status-row.status-link:focus-visible { outline
 .quote-kicker { margin: 0; font-family: var(--typed); color: var(--mustard); }
 
 /* Footer quote (random line from the Quote Board) */
-.footer-quote { max-width: 40rem; margin: 0 auto 0.4rem !important; font-family: var(--typed); font-size: 0.95rem; }
-.footer-quote a { color: var(--paper); text-decoration: none; }
-.footer-quote a:hover, .footer-quote a:focus-visible { text-decoration: underline; text-decoration-color: var(--red); text-underline-offset: 3px; }
-.footer-quote q { quotes: '\201C' '\201D'; }
-.footer-quote span { color: var(--mustard); }
 
 /* Site search */
 .site-nav .nav-search { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; min-width: 2.75rem; justify-content: center; padding: 0.3rem 0.75rem; border: 0; background: none; color: var(--paper-dim); cursor: pointer; font-family: var(--display); font-size: 1rem; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }

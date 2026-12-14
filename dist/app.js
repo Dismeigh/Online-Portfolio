@@ -1150,25 +1150,14 @@ window.dmSubmit = async ({ btn, msg, url, data, ok, fail = 'Couldn’t send that
 // Clean up the language setting from the removed Spanish toggle
 try { localStorage.removeItem('dismeigh-lang'); } catch {}
 
-// Random Quote Board line in the footer, and site-wide search (button in the top nav; "/" or Ctrl+K opens it)
+// Site-wide search (button in the top nav; "/" or Ctrl+K opens it)
 (() => {
   const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const getJSON = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  const quotesReady = getJSON('/api/content/quotes').then(d => (d?.quotes || []).filter(q => q && q.text));
+  // Quotes are only needed by search now, so they load when search opens, not on every page
+  let quotesP; const quotesReady = () => quotesP || (quotesP = getJSON('/api/content/quotes').then(d => (d?.quotes || []).filter(q => q && q.text)));
 
-  // Footer quote
   const footer = document.querySelector('.footer');
-  if (footer) {
-    quotesReady.then(quotes => {
-      if (!quotes.length) return;
-      const q = quotes[Math.floor(Math.random() * quotes.length)];
-      const p = document.createElement('p');
-      p.className = 'footer-quote';
-      p.innerHTML = `<a href="/lore/#quotes"><q>${esc(q.text)}</q> <span>&mdash; Dismeigh${q.game ? `, ${esc(q.game)}` : ''}</span></a>`;
-      const after = footer.querySelector('.footer-latenight') || footer.querySelector('.footer-signoff');
-      after ? after.after(p) : footer.prepend(p);
-    });
-  }
 
   // Footer odometer: a creator statistic Dismeigh picks in the dashboard (days since the channel began, streams,
   // hours live...; lib/creatorstat.js). Visitors are still counted once each, privately (functions/api/visits.js),
@@ -1306,7 +1295,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
   const slug = s => String(s).toLowerCase().replace(/[\u2018\u2019']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').split('-').slice(0, 6).join('-');
   const buildIndex = async () => {
     if (index) return index;
-    const [lore, quotes, crew, verdicts, journey, live] = await Promise.all([getJSON('/api/content/lore'), quotesReady, getJSON('/api/content/crew'), getJSON('/api/content/verdicts'), getJSON('/api/journey'), window.dismeighLivePages]);
+    const [lore, quotes, crew, verdicts, journey, live] = await Promise.all([getJSON('/api/content/lore'), quotesReady(), getJSON('/api/content/crew'), getJSON('/api/content/verdicts'), getJSON('/api/journey'), window.dismeighLivePages]);
     const tx = live?.transmissions ? await getJSON('/api/transmissions') : null;
     index = [
       ...PAGES,
