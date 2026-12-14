@@ -1,4 +1,5 @@
-// Dashboard: one inbox. GET -> { items, snoozed, count }; POST { key, action: done|snooze|undo, hours }. Signed-in only.
+// Dashboard: one inbox. GET -> { items, snoozed, resolved, archived, count, unread, categories, states }; POST { key,
+// action: read|unread|pending|responded|done|archived|snooze|undo|note, hours, note }. Signed-in only. See lib/inbox.js.
 import { adminOnly, noStore } from '../../../lib/admin.js';
 import { inboxTables, inboxBoard, changeInbox } from '../../../lib/inbox.js';
 export const onRequestGet = adminOnly(async ({ env }) => { await inboxTables(env.ARCADE); return noStore(await inboxBoard(env.ARCADE)); });

@@ -712,30 +712,54 @@
   addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   const NAMES = { newyear: 'New Year', mlk: 'MLK Day', valentines: 'Valentine’s', presidents: 'Presidents’ Day', stpatricks: 'St. Patrick’s', easter: 'Easter', mothers: 'Mother’s Day', memorial: 'Memorial Day', fathers: 'Father’s Day', juneteenth: 'Juneteenth', july4: 'Fourth of July', labor: 'Labor Day', spooky: 'Spooky (October)', veterans: 'Veterans Day', thanksgiving: 'Thanksgiving', holiday: 'Holidays (December)', birthday: 'Your birthday', anniversary: 'Twitch anniversary' };
   let coTaken = new Set();
-  // ---------- One inbox ----------
-  const IB_ICON = { 'Quote request': '\ud83d\udcbc', 'Collab request': '\ud83e\udd1d', 'Sponsorship request': '\ud83e\udd1d', 'Change request': '\u270f\ufe0f', 'File upload': '\ud83d\udcce', 'Intake answers': '\ud83d\udcdd',
-    'Review to approve': '\u2b50', 'Ask the Captain': '\u2753', 'Clip suggestion': '\ud83c\udfac', 'Quote suggestion': '\ud83d\udcac', 'Site feedback': '\ud83d\udee0\ufe0f' };
-  let ib = { items: [], snoozed: [] };
+  // ---------- One inbox (lib/inbox.js) ----------
+  const IB_ICON = { 'Quote request': '💼', 'Voice inquiry': '🎙️', 'Collab request': '🤝', 'Sponsorship request': '🤝', 'Change request': '✏️', 'File upload': '📎', 'Intake answers': '📝',
+    'Review to approve': '⭐', 'Ask the Captain': '❓', 'Ship’s Log entry': '📖', 'Dispatch letter': '📰', 'Game recommendation': '🎮', 'Anime recommendation': '📺',
+    'Clip suggestion': '🎬', 'Quote suggestion': '💬', 'Site feedback': '🛠️' };
+  let ib = { items: [], snoozed: [], resolved: [], archived: [], categories: {}, states: {} };
   const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+  const IB_MARK = [['read', 'Read'], ['pending', 'Waiting on them'], ['responded', 'Replied'], ['done', 'Resolved'], ['archived', 'Archive'], ['unread', 'Mark as new']];
   function drawInbox() {
-    const row = (it, snoozed) => `<li class="dash-row dash-ib-row"><div class="dash-row-main"><span class="dash-ib-kind"><span aria-hidden="true">${IB_ICON[it.kind] || '\u2709\ufe0f'}</span> ${esc(it.kind)}</span> <span class="dash-meta">${esc(ago(it.at))}${snoozed ? ` \u00b7 snoozed until ${esc(when(it.until))}` : ''}</span>
-      <b>${esc(it.title)}</b>${it.text ? `<p>${esc(it.text)}</p>` : ''}</div>
+    const view = $('ib-view').value, cat = $('ib-cat').value, sort = $('ib-sort').value, q = $('ib-q').value.trim().toLowerCase();
+    if ($('ib-cat').options.length <= 1) $('ib-cat').insertAdjacentHTML('beforeend', Object.entries(ib.categories || {}).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join(''));
+    let list = (ib[view] || []).filter(it => (!cat || it.cat === cat) && (!q || `${it.kind} ${it.title} ${it.text} ${it.note}`.toLowerCase().includes(q)));
+    list = [...list].sort((a, b) => (sort === 'old' ? a.at.localeCompare(b.at) : sort === 'unread' ? ((a.state === 'new' ? 0 : 1) - (b.state === 'new' ? 0 : 1)) || b.at.localeCompare(a.at) : b.at.localeCompare(a.at)));
+    const row = it => `<li class="dash-row dash-ib-row${it.state === 'new' ? ' is-new' : ''}"><div class="dash-row-main"><span class="dash-ib-kind"><span aria-hidden="true">${IB_ICON[it.kind] || '✉️'}</span> ${esc(it.kind)}</span>
+        <span class="ib-state ib-state-${esc(it.state)}">${esc(ib.states?.[it.state] || it.state)}</span> <span class="dash-meta">${esc(ago(it.at))}${it.until ? ` · until ${esc(when(it.until))}` : ''}</span>
+      <b>${esc(it.title)}</b>${it.text ? `<p>${esc(it.text)}</p>` : ''}
+      <details class="ib-note"${it.note ? ' open' : ''}><summary>${it.note ? 'Your note' : 'Add a private note'}</summary><label class="dash-sr" for="ibn-${esc(it.key)}">Private note</label><textarea id="ibn-${esc(it.key)}" rows="2" maxlength="1000" data-ib-note="${esc(it.key)}">${esc(it.note)}</textarea><button type="button" class="dash-btn dash-small" data-ib="note" data-key="${esc(it.key)}">Save note</button></details></div>
       <div class="dash-row-actions"><button type="button" class="dash-btn dash-small dash-primary" data-ib="open" data-key="${esc(it.key)}">Open</button>
-      ${snoozed ? `<button type="button" class="dash-btn dash-small" data-ib="undo" data-key="${esc(it.key)}">Unsnooze</button>` : `<button type="button" class="dash-btn dash-small" data-ib="done" data-key="${esc(it.key)}">Done</button>
-      <button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="20" data-key="${esc(it.key)}">Tomorrow</button><button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="168" data-key="${esc(it.key)}">Next week</button>`}</div></li>`;
-    $('ib-count').textContent = ib.items.length; $('ib-count').hidden = !ib.items.length;
-    $('ib-body').innerHTML = (ib.items.length ? `<ul class="dash-list">${ib.items.slice(0, 40).map(it => row(it, false)).join('')}</ul>` : '<p class="dash-note">Inbox zero. Nothing waiting on you.</p>')
-      + (ib.snoozed.length ? `<details class="dc-past"><summary>Snoozed (${ib.snoozed.length})</summary><ul class="dash-list">${ib.snoozed.map(it => row(it, true)).join('')}</ul></details>` : '');
+      ${view === 'items' ? `<label class="dash-sr" for="ibm-${esc(it.key)}">Mark ${esc(it.title)} as</label><select class="ib-mark" id="ibm-${esc(it.key)}" data-key="${esc(it.key)}"><option value="">Mark as&hellip;</option>${IB_MARK.filter(([k]) => k !== it.state && !(k === 'unread' && it.state === 'new')).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="20" data-key="${esc(it.key)}">Tomorrow</button><button type="button" class="dash-btn dash-small" data-ib="snooze" data-hours="168" data-key="${esc(it.key)}">Next week</button>`
+        : `<button type="button" class="dash-btn dash-small" data-ib="undo" data-key="${esc(it.key)}">Back to the inbox</button>`}</div></li>`;
+    $('ib-count').textContent = ib.unread ? `${ib.unread} new` : ib.items.length; $('ib-count').hidden = !ib.items.length;
+    const empty = view === 'items' ? (cat || q ? 'Nothing matches.' : 'Inbox zero. Nothing waiting on you.') : 'Nothing here.';
+    $('ib-body').innerHTML = list.length ? `<ul class="dash-list">${list.slice(0, 60).map(row).join('')}</ul>${list.length > 60 ? `<p class="dash-note">Showing 60 of ${list.length}. Search or pick a category to narrow it down.</p>` : ''}` : `<p class="dash-note">${empty}</p>`;
   }
   const loadInbox = async () => { const { status, data } = await api('inbox'); if (status === 200) { ib = data; drawInbox(); } };
   $('ib-refresh').addEventListener('click', loadInbox);
+  ['ib-view', 'ib-cat', 'ib-sort'].forEach(id => $(id).addEventListener('change', drawInbox));
+  $('ib-q').addEventListener('input', drawInbox);
+  const ibAll = () => [...ib.items, ...ib.snoozed, ...(ib.resolved || []), ...(ib.archived || [])];
+  const ibSend = async (key, action, extra = {}) => {
+    const { status, data } = await api('inbox', { key, action, ...extra });
+    if (status !== 200) { flash($('ib-msg'), data.error || 'Couldn’t do that.'); return false; }
+    ib = data; drawInbox(); return true;
+  };
+  $('ib-body').addEventListener('change', async e => {
+    const sel = e.target.closest('.ib-mark'); if (!sel || !sel.value) return;
+    const label = IB_MARK.find(([k]) => k === sel.value)?.[1];
+    if (await ibSend(sel.dataset.key, sel.value)) flash($('ib-msg'), sel.value === 'done' ? 'Resolved.' : sel.value === 'archived' ? 'Archived.' : `Marked: ${label}.`);
+  });
   $('ib-body').addEventListener('click', async e => {
     const b = e.target.closest('[data-ib]'); if (!b) return;
-    const it = [...ib.items, ...ib.snoozed].find(x => x.key === b.dataset.key); if (!it) return;
-    if (b.dataset.ib === 'open') { location.hash = it.focus ? `${it.tab}:${it.focus}` : it.tab; if (!it.focus) { openTab(it.tab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } return; }
-    const { status, data } = await api('inbox', { key: it.key, action: b.dataset.ib, hours: Number(b.dataset.hours) || 0 });
-    if (status !== 200) return flash($('ib-msg'), data.error || 'Couldn\u2019t do that.');
-    ib = data; drawInbox(); flash($('ib-msg'), { done: 'Done.', snooze: 'Snoozed.', undo: 'Back in the inbox.' }[b.dataset.ib]);
+    const it = ibAll().find(x => x.key === b.dataset.key); if (!it) return;
+    if (b.dataset.ib === 'open') {
+      if (it.state === 'new') api('inbox', { key: it.key, action: 'read' }).then(r => { if (r.status === 200) { ib = r.data; drawInbox(); } });
+      location.hash = it.focus ? `${it.tab}:${it.focus}` : it.tab; if (!it.focus) { openTab(it.tab); $('panel').scrollIntoView({ block: 'start', behavior: 'smooth' }); } return;
+    }
+    if (b.dataset.ib === 'note') { const t = $('ib-body').querySelector(`[data-ib-note="${CSS.escape(it.key)}"]`); if (await ibSend(it.key, 'note', { note: t ? t.value : '' })) flash($('ib-msg'), 'Note saved. Only you can see it.'); return; }
+    if (await ibSend(it.key, b.dataset.ib, { hours: Number(b.dataset.hours) || 0 })) flash($('ib-msg'), { snooze: 'Snoozed.', undo: 'Back in the inbox.' }[b.dataset.ib] || 'Done.');
   });
   // Shrink to at most 1600px and re-save in the browser: the new file has no hidden photo data (EXIF, location)
   const cleanPhoto = file => new Promise((ok, no) => {

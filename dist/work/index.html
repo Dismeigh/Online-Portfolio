@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=32b8874cd8"><link rel="stylesheet" href="/css/work.css?v=5480b11762">
+  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/work.css?v=5480b11762">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Work With Dismeigh", "item": "https://www.denizen-dismeigh.com/work/"}]}</script>
 </head>
@@ -465,15 +465,12 @@
       form.addEventListener('submit', async e => {
         e.preventDefault();
         const v = id => document.getElementById(id).value;
-        const btn = document.getElementById('q-submit'); btn.disabled = true; msg.textContent = 'Sending\u2026'; msg.style.color = '';
-        try {
-          const r = await fetch('/api/quote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-            name: v('q-name'), contact: v('q-contact'), service: v('q-service'), budget: v('q-budget'), timeline: v('q-timeline'), links: v('q-links'), message: v('q-message'), website: v('q-website'), elapsed: Date.now() - opened, ref: (() => { try { return sessionStorage.getItem('dm-ref') || ''; } catch { return ''; } })() }) });
-          const d = await r.json().catch(() => ({}));
-          if (!r.ok) { msg.textContent = d.error || 'That didn\u2019t send. Try again, or email me.'; if (d.field) document.getElementById(d.field)?.focus(); }
-          else { window.dmCard?.('quote'); if (fromCheckup) { try { fetch('/api/checkup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: fromCheckup + '_quote' }), keepalive: true }); sessionStorage.removeItem('dm-checkup'); } catch {} } form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus(); }
-        } catch { msg.textContent = 'That didn\u2019t send. Check your connection, or email me.'; }
-        btn.disabled = false;
+        const d = await window.dmSubmit({ btn: document.getElementById('q-submit'), msg, url: '/api/quote', fail: 'That didn\u2019t send. Try again, or email me.', ok: '', data: {
+          name: v('q-name'), contact: v('q-contact'), service: v('q-service'), budget: v('q-budget'), timeline: v('q-timeline'), links: v('q-links'), message: v('q-message'), website: v('q-website'), elapsed: Date.now() - opened, ref: (() => { try { return sessionStorage.getItem('dm-ref') || ''; } catch { return ''; } })() } });
+        if (!d) return;
+        window.dmCard?.('quote');
+        if (fromCheckup) { try { fetch('/api/checkup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e: fromCheckup + '_quote' }), keepalive: true }); sessionStorage.removeItem('dm-checkup'); } catch {} }
+        form.innerHTML = '<p class="quote-done"><b>Request sent!</b> Thanks. I\u2019ll get back to you soon, usually within a couple of days.</p>'; form.querySelector('.quote-done').setAttribute('tabindex', '-1'); form.querySelector('.quote-done').focus();
       });
     }
 
@@ -546,6 +543,6 @@
     const n = document.getElementById('booking-note'); if (b.note) { n.textContent = b.note; n.hidden = false; }
   }).catch(() => {});
   </script>
-  <script src="/app.js?v=121" defer></script>
+  <script src="/app.js?v=122" defer></script>
 </body>
 </html>

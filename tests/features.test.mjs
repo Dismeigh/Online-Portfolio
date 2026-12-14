@@ -2823,3 +2823,36 @@ test('Work With Dismeigh is the professional hub, with voice acting up top; them
   for (const [href, desc] of [['/signal/', 'Latest news &amp; updates'], ['/gear/', 'Behind the scenes'], ['/under-the-hood/', 'Development portfolio'], ['/dispatch/', 'Monthly community newspaper'], ['/mail/', 'Guestbook &amp; questions']])
     assert.match(home, new RegExp(`<a href="${href.replace(/\//g, '\\/')}"[^>]*><span>[^<]+</span><small class="nav-desc">${desc}`), `${href} has a plain description in the menu`);
 });
+
+test('Inbox: voice inquiries and new sources show up with categories; statuses and notes are private bookkeeping', async () => {
+  const v = S.visitor(280);
+  await S.db.prepare("INSERT INTO quote_requests (at, name, contact, service, budget, timeline, links, message, visitor) VALUES (?, 'Ava', 'ava@example.com', 'Voice acting', 'Not sure yet', 'No rush', '[]', 'A small game role', 'x')").bind(Date.now()).run();
+  await S.db.prepare("INSERT INTO letters (at, name, body, status) VALUES (?, 'Reader', 'Dear editor, more Pluto.', 'new')").bind(Date.now()).run();
+  let ib = (await A.get('/api/admin/inbox')).json;
+  const voice = ib.items.find(i => i.kind === 'Voice inquiry'), letter = ib.items.find(i => i.kind === 'Dispatch letter');
+  assert.ok(voice && voice.cat === 'voice' && voice.state === 'new'); assert.ok(letter && letter.cat === 'community');
+  assert.ok(ib.unread >= 2 && ib.categories.voice && ib.states.responded === 'Replied');
+  ib = (await A.post('/api/admin/inbox', { key: voice.key, action: 'responded' })).json;
+  assert.equal(ib.items.find(i => i.key === voice.key).state, 'responded');
+  ib = (await A.post('/api/admin/inbox', { key: voice.key, action: 'note', note: 'Sent rates by email <b>' })).json;
+  const n = ib.items.find(i => i.key === voice.key); assert.equal(n.note, 'Sent rates by email <b>'); assert.equal(n.state, 'responded', 'a note keeps the state');
+  ib = (await A.post('/api/admin/inbox', { key: letter.key, action: 'archived' })).json;
+  assert.ok(ib.archived.some(i => i.key === letter.key) && !ib.items.some(i => i.key === letter.key));
+  ib = (await A.post('/api/admin/inbox', { key: letter.key, action: 'undo' })).json;
+  assert.ok(ib.items.some(i => i.key === letter.key));
+  assert.equal((await A.post('/api/admin/inbox', { key: 'quote:1;DROP', action: 'done' })).status, 400);
+  assert.equal((await v.get('/api/admin/inbox')).status, 401, 'private');
+  assert.equal((await v.post('/api/admin/inbox', { key: voice.key, action: 'note', note: 'x' })).status, 401);
+  await S.db.prepare("DELETE FROM quote_requests WHERE name = 'Ava'").run(); await S.db.prepare("DELETE FROM letters WHERE name = 'Reader'").run();
+});
+
+test('Public forms share one submit helper; Ship Configuration keeps the old preference keys', () => {
+  const app = fs.readFileSync('dist/app.js', 'utf8');
+  assert.match(app, /window\.dmSubmit = async/);
+  for (const [f, url] of [['dist/work/index.html', '/api/quote'], ['dist/press/index.html', '/api/collab'], ['dist/mail/index.html', '/api/ask'], ['dist/shelf/index.html', '/api/recs'],
+    ['dist/dispatch/dispatch.js', '/api/letters'], ['dist/suggest.js', '/api/suggest'], ['dist/log.js', '/api/log']])
+    assert.match(fs.readFileSync(f, 'utf8'), new RegExp(`dmSubmit\\(\\{[^]*?url: '${url.replace(/\//g, '\\/')}'`), `${f} uses the shared helper`);
+  assert.match(app, /window\.dmFormMsg\(msg, d\.error \|\| fail, false\)/, 'errors never show as success');
+  for (const key of ['dm-cat-hide', 'dm-motion', 'dm-fx', 'dm-cat-hats', 'dm-intro', 'dm-seasonal', 'dm-cursor', 'dm-cat-quiet']) assert.ok(app.includes(`'${key}'`), `setting ${key}`);
+  assert.match(app, /Ship Configuration/); assert.match(app, /Restore defaults/);
+});

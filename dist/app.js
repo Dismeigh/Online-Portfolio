@@ -24,11 +24,41 @@ if (!window.__dismeighErrors) {
     report(`Security policy blocked ${String(e.effectiveDirective || e.violatedDirective).split(' ')[0]} from ${from}`, location.href, e.lineNumber || 0);
   });
 }
+// Shared behavior for the site's public forms (quote, collab, sponsorship, Ask the Captain, recommendations, letters,
+// suggestions, feedback, the Ship's Log...). Each form keeps its own fields and wording; this only makes them behave
+// the same: the button is locked while sending (no double submits), "Sent" only appears when the server accepted it,
+// errors say what to fix and move focus to that field, and the result is announced to screen readers.
+//   const d = await dmSubmit({ form, btn, msg, url, data, ok: 'Sent!' or d => '...', fail: 'Couldn't send that.' });
+//   d is the server's reply when it worked, or null when it didn't (the message is already shown).
+window.dmFormMsg = (msg, text, ok) => {
+  if (!msg) return;
+  if (!msg.hasAttribute('role')) msg.setAttribute('role', 'status');
+  msg.classList.add('form-msg'); msg.classList.toggle('is-ok', ok === true); msg.classList.toggle('is-error', ok === false);
+  msg.textContent = text || '';
+};
+window.dmSubmit = async ({ btn, msg, url, data, ok, fail = 'Couldn’t send that. Try again.', focus, method = 'POST' }) => {
+  if (btn?.getAttribute('aria-busy') === 'true') return null;
+  if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+  window.dmFormMsg(msg, 'Sending…', null);
+  try {
+    const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      window.dmFormMsg(msg, d.error || fail, false);
+      if (d.field) { const el = typeof focus === 'function' ? focus(d.field) : document.getElementById(d.field); el?.focus?.(); }
+      return null;
+    }
+    window.dmFormMsg(msg, typeof ok === 'function' ? ok(d) : ok || 'Sent!', true);
+    return d;
+  } catch { window.dmFormMsg(msg, 'Couldn’t reach the site. Check your connection and try again.', false); return null; }
+  finally { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } }
+};
 (() => {
-  // Site settings (the footer's "Site settings"): Pluto on or hidden, less motion, falling effects, Pluto's holiday hats.
-  // Kept on this device only (localStorage), like everything else here.
+  // Ship Configuration (the footer's settings button): every visitor preference in one place. Kept on this device only
+  // (localStorage), like everything else here; the keys are the same ones the site has always used, so nothing resets.
   const pref = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  const PREF = { motion: pref('dm-motion') === 'less', fx: pref('dm-fx') !== 'off', hats: pref('dm-cat-hats') !== 'off' };
+  const PREF = { motion: pref('dm-motion') === 'less', fx: pref('dm-fx') !== 'off', hats: pref('dm-cat-hats') !== 'off', cursor: pref('dm-cursor') !== 'off', chatter: pref('dm-cat-quiet') !== '1' };
+  window.dismeighPrefs = PREF;
   if (PREF.motion && !document.documentElement.classList.contains('less-motion')) {  // pages without the early head check
     document.documentElement.classList.add('less-motion');
     const mm = matchMedia.bind(window);
@@ -36,32 +66,52 @@ if (!window.__dismeighErrors) {
   }
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // ---------- Site settings: one place to switch things off ----------
+  // ---------- Ship Configuration: one place to switch things off ----------
   (() => {
     const legal = document.querySelector('.footer-legal');
     if (!legal || /^\/(dashboard|overlay)/.test(location.pathname)) return;
     const sysMotion = (() => { try { return window.matchMedia === matchMedia && !PREF.motion && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } })();
-    const open = document.createElement('button'); open.type = 'button'; open.className = 'footer-settings'; open.innerHTML = '<span aria-hidden="true">&#9881;</span> Site settings';
+    const open = document.createElement('button'); open.type = 'button'; open.className = 'footer-settings'; open.innerHTML = '<span aria-hidden="true">&#9881;</span> Ship configuration';
     const dot = document.createElement('span'); dot.setAttribute('aria-hidden', 'true'); dot.textContent = '·'; legal.append(' ', dot, ' ', open);
+    const set = (k, v) => (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+    // [group, id, label, note, read, write]. Every switch only turns things off; your device's "reduce motion" always wins.
     const ITEMS = [
-      ['cat', 'Pluto, the ship’s cat', 'Shows Pluto at the bottom of every page.', () => pref('dm-cat-hide') !== '1', v => (v ? localStorage.removeItem('dm-cat-hide') : localStorage.setItem('dm-cat-hide', '1'))],
-      ['motion', 'Less motion', sysMotion ? 'Already on: your device asks for less motion.' : 'Stops animations, the title intro and moving effects. Pluto sits still.', () => sysMotion || PREF.motion, v => (v ? localStorage.setItem('dm-motion', 'less') : localStorage.removeItem('dm-motion'))],
-      ['fx', 'Falling effects', 'Snow, confetti, leaves and the other holiday effects.', () => PREF.fx, v => (v ? localStorage.removeItem('dm-fx') : (localStorage.setItem('dm-fx', 'off'), localStorage.setItem('dm-snow', '0')))],
-      ['hats', 'Pluto’s holiday hats', 'Santa hats, party hats and the rest.', () => PREF.hats, v => (v ? localStorage.removeItem('dm-cat-hats') : localStorage.setItem('dm-cat-hats', 'off'))],
+      ['Pluto', 'cat', 'Pluto, the ship’s cat', 'Shows Pluto at the bottom of every page.', () => pref('dm-cat-hide') !== '1', v => set('dm-cat-hide', v ? null : '1')],
+      ['Pluto', 'chatter', 'Pluto speaks up on his own', 'Now and then he comments on the page or suggests a stretch. He always answers when you tap him.', () => PREF.chatter, v => set('dm-cat-quiet', v ? null : '1')],
+      ['Pluto', 'hats', 'Pluto’s holiday hats', 'Santa hats, party hats and the rest.', () => PREF.hats, v => set('dm-cat-hats', v ? null : 'off')],
+      ['Look and motion', 'motion', 'Less motion', sysMotion ? 'Already on: your device asks for less motion.' : 'Stops animations, the title intro and moving effects. Pluto sits still.', () => sysMotion || PREF.motion, v => set('dm-motion', v ? 'less' : null)],
+      ['Look and motion', 'intro', 'Opening title sequence', 'The “Now showing” title card on your first home page visit of the day. You can always skip it.', () => pref('dm-intro') !== 'off', v => set('dm-intro', v ? null : 'off')],
+      ['Look and motion', 'seasonal', 'Holiday looks', 'The home page’s seasonal colors for holidays and channel anniversaries.', () => pref('dm-seasonal') !== 'off', v => set('dm-seasonal', v ? null : 'off')],
+      ['Look and motion', 'fx', 'Falling effects', 'Snow, confetti, leaves and the other holiday effects.', () => PREF.fx, v => { set('dm-fx', v ? null : 'off'); if (!v) set('dm-snow', '0'); }],
+      ['Look and motion', 'cursor', 'Spaceship cursor', 'The little ship that follows your mouse, and its trail.', () => PREF.cursor, v => set('dm-cursor', v ? null : 'off')],
     ];
+    const KEYS = ['dm-cat-hide', 'dm-cat-quiet', 'dm-cat-hats', 'dm-motion', 'dm-intro', 'dm-seasonal', 'dm-fx', 'dm-snow', 'dm-cursor'];
     let dlg = null, changed = false;
     function build() {
       dlg = document.createElement('dialog'); dlg.className = 'site-settings'; dlg.setAttribute('aria-labelledby', 'ss-h');
-      dlg.innerHTML = '<h2 id="ss-h">Site settings</h2><p class="ss-sub">Saved on this device only.</p><ul class="ss-list"></ul><div class="ss-actions"><button type="button" class="ss-done">Done</button></div>';
-      const ul = dlg.querySelector('.ss-list');
-      for (const [id, label, note, get, set] of ITEMS) {
-        const li = document.createElement('li'), lab = document.createElement('label'), box = document.createElement('input'), txt = document.createElement('span');
-        box.type = 'checkbox'; box.setAttribute('role', 'switch'); box.id = `ss-${id}`; box.checked = !!get();
-        if (id === 'motion' && sysMotion) box.disabled = true;
-        box.addEventListener('change', () => { try { set(box.checked); changed = true; } catch {} });
-        txt.className = 'ss-text'; txt.append(Object.assign(document.createElement('b'), { textContent: label }), Object.assign(document.createElement('small'), { textContent: note }));
-        lab.append(txt, box); li.append(lab); ul.append(li);
+      dlg.innerHTML = '<h2 id="ss-h">Ship Configuration</h2><p class="ss-sub">Saved on this device only. No account needed.</p><div class="ss-groups"></div>'
+        + '<section class="ss-group" aria-labelledby="ss-g-alerts"><h3 class="ss-group-h" id="ss-g-alerts">Alerts</h3><p class="ss-alerts">Go-live alerts, game night pings and calendar reminders are set up from the schedule, and your browser asks before anything is turned on. <a href="/#remind" class="ss-alert-link">Set up alerts</a></p></section>'
+        + '<div class="ss-actions"><button type="button" class="ss-reset">Restore defaults</button><button type="button" class="ss-done">Done</button></div>';
+      const groups = dlg.querySelector('.ss-groups');
+      for (const g of [...new Set(ITEMS.map(i => i[0]))]) {
+        const sec = document.createElement('section'), h = document.createElement('h3'), ul = document.createElement('ul');
+        sec.className = 'ss-group'; h.className = 'ss-group-h'; h.id = `ss-g-${g.replace(/\W+/g, '-').toLowerCase()}`; h.textContent = g; sec.setAttribute('aria-labelledby', h.id); ul.className = 'ss-list';
+        sec.append(h, ul); groups.append(sec);
+        for (const [, id, label, note, get, write] of ITEMS.filter(i => i[0] === g)) {
+          const li = document.createElement('li'), lab = document.createElement('label'), box = document.createElement('input'), txt = document.createElement('span');
+          box.type = 'checkbox'; box.setAttribute('role', 'switch'); box.id = `ss-${id}`; box.checked = !!get();
+          if (id === 'motion' && sysMotion) box.disabled = true;
+          box.addEventListener('change', () => { try { write(box.checked); changed = true; } catch {} });
+          txt.className = 'ss-text'; txt.append(Object.assign(document.createElement('b'), { textContent: label }), Object.assign(document.createElement('small'), { textContent: note }));
+          lab.append(txt, box); li.append(lab); ul.append(li);
+        }
       }
+      dlg.querySelector('.ss-reset').addEventListener('click', () => {
+        KEYS.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+        dlg.querySelectorAll('.ss-list input').forEach(b => { if (!b.disabled) b.checked = b.id !== 'ss-motion'; });  // defaults: everything on, less motion off
+        changed = true;
+      });
+      dlg.querySelector('.ss-alert-link').addEventListener('click', () => { changed = false; dlg.close(); });
       const done = () => { dlg.close(); if (changed) location.reload(); };
       dlg.querySelector('.ss-done').addEventListener('click', done);
       dlg.addEventListener('cancel', e => { e.preventDefault(); done(); });
@@ -150,7 +200,8 @@ if (!window.__dismeighErrors) {
   }
 
   // Spaceship cursor with a faint trail (mouse and trackpad only)
-  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  if (!PREF.cursor) document.documentElement.classList.add('no-ship-cursor');  // also hides the home page's cursor glow
+  if (PREF.cursor && matchMedia('(hover: hover) and (pointer: fine)').matches) {  // Ship Configuration can switch it off
     document.documentElement.classList.add('ship-cursor');
     if (!reduceMotion) {
       let last = 0;
@@ -690,7 +741,7 @@ if (!window.__dismeighErrors) {
     (() => {
       const KEY = 'dm-stretch', LIMIT = 20 * 60000;
       let st2 = { ms: 0, done: false }; try { st2 = JSON.parse(sessionStorage.getItem(KEY)) || st2; } catch {}
-      if (st2.done) return;
+      if (st2.done || window.dismeighPrefs?.chatter === false) return;  // Ship Configuration: "Pluto speaks up on his own"
       let last = Date.now();
       const timer = setInterval(() => {
         const now = Date.now();
@@ -707,7 +758,7 @@ if (!window.__dismeighErrors) {
       }, 10000);
     })();
     // Now and then the cat pipes up about the page you're reading (about 1 in 3 visits, once, after a little while)
-    if (pageLines && Math.random() < 0.33) setTimeout(() => {
+    if (pageLines && window.dismeighPrefs?.chatter !== false && Math.random() < 0.33) setTimeout(() => {
       if (!bub.hidden || live() || petting || document.hidden || !wrap.isConnected) return;
       const h = document.createElement('p'); h.className = 'cat-name'; h.textContent = 'Pluto, the ship’s cat';
       const l = document.createElement('p'); l.textContent = pick(pageLines);
@@ -913,16 +964,11 @@ if (!window.__dismeighErrors) {
         dlg.querySelector('.fb-close').addEventListener('click', () => dlg.close());
         dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
         form.addEventListener('submit', async e => {
-          e.preventDefault(); msg.textContent = ''; msg.classList.remove('is-ok'); const btn = form.querySelector('.fb-send'); btn.disabled = true;
+          e.preventDefault();
           const data = Object.fromEntries(new FormData(form));
           Object.assign(data, { page: location.pathname, width: innerWidth, browser: browser(), elapsed: Date.now() - opened });
-          try {
-            const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-            const d = await r.json().catch(() => ({}));
-            if (!r.ok) { msg.textContent = d.error || 'Couldn’t send that. Try again.'; if (d.field) document.getElementById(d.field)?.focus(); }
-            else { msg.textContent = 'Sent. Thank you!'; msg.classList.add('is-ok'); form.reset(); setTimeout(() => dlg.open && dlg.close(), 1600); }
-          } catch { msg.textContent = 'Couldn’t send that. Check your connection.'; }
-          btn.disabled = false;
+          const d = await window.dmSubmit({ btn: form.querySelector('.fb-send'), msg, url: '/api/feedback', data, ok: 'Sent. Thank you!' });
+          if (d) { form.reset(); setTimeout(() => dlg.open && dlg.close(), 1600); }
         });
       }
       opened = Date.now(); dlg.querySelector('.fb-msg').textContent = ''; dlg.showModal(); dlg.querySelector('#fb-message').focus();
@@ -1230,7 +1276,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     ['All pages', '/map/', 'Page', 'The Ship map: every page on the site in one place.', 'all pages map sitemap everything directory list'],
     ['What\u2019s new', '/map/#new', 'Page', 'The latest upgrades to the site.', 'new whats news updates changelog changes latest'],
     ['Car meets', '/garage/#meets', 'Page', 'Where the Sojourn ST will be next.', 'car meet meets meetup event cars and coffee show'],
-    ['Site settings', '#settings', 'Setting', 'Turn Pluto, animations, falling snow and holiday hats on or off.', 'settings options preferences motion animation reduce snow confetti hide cat pluto hats accessibility'],
+    ['Ship Configuration', '#settings', 'Setting', 'Site settings: Pluto, his comments and hats, less motion, the title intro, holiday looks, falling effects, the cursor and alerts.', 'settings site settings ship configuration preferences options pluto hide cat motion animations reduce intro title snow effects holiday hats cursor alerts notifications'],
     ['Find your spot on the ship', '/quiz/', 'Page', 'Six quick questions to find your role on the crew, plus a crew card.', 'quiz crew role personality which am i card navigator mechanic snack lookout comms handler'],
     ['Your Choice vote', '/vote/', 'Page', 'Vote on what Dismeigh streams on the next Your Choice night.', 'vote poll your choice pick game stream choose this or that results'],
     ['Ghost tracker', '/ghosts/', 'Page', 'Every Phasmophobia hunt: the real ghost, Dismeigh\u2019s guess, chat\u2019s guesses and the leaderboard.', 'phasmophobia ghost tracker guess leaderboard demon wraith hunt stats chat'],
@@ -1508,7 +1554,7 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     const after = s.look ? JSON.stringify(s.look) : null;
     if (!previewing && before !== after) {
       const root = document.documentElement;
-      if (s.look) { if (s.look.mode === 'off') delete root.dataset.season; else root.dataset.season = s.look.mode; }
+      if (s.look && (() => { try { return localStorage.getItem('dm-seasonal'); } catch { return null; } })() !== 'off') { if (s.look.mode === 'off') delete root.dataset.season; else root.dataset.season = s.look.mode; }
       else { try { const old = JSON.parse(before || 'null'); if (old?.mode && root.dataset.season === old.mode) delete root.dataset.season; } catch {} }
       window.dismeighSeasonFx?.();
     }

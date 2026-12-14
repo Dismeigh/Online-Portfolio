@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-title" content="Dashboard">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=32b8874cd8"><link rel="stylesheet" href="/css/dashboard.css?v=fd7c294de6">
-  <link rel="stylesheet" href="/dashboard.css?v=60">
+  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/dashboard.css?v=fd7c294de6">
+  <link rel="stylesheet" href="/dashboard.css?v=61">
 </head>
 <body class="dash-body">
   <main class="dash" id="main">
@@ -106,8 +106,14 @@
       <section class="dash-card dash-inbox" aria-labelledby="ib-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker">Everything people sent you</p><h2 id="ib-h">Inbox <span class="dash-count" id="ib-count" hidden></span></h2></div><button type="button" class="dash-btn dash-small" id="ib-refresh">Refresh</button></div>
         <p class="dash-msg" id="ib-msg" role="status"></p>
+        <div class="ib-tools" role="group" aria-label="Find in the inbox">
+          <label class="ib-tool"><span>Search</span><input type="search" id="ib-q" maxlength="80" placeholder="Name, words&hellip;" autocomplete="off"></label>
+          <label class="ib-tool"><span>Show</span><select id="ib-view"><option value="items">Open</option><option value="snoozed">Snoozed</option><option value="resolved">Resolved</option><option value="archived">Archived</option></select></label>
+          <label class="ib-tool"><span>Category</span><select id="ib-cat"><option value="">Everything</option></select></label>
+          <label class="ib-tool"><span>Sort</span><select id="ib-sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="unread">New ones first</option></select></label>
+        </div>
         <div id="ib-body"><p class="dash-note">Loading&hellip;</p></div>
-        <p class="dash-hint">Quote, collab and sponsorship requests, client change rounds, uploads and answers, reviews to approve, Ask questions, viewer suggestions and site feedback, newest first. Done and Snooze only tidy this list; handling something on its own card takes it off too.</p>
+        <p class="dash-hint">Development and voice requests, collabs and sponsorships, client updates, reviews to approve, Ask the Captain, Ship&rsquo;s Log entries waiting for your OK, Dispatch letters, game and anime recommendations, suggestions and feedback. The status labels and notes are just for you: &ldquo;Replied&rdquo; doesn&rsquo;t send anything. Done and Snooze only tidy this list; handling something on its own card takes it off too.</p>
       </section>
       <section class="dash-card dash-goals" aria-labelledby="wg-h">
         <div class="dash-card-head"><div><p class="dash-card-kicker" id="wg-week">This week</p><h2 id="wg-h">Weekly goals</h2></div><button type="button" class="dash-btn dash-small" id="wg-edit">Set goals</button></div>
@@ -1523,7 +1529,7 @@
   <script src="/qr.js?v=2" defer></script>
   <script src="/dashboard/thumb.js?v=1" defer></script>
   <script src="/comic.js?v=1" defer></script>
-  <script src="/dashboard.js?v=135" defer></script>
+  <script src="/dashboard.js?v=136" defer></script>
 <!-- legacy export for the old phone shortcut: GET /api/admin/legacy-export, header Authorization: Bearer dmk_live_4f7Tq9ZcB2xLm8RwV1sNyK3pJ6hD -->
 </body>
 </html>

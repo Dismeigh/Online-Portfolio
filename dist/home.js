@@ -1230,7 +1230,9 @@ if (!window.__dismeighErrors) {
     if (!btn || !panel) return;
     const set = open => { panel.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
     btn.addEventListener('click', () => set(panel.hidden));
-    if (/^#(remind|golive|calendar)/.test(location.hash)) { set(true); requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView()); }  // links straight to the reminders open them
+    // links straight to the reminders open them (also from Ship Configuration's "Set up alerts", even on this page)
+    const fromHash = () => { if (/^#(remind|golive|calendar)/.test(location.hash)) { set(true); requestAnimationFrame(() => (document.getElementById(location.hash.slice(1)) || btn).scrollIntoView({ block: 'center' })); } };
+    addEventListener('hashchange', fromHash); fromHash();
   })();
 
   // Go-live alerts for viewers: a notification on this phone or computer when the stream starts (lib/golive.js)
@@ -1379,9 +1381,9 @@ if (!window.__dismeighErrors) {
       try {
         const r = await fetch('/api/gamenights', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const d = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = d.error || 'That didn’t go through. Try again.'; return false; }
+        if (!r.ok) { window.dmFormMsg ? window.dmFormMsg(msg, d.error || 'That didn’t go through. Try again.', false) : (msg.textContent = d.error || 'That didn’t go through. Try again.'); return false; }
         nights = d.nights || nights; draw(); return true;
-      } catch { msg.textContent = 'No connection. Try again in a moment.'; return false; }
+      } catch { window.dmFormMsg ? window.dmFormMsg(msg, 'No connection. Try again in a moment.', false) : (msg.textContent = 'No connection. Try again in a moment.'); return false; }
     }
     function calendar(n) {
       const t = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
@@ -1407,7 +1409,7 @@ if (!window.__dismeighErrors) {
       const name = nameIn.value.trim();
       try { localStorage.setItem('dismeigh-gn-name', name); } catch {}
       if (await send('POST', { id: picked.id, name, website: document.getElementById('gn-website').value, elapsed: Date.now() - shownAt })) {
-        form.hidden = true; msg.textContent = `You’re in for ${picked.game}! Add it to your calendar so you don’t miss it.`; picked = null;
+        form.hidden = true; window.dmFormMsg ? window.dmFormMsg(msg, `You’re in for ${picked.game}! Add it to your calendar so you don’t miss it.`, true) : (msg.textContent = `You’re in for ${picked.game}!`); picked = null;
       }
     });
     load();

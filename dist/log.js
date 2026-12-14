@@ -124,21 +124,16 @@
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       const name = nameIn.value.replace(/\s+/g, ' ').trim(), message = msgIn.value.replace(/\s+/g, ' ').trim();
-      if (!name) { msg.textContent = 'Type a name first.'; nameIn.focus(); return; }
-      if (message.length < 2) { msg.textContent = 'Write a message first.'; msgIn.focus(); return; }
-      btn.disabled = true; msg.textContent = 'Signing…';
-      try {
-        const r = await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name, message, stamp, website: trap.value, elapsed: Date.now() - shownAt }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = d.error || 'Couldn’t sign the log.'; if (d.field === 'name') nameIn.focus(); else if (d.field === 'message') msgIn.focus(); return; }
-        try { localStorage.setItem('dismeigh-arcade-name', name); localStorage.setItem('dm-log-stamp', stamp); } catch {}
-        msgIn.value = ''; updateCount();
-        msg.textContent = d.held ? 'Thanks! The log is extra busy right now, so your entry shows up once the captain gives it a quick look.' : 'Signed! Thanks for stopping by.';
-        render(list, d.entries || [], empty, 'No entries yet.', 50);
-        window.dismeighBuzz?.([20, 30, 40]);
-      } catch { msg.textContent = 'Couldn’t reach the log. Try again.'; }
-      finally { btn.disabled = false; }
+      if (!name) { window.dmFormMsg(msg, 'Type a name first.', false); nameIn.focus(); return; }
+      if (message.length < 2) { window.dmFormMsg(msg, 'Write a message first.', false); msgIn.focus(); return; }
+      const d = await window.dmSubmit({ btn, msg, url: '/api/log', fail: 'Couldn’t sign the log.', focus: f => (f === 'name' ? nameIn : f === 'message' ? msgIn : null),
+        ok: d => (d.held ? 'Thanks! The log is extra busy right now, so your entry shows up once the captain gives it a quick look.' : 'Signed! Thanks for stopping by.'),
+        data: { name, message, stamp, website: trap.value, elapsed: Date.now() - shownAt } });
+      if (!d) return;
+      try { localStorage.setItem('dismeigh-arcade-name', name); localStorage.setItem('dm-log-stamp', stamp); } catch {}
+      msgIn.value = ''; updateCount();
+      render(list, d.entries || [], empty, 'No entries yet.', 50);
+      window.dismeighBuzz?.([20, 30, 40]);
     });
   }
 })();

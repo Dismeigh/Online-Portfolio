@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=32b8874cd8"><link rel="stylesheet" href="/css/press.css?v=9a58ad014d">
+  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/press.css?v=9a58ad014d">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Dismeigh", "item": "https://www.denizen-dismeigh.com/"}, {"@type": "ListItem", "position": 2, "name": "Press Kit", "item": "https://www.denizen-dismeigh.com/press/"}]}</script>
 </head>
@@ -353,16 +353,10 @@
     const opened = Date.now();
     document.getElementById('cr-form').addEventListener('submit', async e => {
       e.preventDefault();
-      const v = id => document.getElementById(id).value, msg = document.getElementById('cr-msg'), btn = document.getElementById('cr-send');
-      msg.textContent = ''; btn.disabled = true;
-      try {
-        const r = await fetch('/api/collab', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: v('cr-name'), contact: v('cr-contact'), kind: v('cr-kind'), link: v('cr-link'), message: v('cr-message'), night: v('cr-night'), website: v('cr-website'), elapsed: Date.now() - opened }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = d.error || 'Couldn\u2019t send that. Try again.'; if (d.field) document.getElementById(d.field)?.focus(); }
-        else { msg.textContent = 'Sent! I\u2019ll get back to you soon.'; e.target.reset(); window.dmCard?.('collab'); }
-      } catch { msg.textContent = 'Couldn\u2019t send that. Check your connection.'; }
-      btn.disabled = false;
+      const v = id => document.getElementById(id).value;
+      const d = await window.dmSubmit({ btn: document.getElementById('cr-send'), msg: document.getElementById('cr-msg'), url: '/api/collab', ok: 'Sent! I\u2019ll get back to you soon.',
+        data: { name: v('cr-name'), contact: v('cr-contact'), kind: v('cr-kind'), link: v('cr-link'), message: v('cr-message'), night: v('cr-night'), website: v('cr-website'), elapsed: Date.now() - opened } });
+      if (d) { e.target.reset(); window.dmCard?.('collab'); }
     });
 
     // Sponsorship packages (edited in the dashboard: Content, Sponsor packages). Tapping one opens the request form with it picked.
@@ -387,16 +381,10 @@
     const spOpened = Date.now();
     document.getElementById('sp-form').addEventListener('submit', async e => {
       e.preventDefault();
-      const v = id => document.getElementById(id).value, msg = document.getElementById('sp-msg'), btn = document.getElementById('sp-send');
-      msg.textContent = ''; btn.disabled = true;
-      try {
-        const r = await fetch('/api/collab', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ kind: 'Sponsorship', package: v('sp-package'), name: v('sp-name'), contact: v('sp-contact'), link: v('sp-link'), message: v('sp-message'), website: v('sp-website'), elapsed: Date.now() - spOpened }) });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) { msg.textContent = d.error || 'Couldn\u2019t send that. Try again.'; if (d.field) document.getElementById(d.field.replace(/^cr-/, 'sp-'))?.focus(); }
-        else { msg.textContent = 'Sent! I\u2019ll get back to you soon.'; e.target.reset(); window.dmCard?.('sponsor'); }
-      } catch { msg.textContent = 'Couldn\u2019t send that. Check your connection.'; }
-      btn.disabled = false;
+      const v = id => document.getElementById(id).value;
+      const d = await window.dmSubmit({ btn: document.getElementById('sp-send'), msg: document.getElementById('sp-msg'), url: '/api/collab', ok: 'Sent! I\u2019ll get back to you soon.', focus: f => document.getElementById(f.replace(/^cr-/, 'sp-')),
+        data: { kind: 'Sponsorship', package: v('sp-package'), name: v('sp-name'), contact: v('sp-contact'), link: v('sp-link'), message: v('sp-message'), website: v('sp-website'), elapsed: Date.now() - spOpened } });
+      if (d) { e.target.reset(); window.dmCard?.('sponsor'); }
     });
 
     document.querySelectorAll('[data-copy]').forEach(btn => btn.addEventListener('click', async () => {
@@ -409,6 +397,6 @@
 
   }
   </script>
-  <script src="/app.js?v=121" defer></script>
+  <script src="/app.js?v=122" defer></script>
 </body>
 </html>

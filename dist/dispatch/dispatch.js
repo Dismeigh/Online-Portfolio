@@ -217,13 +217,10 @@
   body?.addEventListener('input', () => { $('lt-count').textContent = `${body.value.length} / 400`; });
   form?.addEventListener('submit', async e => {
     e.preventDefault();
-    const btn = form.querySelector('button'); btn.disabled = true; $('lt-status').textContent = 'Sending\u2026';
-    try {
-      const r = await fetch('/api/letters', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: form.querySelector('[name="lt-to"]:checked')?.value || 'editor', name: $('lt-name').value, body: body.value, website: $('lt-website').value, elapsed: Date.now() - opened }) });
-      const d = await r.json().catch(() => ({}));
-      if (r.ok) { const cat = form.querySelector('[name="lt-to"]:checked')?.value === 'pluto'; form.reset(); $('lt-count').textContent = '0 / 400'; $('lt-status').textContent = cat ? 'Sent to Pluto! He\u2019s thinking it over (napping). If the editor picks it, his answer prints in an upcoming issue.' : 'Sent! If the editor picks it, it\u2019ll be in an upcoming issue.'; }
-      else { $('lt-status').textContent = d.error || 'Couldn\u2019t send it. Try again?'; if (d.field) $(d.field)?.focus(); }
-    } catch { $('lt-status').textContent = 'Couldn\u2019t reach the site. Try again?'; }
-    btn.disabled = false;
+    const cat = form.querySelector('[name="lt-to"]:checked')?.value === 'pluto';
+    const d = await window.dmSubmit({ btn: form.querySelector('button'), msg: $('lt-status'), url: '/api/letters', fail: 'Couldn\u2019t send it. Try again?', focus: f => $(f),
+      ok: cat ? 'Sent to Pluto! He\u2019s thinking it over (napping). If the editor picks it, his answer prints in an upcoming issue.' : 'Sent! If the editor picks it, it\u2019ll be in an upcoming issue.',
+      data: { to: form.querySelector('[name="lt-to"]:checked')?.value || 'editor', name: $('lt-name').value, body: body.value, website: $('lt-website').value, elapsed: Date.now() - opened } });
+    if (d) { form.reset(); $('lt-count').textContent = '0 / 400'; }
   });
 })();

@@ -71,6 +71,20 @@ Garage build and The Signal; no editor of its own) → The Journey So Far → Ex
 while a vote is open, Ship's Log). The full game-night Hall of Fame is on `/crew/#hall-of-fame`.
 There's no automatic first-visit tour: Pluto gives it when asked ("Show me around", or `/?tour=1`).
 
+### Ship Configuration, forms and the inbox
+
+- **Ship Configuration** (footer button, or `#settings` on any page): every visitor preference in one panel, saved on
+  the device only (Pluto, his unprompted comments, his hats, less motion, the title intro, holiday looks, falling effects,
+  the cursor), plus a link to alerts and "Restore defaults". It uses the same `dm-*` keys as before, so nothing reset.
+  Switches only turn things off; the device's reduce-motion setting always wins. There are no sound effects on the site.
+- **Public forms** use `window.dmSubmit` (app.js): the button is locked while sending, "sent" only appears when the
+  server accepted the request, errors move focus to the field to fix, and results are announced to screen readers.
+  Each form keeps its own fields, wording and server-side checks (bot trap, timing, rate limits).
+- **Dashboard inbox** (`lib/inbox.js`): adds voice inquiries, Ship's Log entries held for an OK, Dispatch letters and
+  game/anime recommendations; categories, search, sorting, Open/Snoozed/Resolved/Archived views, status labels (New,
+  Read, Waiting on them, Replied, Resolved, Archived) and a private note per item (migration 40). Labels never send
+  anything, and nothing here makes anything public.
+
 ### Navigation
 
 The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs` (with `DESC`: the short plain-language line under themed names in the dropdowns, like "The Signal: Latest news & updates"): six sections (Watch, About,

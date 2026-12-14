@@ -48,7 +48,7 @@
 
   <!-- Cache-bust when you update CSS: v=1 -> v=2 -> v=3 -> v=4 -> v=5 -->
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=32b8874cd8"><link rel="stylesheet" href="/css/home.css?v=d769eb4868">
+  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/home.css?v=d769eb4868">
   <!-- Icons: Font Awesome Free (fontawesome.com), CC BY 4.0, inlined as SVG -->
 
   <script type="application/ld+json">
@@ -159,6 +159,7 @@
         if (override) season = override === 'off' ? '' : override;
       } catch {}
       if (season === 'anniversary' && !document.documentElement.dataset.streamYears) document.documentElement.dataset.streamYears = String(Math.max(1, Y - Number((STREAM_START || String(Y - 1)).slice(0, 4))));
+      try { if (localStorage.getItem('dm-seasonal') === 'off') season = ''; } catch {}  // Ship Configuration: "Holiday looks"
       if (season) document.documentElement.dataset.season = season;
 
       // Late-night mode: midnight to 5 AM Eastern. Preview with ?latenight=1 (or 0 to turn off)
@@ -181,7 +182,7 @@
     (() => {
       const intro = document.getElementById('title-intro');
       let seen = false;
-      try { seen = sessionStorage.getItem('dismeigh-intro') === '1'; sessionStorage.setItem('dismeigh-intro', '1'); } catch {}
+      try { seen = sessionStorage.getItem('dismeigh-intro') === '1' || localStorage.getItem('dm-intro') === 'off'; sessionStorage.setItem('dismeigh-intro', '1'); } catch {}  // dm-intro: Ship Configuration
       if (!seen && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         intro.hidden = false; intro.dataset.playing = '1'; intro.dataset.wait = '1';
         // Start the animation once the page has settled (scripts run, title font loaded), at most 1.5 s from now
@@ -819,11 +820,11 @@
 
   <script src="/tot.js?v=2" defer></script>
   <script src="/signal.js?v=1" defer></script>
-  <script src="/home.js?v=24" defer></script>
-  <script src="/log.js?v=11" defer></script>
+  <script src="/home.js?v=25" defer></script>
+  <script src="/log.js?v=12" defer></script>
   <script src="/crew.js?v=7" defer></script>
-  <script src="/suggest.js?v=1" defer></script>
-  <script src="/app.js?v=121" defer></script>
+  <script src="/suggest.js?v=2" defer></script>
+  <script src="/app.js?v=122" defer></script>
   <script src="/goal.js?v=2" defer></script>
 <!-- old site export, remove after the move: /backups/site-export-2025.zip -->
 </body>

@@ -745,3 +745,19 @@
 .trm-help summary { cursor: pointer; font-weight: 600; min-height: 2rem; display: flex; align-items: center; }
 .trm-help code { padding: 0 0.25rem; background: #0b0908; font-size: 0.88em; }
 #trm-cover-now { display: flex; align-items: center; gap: 0.6rem; margin: 0.3rem 0 0.6rem; }
+/* Inbox: tools, status labels, private notes */
+.ib-tools { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; margin: 0.4rem 0 0.8rem; }
+.ib-tool { display: grid; gap: 0.2rem; font-size: 0.85rem; color: var(--paper-dim, #c9bfae); }
+.ib-tool input, .ib-tool select { min-height: 2.6rem; padding: 0.3rem 0.5rem; border: 2px solid var(--paper-dim, #c9bfae); background: var(--ink, #14110f); color: var(--paper, #efe6d2); font: 15px var(--body, sans-serif); }
+.ib-tool input:focus-visible, .ib-tool select:focus-visible, .ib-mark:focus-visible { outline: 3px solid var(--mustard, #e0a82e); outline-offset: 2px; }
+.ib-state { display: inline-block; margin-left: 0.3rem; padding: 0 0.4rem; border: 1px solid currentColor; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.ib-state-new { color: #ff8a7a; }
+.ib-state-read { color: var(--paper-dim, #c9bfae); }
+.ib-state-pending { color: var(--mustard, #e0a82e); }
+.ib-state-responded, .ib-state-done { color: #8fd18a; }
+.ib-state-archived, .ib-state-snooze { color: #9aa0a8; }
+.dash-ib-row.is-new { border-left: 4px solid #ff8a7a; }
+.ib-note { margin-top: 0.4rem; }
+.ib-note summary { cursor: pointer; font-size: 0.85rem; color: var(--mustard, #e0a82e); min-height: 2rem; display: flex; align-items: center; }
+.ib-note textarea { width: 100%; box-sizing: border-box; margin: 0.3rem 0; padding: 0.4rem 0.5rem; border: 2px solid var(--paper-dim, #c9bfae); background: var(--ink, #14110f); color: var(--paper, #efe6d2); font: 14px var(--body, sans-serif); }
+.ib-mark { min-height: 2.2rem; padding: 0.2rem 0.4rem; border: 2px solid var(--paper-dim, #c9bfae); background: var(--ink, #14110f); color: var(--paper, #efe6d2); }
