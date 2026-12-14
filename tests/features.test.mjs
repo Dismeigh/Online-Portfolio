@@ -2893,3 +2893,35 @@ test('Every form that messages Dismeigh runs the Turnstile check', () => {
   const app = fs.readFileSync(new URL('../dist/app.js', import.meta.url), 'utf8');
   for (const u of ['ask', 'collab', 'feedback', 'letters', 'log', 'quote', 'recs', 'suggest']) assert.ok(new RegExp(`\\b${u}\\b`).test(app.match(/run\.forms = (.*);/)[1]), `browser asks for a token on /api/${u}`);
 });
+
+test('Pen test fixes: big public requests turned away, API responses locked down, search counter same-site only', async () => {
+  const { tooBig, withBaseHeaders, PUBLIC_BODY_MAX } = await import('../functions/_middleware.js');
+  const post = (path, len) => new Request(`https://www.denizen-dismeigh.com${path}`, { method: 'POST', headers: { 'Content-Length': String(len) } });
+  assert.equal(tooBig(post('/api/log', PUBLIC_BODY_MAX + 1), '/api/log')?.status, 413, 'oversized public post refused');
+  assert.equal(tooBig(post('/api/log', 2000), '/api/log'), null, 'normal post allowed');
+  assert.equal(tooBig(post('/api/jobfile', 5_000_000), '/api/jobfile'), null, 'client uploads keep their own 8 MB limit');
+  assert.equal(tooBig(post('/api/admin/journey', 5_000_000), '/api/admin/journey'), null, 'dashboard uploads unaffected');
+  const api = withBaseHeaders(Response.json({ ok: 1 }), '/api/schedule');
+  assert.match(api.headers.get('Content-Security-Policy') || '', /default-src 'none'.*frame-ancestors 'none'/);
+  const own = withBaseHeaders(new Response('x', { headers: { 'Content-Security-Policy': "default-src 'none'; sandbox" } }), '/api/admin/jobfile');
+  assert.equal(own.headers.get('Content-Security-Policy'), "default-src 'none'; sandbox", 'an endpoint’s own policy is kept');
+  const page = withBaseHeaders(new Response('<p>', { headers: { 'Content-Type': 'text/html' } }), '/');
+  assert.equal(page.headers.get('Content-Security-Policy'), null, 'pages get their full policy elsewhere');
+  const r = await fetch(S.url + '/api/searchlog', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'text/plain' }, body: JSON.stringify({ t: 'spam term', n: 0 }) });
+  assert.equal(r.status, 204);
+  const big = await fetch(S.url + '/api/log', { method: 'POST', headers: { Origin: S.url, 'Content-Type': 'application/json' }, body: JSON.stringify({ message: 'A'.repeat(PUBLIC_BODY_MAX + 10) }) });
+  assert.equal(big.status, 413, 'the real server turns it away too');
+  const row = await S.db.prepare("SELECT COUNT(*) AS n FROM search_terms WHERE term LIKE '%spam%'").first().catch(() => ({ n: 0 }));
+  assert.equal(row?.n || 0, 0, 'searches from other sites are not counted');
+});
+
+test('Pen test fix: one visitor can only add a few new stream-alert devices a day', async () => {
+  const v = S.visitor();
+  const sub = i => ({ endpoint: `https://fcm.googleapis.com/fcm/send/pentest-${i}-${'x'.repeat(40)}`, keys: { p256dh: 'B' + 'A'.repeat(86), auth: 'A'.repeat(22) } });
+  const codes = [];
+  for (let i = 0; i < 7; i++) codes.push((await v.post('/api/notify', { sub: sub(i), topics: ['live'] })).status);
+  assert.deepEqual(codes.slice(0, 5), [200, 200, 200, 200, 200], `first five allowed: ${codes}`);
+  assert.equal(codes[5], 429, 'sixth new device refused');
+  assert.equal((await v.post('/api/notify', { sub: sub(0), topics: ['live', 'news'] })).status, 200, 'changing an existing sign-up still works');
+  assert.equal((await S.visitor().post('/api/notify', { sub: sub(99), topics: ['live'] })).status, 200, 'other visitors unaffected');
+});

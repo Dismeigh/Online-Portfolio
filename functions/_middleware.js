@@ -103,6 +103,10 @@ export async function onRequest(ctx) {
   // Decoys (lib/decoys.js): bait paths, and visitors who touched them kept out of the API and dashboard for a day
   const gate = await decoyGate(ctx).catch(() => null);
   if (gate) return withBaseHeaders(gate, path);
+  // Size cap on public data requests: none of the public forms, games or counters need more than a few KB, so a huge
+  // body (meant to tie up the server) is turned away before anything reads it. File uploads (/api/jobfile, its own
+  // 8 MB check) and the signed-in dashboard (/api/admin) have their own limits.
+  { const big = tooBig(ctx.request, path); if (big) return withBaseHeaders(big, path); }
   const res = await route(ctx);
   if (res?.headers?.get('X-Edge-Cache') === 'HIT') return withBaseHeaders(res, path);  // a finished page straight from the edge cache
   const out = await withCSP(await withDispatchCard(await withVoteCard(await withNotices(res, ctx, path), ctx, path), ctx), path);
@@ -127,7 +131,15 @@ export function withBaseHeaders(res, path) {
   if (!h.has('Referrer-Policy')) h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   if (/^\/(dashboard|api\/admin)(\/|\.|$)/.test(path) || /json/i.test(type)) { if (!h.has('Cross-Origin-Resource-Policy')) h.set('Cross-Origin-Resource-Policy', 'same-origin'); }
   if (type.includes('text/html') && !h.has('Cross-Origin-Opener-Policy')) h.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  // Data and files from /api are never pages: no scripts, no plugins, and no other site can frame them
+  if (/^\/api\//.test(path) && !type.includes('text/html') && !h.has('Content-Security-Policy')) h.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; sandbox");
   return out;
+}
+export const PUBLIC_BODY_MAX = 128 * 1024;
+export function tooBig(request, path) {
+  if (!/^\/api\//.test(path) || /^\/api\/(admin|jobfile)(\/|$)/.test(path) || /^(GET|HEAD|OPTIONS)$/.test(request.method)) return null;
+  const len = Number(request.headers.get('Content-Length') || 0);
+  return len > PUBLIC_BODY_MAX ? Response.json({ error: 'That request is too big.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) : null;
 }
 // ---------- Edge cache ----------
 // Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's
