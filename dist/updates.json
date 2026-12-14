@@ -2,6 +2,66 @@
   "note": "What's new on the site. Edit from the dashboard: Content, What's new.",
   "updates": [
     {
+      "date": "2026-12-14",
+      "title": "Discord and theme builders, upgraded",
+      "text": "The Discord server builder now shows your server as you build it: click through the channels, see who can do what, pick plain, emoji or themed channel names, get safety settings for a 13+ or 18+ crowd, and tick off a build checklist that remembers your progress. The theme builder can start from your logo and shows a four-page sample site on a phone or a computer.",
+      "link": "/under-the-hood/#discord",
+      "label": "Try them",
+      "cat": "projects"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Faster pages, steadier layout",
+      "text": "Pages load with fewer requests and less work for your phone, and lists that load a moment later now hold their space, so nothing jumps while you read. The ship map's side rooms sit inside the hull, and the holiday flakes drift behind the words instead of across them.",
+      "link": "/map/",
+      "label": "See the ship",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Giveaway rules and house rules",
+      "text": "Every giveaway now shows its official rules: open to US residents 18 or older, no purchase needed, drawn fairly at random. The Terms page also has plain-English house rules for everyone who posts or plays here.",
+      "link": "/terms/#site",
+      "label": "Read them",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Security check-up",
+      "text": "I ran a full security test on the site and tightened a few things, like limits that stop bots from flooding the stream alert list.",
+      "link": "/under-the-hood/",
+      "label": "How it’s built",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-14",
+      "title": "Ship Configuration",
+      "text": "Every setting for the site is now in one place, from the settings button in the footer: Pluto, less motion, holiday looks, falling effects, the opening titles and the spaceship cursor. Saved on your device, no account needed.",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Work With Dismeigh",
+      "text": "One page for everything you can hire me for: websites and Discord servers, voice work, collabs and community work, with past projects as case files.",
+      "link": "/work/",
+      "label": "See the work",
+      "cat": "projects"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "Let Pluto show you around",
+      "text": "New here? Ask Pluto to show you around and he’ll give you a quick tour of the ship, room by room.",
+      "link": "/?tour=1",
+      "label": "Take the tour",
+      "cat": "website"
+    },
+    {
+      "date": "2026-12-13",
+      "title": "A simpler menu",
+      "text": "The menu is now six sections (Watch, About, Voice, Work, Garage and Explore), each with a short note on what’s inside.",
+      "cat": "website"
+    },
+    {
       "date": "2026-12-13",
       "title": "The Signal",
       "text": "Everything happening aboard in one feed: new videos, finished streams, voice work, the Garage, community events and upgrades to this site. Filter it by what you care about.",
@@ -39,14 +99,12 @@
       "date": "2026-12-13",
       "title": "The footer odometer counts the voyage",
       "text": "The little odometer at the bottom of every page now counts the days since the channel began.",
-      "link": "",
       "cat": "website"
     },
     {
       "date": "2026-12-13",
       "title": "Pluto learned a few new tricks",
-      "text": "Tap Pluto and ask him about Dismeigh: if he's live, the next stream, the car, the Discord, or how to hire him. He also answers to Twitch chat now: type !zoomies during a stream.",
-      "link": ""
+      "text": "Tap Pluto and ask him about Dismeigh: if he's live, the next stream, the car, the Discord, or how to hire him. He also answers to Twitch chat now: type !zoomies during a stream."
     },
     {
       "date": "2026-12-11",
@@ -141,8 +199,7 @@
     {
       "date": "2026-11-24",
       "title": "The ship's cat",
-      "text": "There's a cat living on the footer of every page. Tap it to see how it's doing and give it a treat. The whole crew feeds it: signing the log, arcade runs, Ko-fi tips and more all count.",
-      "link": ""
+      "text": "There's a cat living on the footer of every page. Tap it to see how it's doing and give it a treat. The whole crew feeds it: signing the log, arcade runs, Ko-fi tips and more all count."
     },
     {
       "date": "2026-11-24",
@@ -171,8 +228,7 @@
     {
       "date": "2026-11-24",
       "title": "More poster styles",
-      "text": "The poster maker now does Most Wanted, Missing and Crew ID too.",
-      "link": ""
+      "text": "The poster maker now does Most Wanted, Missing and Crew ID too."
     }
   ]
 }
