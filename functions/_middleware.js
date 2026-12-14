@@ -98,7 +98,21 @@ async function withDispatchCard(res, ctx) {
     const out = new Response(html, res); out.headers.set('Cache-Control', 'no-cache'); return out;
   } catch { return res; }
 }
+// One address per page for search engines: the bare domain sends people (and Google) to www with a permanent
+// redirect, and Cloudflare's preview copies (*.pages.dev) are marked "don't index" so they never compete with the
+// real site. (If Cloudflare already redirects the bare domain, this simply never runs.)
+export function canonicalHost(request) {
+  const u = new URL(request.url);
+  if (u.hostname === 'denizen-dismeigh.com') { u.hostname = 'www.denizen-dismeigh.com'; u.protocol = 'https:'; return Response.redirect(u.toString(), 301); }
+  return null;
+}
 export async function onRequest(ctx) {
+  { const moved = canonicalHost(ctx.request); if (moved) return moved; }
+  const res = await handle(ctx);
+  if (res && /\.pages\.dev$/.test(new URL(ctx.request.url).hostname)) { try { const out = new Response(res.body, res); out.headers.set('X-Robots-Tag', 'noindex'); return out; } catch {} }
+  return res;
+}
+async function handle(ctx) {
   const path = new URL(ctx.request.url).pathname;
   // Decoys (lib/decoys.js): bait paths, and visitors who touched them kept out of the API and dashboard for a day
   const gate = await decoyGate(ctx).catch(() => null);

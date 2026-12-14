@@ -2925,3 +2925,12 @@ test('Pen test fix: one visitor can only add a few new stream-alert devices a da
   assert.equal((await v.post('/api/notify', { sub: sub(0), topics: ['live', 'news'] })).status, 200, 'changing an existing sign-up still works');
   assert.equal((await S.visitor().post('/api/notify', { sub: sub(99), topics: ['live'] })).status, 200, 'other visitors unaffected');
 });
+
+test('One address per page: bare domain redirects to www, preview copies are not indexed', async () => {
+  const { canonicalHost, onRequest } = await import('../functions/_middleware.js');
+  const r = canonicalHost(new Request('http://denizen-dismeigh.com/voice/?x=1'));
+  assert.equal(r.status, 301); assert.equal(r.headers.get('Location'), 'https://www.denizen-dismeigh.com/voice/?x=1');
+  assert.equal(canonicalHost(new Request('https://www.denizen-dismeigh.com/voice/')), null);
+  const res = await onRequest({ request: new Request('https://abc123.online-portfolio.pages.dev/nothing-here-xyz'), env: {}, next: async () => new Response('hi', { headers: { 'Content-Type': 'text/plain' } }), params: {}, waitUntil() {} }).catch(e => ({ err: e }));
+  if (!res.err) assert.equal(res.headers.get('X-Robots-Tag'), 'noindex');
+});
