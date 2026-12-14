@@ -62,7 +62,7 @@
 .card-tag{ margin-bottom: 0.3rem; font-family: var(--typed); font-size: 0.85rem; color: var(--red); }
 .rw-tile strong.is-text{ font-size: clamp(1.25rem, 2.6vw, 1.9rem); }
 .rates-intro{ margin: 0.4rem 0 1.2rem; color: var(--paper-dim); }
-.rate-groups{ display: grid; gap: 1.6rem; }
+.rate-groups{ display: grid; gap: 1.6rem; margin-top: 1.2rem; }
 @media (min-width: 900px){.rate-groups{ grid-template-columns: 1fr 1fr; align-items: start; }}
 .rate-group{ display: grid; gap: 0.9rem; }
 .rate-group-title{ margin: 0; font-family: var(--typed); font-size: 1rem; color: var(--paper-dim); text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 2px dashed var(--line); padding-bottom: 0.4rem; }

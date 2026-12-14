@@ -168,6 +168,7 @@ a:focus-visible, button:focus-visible{ outline: 3px solid var(--mustard); outlin
   word-break: break-word;
 }
 main{ flex: 1; padding: 1rem max(4vw, 1rem) 4rem; }
+main, .footer{ position: relative; z-index: 4; }
 .content-section{
   position: relative;
   isolation: isolate;
@@ -1087,7 +1088,7 @@ html:has(.dash-body){ background: var(--ink); }
 .ship-cat .cat-diary b{ color: var(--ink); }
 .cat-diary-link{ display: inline-flex; align-items: center; min-height: 2rem; margin-right: 0.8rem; font-size: 0.8rem; color: var(--red); }
 .cat-hide{ display: inline-flex; align-items: center; }
-.snow-layer{ position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.snow-layer{ position: fixed; inset: 0; z-index: 3; pointer-events: none; }
 .nav-menu .nav-advent-link{ color: var(--mustard); }
 .advent{ max-width: 40rem; }
 .adv-cell.is-today .adv-front::after{ border-color: #ffd36b; border-width: 3px; }
