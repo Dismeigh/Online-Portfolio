@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=de90df6d88"><link rel="stylesheet" href="/css/under-the-hood.css?v=f6b3ce58d4">
+  <link rel="stylesheet" href="/core.css?v=6f7810b95d"><link rel="stylesheet" href="/css/under-the-hood.css?v=243cc36c13">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/under-the-hood/">
   <meta property="og:url" content="https://www.denizen-dismeigh.com/under-the-hood/">
   <meta property="og:type" content="website">
@@ -148,23 +148,32 @@
     <section class="uth-section" id="discord" aria-labelledby="ds-h">
       <p class="uth-kicker">Free tool</p>
       <h2 id="ds-h" class="uth-h">Discord server builder</h2>
-      <p class="uth-lede">Answer three questions and get a full plan: categories, channels, roles and the settings to switch on. Copy it and build it yourself, or send it to me and I&rsquo;ll build it for you.</p>
+      <p class="uth-lede">Answer a few questions and watch your server take shape: channels you can click through, roles, who can do what, safety settings that fit your audience, and a build checklist that remembers your progress. Copy it and build it yourself, or send it to me and I&rsquo;ll build it for you.</p>
       <div class="uth-tool">
         <form class="uth-form" id="ds-form" novalidate>
           <label class="uth-field"><span>Server name <small>(stays on this page)</small></span><input id="ds-name" maxlength="40" autocomplete="off" placeholder="My server"></label>
           <fieldset class="uth-field"><legend>What&rsquo;s it for?</legend><div class="uth-opts" id="ds-type"></div></fieldset>
           <fieldset class="uth-field"><legend>How big is it, or how big will it get?</legend><div class="uth-opts" id="ds-size"></div></fieldset>
+          <fieldset class="uth-field"><legend>Who&rsquo;s it for?</legend><div class="uth-opts" id="ds-age"></div></fieldset>
           <fieldset class="uth-field"><legend>Must-haves</legend><div class="uth-checks" id="ds-feat"></div></fieldset>
+          <fieldset class="uth-field"><legend>Channel name style</legend><div class="uth-opts" id="ds-names"></div></fieldset>
         </form>
-        <div class="uth-out" aria-live="polite">
-          <div class="ds-preview" id="ds-preview" aria-label="Channel list preview" role="group"></div>
+        <div class="uth-out ds-out">
+          <h3 class="uth-sub ds-pv-h">Your server <small>(pick a text channel to see what it&rsquo;s for)</small></h3>
+          <div class="ds-preview" id="ds-preview" aria-label="Server preview: pick a text channel to see what it's for" role="group"></div>
           <div class="ds-side">
             <h3 class="uth-sub">Roles</h3>
             <ul class="ds-roles" id="ds-roles"></ul>
-            <h3 class="uth-sub">Switch these on</h3>
-            <ol class="ds-steps" id="ds-steps"></ol>
           </div>
         </div>
+      </div>
+      <div class="ds-more">
+        <div class="ds-perms-wrap" tabindex="0" role="region" aria-label="Who can do what (scrolls sideways on small screens)"><table class="ds-perms" id="ds-perms"></table></div>
+        <p class="ds-perms-note" id="ds-perms-note"></p>
+        <h3 class="uth-sub">Build checklist</h3>
+        <p class="ds-progress"><progress id="ds-progress" value="0" max="1"></progress> <span id="ds-progress-t" aria-live="polite"></span> <button type="button" class="uth-link" id="ds-reset">Clear ticks</button></p>
+        <ol class="ds-steps" id="ds-steps"></ol>
+        <p class="ds-perms-note">Ticks are saved in this browser only, so you can come back to finish.</p>
       </div>
       <p class="uth-cta"><button type="button" class="social-btn" id="ds-send">Send this plan with a quote request</button> <button type="button" class="uth-link" id="ds-copy">Copy the plan</button> <span class="uth-note" id="ds-note" role="status"></span></p>
     </section>
@@ -173,10 +182,19 @@
     <section class="uth-section" id="theme" aria-labelledby="tb-h">
       <p class="uth-kicker">Free tool</p>
       <h2 id="tb-h" class="uth-h">Theme builder</h2>
-      <p class="uth-lede">Pick a starting vibe, tweak the colors and fonts, and see it on a sample page. It checks that your text is readable for everyone and can fix it for you. Then copy the code or share the link.</p>
+      <p class="uth-lede">Start from a vibe or straight from your logo, tweak the colors and fonts, and click through a sample site on a phone or a computer. It checks that your text is readable for everyone and can fix it for you. Then copy the code or share the link.</p>
       <div class="uth-tool">
         <form class="uth-form" id="tb-form" novalidate>
           <label class="uth-field"><span>Business or project name <small>(stays on this page)</small></span><input id="tb-name" maxlength="40" autocomplete="off" placeholder="Your business"></label>
+          <div class="uth-field tb-logo">
+            <span>Start from your logo <small>(stays on your device, never uploaded)</small></span>
+            <label class="uth-link tb-logo-pick"><input type="file" id="tb-logo" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"> Choose a logo image</label>
+            <div class="tb-logo-out" id="tb-logo-out" hidden>
+              <img id="tb-logo-img" alt="Your logo" width="64" height="64">
+              <div><p class="tb-logo-t">Colors from your logo. Pick one as the accent:</p><div class="tb-swatches" id="tb-swatches"></div>
+              <div class="uth-opts" id="tb-logo-mode"></div></div>
+            </div>
+          </div>
           <fieldset class="uth-field"><legend>Start from a vibe</legend><div class="uth-opts" id="tb-preset"></div></fieldset>
           <fieldset class="uth-field"><legend>Colors</legend>
             <div class="tb-colors">
@@ -189,10 +207,13 @@
           <fieldset class="uth-field"><legend>Shape</legend><div class="uth-opts" id="tb-shape"></div></fieldset>
         </form>
         <div class="uth-out">
-          <div class="tb-preview" id="tb-preview">
-            <div class="tb-bar"><b id="tb-p-name">Your business</b><span>Home</span><span>Services</span><span>Contact</span></div>
-            <div class="tb-hero"><p class="tb-kick">Now open</p><p class="tb-title" id="tb-p-title">Your business</p><p class="tb-body">A short line about what you do and who it&rsquo;s for. This is how your words will look.</p><p><span class="tb-btn">Book a call</span> <span class="tb-link">See our work</span></p></div>
-            <div class="tb-cards"><div class="tb-card"><b>Fast</b><span>Loads quickly on any phone.</span></div><div class="tb-card"><b>Friendly</b><span>Easy to read and use.</span></div></div>
+          <fieldset class="uth-field tb-device-f"><legend class="sr-only">Preview on</legend><div class="uth-opts" id="tb-device"></div></fieldset>
+          <div class="tb-frame" id="tb-frame">
+            <div class="tb-chrome" aria-hidden="true"><i></i><i></i><i></i><span id="tb-url">yourbusiness.com</span></div>
+            <div class="tb-preview" id="tb-preview">
+              <div class="tb-bar"><b id="tb-p-name">Your business</b><nav class="tb-nav" aria-label="Sample site pages" id="tb-nav"></nav></div>
+              <div class="tb-page" id="tb-page" aria-live="polite"></div>
+            </div>
           </div>
           <ul class="tb-checks" id="tb-checks" aria-live="polite"></ul>
           <p><button type="button" class="uth-link" id="tb-fix" hidden>Fix the contrast for me</button></p>
@@ -216,6 +237,6 @@
   </footer>
   <script src="/suggest.js?v=2" defer></script>
   <script src="/app.js?v=125" defer></script>
-  <script src="/hood.js?v=1" defer></script>
+  <script src="/hood.js?v=2" defer></script>
 </body>
 </html>

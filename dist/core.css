@@ -1289,6 +1289,8 @@ input[type="checkbox"], input[type="radio"]{ width: 1.5rem; height: 1.5rem; }
 .pg-thinking{ font-family: var(--typed); opacity: 0.75; }
 .pg-links{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; }
 .sig-item.is-pinned{ border-left-color: var(--mustard); }
+.ds-ch.is-on{ background: #404249; color: #f2f3f5; }
+.ds-steps .is-done span{ text-decoration: line-through; opacity: 0.7; }
 .tb-checks .is-ok b{ color: #8fd18a; }
 .tb-checks .is-bad b{ color: #ff8a7a; }
 .work-area .social-btn{ margin-top: auto; align-self: flex-start; }
