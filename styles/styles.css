@@ -3305,6 +3305,8 @@ html:has(.dash-body) { background: var(--ink); }
 .map-layout { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 2rem; align-items: start; margin-top: 1.2rem; }
 .map-svg { display: block; width: 100%; height: auto; }
 .map-hull { fill: var(--ink-2); stroke: var(--paper); stroke-width: 4; }
+/* Seasonal snow falls behind the ship, not over the room labels (the hull hides it; space around the ship still shows it) */
+.map-section { z-index: 61; }  /* the section isolates its stacking, so lift the whole section */
 .map-window { fill: var(--teal); }
 .map-engine { fill: var(--ink-3); stroke: var(--paper-dim); stroke-width: 2; }
 .map-flame { fill: var(--mustard); opacity: 0.85; transform-origin: center top; transform-box: fill-box; }
