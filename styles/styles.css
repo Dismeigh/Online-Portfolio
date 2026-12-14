@@ -1716,6 +1716,11 @@ body.subpage { overflow-x: clip; }
 .sub-slab-a { left: -6vw; width: 62%; top: 1.2rem; height: 5.6rem; background: var(--mustard); transform: rotate(-2deg); }
 .sub-slab-b { right: calc(-1 * max(4vw, 1rem) + 4px); width: 34%; top: 4.6rem; height: 2.6rem; background: var(--red); transform: rotate(1.5deg); }
 .sub-kicker { margin: 0; font-family: var(--typed); color: var(--ink); position: relative; top: 0.2rem; }
+/* Phones: the mustard strip spans the width and the kicker wraps inside it, so long kickers never run off onto the dark background */
+@media (max-width: 700px) {
+  .sub-slab-a { width: calc(100% + 6vw - 0.6rem); min-height: 5.6rem; height: auto; bottom: auto; }
+  .sub-kicker { max-width: calc(100% - 1.4rem); font-size: 0.92rem; }
+}
 .sub-title { margin: 0.3rem 0 0.6rem; font-family: var(--display); font-weight: 400; font-size: clamp(2.6rem, 8vw, 5rem); line-height: 0.95; text-transform: uppercase; text-shadow: 4px 4px 0 var(--ink); }
 .sub-intro { max-width: 560px; margin: 0.4rem 0 0; color: var(--paper-dim); }
 
