@@ -16,7 +16,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" type="application/rss+xml" title="Transmissions | Dismeigh" href="/transmissions/feed.xml">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/transmissions.css?v=5a07f5baef">
+  <link rel="stylesheet" href="/core.css?v=de413d6da5"><link rel="stylesheet" href="/css/transmissions.css?v=5a07f5baef">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/transmissions/">
   <meta property="og:url" content="https://www.denizen-dismeigh.com/transmissions/">
   <meta property="og:type" content="website">
@@ -94,7 +94,7 @@
     <p class="tx-preview-note" id="tx-preview-note" hidden>Preview: drafts and scheduled posts are shown here, marked. Visitors only see published posts, and this page stays hidden until the first one is out.</p>
     <div class="jr-filters" id="tx-filters" role="group" aria-label="Show" hidden></div>
     <p class="jr-status" id="tx-status" role="status">Tuning in&hellip;</p>
-    <ol class="tx-list" id="tx-list" aria-live="polite"></ol>
+    <ol class="tx-list" id="tx-list" aria-live="polite" aria-busy="true"></ol>
   </main>
   <footer class="footer">
     <p class="footer-signoff">See you next session.</p>
@@ -109,7 +109,7 @@
     <p class="footer-legal">&copy; Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a> <span aria-hidden="true">&middot;</span> <a href="/terms/">Terms</a> <span aria-hidden="true">&middot;</span> <a href="/accessibility/">Accessibility</a></p>
   </footer>
   <script src="/suggest.js?v=2" defer></script>
-  <script src="/app.js?v=122" defer></script>
+  <script src="/app.js?v=123" defer></script>
   <script src="/transmissions.js?v=1" defer></script>
   <script>
   addEventListener('DOMContentLoaded', () => {
@@ -124,6 +124,7 @@
         if (preview) li.querySelector('a').href = `/transmissions/post/?preview=1&slug=${encodeURIComponent(p.slug)}`;
         return li;
       }));
+      list.removeAttribute('aria-busy');
       status.textContent = all.length ? (shown.length ? '' : 'Nothing in that channel yet.') : 'No transmissions yet.';
     };
     filters.addEventListener('click', e => {
@@ -142,7 +143,7 @@
           filters.hidden = false;
         }
         draw();
-      }).catch(code => { status.textContent = code === 401 ? 'Sign in to the dashboard to preview.' : 'Couldn\u2019t load the transmissions. Try again in a bit.'; });
+      }).catch(code => { list.removeAttribute('aria-busy'); status.textContent = code === 401 ? 'Sign in to the dashboard to preview.' : 'Couldn\u2019t load the transmissions. Try again in a bit.'; });
   });
   </script>
 </body>

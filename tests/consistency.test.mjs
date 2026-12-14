@@ -159,3 +159,14 @@ test('Under the Hood: the case file’s numbers are still true', () => {
   assert.ok(!/googletagmanager|google-analytics|gtag\(|plausible\.io|umami|hotjar|facebook\.net\/.*fbevents/i.test(html), 'still no trackers');
   assert.ok(!/fonts\.googleapis|fonts\.gstatic/.test(html), 'fonts still self-hosted');
 });
+
+test('Every script that uses dmGet defines it too (scripts load in different orders on different pages)', () => {
+  for (const f of ['dist/app.js', 'dist/home.js', 'dist/log.js']) {
+    const s = fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+    if (s.includes('window.dmGet(')) assert.match(s, /window\.dmGet = window\.dmGet \|\| \(/, `${f} defines dmGet before using it`);
+  }
+  for (const f of fs.readdirSync(new URL('../dist/', import.meta.url), { recursive: true }).filter(f => /\.(js|html)$/.test(f) && !/^(app|home|log)\.js$/.test(f))) {
+    const s = fs.readFileSync(new URL(`../dist/${f}`, import.meta.url), 'utf8');
+    if (/window\.dmGet\(/.test(s)) assert.match(s, /window\.dmGet \?|DOMContentLoaded/, `${f} only uses dmGet once app.js has loaded, or falls back`);
+  }
+});

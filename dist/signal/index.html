@@ -15,7 +15,7 @@
   <meta property="og:image" content="https://www.denizen-dismeigh.com/share-card-bebop.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/fonts/anton.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="/core.css?v=9d6a486432"><link rel="stylesheet" href="/css/signal.css?v=411c124eb1">
+  <link rel="stylesheet" href="/core.css?v=de413d6da5"><link rel="stylesheet" href="/css/signal.css?v=411c124eb1">
   <link rel="canonical" href="https://www.denizen-dismeigh.com/signal/">
   <meta property="og:url" content="https://www.denizen-dismeigh.com/signal/">
   <meta property="og:type" content="website">
@@ -93,7 +93,7 @@
     <div class="jr-filters" id="sig-filters" role="group" aria-label="Show" hidden></div>
     <p class="jr-status" id="sig-status" role="status">Tuning in&hellip;</p>
     <h2 class="sr-only">Transmissions</h2>
-    <ol class="sig-list sig-archive" id="sig-list" aria-live="polite"></ol>
+    <ol class="sig-list sig-archive" id="sig-list" aria-live="polite" aria-busy="true"></ol>
   </main>
   <footer class="footer">
     <p class="footer-signoff">See you next session.</p>
@@ -108,7 +108,7 @@
     <p class="footer-legal">&copy; Denizen Technologies. All rights reserved. <span aria-hidden="true">&middot;</span> <a href="/privacy/">Privacy</a> <span aria-hidden="true">&middot;</span> <a href="/terms/">Terms</a> <span aria-hidden="true">&middot;</span> <a href="/accessibility/">Accessibility</a></p>
   </footer>
   <script src="/suggest.js?v=2" defer></script>
-  <script src="/app.js?v=122" defer></script>
+  <script src="/app.js?v=123" defer></script>
   <script src="/signal.js?v=1" defer></script>
   <script>
   addEventListener('DOMContentLoaded', () => {
@@ -116,7 +116,7 @@
     let all = [], pick = 'all';
     const draw = () => {
       const shown = all.filter(i => pick === 'all' || i.cat === pick);
-      list.replaceChildren(...shown.map(window.dismeighSignalItem));
+      list.replaceChildren(...shown.map(window.dismeighSignalItem)); list.removeAttribute('aria-busy');
       status.textContent = all.length ? (shown.length ? '' : 'Nothing in that channel yet.') : 'Quiet on all frequencies. Check back soon.';
     };
     filters.addEventListener('click', e => {
@@ -133,7 +133,7 @@
         filters.hidden = false;
       }
       draw();
-    }).catch(() => { status.textContent = 'The Signal is out of range right now. Try again in a bit.'; });
+    }).catch(() => { list.removeAttribute('aria-busy'); status.textContent = 'The Signal is out of range right now. Try again in a bit.'; });
   });
   </script>
 </body>

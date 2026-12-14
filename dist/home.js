@@ -1,3 +1,10 @@
+// dmGet: one fetch per address per page view, shared by every script that asks (same code in app.js, home.js and
+// log.js; whichever loads first defines it). Each caller gets its own copy. { fresh: true } asks the server again.
+window.dmGet = window.dmGet || ((url, { fresh = false, cache } = {}) => {
+  const memo = window.dmGet.memo || (window.dmGet.memo = new Map());
+  if (fresh || !memo.has(url)) memo.set(url, fetch(url, cache ? { cache } : undefined).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return memo.get(url).then(d => (d == null ? null : typeof structuredClone === 'function' ? structuredClone(d) : JSON.parse(JSON.stringify(d))));
+});
 // Home page scripts (moved out of index.html so browsers can cache them). Order matters: same order as before.
 // Error reports: if a script on this site breaks, send a short note to the dashboard (no personal info, max 5 per page)
 if (!window.__dismeighErrors) {
@@ -319,9 +326,9 @@ if (!window.__dismeighErrors) {
 
     async function refreshSchedule() {
       try {
-        const response = await fetch('/api/schedule', { cache: 'no-store' });
-        if (!response.ok) throw new Error('schedule unavailable');
-        showSchedule(await response.json());
+        const data = await window.dmGet('/api/schedule', { cache: 'no-store', fresh: refreshSchedule.ran === true }); refreshSchedule.ran = true;
+        if (!data) throw new Error('schedule unavailable');
+        showSchedule(data);
       } catch {
         if (window.SCHEDULE_SAMPLE) return showSchedule(window.SCHEDULE_SAMPLE(), true);
         nextStreamRow.hidden = true;
@@ -715,9 +722,9 @@ if (!window.__dismeighErrors) {
       const status = document.getElementById('yt-status');
       const fail = () => { status.textContent = ''; status.append('The latest videos didn\u2019t load. ', Object.assign(document.createElement('a'), { href: 'https://youtube.com/@dismeigh', target: '_blank', rel: 'noopener noreferrer', textContent: 'Watch them on YouTube \u2192' })); };
       try {
-        const r = await fetch('/api/youtube');
-        if (!r.ok) return fail();
-        const { videos } = await r.json();
+        const yt = await window.dmGet('/api/youtube');
+        if (!yt) return fail();
+        const { videos } = yt;
         if (!videos?.length) return fail();
         const row = document.getElementById('yt-row');
         const fmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
@@ -1375,7 +1382,8 @@ if (!window.__dismeighErrors) {
       document.getElementById('gnights-hall-list').innerHTML = hall.slice(0, 2).map(h => `<li><span class="gnight-when">${esc(new Date(h.at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' }))} &middot; ${esc(h.game)}</span>
         ${h.winner ? `<b>&#127942; ${esc(h.winner)}</b>` : ''}${h.moment ? `<span class="gnight-moment">&ldquo;${esc(h.moment)}&rdquo;</span>` : ''}</li>`).join('');
     }
-    const load = () => fetch('/api/gamenights', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d) { nights = d.nights || []; hall = d.hall || []; draw(); } }).catch(() => {});
+    let loaded = false;
+    const load = () => window.dmGet('/api/gamenights', { cache: 'no-store', fresh: loaded }).then(d => { loaded = true; if (d) { nights = d.nights || []; hall = d.hall || []; draw(); } }).catch(() => {});
     async function send(method, body) {
       msg.textContent = '';
       try {
@@ -1428,12 +1436,13 @@ if (!window.__dismeighErrors) {
     if (!since) { since = last?.t || 0; try { sessionStorage.setItem('dm-since', String(since)); } catch {} }
     const seenNights = new Set(last?.nights || []);
     const save = nights => { try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), nights: nights.slice(-40) })); } catch {} };
-    const getJ = u => fetch(u).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const getJ = u => window.dmGet(u, { cache: 'no-store' }).then(d => d || {});
+    // First visit: just remember it (only the game nights are needed for that). Back within 6 hours: same visit,
+    // nothing new to show and nothing to fetch (the clock isn't reset).
+    if (!since) { if (!last) getJ('/api/gamenights').then(gn => save((gn.nights || []).map(n => n.id))); return; }
+    if (Date.now() - since < 6 * HOUR) return;
     Promise.all([getJ('/api/ask'), getJ('/api/gamenights'), getJ('/api/content/updates'), getJ('/api/log'), getJ('/api/youtube')]).then(([ask, gn, up, log, yt]) => {
       const nightIds = (gn.nights || []).map(n => n.id);
-      // First visit: just remember it. Back within 6 hours: same visit, nothing new to show (and the clock isn't reset)
-      if (!since) { if (!last) save(nightIds); return; }
-      if (Date.now() - since < 6 * HOUR) return;
       const after = t => { const ms = typeof t === 'number' ? t : Date.parse(t); return ms > since; };
       const items = [];
       const answers = (ask.answers || []).filter(a => after(a.at));

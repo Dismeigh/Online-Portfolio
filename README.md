@@ -85,6 +85,25 @@ There's no automatic first-visit tour: Pluto gives it when asked ("Show me aroun
   Read, Waiting on them, Replied, Resolved, Archived) and a private note per item (migration 40). Labels never send
   anything, and nothing here makes anything public.
 
+### Performance and cleanup (December 2026)
+
+Measured with `/tmp`-style Playwright runs against the local dev server (outside services blocked so runs are
+comparable; median of 3, uncompressed sizes from the browser's resource timing):
+
+| Page | Before | After |
+|---|---|---|
+| Home (desktop) | 56 requests, 5 duplicated; script 103 ms; main-thread tasks 702 ms | 50 requests, none duplicated; script 76 ms; tasks 409 ms |
+| Home (phone) | script 86 ms; tasks 441 ms | script 53 ms; tasks 372 ms |
+| The Signal (desktop) | layout shift 0.476 (the footer jumped when posts loaded) | 0.002 |
+| Ship map | 18 requests (What's new fetched twice); layout shift 0.037 | 17 requests; 0 |
+
+What changed: `dmGet` (app.js, home.js, log.js) gives each address one request per page view; "Since you were
+last here" only fetches when it has something to show; lists that load later hold their space; 51 CSS selectors for
+removed features were deleted (old homepage Shelf, wallpapers, extras grid, old Hall of Fame layout and others).
+Checked and kept: every API endpoint has a caller (the dashboard builds some names in code); every media file is
+referenced. Not done: converting the fonts to .woff2 (needs a compression library this environment can't install;
+`fonttools` with `brotli` can do it: `pyftsubset` or `fontTools.ttLib` with `flavor='woff2'`).
+
 ### Navigation
 
 The top bar, its dropdowns and the footer come from one list in `scripts/nav.mjs` (with `DESC`: the short plain-language line under themed names in the dropdowns, like "The Signal: Latest news & updates"): six sections (Watch, About,

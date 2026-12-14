@@ -1,3 +1,10 @@
+// dmGet: one fetch per address per page view, shared by every script that asks (same code in app.js, home.js and
+// log.js; whichever loads first defines it). Each caller gets its own copy. { fresh: true } asks the server again.
+window.dmGet = window.dmGet || ((url, { fresh = false, cache } = {}) => {
+  const memo = window.dmGet.memo || (window.dmGet.memo = new Map());
+  if (fresh || !memo.has(url)) memo.set(url, fetch(url, cache ? { cache } : undefined).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return memo.get(url).then(d => (d == null ? null : typeof structuredClone === 'function' ? structuredClone(d) : JSON.parse(JSON.stringify(d))));
+});
 // Ship's Log guestbook: full page on Crew mail (/mail/) and the latest few on the home page.
 (() => {
   const fmt = iso => {
@@ -84,7 +91,8 @@
     });
     return bar;
   }
-  const load = () => fetch('/api/log', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { if (d.birthday) document.dispatchEvent(new Event('dismeigh:birthday')); return d.entries || []; });
+  let loadedOnce = false;
+  const load = () => window.dmGet('/api/log', { cache: 'no-store', fresh: loadedOnce }).then(d => { loadedOnce = true; if (!d) throw 0; if (d.birthday) document.dispatchEvent(new Event('dismeigh:birthday')); return d.entries || []; });
 
   // Home page: newest three
   const mini = document.getElementById('log-mini');

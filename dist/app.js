@@ -24,6 +24,13 @@ if (!window.__dismeighErrors) {
     report(`Security policy blocked ${String(e.effectiveDirective || e.violatedDirective).split(' ')[0]} from ${from}`, location.href, e.lineNumber || 0);
   });
 }
+// dmGet: one fetch per address per page view, shared by every script that asks (same code in app.js, home.js and
+// log.js; whichever loads first defines it). Each caller gets its own copy. { fresh: true } asks the server again.
+window.dmGet = window.dmGet || ((url, { fresh = false, cache } = {}) => {
+  const memo = window.dmGet.memo || (window.dmGet.memo = new Map());
+  if (fresh || !memo.has(url)) memo.set(url, fetch(url, cache ? { cache } : undefined).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  return memo.get(url).then(d => (d == null ? null : typeof structuredClone === 'function' ? structuredClone(d) : JSON.parse(JSON.stringify(d))));
+});
 // Shared behavior for the site's public forms (quote, collab, sponsorship, Ask the Captain, recommendations, letters,
 // suggestions, feedback, the Ship's Log...). Each form keeps its own fields and wording; this only makes them behave
 // the same: the button is locked while sending (no double submits), "Sent" only appears when the server accepted it,
@@ -1024,7 +1031,7 @@ window.dmSubmit = async ({ btn, msg, url, data, ok, fail = 'Couldn’t send that
     window.dismeighNewSeen = () => show('');
     let cached = null; try { cached = JSON.parse(sessionStorage.getItem('dm-new-latest') || 'null'); } catch {}
     if (cached && Date.now() - cached.at < 30 * 60000) return show(cached.date);
-    fetch('/api/content/updates').then(r => (r.ok ? r.json() : null)).then(d => {
+    window.dmGet('/api/content/updates').then(d => {
       const date = d?.updates?.[0]?.date || '';
       try { sessionStorage.setItem('dm-new-latest', JSON.stringify({ date, at: Date.now() })); } catch {}
       show(date);
@@ -1504,12 +1511,12 @@ try { localStorage.removeItem('dismeigh-lang'); } catch {}
     }
     if (document.title !== t) document.title = t;
   };
-  const load = () => fetch('/api/schedule').then(r => (r.ok ? r.json() : {})).then(d => {
+  const load = (fresh = false) => window.dmGet('/api/schedule', { cache: 'no-store', fresh }).then(d => {
     const n = d && d.next, at = n && !n.allDay ? Date.parse(n.start) : NaN;
     start = Number.isFinite(at) ? at : 0; draw();
   }).catch(() => {});
   addEventListener('dismeigh:live', e => { live = !!e.detail; draw(); });
-  load(); setInterval(load, 15 * 60000);
+  load(); setInterval(() => load(true), 15 * 60000);
   tick = setInterval(draw, 30000);
 })();
 
