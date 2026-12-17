@@ -10,6 +10,7 @@ import { maybeTaxReminder } from '../../lib/tax.js';
 import { maybeInvoiceNudge, maybeSupportNudge } from '../../lib/nudges.js';
 import { maybeRunScheduled } from '../../lib/scheduled.js';
 import { maybeBriefing } from '../../lib/briefing.js';
+import { maybeStashAlert } from '../../lib/stash.js';
 import { noteHit } from '../../lib/spike.js';
 export async function onRequestPost({ request, env, waitUntil }) {
   if (!env.ARCADE || !sameOrigin(request)) return new Response(null, { status: 204 });
@@ -19,7 +20,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
     await statsTables(env.ARCADE); const path = await countView(env.ARCADE, p);
     const source = r ? await countSource(env.ARCADE, r) : null;
     await noteHit(env, path, source);  // "something's happening" spike alerts (lib/spike.js)
-    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env), maybeAutoBackup(env, new URL(request.url).origin), maybeFlushHeld(env), maybeTaxReminder(env), maybeInvoiceNudge(env), maybeSupportNudge(env), maybeRunScheduled(env), maybeBriefing(env)]);
+    const recap = Promise.all([maybeWeeklyRecap(env, siteStats), maybeMonthlyReport(env), maybeHealthCheck(env), maybeAutoAlert(env), maybeAutoBackup(env, new URL(request.url).origin), maybeFlushHeld(env), maybeTaxReminder(env), maybeInvoiceNudge(env), maybeSupportNudge(env), maybeRunScheduled(env), maybeBriefing(env), maybeStashAlert(env)]);
     if (waitUntil) waitUntil(recap); else await recap;
   } catch {}
   return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });

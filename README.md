@@ -48,6 +48,10 @@ is kept, capped at 150 a day. The page ships no inline code (every handler is re
 Content Security Policy applies unchanged. It can be added to a phone's Home Screen as its own app (own manifest).
 Tests: `tests/stash.test.mjs`.
 
+- **Income from the dashboard:** `GET /api/admin/stash?income=YYYY-MM-DD` lists Ko-fi tips and client/care-plan payments since that day; the phone files them as encrypted income (ids `kofi_*` / `pay_*`, never twice), sorted into side hustles. Starts from the day it's turned on unless you ask for the last 30 days.
+- **Bank (Chime):** SpotMe limit draws a floor on the forecast and the bank card; MyPay advances are logged with the instant fee (3%, $2–$5) and paid back automatically from the next paycheck.
+- **Overdraft guardian:** the phone sends only alert times and a level (`{action:'alerts'}`, stored as `stash:alerts`, not backed up); `maybeStashAlert` on a page visit sends push kind `stash` with the generic text "Stash needs a look". No amounts leave the phone.
+
 ### Under the Hood (/under-the-hood/)
 
 "Building Dismeigh" case file plus two free tools in `dist/hood.js`: the Discord server builder and the theme

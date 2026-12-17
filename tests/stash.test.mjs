@@ -90,3 +90,45 @@ test('the Stash page ships no inline code and keeps the strict security policy',
   const js = await (await fetch(S.url + '/dashboard/stash/app.js')).text();
   assert.doesNotMatch(js, /\beval\(|new Function\(|\.innerHTML\s*=\s*[^;]*\b(location|document\.cookie)\b/);
 });
+
+test('income from the dashboard: owner only, Ko-fi and client payments since the chosen day', async () => {
+  assert.equal((await S.visitor().get('/api/admin/stash?income=2026-01-01')).status, 401);
+  const db = S.rawDb, now = Date.now();
+  await db.prepare('INSERT INTO kofi_payments (message_id, type, amount_cents, currency, at) VALUES (?, ?, ?, ?, ?)').bind('abc-123<x>', 'Donation', 500, 'USD', now).run();
+  await db.prepare('INSERT INTO kofi_payments (message_id, type, amount_cents, currency, at) VALUES (?, ?, ?, ?, ?)').bind('old-1', 'Donation', 900, 'USD', now - 90 * 864e5).run();
+  const job = await db.prepare("INSERT INTO jobs (at, updated, client, service, stage) VALUES (?, ?, 'Test Client', 'Discord server', 'paid')").bind(now, now).run();
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now);
+  await db.prepare("INSERT INTO payments (day, job_id, amount_cents, method, note) VALUES (?, ?, 15000, 'cashapp', '')").bind(day, job.meta.last_row_id).run();
+  const since = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(now - 30 * 864e5);
+  const r = await A.get('/api/admin/stash?income=' + since);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('Cache-Control') || '', /no-store/);
+  const ids = r.json.events.map(e => e.id);
+  assert.ok(ids.includes('kofi_abc-123x'), ids.join());           // ids are made safe for item names
+  assert.ok(!ids.includes('kofi_old-1'), 'older than the chosen day');
+  const pay = r.json.events.find(e => e.src === 'client');
+  assert.equal(pay.cents, 15000); assert.equal(pay.service, 'Discord server');
+  assert.ok(ids.every(id => /^[A-Za-z0-9_-]{1,64}$/.test(id)));
+  assert.deepEqual(r.json.services, ['Discord server']);
+});
+
+test('overdraft guardian: only times are stored, one generic alert goes out once', async () => {
+  const soon = Date.now() + 864e5;
+  for (const alerts of [
+    [{ at: soon, lvl: 'neg', amount: -4500 }].map(({ amount, ...a }) => ({ ...a, lvl: 'bad' })),  // unknown level
+    [{ at: Date.now() + 200 * 864e5, lvl: 'neg' }],                                               // too far out
+    Array.from({ length: 7 }, () => ({ at: soon, lvl: 'neg' })),                                  // too many
+    'neg',
+  ]) assert.equal((await A.post('/api/admin/stash', { action: 'alerts', alerts })).status, 400, JSON.stringify(alerts));
+  assert.equal((await A.post('/api/admin/stash', { action: 'alerts', alerts: [{ at: soon, lvl: 'neg', amount: -4500, note: 'rent' }] })).status, 200);
+  const saved = (await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'stash:alerts'").first()).value;
+  assert.deepEqual(JSON.parse(saved), [{ at: soon, lvl: 'neg' }], 'nothing but the time and level');
+  const { maybeStashAlert } = await import('../lib/stash.js');
+  await maybeStashAlert(S.env, soon - 1000);
+  assert.equal(JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'stash:alerts'").first()).value).length, 1, 'not before its time');
+  await maybeStashAlert(S.env, soon + 1000);
+  assert.equal((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'stash:alerts'").first()).value, '[]', 'sent, then cleared');
+  const { KINDS } = await import('../lib/push.js');
+  assert.ok(KINDS.includes('stash'));
+  assert.equal((await S.visitor().post('/api/admin/stash', { action: 'alerts', alerts: [] })).status, 401);
+});

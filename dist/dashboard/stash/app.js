@@ -13,11 +13,11 @@ const EXP=[
   {id:'food',n:'Eating out',e:'🍔'},{id:'groceries',n:'Groceries',e:'🛒'},{id:'gas',n:'Gas',e:'⛽'},{id:'car',n:'Car',e:'🚗'},
   {id:'bills',n:'Bills',e:'💡'},{id:'rent',n:'Rent',e:'🏠'},{id:'subs',n:'Subscriptions',e:'📺'},{id:'games',n:'Games',e:'🎮'},
   {id:'fun',n:'Fun',e:'🎉'},{id:'shopping',n:'Shopping',e:'🛍️'},{id:'health',n:'Health',e:'🩺'},{id:'pets',n:'Pets',e:'🐾'},
-  {id:'tech',n:'Gear & tech',e:'🎧'},{id:'mods',n:'Car mods',e:'🔧'},{id:'gifts',n:'Gifts',e:'🎁'},{id:'travel',n:'Travel',e:'✈️'},{id:'other',n:'Other',e:'📦'}
+  {id:'tech',n:'Gear & tech',e:'🎧'},{id:'mods',n:'Car mods',e:'🔧'},{id:'gifts',n:'Gifts',e:'🎁'},{id:'travel',n:'Travel',e:'✈️'},{id:'fees',n:'Bank fees',e:'🏦'},{id:'mypay_out',n:'MyPay payback',e:'↩️'},{id:'other',n:'Other',e:'📦'}
 ];
 const INC=[
   {id:'pay',n:'Paycheck',e:'💼'},{id:'stream',n:'Streaming',e:'📡'},{id:'commission',n:'Commissions',e:'🎨'},{id:'freelance',n:'Freelance',e:'💻'},
-  {id:'gift_in',n:'Gifts',e:'🎁'},{id:'refund',n:'Refunds',e:'↩️'},{id:'sale',n:'Sold stuff',e:'🏷️'},{id:'other_in',n:'Other',e:'💰'}
+  {id:'gift_in',n:'Gifts',e:'🎁'},{id:'refund',n:'Refunds',e:'↩️'},{id:'sale',n:'Sold stuff',e:'🏷️'},{id:'mypay',n:'MyPay advance',e:'⏩'},{id:'other_in',n:'Other',e:'💰'}
 ];
 const SAVE={id:'savings',n:'To goal',e:'🎯'};
 const GOAL_E=['🎯','🚗','🏠','✈️','🎮','💻','🎧','🛡️','🎓','💍','🐱','📈'];
@@ -137,6 +137,7 @@ async function afterUnlock(items){
   encStore();await decryptInto(items||await loadAll());
   ready=true;recurFresh=true;lastLv=null;hideGate();autopost();render();armLock();
   AI=AIOK?AI_ADAPTER:null;render();
+  setTimeout(()=>pullIncome(false),1200);
 }
 /* ---------- lock screen ---------- */
 function gateEl(){return document.getElementById('gate')}
@@ -473,7 +474,7 @@ function delPart(gid,pid){const g=Object.assign({},S.goals[gid]);g.parts=(g.part
 /* ---------- forecast ---------- */
 function dailyAvg(){
   const from=isoOf(new Date(Date.now()-30*864e5));
-  return sum(Object.values(S.tx).filter(t=>t.type==='out'&&!t.recurId&&t.cat!=='savings'&&t.date>=from&&t.date<=todayISO()))/30;
+  return sum(Object.values(S.tx).filter(t=>t.type==='out'&&!t.recurId&&t.cat!=='savings'&&t.cat!=='mypay_out'&&!t.auto&&t.date>=from&&t.date<=todayISO()))/30;
 }
 function forecast(days=60,extra=0){
   const b=S.settings.balance;if(!b||typeof b.amount!=='number')return null;
@@ -481,7 +482,7 @@ function forecast(days=60,extra=0){
   Object.values(S.tx).forEach(t=>{if((t.created||0)>(b.setAt||0)&&t.date<=todayISO())start+=t.type==='in'?t.amount:-t.amount});
   start-=extra;
   const avg=S.settings.fcEveryday===false?0:dailyAvg();
-  const pts=[],events=[];let bal=start;const d0=new Date();d0.setHours(12,0,0,0);
+  const pts=[],events=[];let bal=start,owed=myPayOwed();const d0=new Date();d0.setHours(12,0,0,0);
   const shiftPay=payJobs().length>0;const end=new Date(d0);end.setDate(end.getDate()+days);
   const pdays={};if(shiftPay)upcomingPaydays(todayISO(),isoOf(end)).forEach(p=>{if(p.date>todayISO()&&p.net>0&&!paidAlready(p))(pdays[p.date]=pdays[p.date]||[]).push(p)});
   for(let i=0;i<=days;i++){
@@ -490,13 +491,14 @@ function forecast(days=60,extra=0){
       Object.values(S.recur).forEach(r=>{if(!r.start||r.start>m)return;if(Math.min(r.day,daysIn(m))!==day)return;if((r.last||'')>=m||S.tx['r_'+r.id+'_'+m])return;if(shiftPay&&r.type==='in'&&r.cat==='pay')return;
         bal+=r.type==='in'?r.amount:-r.amount;events.push({i,iso,name:r.name,amt:r.type==='in'?r.amount:-r.amount})});
       (pdays[iso]||[]).forEach(p=>{bal+=p.net;events.push({i,iso,name:p.job.name+' payday',amt:p.net,est:true})});
+      if(owed>0&&events.some(e=>e.i===i&&e.amt>0)){bal-=owed;events.push({i,iso,name:'MyPay payback',amt:-owed});owed=0}
       bal-=avg;
     }
     pts.push({i,iso,bal});
   }
   const low=pts.reduce((a,p)=>p.bal<a.bal?p:a,pts[0]);
-  const neg=pts.find(p=>p.bal<0);
-  return {start,pts,events,low,neg,avg,end:pts[pts.length-1].bal};
+  const neg=pts.find(p=>p.bal<0);const lim=spotMe();const decline=lim?pts.find(p=>p.bal<-lim):neg;
+  return {start,pts,events,low,neg,decline,lim,avg,end:pts[pts.length-1].bal};
 }
 function fcChart(f,h=120){
   const W=340,P=6,vals=f.pts.map(p=>p.bal),mx=Math.max(0,...vals),mn=Math.min(0,...vals),rg=(mx-mn)||1;
@@ -505,7 +507,7 @@ function fcChart(f,h=120){
   const area=line+` L${x(f.pts.length-1).toFixed(1)} ${y(mn).toFixed(1)} L${x(0)} ${y(mn).toFixed(1)} Z`;
   const col=f.neg?'var(--out)':'var(--acc)';
   return `<svg viewBox="0 0 ${W} ${h}" style="width:100%;height:${h}px;display:block" preserveAspectRatio="none" role="img" aria-label="Balance forecast">
-    <path d="${area}" fill="${col}" opacity=".12"/>${mn<0?`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--out)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`:''}
+    <path d="${area}" fill="${col}" opacity=".12"/>${f.lim&&mn<-f.lim?`<line x1="0" x2="${W}" y1="${y(-f.lim)}" y2="${y(-f.lim)}" stroke="var(--warn)" stroke-dasharray="2 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`:''}${mn<0?`<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--out)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`:''}
     <path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
     <circle cx="${x(f.low.i)}" cy="${y(f.low.bal)}" r="4" fill="${f.low.bal<0?'var(--out)':'var(--warn)'}"/></svg>`;
 }
@@ -513,35 +515,138 @@ function fcCard(){
   const f=forecast();
   if(!f)return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){openBalance()})}"><div class="row"><div class="emo">🔮</div><div class="grow"><div class="t1">See the next 60 days</div><div class="t2">Enter your balance to forecast it</div></div><div style="color:var(--acc)">›</div></div></button>`;
   const lowEv=f.events.filter(e=>e.i<=f.low.i&&e.amt<0).pop();
-  const msg=f.neg?`<span class="out">⚠️ Goes below zero ${esc(dayLabel(f.neg.iso))}</span>`:
+  const msg=f.decline&&f.lim?`<span class="out">⛔ Goes past your $${(f.lim/100).toFixed(0)} SpotMe limit ${esc(dayLabel(f.decline.iso))} — purchases would start getting declined</span>`:f.neg?`<span class="out">⚠️ Goes below zero ${esc(dayLabel(f.neg.iso))}</span>${f.lim?` <span class="t2">· SpotMe covers you to −$${(f.lim/100).toFixed(0)}, paid back from your next deposit</span>`:''}`:
     `Lowest point: <b>${money(Math.round(f.low.bal))}</b> ${f.low.i?'on '+esc(dayLabel(f.low.iso)):'today'}${lowEv&&f.low.i?' after '+esc(lowEv.name):''}`;
   return `<div class="sec-h"><h2>Next 60 days</h2><button data-on="${H(function(event){openBalance()})}">Balance</button></div>
   <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><div><div class="label">Now</div><div class="amt" style="font-size:20px">${money(Math.round(f.start))}</div></div><div style="text-align:right"><div class="label">In 60 days</div><div class="amt ${f.end<0?'out':''}" style="font-size:20px">${money(Math.round(f.end))}</div></div></div>
   ${fcChart(f)}<div class="t2" style="white-space:normal;margin-top:10px;color:var(--text)">${msg}</div>
-  <div class="t2" style="white-space:normal;margin-top:4px">Includes your recurring bills${payJobs().length?', paychecks estimated from your scheduled shifts':' and paychecks'}${f.avg?` and about ${money(Math.round(f.avg))}/day of everyday spending`:''}.</div></div>`;
+  <div class="t2" style="white-space:normal;margin-top:4px">Includes${myPayOwed()?` your MyPay payback (${money(myPayOwed())}),`:''} your recurring bills${payJobs().length?', paychecks estimated from your scheduled shifts':' and paychecks'}${f.avg?` and about ${money(Math.round(f.avg))}/day of everyday spending`:''}.</div></div>`;
 }
+/* ---------- bank: Chime SpotMe + MyPay ---------- */
+function bankCfg(){return Object.assign({name:'',spotme:0,mypay:false,guardian:true},S.settings.bank||{})}
+function spotMe(){const b=bankCfg();return b.spotme>0?b.spotme:0}
+const myPayFee=c=>Math.min(500,Math.max(200,Math.round(c*0.03)));  // Chime instant fee: 3%, $2 min, $5 max
+function openAdvances(){return Object.values(S.tx).filter(t=>t.type==='in'&&t.cat==='mypay'&&!t.repaid)}
+function myPayOwed(){return openAdvances().reduce((a,t)=>a+t.amount+(t.fee||0),0)}
+function repayMyPay(){
+  const adv=openAdvances();if(!adv.length)return;
+  const pays=Object.values(S.tx).filter(t=>t.type==='in'&&(t.cat==='pay'||t.payJob)&&t.date<=todayISO());
+  adv.forEach(a=>{
+    const p=pays.find(x=>(x.date>a.date||(x.date===a.date&&(x.created||0)>(a.created||0))));if(!p)return;
+    store.setTx(Object.assign({},a,{repaid:p.date}));
+    store.setTx({id:'myp_'+a.id.slice(0,40),type:'out',cat:'mypay_out',amount:a.amount,note:'MyPay payback',date:p.date,created:Date.now(),auto:true});
+    if(a.fee)store.setTx({id:'myf_'+a.id.slice(0,40),type:'out',cat:'fees',amount:a.fee,note:'MyPay instant fee',date:p.date,created:Date.now(),auto:true});
+    toast('MyPay '+money(a.amount+(a.fee||0))+' paid back from your '+dayLabel(p.date)+' deposit');
+  });
+}
+let MPFAST=false;
+function openMyPay(){
+  MPFAST=false;
+  openSheet(`<h3>⏩ MyPay advance</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">Log an advance you took in the Chime app. Stash adds it to your balance now and takes it back out of your next paycheck, the way Chime does.</p>
+  <input id="mpAmt" class="amt-in in" inputmode="decimal" placeholder="${esc(S.settings.currency||'$')}0">
+  <div class="seg"><button type="button" id="mpSlow" class="on i">Within 24 hrs · free</button><button type="button" id="mpFast">Instant · fee</button></div>
+  <p class="t2" id="mpNote" style="white-space:normal;margin:-4px 2px 14px">No fee. Comes out of your next paycheck.</p>
+  <button class="btn" id="mpSave">Log advance</button>`);
+  const $=id=>document.getElementById(id);
+  const upd=()=>{const c=toCents($('mpAmt').value);$('mpSlow').className=MPFAST?'':'on i';$('mpFast').className=MPFAST?'on o':'';
+    $('mpNote').textContent=MPFAST?`Instant fee about ${money(myPayFee(c||0))} (3%, $2–$5). You’ll pay back ${c?money(c+myPayFee(c)):'it plus the fee'} from your next paycheck.`:`No fee. You’ll pay back ${c?money(c):'it'} from your next paycheck.`};
+  $('mpSlow').onclick=()=>{MPFAST=false;upd()};$('mpFast').onclick=()=>{MPFAST=true;upd()};$('mpAmt').oninput=upd;
+  $('mpSave').onclick=()=>{const c=toCents($('mpAmt').value);if(c<=0){toast('Enter the amount');return}if(c>50000){toast('MyPay advances go up to $500');return}
+    store.setTx({id:uid(),type:'in',cat:'mypay',amount:c,fee:MPFAST?myPayFee(c):0,note:'MyPay advance'+(MPFAST?' (instant)':''),date:todayISO(),created:Date.now()});
+    closeSheet();render();toast('MyPay logged — '+money(c+(MPFAST?myPayFee(c):0))+' comes out of your next paycheck')};
+}
+
+/* ---------- overdraft guardian: only alert TIMES go to the server ---------- */
+let lastAlerts=null,guardT=null;
+function planAlerts(){
+  if(!DK||!bankCfg().guardian)return [];const f=forecast(45);if(!f)return [];
+  const at=(iso,daysBefore)=>{const d=new Date(iso+'T09:00:00');d.setDate(d.getDate()-daysBefore);return Math.max(Date.now()+60000,d.getTime())};
+  const out=[];
+  if(f.neg&&f.neg.i>0)out.push({at:at(f.neg.iso,2),lvl:'neg'});
+  if(f.lim&&f.decline&&f.decline.i>0&&(!f.neg||f.decline.iso!==f.neg.iso))out.push({at:at(f.decline.iso,3),lvl:'decline'});
+  return out.sort((a,b)=>a.at-b.at).slice(0,6);
+}
+function syncGuardian(){
+  clearTimeout(guardT);guardT=setTimeout(async()=>{
+    if(!DK)return;const list=planAlerts();const key=JSON.stringify(list.map(a=>[Math.round(a.at/3600000),a.lvl]));
+    if(key===lastAlerts)return;
+    try{await api('POST',{action:'alerts',alerts:list});lastAlerts=key}catch(e){}
+  },4000);
+}
+
+/* ---------- income from the dashboard (Ko-fi, client payments) ---------- */
+function incCfg(){return Object.assign({on:true,since:'',map:{},seen:[]},S.settings.incomeImport||{})}
+function saveIncCfg(c){store.setSettings(Object.assign({},S.settings,{incomeImport:c}))}
+let lastIncome=null,incChecking=false;
+async function pullIncome(manual){
+  if(!DK||incChecking)return;let c=incCfg();if(!c.on&&!manual)return;
+  if(!c.since){c=Object.assign({},c,{since:todayISO()});saveIncCfg(c)}
+  incChecking=true;
+  try{
+    const r=await api('GET',null,API+'?income='+encodeURIComponent(c.since));lastIncome=r;
+    const seen=new Set(c.seen||[]);let n=0,total=0;
+    for(const e of (r.events||[])){
+      if(!okKey(e.id)||seen.has(e.id)||S.tx[e.id]||!(e.cents>0)||!isoOK(e.date))continue;
+      if(e.currency&&e.currency!=='USD'&&(S.settings.currency||'$')==='$')continue;
+      const hid=e.src==='kofi'?c.map.kofi:(c.map['svc:'+e.service]||c.map.client);
+      const cat=e.src==='kofi'?'stream':'freelance';
+      store.setTx({id:e.id,type:'in',cat,amount:e.cents,note:String(e.label||'').slice(0,60),date:e.date,created:Date.now(),src:'dashboard',hustleId:hustles().some(h=>h.id===hid)?hid:undefined});
+      seen.add(e.id);n++;total+=e.cents;
+    }
+    if(n){saveIncCfg(Object.assign({},incCfg(),{seen:[...seen].slice(-1500)}));render();toast(`💸 ${n} payment${n>1?'s':''} from your dashboard added (${money(total)})`)}
+    else if(manual)toast('Nothing new from your dashboard');
+  }catch(e){if(manual)toast(e.message||'Couldn’t check')}
+  finally{incChecking=false}
+}
+function openIncomeSettings(){
+  const c=incCfg();const hs=hustles();const svc=(lastIncome&&lastIncome.services)||[];
+  const sel=(key,label)=>`<div class="field"><label>${esc(label)}</label><select data-map="${esc(key)}"><option value="">No side hustle</option>${hs.map(h=>`<option value="${esc(h.id)}" ${c.map[key]===h.id?'selected':''}>${esc(h.emoji+' '+h.name)}</option>`).join('')}</select></div>`;
+  openSheet(`<h3>💸 Income from your dashboard</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">Ko-fi tips and client payments you mark paid in the dashboard land in Stash on their own, each time you open it. They’re encrypted here like everything else.</p>
+  <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Bring them in automatically</div><div class="t2">${c.since?'Payments from '+esc(dayLabel(c.since))+' on':'Starts today'}</div></div><input id="icOn" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${c.on?'checked':''}></label>
+  ${hs.length?`<div class="label" style="margin:6px 2px 8px">Which side hustle gets them</div>${sel('kofi','Ko-fi tips')}${sel('client','Client payments')}${svc.map(x=>sel('svc:'+x,'Client work: '+x)).join('')}`:`<p class="t2" style="white-space:normal">Add your side hustles (Plan → Side hustles) to sort these into them.</p>`}
+  <button class="btn" id="icSave">Save</button>
+  <div class="btns"><button class="btn ghost" id="icNow">Check now</button><button class="btn ghost" id="ic30">Also bring in last 30 days</button></div>
+  <p class="t2" style="white-space:normal;margin:10px 2px 0">Already typed some of these in yourself? Skip “last 30 days” so nothing’s counted twice.</p>`);
+  const $=id=>document.getElementById(id);
+  const collect=()=>{const m=Object.assign({},incCfg().map);document.querySelectorAll('[data-map]').forEach(x=>{m[x.getAttribute('data-map')]=x.value});return Object.assign({},incCfg(),{on:$('icOn').checked,map:m})};
+  $('icSave').onclick=()=>{saveIncCfg(collect());closeSheet();toast('Saved');pullIncome(false)};
+  $('icNow').onclick=()=>{saveIncCfg(collect());pullIncome(true)};
+  $('ic30').onclick=()=>{const d=new Date();d.setDate(d.getDate()-30);saveIncCfg(Object.assign(collect(),{since:isoOf(d)}));pullIncome(true);closeSheet()};
+}
+
 function balNow(){
   const b=S.settings.balance;if(!b||typeof b.amount!=='number')return null;let v=b.amount;
   Object.values(S.tx).forEach(t=>{if((t.created||0)>(b.setAt||0)&&t.date<=todayISO())v+=t.type==='in'?t.amount:-t.amount});
   return v;
 }
 function bankCard(){
-  const v=balNow();const b=S.settings.balance;
+  const v=balNow();const b=S.settings.balance;const cfg=bankCfg();const lim=spotMe();const owed=myPayOwed();
   if(v==null)return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(){openBalance()})}"><div class="row"><div class="emo">🏦</div><div class="grow"><div class="t1">Add your bank balance</div><div class="t2">What’s in your account (negative is OK)</div></div><div style="color:var(--acc)">›</div></div></button>`;
-  const neg=v<0;const ago=Math.floor((Date.now()-(b.setAt||0))/864e5);
-  return `<button class="card${neg?' flag':''}" style="width:100%;text-align:left${neg?';border-color:var(--out);background:rgba(232,103,79,.08)':''}" data-on="${H(function(){openBalance()})}">
-    <div class="row" style="justify-content:space-between"><div class="label">🏦 ${neg?'Overdrawn':'In the bank'}</div><div class="t2" style="color:var(--acc)">Update ›</div></div>
+  const neg=v<0;const ago=Math.floor((Date.now()-(b.setAt||0))/864e5);const past=lim&&-v>lim;
+  const f=forecast(45);const ahead=f&&(f.decline&&f.lim?{t:`⛔ Forecast passes your SpotMe limit ${dayLabel(f.decline.iso)}`,c:'out'}:f.neg&&f.neg.i>0?{t:`⚠️ Forecast dips below zero ${dayLabel(f.neg.iso)}`,c:'warn'}:null);
+  return `<div class="card" style="${neg?'border-color:var(--out);background:rgba(232,103,79,.08)':''}">
+    <div class="row" style="justify-content:space-between"><div class="label">🏦 ${esc(cfg.name||'Bank')} · ${neg?(lim?'SpotMe covering':'Overdrawn'):'In the bank'}</div><button class="t2" style="color:var(--acc)" data-on="${H(function(){openBalance()})}">Update ›</button></div>
     <div class="big ${neg?'out':''}" style="font-size:34px;margin:4px 0 2px">${neg?'−':''}${money(Math.abs(v))}</div>
-    <div class="t2" style="white-space:normal">${neg?`You’re ${money(-v)} below zero. Next money in brings it back up.`:'Includes what you’ve logged since you last updated it.'}${ago>=14?` <span style="color:var(--warn)">Last updated ${ago} days ago — worth checking your bank.</span>`:''}</div></button>`;
+    ${neg&&lim?`<div class="meter" style="height:8px;margin:6px 0 4px"><i class="over" style="width:${Math.min(100,-v/lim*100)}%"></i></div><div class="t2" style="white-space:normal">${past?`<span class="out">Past your ${money(lim)} SpotMe limit — purchases may be declined.</span>`:`${money(lim+v)} left of your ${money(lim)} SpotMe before purchases get declined. Your next deposit pays it back.`}</div>`
+      :`<div class="t2" style="white-space:normal">${neg?`You’re ${money(-v)} below zero. Next money in brings it back up.`:'Includes what you’ve logged since you last updated it.'}</div>`}
+    ${owed?`<div class="t2" style="white-space:normal;margin-top:6px;color:var(--text)">⏩ MyPay owed: <b>${money(owed)}</b> — comes out of your next paycheck.</div>`:''}
+    ${ahead?`<div class="t2" style="white-space:normal;margin-top:6px;color:var(--${ahead.c})">${esc(ahead.t)}${cfg.guardian?' · 🛡️ you’ll get a heads-up':''}</div>`:''}
+    ${ago>=14?`<div class="t2" style="color:var(--warn);margin-top:6px">Last updated ${ago} days ago — worth checking your bank.</div>`:''}
+    ${cfg.mypay?`<button class="btn ghost" style="margin-top:10px;padding:10px" data-on="${H(function(){openMyPay()})}">⏩ Took a MyPay advance</button>`:''}</div>`;
 }
 let BALNEG=false;
 function openBalance(){
   const b=S.settings.balance;const cur=balNow();BALNEG=cur!=null&&cur<0;
+  const cfgB=S.settings.bank?bankCfg():{name:'Chime',spotme:17500,mypay:true,guardian:true};
   openSheet(`<h3>🏦 Bank balance</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">What your bank app shows right now. Stash adds anything you log after this, so you only need to update it now and then.</p>
   <div class="seg"><button type="button" id="balPos" class="${BALNEG?'':'on i'}">In the black</button><button type="button" id="balNeg" class="${BALNEG?'on o':''}">Overdrawn (−)</button></div>
   <input id="balIn" class="amt-in ${BALNEG?'out':''}" inputmode="decimal" placeholder="${esc(S.settings.currency||'$')}0" value="${cur!=null?Math.abs(cur)/100:''}">
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Count everyday spending</div><div class="t2">In the 60-day forecast (your 30-day average)</div></div><input id="fcEv" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${S.settings.fcEveryday===false?'':'checked'}></label>
-  <button class="btn" id="balSave">Save balance</button>${b?`<div class="btns"><button class="btn danger" id="balDel">Remove balance</button></div>`:''}`);
+  <div class="card" style="margin-top:4px"><div class="label" style="margin-bottom:8px">Your bank</div>
+  <div class="two"><div class="field"><label>Bank</label><input id="bkName" maxlength="20" value="${esc(cfgB.name)}" placeholder="e.g. Chime"></div><div class="field"><label>SpotMe limit</label><input id="bkSpot" inputmode="decimal" value="${cfgB.spotme?cfgB.spotme/100:''}" placeholder="0 if none"></div></div>
+  <label class="row" style="padding:6px 0;display:flex"><div class="grow"><div class="t1">I use MyPay</div><div class="t2" style="white-space:normal">Log advances; Stash takes them out of your next paycheck</div></div><input id="bkMp" type="checkbox" style="width:22px;height:22px;flex:none;accent-color:var(--acc)" ${cfgB.mypay?'checked':''}></label>
+  <label class="row" style="padding:6px 0;display:flex"><div class="grow"><div class="t1">🛡️ Overdraft guardian</div><div class="t2" style="white-space:normal">A phone heads-up a few days before your forecast dips below zero or past your limit. The site only learns when to remind you — never amounts.</div></div><input id="bkG" type="checkbox" style="width:22px;height:22px;flex:none;accent-color:var(--acc)" ${cfgB.guardian?'checked':''}></label></div>
+  <button class="btn" id="balSave">Save</button>${b?`<div class="btns"><button class="btn danger" id="balDel">Remove balance</button></div>`:''}`);
   const $=id=>document.getElementById(id);
   const setNeg=n=>{BALNEG=n;$('balPos').className=n?'':'on i';$('balNeg').className=n?'on o':'';$('balIn').classList.toggle('out',n);const v=$('balIn').value;if(/^\s*-/.test(v))$('balIn').value=v.replace(/^\s*-\s*/,'')};
   $('balPos').onclick=()=>setNeg(false);$('balNeg').onclick=()=>setNeg(true);
@@ -554,7 +659,9 @@ function saveBalance(){
   if(!v.trim()||!/\d/.test(v)){toast('Enter your balance');return}
   const c=toCents(v)*((BALNEG||/^\s*-/.test(v))?-1:1);
   if(Math.abs(c)>1e11){toast('That number looks too big');return}
-  store.setSettings(Object.assign({},S.settings,{balance:{amount:c,setAt:Date.now()},fcEveryday:document.getElementById('fcEv').checked}));closeSheet();render();
+  const sp=toCents(document.getElementById('bkSpot').value);
+  const bank={name:document.getElementById('bkName').value.trim().slice(0,20),spotme:Math.min(100000,Math.max(0,sp)),mypay:document.getElementById('bkMp').checked,guardian:document.getElementById('bkG').checked};
+  store.setSettings(Object.assign({},S.settings,{balance:{amount:c,setAt:Date.now()},fcEveryday:document.getElementById('fcEv').checked,bank}));closeSheet();render();
   toast(c<0?`Saved: −${money(-c)} (overdrawn)`:`Saved: ${money(c)}`);
 }
 
@@ -869,7 +976,7 @@ function openHustles(){
     ${s.open.map(i=>`<div class="tx"><div class="emo">🧾</div><div class="grow"><div class="t1">${esc(i.client)}</div><div class="t2">${i.due?(i.due<todayISO()?'<span class="out">Overdue · </span>':'Due ')+esc(dayLabel(i.due)):'Sent'}</div></div><div class="amt" style="color:var(--warn)">${money(i.amount)}</div><button class="pill" style="flex:none;min-width:0;padding:8px 10px;margin-left:6px;color:var(--in);font-weight:700" data-on="${H(function(event){payInv(`${i.id}`)})}">Paid</button></div>`).join('')}
     <button class="btn ghost" style="margin-top:8px;padding:11px" data-on="${H(function(event){openInv(`${h.id}`)})}">+ Invoice</button></div>`).join('')}`
   :`<div class="card"><div class="empty" style="padding:14px"><span class="e">💼</span>Add each way you make money on the side — voice work, commissions, web and Discord jobs — and track what each earns, what clients owe and what to set aside for taxes.</div></div>`}
-  <button class="btn" data-on="${H(function(event){openHustleEdit()})}">+ Add a hustle</button>`);
+  <button class="btn" data-on="${H(function(event){openHustleEdit()})}">+ Add a hustle</button><div class="btns"><button class="btn ghost" data-on="${H(function(event){openIncomeSettings()})}">💸 Income from your dashboard</button></div>`);
 }
 function openHustleEdit(id){
   const h=id?hustles().find(x=>x.id===id):null;const E=['🎙️','🎨','💻','📡','🎮','🧰','📸','🎵'];draft={emoji:h?h.emoji:'💼'};
@@ -1463,6 +1570,7 @@ function ord(n){const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[
 let posting=false;
 function autopost(){
   if(!recurFresh||!store||posting)return;posting=true;
+  try{repayMyPay()}catch(e){}
   try{
     const now=new Date(),cur=ym(now),today=now.getDate();
     Object.values(S.recur).forEach(r=>{
@@ -1513,7 +1621,7 @@ function queueSummary(){
 
 /* ---------- render ---------- */
 function render(){
-  applyTheme();if(ready)levelTick();
+  applyTheme();if(ready){levelTick();syncGuardian()}
   if(ready)queueSummary();
   {const [y,mo]=V.month.split('-').map(Number);document.getElementById('mLabel').textContent=new Date(y,mo-1,1).toLocaleString(undefined,{month:'short',year:'numeric'})}
   document.getElementById('monthNav').style.visibility=(V.tab==='goals')?'hidden':'visible';
@@ -1526,8 +1634,8 @@ function render(){
 
 function totals(m){
   const t=monthTx(m);
-  const inc=sum(t.filter(x=>x.type==='in'));
-  const out=sum(t.filter(x=>x.type==='out'&&x.cat!=='savings'));
+  const inc=sum(t.filter(x=>x.type==='in'&&x.cat!=='mypay'));
+  const out=sum(t.filter(x=>x.type==='out'&&x.cat!=='savings'&&x.cat!=='mypay_out'));
   const sav=sum(t.filter(x=>x.cat==='savings'));
   return {t,inc,out,sav,left:inc-out-sav};
 }
