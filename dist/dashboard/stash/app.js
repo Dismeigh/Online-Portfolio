@@ -1231,6 +1231,7 @@ function openings(iso,items){
 function weekDays(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return isoOf(x)})}
 function weekSum(days){
   let hrs=0,pay=0,meets=0,open=0;days.forEach(d=>{const it=onDay(d);it.forEach(x=>{if(x.kind==='shift'){const h=(x.b-x.a)/60;hrs+=h;const j=jobs().find(j=>j.id===x.jobId);if(j&&j.rate)pay+=h*j.rate}else meets++});if(d>=todayISO())openings(d,it).forEach(o=>open+=(o[1]-o[0])/60)});
+  if(days.length===7)pay=Math.max(pay,jobs().reduce((a,j)=>a+(j.rate?(j.guar??40)*j.rate:0),0));
   return {hrs,pay,meets,open};
 }
 let swapBack=false;
@@ -1262,7 +1263,7 @@ function openSchedSettings(){
   <button class="btn" style="margin-top:12px" data-on="${H(function(event){store.setSettings(Object.assign({},S.settings,{workWindow:{from:document.getElementById('wF').value||'09:00',to:document.getElementById('wT').value||'21:00'}}));openSched()})}">Save & back</button>`);
 }
 function addJob(){const n=document.getElementById('jName').value.trim();if(!n){toast('Name the job');return}
-  const j={id:uid(),name:n.slice(0,30),rate:toCents(document.getElementById('jRate').value),net:80};
+  const j={id:uid(),name:n.slice(0,30),rate:toCents(document.getElementById('jRate').value),net:80,guar:40};
   store.setSettings(Object.assign({},S.settings,{jobs:jobs().concat([j])}));openJob(j.id)}
 /* paydays */
 const FREQ={weekly:'weekly',biweekly:'every 2 weeks',semi:'twice a month (15th & last day)',monthly:'monthly'};
@@ -1281,7 +1282,8 @@ function nextPayday(j){return paydayList(j,todayISO(),addDays(todayISO(),62))[0]
 function payFor(j,iso){
   const lag=Math.max(0,Math.min(30,j.lag||0));const endP=addDays(iso,-lag),startP=addDays(prevPayday(j,iso),-lag);
   let hrs=0;for(let d=addDays(startP,1);d<=endP;d=addDays(d,1))onDay(d).forEach(x=>{if(x.kind==='shift'&&x.jobId===j.id)hrs+=(x.b-x.a)/60});
-  const gross=hrs*(j.rate||0);return {job:j,date:iso,hrs,gross,net:Math.round(gross*(j.net||80)/100),from:addDays(startP,1),to:endP};
+  const sched=hrs;const g=j.guar??40;if(g>0){const days=Math.round((new Date(endP+'T12:00')-new Date(startP+'T12:00'))/864e5);hrs=Math.max(hrs,g*days/7)}
+  const gross=hrs*(j.rate||0);return {job:j,date:iso,hrs,sched,gross,net:Math.round(gross*(j.net||80)/100),from:addDays(startP,1),to:endP};
 }
 function upcomingPaydays(from,to){return jobs().filter(j=>j.freq&&j.payday).flatMap(j=>paydayList(j,from,to).map(d=>payFor(j,d))).sort((a,b)=>a.date<b.date?-1:1)}
 function paidAlready(p){return Object.values(S.tx).some(t=>t.payJob===p.job.id&&t.payDate===p.date)}
@@ -1295,9 +1297,10 @@ function openJob(id){
   ${(j.types||[]).map(t=>`<button class="tx" data-on="${H(function(event){editType(`${j.id}`,`${t.id}`)})}"><div class="emo">🕘</div><div class="grow"><div class="t1">${esc(t.name)}</div><div class="t2">${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</div></div><div class="t2" style="color:var(--acc)">Edit ›</div></button>`).join('')}
   ${(j.types||[]).length?'':`<button class="btn ghost" style="margin-bottom:8px;padding:11px" data-on="${H(function(event){addTypes(`${j.id}`,[['ID office','08:00','16:00'],['Patrol','09:00','17:00'],['DA','06:30','14:30']])})}">+ Add ID office 8–4, Patrol 9–5, DA 6:30–2:30</button>`}
   <div class="two" style="grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;margin-bottom:14px"><input id="tyName" placeholder="New type" maxlength="24"><input id="tyS" type="time" value="08:00"><input id="tyE" type="time" value="16:00"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){addTypes(`${j.id}`,[[document.getElementById('tyName').value.trim(),document.getElementById('tyS').value,document.getElementById('tyE').value]])})}">+</button></div>
+  <div class="field"><label>Guaranteed hours a week (0 if none)</label><input id="jbGuar" inputmode="decimal" value="${j.guar??40}"></div>
   <div class="field"><label>Pay period ends how many days before payday?</label><input id="jbLag" inputmode="numeric" value="${j.lag||0}"></div>
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Use in the 60-day forecast</div><div class="t2">Replaces any recurring “Paycheck” so it isn’t counted twice</div></div><input id="jbFc" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${j.fc===false?'':'checked'}></label>
-  <p class="t2" style="white-space:normal;margin:0 2px 12px">Paychecks are estimated from the shifts you schedule × your rate × take-home %. Taxes and deductions vary, so check your pay stub and adjust the %.</p>
+  <p class="t2" style="white-space:normal;margin:0 2px 12px">Paychecks are estimated from your guaranteed hours (or the shifts you schedule, if that’s more) × your rate × take-home %. Which shift type you get doesn’t change the check. Taxes and deductions vary, so check your pay stub and adjust the %.</p>
   <button class="btn" data-on="${H(function(event){saveJob(`${j.id}`)})}">Save</button><div class="btns"><button class="btn danger" data-on="${H(function(event){store.setSettings(Object.assign({},S.settings,{jobs:jobs().filter(x=>x.id!==`${j.id}`)}));openSchedSettings()})}">Remove job</button></div>`);
 }
 function saveJob(id){
@@ -1305,7 +1308,7 @@ function saveJob(id){
   const name=document.getElementById('jbName').value.trim();if(!name){toast('Name the job');return}
   const f=document.getElementById('jbFreq').value,pd=document.getElementById('jbPay').value;
   if(f&&!isoOK(pd)){toast('Pick a payday date');return}
-  Object.assign(j,{name:name.slice(0,30),rate:toCents(document.getElementById('jbRate').value),freq:FREQ[f]?f:'',payday:f?pd:'',net:Math.min(100,Math.max(1,parseInt(document.getElementById('jbNet').value)||80)),lag:Math.min(30,Math.max(0,parseInt(document.getElementById('jbLag').value)||0)),fc:document.getElementById('jbFc').checked});
+  Object.assign(j,{name:name.slice(0,30),rate:toCents(document.getElementById('jbRate').value),freq:FREQ[f]?f:'',payday:f?pd:'',net:Math.min(100,Math.max(1,parseInt(document.getElementById('jbNet').value)||80)),lag:Math.min(30,Math.max(0,parseInt(document.getElementById('jbLag').value)||0)),guar:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbGuar').value)||0)),fc:document.getElementById('jbFc').checked});
   store.setSettings(Object.assign({},S.settings,{jobs:js}));render();openSchedSettings();toast('Saved');
 }
 function logPayday(jid,date){
