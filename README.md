@@ -36,6 +36,18 @@ Redeploy once after adding the variable. Every push to `main` deploys automatica
 
 `www.denizen-dismeigh.com` and `denizen-dismeigh.com` are connected as custom domains on the Pages project (project name `online-portfolio`). The site moved off GitHub Pages in November 2026.
 
+### Stash (/dashboard/stash/)
+
+Dismeigh's private budget app (spending, bills, goals, shifts and paydays, sleep, side hustles and more), behind the
+dashboard sign-in. It's **end-to-end encrypted**: every item is encrypted in the browser (AES-256-GCM) before it's
+sent, and the server only stores ciphertext in `stash_docs` (`lib/stash.js`, migration 42). The data key is kept only
+"wrapped" by the Stash password (PBKDF2, 600k rounds), a recovery key, and optionally a Face ID passkey (WebAuthn PRF).
+Changing the lock or erasing Stash needs a fresh Face ID / code. Stash locks itself after 10 minutes in the
+background. AI help (receipt photos, quick log, Ask) runs on Workers AI: only what one request needs is sent, nothing
+is kept, capped at 150 a day. The page ships no inline code (every handler is registered in `app.js`), so the strict
+Content Security Policy applies unchanged. It can be added to a phone's Home Screen as its own app (own manifest).
+Tests: `tests/stash.test.mjs`.
+
 ### Under the Hood (/under-the-hood/)
 
 "Building Dismeigh" case file plus two free tools in `dist/hood.js`: the Discord server builder and the theme
