@@ -1512,6 +1512,9 @@ function schedForm(kind,x,d,start){
   ${isM?'':`<div class="field"><label>Name (optional)</label><input id="sName" maxlength="30" autocapitalize="words" placeholder="Uses the shift type, e.g. Patrol" value="${esc(x&&x.title?x.title:'')}"></div>`}
   <div class="field"><label>Date</label><input id="sDate" type="date" value="${esc(x?(d||x.date):(d||todayISO()))}"></div>
   <div class="two"><div class="field"><label>Start</label><input id="sStart" type="time" value="${esc(x?x.start:(start||(isM?'14:00':'09:00')))}"></div><div class="field"><label>End</label><input id="sEnd" type="time" value="${esc(x?x.end:(start?pad((+start.slice(0,2)+1)%24)+start.slice(2):(isM?'15:00':'17:00')))}"></div></div>
+  ${isM?'':`<details style="margin:0 0 12px" ${x&&x.weekly?'':''}><summary class="t1" style="padding:10px 2px;cursor:pointer">🔀 Switch roles partway through</summary>
+    <div class="two" style="margin-top:6px"><div class="field"><label>Switch at</label><input id="sSw" type="time"></div><div class="field"><label>Then</label><select id="sTypeB">${allTypes().map(t=>`<option value="${esc(t.id)}" ${/exception/i.test(t.name)?'selected':''}>${esc(t.name)}</option>`).join('')}${allTypes().some(t=>/exception/i.test(t.name))?'':'<option value="__exc" selected>Exceptions</option>'}</select></div></div>
+    <p class="t2" style="white-space:normal;margin:0 2px">Like Patrol 9–2:30, then Exceptions until 5. Saves as two shifts on that day.</p></details>`}
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">🔁 Every week</div><div class="t2">Repeats on this weekday</div></div><input id="sWk" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${x&&x.weekly?'checked':''}></label>
   <button class="btn" data-on="${H(function(event){saveSched(`${kind}`,`${x?esc(x.id):''}`)})}">${x?'Save':'Add'}</button>
   ${x?`<div class="btns">${x.weekly?`<button class="btn ghost" data-on="${H(function(event){skipSched(`${x.id}`,`${d}`)})}">Skip this day</button>`:''}<button class="btn danger" data-on="${H(function(event){store.delL('sched',`${x.id}`);openSched();render()})}">Delete${x.weekly?' all':''}</button></div>`:''}`;
@@ -1552,14 +1555,28 @@ function saveType(jid,tid){
   render();openJob(jid);toast(moved?'Saved · '+moved+' shift'+(moved>1?'s':'')+' updated':'Saved');
 }
 function delType(jid,tid){const js=jobs().map(x=>Object.assign({},x));const j=js.find(x=>x.id===jid);j.types=(j.types||[]).filter(t=>t.id!==tid);saveJobsKeep(js);openJob(jid)}
+const PRESET_TYPES=[['ID office','08:00','16:00'],['Patrol','09:00','17:00'],['DA','06:30','14:30'],['Exceptions','14:30','17:00']];
+function quickSetup(){
+  const js=jobs().map(x=>Object.assign({},x));let j=js[0];
+  if(!j){j={id:uid(),name:'Day job',rate:0,net:80,guar:40};js.push(j)}
+  const have=new Set((j.types||[]).map(t=>t.name.toLowerCase()));
+  j.types=(j.types||[]).concat(PRESET_TYPES.filter(([n])=>!have.has(n.toLowerCase())).map(([n,a,b])=>({id:uid(),name:n,start:a,end:b}))).slice(0,12);
+  saveJobsKeep(js);return j;
+}
+function typeIdFor(jid,val,start,end){
+  if(val!=='__exc')return val;const js=jobs().map(x=>Object.assign({},x));const j=js.find(x=>x.id===jid)||js[0];if(!j)return '';
+  const ex=(j.types||[]).find(t=>/exception/i.test(t.name));if(ex)return ex.id;
+  const t={id:uid(),name:'Exceptions',start,end};j.types=(j.types||[]).concat([t]).slice(0,12);saveJobsKeep(js);return t.id;
+}
 function saveJobsKeep(js){store.setSettings(Object.assign({},S.settings,{jobs:js}))}
 function openSwap(d,id){
   const it=onDay(d).filter(x=>x.kind==='shift');const cur=id?it.find(x=>x.id===id):it[0];const base=cur&&S.sched[cur.id];
   const js=jobs();const job=js.find(j=>j.id===(cur&&cur.jobId))||js[0];const types=job?(job.types||[]):[];
   openSheet(`<h3>🔀 ${esc(new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}))}</h3>
-  <div class="t2" style="margin:-6px 2px 14px">${cur?'Now: '+esc(shiftName(cur))+' '+tfmt(cur.a)+'–'+tfmt(cur.b%1440)+(cur.changed?' (changed)':''):'No shift this day'}</div>
+  <div class="t2" style="margin:-6px 2px 10px">${cur?'Now: '+esc(shiftName(cur))+' '+tfmt(cur.a)+'–'+tfmt(cur.b%1440)+(cur.changed?' (changed)':''):'No shift this day'}</div>
+  ${cur?`<button class="btn ghost" style="margin-bottom:14px;padding:11px" data-on="${H(function(event){openShift(`${cur.id}`,`${d}`)})}">✏️ ${base&&base.weekly?'Edit the weekly shift (name, times, role)':'Edit this shift (name, times, role)'}</button>`:''}
   ${types.length?`<div class="label" style="margin:0 2px 8px">Switch to</div><div class="tools">${types.map(t=>`<button class="tool" style="min-height:0" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job.id}`,`${t.id}`)})}"><span class="t1">${esc(t.name)}</span><span class="t2">${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</span></button>`).join('')}</div>`
-   :`<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){job?openJob(job.id):openSchedSettings()})}"><div class="t1">Add shift types first</div><div class="t2">${job?'Like ID office, Patrol, DA — then switching is one tap':'Add your day job under Jobs & hours'}</div></button>`}
+   :`<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){quickSetup();openSwap(`${d}`,`${cur?esc(cur.id):''}`)})}"><div class="t1" style="white-space:normal">⚡ Add ID office, Patrol, DA and Exceptions</div><div class="t2" style="white-space:normal">One tap — then switching roles or splitting the day is one tap too. You can edit them later.</div></button>`}
   <div class="label" style="margin:14px 2px 8px">Or custom times</div>
   <input id="swN" maxlength="30" autocapitalize="words" placeholder="Name (optional), e.g. Overtime" value="${esc(cur&&cur.changed&&cur.title?cur.title:'')}" style="margin-bottom:8px">
   <div class="two" style="grid-template-columns:1fr 1fr auto;gap:8px"><input id="swS" type="time" aria-label="Start" value="${cur?cur.start:'08:00'}"><input id="swE" type="time" aria-label="End" value="${cur?cur.end:'16:00'}"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`,'',document.getElementById('swS').value,document.getElementById('swE').value,document.getElementById('swN').value)})}">Set</button></div>
@@ -1568,7 +1585,7 @@ function openSwap(d,id){
   <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><input id="spS" type="time" aria-label="Start" value="${cur?cur.start:'09:00'}"><input id="spM" type="time" aria-label="Switch at" value="14:30"><input id="spE" type="time" aria-label="End" value="${cur?cur.end:'17:00'}"></div>
   <div class="t2" style="margin:4px 2px 0">Start · switch at · end</div><button class="btn" style="margin-top:8px" data-on="${H(function(event){splitDay(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`)})}">Split the day</button>`:''}
   <div class="btns">${cur?`<button class="btn ghost" data-on="${H(function(event){swapOff(`${d}`,`${cur.id}`)})}">Day off</button>`:''}${cur&&cur.changed?`<button class="btn ghost" data-on="${H(function(event){swapReset(`${d}`,`${cur.id}`)})}">Undo change</button>`:''}</div>
-  ${base&&base.weekly?`<button class="t2" style="margin:14px 2px 0;color:var(--acc)" data-on="${H(function(event){openShift(`${base.id}`,`${d}`)})}">Edit the regular weekly shift ›</button>`:''}`);
+`);
 }
 function swapTo(d,id,jid,tid,cs,ce,nm){
   const title=String(nm||'').trim().slice(0,30);
@@ -1607,7 +1624,16 @@ function saveSched(kind,id){
   if(kind==='meet'){x.title=(document.getElementById('sTitle').value||'').trim().slice(0,40);const h=document.getElementById('sHust');x.hustleId=h?h.value:''}
   else{const j=document.getElementById('sJob');x.jobId=j?j.value:'';const ty=document.getElementById('sType');x.typeId=ty?ty.value:'';const nm=document.getElementById('sName');x.title=nm?nm.value.trim().slice(0,30):'';if(!x.title)delete x.title}
   if(!x.weekly)x.date=date;
-  store.setL('sched',x);openSched();render();toast(kind==='meet'?'Meeting added':'Shift added');
+  const sw=document.getElementById('sSw');const swT=sw&&sw.value;
+  if(kind==='shift'&&swT){
+    const a=tmin(st);let b=tmin(en);if(b<=a)b+=1440;let m=tmin(swT);if(m<a)m+=1440;
+    if(!(m>a&&m<b)){toast('The switch time has to be between start and end');return}
+    if(x.weekly){toast('Switching roles works on one day at a time — turn off “Every week”');return}
+    if(!x.jobId||!jobs().some(j=>j.id===x.jobId))x.jobId=(jobs()[0]||quickSetup()).id;
+    const second={id:uid(),kind:'shift',jobId:x.jobId,typeId:typeIdFor(x.jobId,document.getElementById('sTypeB').value,swT,en),date,start:swT,end:en,weekly:false,split:true,created:Date.now()};
+    x.end=swT;store.setL('sched',x);store.setL('sched',second);openSched();render();toast('Saved as two shifts');return;
+  }
+  store.setL('sched',x);openSched();render();toast(kind==='meet'?(old?'Meeting saved':'Meeting added'):(old?'Shift saved':'Shift added'));
 }
 function skipSched(id,d){const x=Object.assign({},S.sched[id]);x.skip=(x.skip||[]).concat([d]).slice(-60);store.setL('sched',x);openSched()}
 function copyOpenings(){
@@ -2065,6 +2091,20 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on
   top.addEventListener('touchstart',e=>{if(e.target.closest('.sheet-x'))return;y0=e.touches[0].clientY;dy=0;sheet.style.transition='none'},{passive:true});
   top.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);sheet.style.transform=`translateY(${dy}px)`;e.preventDefault()},{passive:false});
   top.addEventListener('touchend',()=>{if(y0===null)return;sheet.style.transition='';y0=null;if(dy>90)closeSheet();else sheet.style.transform=''},{passive:true});
+  // anywhere in the panel, when it's already scrolled to the top
+  let sy=null,sx=0,drag=false,sdy=0;
+  sheet.addEventListener('touchstart',e=>{if(e.target.closest('#sheetTop,input,select,textarea,.yr'))return;sy=sheet.scrollTop<=0?e.touches[0].clientY:null;sx=e.touches[0].clientX;drag=false;sdy=0},{passive:true});
+  sheet.addEventListener('touchmove',e=>{if(sy===null)return;const dy=e.touches[0].clientY-sy,dx=Math.abs(e.touches[0].clientX-sx);
+    if(!drag){if(dy>10&&dy>dx*1.5&&sheet.scrollTop<=0){drag=true;sheet.style.transition='none'}else if(dy<0||dx>12){sy=null;return}else return}
+    sdy=Math.max(0,dy);sheet.style.transform=`translateY(${sdy}px)`;e.preventDefault()},{passive:false});
+  sheet.addEventListener('touchend',()=>{if(!drag){sy=null;return}sheet.style.transition='';drag=false;sy=null;if(sdy>110)closeSheet();else sheet.style.transform=''},{passive:true});
+})();
+// installed app: notice when a newer Stash is on the site and reload into it
+(()=>{const mine=(document.querySelector('script[src*="/dashboard/stash/app.js"]')||{}).src||'';let last=0;
+  async function check(){if(Date.now()-last<120000)return;last=Date.now();
+    try{const r=await fetch('/dashboard/stash/',{cache:'no-store',credentials:'same-origin'});const m=(await r.text()).match(/\/dashboard\/stash\/app\.js\?v=(\d+)/);
+      if(m&&mine&&!mine.endsWith('v='+m[1])){if(PENDING.size){flush();setTimeout(()=>location.reload(),2500)}else location.reload()}}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});setTimeout(check,4000);
 })();
 // keep a focused field above the keyboard
 sheet.addEventListener('focusin',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))setTimeout(()=>{try{e.target.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},300)});

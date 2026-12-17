@@ -1,6 +1,6 @@
 // Dismeigh site service worker: makes the site installable and gives it an offline page.
 // Pages are always fetched fresh when online; only static files are cached.
-const CACHE = 'dismeigh-v234';
+const CACHE = 'dismeigh-v235';
 const PRECACHE = ['/offline.html', '/core.css?v=0edf9d2a50', '/css/home.css?v=d769eb4868', '/css/offline.css?v=ca35cf67e5', '/app.js?v=125', '/home.js?v=26', '/bounty-run.js?v=39', '/fonts/anton.woff', '/fonts/work-sans.woff', '/fonts/special-elite.woff', '/favicon-32.png', '/icon-192.png', '/avatar-280.jpg?v=2', '/banner.webp'];
 
 self.addEventListener('install', event => {
@@ -49,9 +49,9 @@ self.addEventListener('fetch', event => {
   // (it shows an "offline" notice; nothing private is cached, the data always comes from /api/admin)
   if (request.mode === 'navigate' && url.pathname.startsWith('/dashboard/')) {
     event.respondWith(fetch(request).then(response => {
-      if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('/dashboard/', copy)); }
+      if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(url.pathname.startsWith('/dashboard/stash/') ? '/dashboard/stash/' : '/dashboard/', copy)); }
       return response;
-    }).catch(async () => (await caches.match('/dashboard/')) || caches.match('/offline.html')));
+    }).catch(async () => (await caches.match(url.pathname.startsWith('/dashboard/stash/') ? '/dashboard/stash/' : '/dashboard/')) || caches.match('/offline.html')));
     return;
   }
 
