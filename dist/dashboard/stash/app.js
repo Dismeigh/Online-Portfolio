@@ -263,7 +263,7 @@ const DL={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([da
 /* ---------- Workers AI adapter (same shape the app already uses) ---------- */
 function aiContext(){
   const T=n=>TOOLS.find(t=>t.name===n);const safe=f=>{try{return f()}catch(e){return null}};const cur=ym(new Date());
-  const ctx={today:todayISO(),currency:S.settings.currency||'$',months:[cur,shiftMonth(cur,-1),shiftMonth(cur,-2)].map(m=>safe(()=>T('month_summary').execute({month:m}))),
+  const ctx={today:todayISO(),currency:S.settings.currency||'$',bankBalanceNow:balNow()==null?null:dollars(balNow()),months:[cur,shiftMonth(cur,-1),shiftMonth(cur,-2)].map(m=>safe(()=>T('month_summary').execute({month:m}))),
     recentTransactions:safe(()=>T('find_transactions').execute({from:isoOf(new Date(Date.now()-60*864e5))})),goals:safe(()=>T('goals').execute()),recurring:safe(()=>T('recurring').execute()),
     forecast:safe(()=>T('forecast').execute()),scheduleThisWeek:safe(()=>T('schedule').execute({weekOffset:0})),scheduleNextWeek:safe(()=>T('schedule').execute({weekOffset:1})),
     sleep:safe(()=>T('sleep_energy').execute()),freedom:safe(()=>T('freedom_date').execute())};
@@ -520,17 +520,42 @@ function fcCard(){
   ${fcChart(f)}<div class="t2" style="white-space:normal;margin-top:10px;color:var(--text)">${msg}</div>
   <div class="t2" style="white-space:normal;margin-top:4px">Includes your recurring bills${payJobs().length?', paychecks estimated from your scheduled shifts':' and paychecks'}${f.avg?` and about ${money(Math.round(f.avg))}/day of everyday spending`:''}.</div></div>`;
 }
+function balNow(){
+  const b=S.settings.balance;if(!b||typeof b.amount!=='number')return null;let v=b.amount;
+  Object.values(S.tx).forEach(t=>{if((t.created||0)>(b.setAt||0)&&t.date<=todayISO())v+=t.type==='in'?t.amount:-t.amount});
+  return v;
+}
+function bankCard(){
+  const v=balNow();const b=S.settings.balance;
+  if(v==null)return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(){openBalance()})}"><div class="row"><div class="emo">🏦</div><div class="grow"><div class="t1">Add your bank balance</div><div class="t2">What’s in your account (negative is OK)</div></div><div style="color:var(--acc)">›</div></div></button>`;
+  const neg=v<0;const ago=Math.floor((Date.now()-(b.setAt||0))/864e5);
+  return `<button class="card${neg?' flag':''}" style="width:100%;text-align:left${neg?';border-color:var(--out);background:rgba(232,103,79,.08)':''}" data-on="${H(function(){openBalance()})}">
+    <div class="row" style="justify-content:space-between"><div class="label">🏦 ${neg?'Overdrawn':'In the bank'}</div><div class="t2" style="color:var(--acc)">Update ›</div></div>
+    <div class="big ${neg?'out':''}" style="font-size:34px;margin:4px 0 2px">${neg?'−':''}${money(Math.abs(v))}</div>
+    <div class="t2" style="white-space:normal">${neg?`You’re ${money(-v)} below zero. Next money in brings it back up.`:'Includes what you’ve logged since you last updated it.'}${ago>=14?` <span style="color:var(--warn)">Last updated ${ago} days ago — worth checking your bank.</span>`:''}</div></button>`;
+}
+let BALNEG=false;
 function openBalance(){
-  const b=S.settings.balance;const f=forecast();
-  openSheet(`<h3>🔮 Your balance</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">What's in your account right now. Stash adds anything you log after this, so you only need to update it now and then.</p>
-  <input id="balIn" class="amt-in" inputmode="decimal" placeholder="${esc(S.settings.currency||'$')}0" value="${f?Math.round(f.start)/100:''}">
-  <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Include everyday spending</div><div class="t2">Uses your average from the last 30 days</div></div><input id="fcEv" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${S.settings.fcEveryday===false?'':'checked'}></label>
-  <button class="btn" data-on="${H(function(event){saveBalance()})}">Save balance</button>${b?`<div class="btns"><button class="btn danger" data-on="${H(function(event){store.setSettings(Object.assign({},S.settings,{balance:null}));closeSheet();render()})}">Remove forecast</button></div>`:''}`);
+  const b=S.settings.balance;const cur=balNow();BALNEG=cur!=null&&cur<0;
+  openSheet(`<h3>🏦 Bank balance</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">What your bank app shows right now. Stash adds anything you log after this, so you only need to update it now and then.</p>
+  <div class="seg"><button type="button" id="balPos" class="${BALNEG?'':'on i'}">In the black</button><button type="button" id="balNeg" class="${BALNEG?'on o':''}">Overdrawn (−)</button></div>
+  <input id="balIn" class="amt-in ${BALNEG?'out':''}" inputmode="decimal" placeholder="${esc(S.settings.currency||'$')}0" value="${cur!=null?Math.abs(cur)/100:''}">
+  <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Count everyday spending</div><div class="t2">In the 60-day forecast (your 30-day average)</div></div><input id="fcEv" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${S.settings.fcEveryday===false?'':'checked'}></label>
+  <button class="btn" id="balSave">Save balance</button>${b?`<div class="btns"><button class="btn danger" id="balDel">Remove balance</button></div>`:''}`);
+  const $=id=>document.getElementById(id);
+  const setNeg=n=>{BALNEG=n;$('balPos').className=n?'':'on i';$('balNeg').className=n?'on o':'';$('balIn').classList.toggle('out',n);const v=$('balIn').value;if(/^\s*-/.test(v))$('balIn').value=v.replace(/^\s*-\s*/,'')};
+  $('balPos').onclick=()=>setNeg(false);$('balNeg').onclick=()=>setNeg(true);
+  $('balIn').oninput=e=>{if(/^\s*-/.test(e.target.value))setNeg(true)};
+  $('balSave').onclick=saveBalance;
+  if($('balDel'))$('balDel').onclick=()=>{store.setSettings(Object.assign({},S.settings,{balance:null}));closeSheet();render();toast('Balance removed')};
 }
 function saveBalance(){
-  const v=document.getElementById('balIn').value;const neg=/^\s*-/.test(v);const c=toCents(v)*(neg?-1:1);
-  if(!v.trim()){toast('Enter your balance');return}
-  store.setSettings(Object.assign({},S.settings,{balance:{amount:c,setAt:Date.now()},fcEveryday:document.getElementById('fcEv').checked}));closeSheet();render();toast('Forecast updated 🔮');
+  const v=document.getElementById('balIn').value;
+  if(!v.trim()||!/\d/.test(v)){toast('Enter your balance');return}
+  const c=toCents(v)*((BALNEG||/^\s*-/.test(v))?-1:1);
+  if(Math.abs(c)>1e11){toast('That number looks too big');return}
+  store.setSettings(Object.assign({},S.settings,{balance:{amount:c,setAt:Date.now()},fcEveryday:document.getElementById('fcEv').checked}));closeSheet();render();
+  toast(c<0?`Saved: −${money(-c)} (overdrawn)`:`Saved: ${money(c)}`);
 }
 
 /* ---------- monthly recap ---------- */
@@ -1552,7 +1577,7 @@ function viewHome(){
       <div class="pill"><div class="label" style="font-size:11px">${L('Saved')}</div><div class="v sv">${money(sav)}</div></div>
     </div>
   </div>
-  ${V.month===ym(new Date())?qlBox()+schedCard()+sleepCard()+(()=>{const e=activeEvent()||events().find(e=>e.start>todayISO()&&new Date(e.start)-new Date()<7*864e5);if(!e)return '';const st=eventStats(e);const on=e.start<=todayISO();return `<button class="card ask" data-on="${H(function(event){openEvent(`${e.id}`)})}"><div class="emo">${esc(e.emoji||'🎪')}</div><div class="grow"><div class="t1">${esc(e.name)} ${on?'is on':'starts '+esc(dayLabel(e.start))}</div><div class="t2">${on&&e.budget?money(Math.max(0,Math.floor(st.daily)))+'/day left to spend':money(e.budget||0)+' budget'}</div></div><div style="color:var(--acc)">›</div></button>`})():''}
+  ${V.month===ym(new Date())?bankCard()+qlBox()+schedCard()+sleepCard()+(()=>{const e=activeEvent()||events().find(e=>e.start>todayISO()&&new Date(e.start)-new Date()<7*864e5);if(!e)return '';const st=eventStats(e);const on=e.start<=todayISO();return `<button class="card ask" data-on="${H(function(event){openEvent(`${e.id}`)})}"><div class="emo">${esc(e.emoji||'🎪')}</div><div class="grow"><div class="t1">${esc(e.name)} ${on?'is on':'starts '+esc(dayLabel(e.start))}</div><div class="t2">${on&&e.budget?money(Math.max(0,Math.floor(st.daily)))+'/day left to spend':money(e.budget||0)+' budget'}</div></div><div style="color:var(--acc)">›</div></button>`})():''}
   ${AI?`<button class="card ask" data-on="${H(function(event){openAsk()})}"><div class="emo" style="background:rgba(139,124,255,.25)">✨</div><div class="grow"><div class="t1">Ask your budget</div><div class="t2">“Can I afford it?” · “Where did my money go?”</div></div><div style="color:var(--acc)">›</div></button>`:''}
   <button class="card" style="width:100%;text-align:left" data-on="${H(function(event){openBuy()})}"><div class="row"><div class="emo">🤔</div><div class="grow"><div class="t1">Should I buy it?</div><div class="t2">See what it really costs you</div></div><div style="color:var(--acc)">›</div></div></button>
   ${budgetCard}
