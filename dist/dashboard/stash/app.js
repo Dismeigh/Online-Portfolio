@@ -24,7 +24,7 @@ const GOAL_E=['🎯','🚗','🏠','✈️','🎮','💻','🎧','🛡️','🎓
 const catOf=id=>EXP.find(c=>c.id===id)||INC.find(c=>c.id===id)||(id==='savings'?SAVE:{id,n:id,e:'•'});
 
 /* ---------- state ---------- */
-let S={tx:{},goals:{},recur:{},inv:{},sched:{},watch:{},sleep:{},settings:{budgets:{},currency:'$'}};
+let S={tx:{},goals:{},recur:{},inv:{},sched:{},watch:{},sleep:{},logs:{},settings:{budgets:{},currency:'$'}};
 let SH={ok:false,goals:{},contrib:{}},ME=null,USER=null,NAMES={};
 let recurFresh=false;
 let V={tab:'home',month:ym(new Date())};
@@ -50,7 +50,7 @@ function monthTx(m){return Object.values(S.tx).filter(t=>t.date&&t.date.startsWi
 function sum(a){return a.reduce((s,t)=>s+(t.amount||0),0)}
 
 /* ---------- encrypted storage (the server only ever sees ciphertext) ---------- */
-const API='/api/admin/stash',KINDS=['tx','goals','recur','inv','sched','sleep'];
+const API='/api/admin/stash',KINDS=['tx','goals','recur','inv','sched','sleep','logs'];
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -128,7 +128,7 @@ async function loadAll(){
   const d=await api('GET');AIOK=!!d.ai;VAULT=d.vault?JSON.parse(d.vault):null;return d.items||[];
 }
 async function decryptInto(items){
-  const fresh={tx:{},goals:{},recur:{},inv:{},sched:{},sleep:{}};let settings=null,bad=0;
+  const fresh={tx:{},goals:{},recur:{},inv:{},sched:{},sleep:{},logs:{}};let settings=null,bad=0;
   await Promise.all(items.map(async it=>{try{const o=await decItem(it.v);const [kind,id]=it.k.split('/');if(kind==='settings')settings=o;else if(fresh[kind]&&okKey(id)){o.id=id;fresh[kind][id]=o}}catch(e){bad++}}));
   KINDS.forEach(k=>S[k]=fresh[k]);S.watch={};S.settings=Object.assign({budgets:{},currency:'$'},settings||{});
   if(bad)toast(bad+' item'+(bad>1?'s':'')+' couldn’t be unlocked');
@@ -817,6 +817,9 @@ const THEMES=[
   {id:'lime',n:'Lime',lv:1,v:{'--acc':'#c6f432','--acc-ink':'#11160a','--bg':'#0b0d12','--card':'#151922','--card2':'#1c2130','--line':'#262c3d','--text':'#eef1f7','--dim':'#8a93a8','--in':'#3ddc97','--out':'#ff6b6b','--save':'#8b7cff'}},
   {id:'violet',n:'Ultraviolet',lv:3,v:{'--acc':'#b49cff','--acc-ink':'#160b33','--bg':'#0c0a14','--card':'#16131f','--card2':'#201b2e','--line':'#2d2640'}},
   {id:'sakura',n:'Sakura',lv:5,v:{'--acc':'#ff8fc7','--acc-ink':'#2b0717','--bg':'#120b10','--card':'#1d1219','--card2':'#291a24','--line':'#3a2533','--save':'#ffc66b'}},
+  {id:'cleanrun',n:'Clean Run',lv:1,st:3,v:{'--acc':'#4fe0c4','--acc-ink':'#04201a','--bg':'#071412','--card':'#0e1f1c','--card2':'#142a26','--line':'#1f3d37','--save':'#7fb6ff'}},
+  {id:'deepspace',n:'Deep Space',lv:1,st:6,v:{'--acc':'#8fb8ff','--acc-ink':'#08142b','--bg':'#05070f','--card':'#0c1120','--card2':'#131a2e','--line':'#1e2842','--save':'#d59bff'}},
+  {id:'goldrun',n:'Gold Run',lv:1,st:12,v:{'--acc':'#ffd166','--acc-ink':'#231800','--bg':'#100c03','--card':'#1c160a','--card2':'#271f0f','--line':'#3a2e16','--in':'#7be495'}},
   {id:'cowboy',n:'Space Cowboy',lv:8,v:{'--acc':'#f2c14e','--acc-ink':'#1b1300','--bg':'#0b1826','--card':'#112437','--card2':'#18304a','--line':'#22405e','--out':'#e8604a','--save':'#5fb3d9'},font:'"Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif'}
 ];
 let themeOn='',bootShown=false;
@@ -855,7 +858,7 @@ function xpData(){
   const badges=[
     ['✍️','First log',logDays>=1],['📆','Logged 30 days',logDays>=30],['🔥','7-day streak',best>=7],['🌋','30-day streak',best>=30],
     ['🎯','Goal getter',goalsDone>=1],['🧩','Build complete',buildDone],['🔍','Sub reviewer',reviewed>=3],['🛡️','Under budget',under>=1],
-    ['💞','Team player',shared>=1],['💼','Got paid',paid>=1],['🔮','Forecaster',!!S.settings.balance],['🏆','Level 10',level>=10]];
+    ['💞','Team player',shared>=1],['💼','Got paid',paid>=1],['🔮','Forecaster',!!S.settings.balance],['🏆','Level 10',level>=10],['⏩','3 clean paychecks',cleanRuns().best>=3]];
   return {xp,level,cur:need(level),next:need(level+1),badges};
 }
 let lastLv=null;
@@ -873,10 +876,10 @@ function openLevel(){
   <div class="badges">${x.badges.map(b=>`<div class="badge ${b[2]?'':'off'}"><span class="bi">${b[0]}</span>${b[1]}</div>`).join('')}</div>
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin:18px 0 0"><div class="grow"><div class="t1">☢️ Wasteland mode</div><div class="t2">Retro terminal: quests, caps, stats</div></div><input type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${WL()?'checked':''} data-onchange="${H(function(event){setWL(this.checked)})}"></label>
   <div class="label" style="margin:18px 2px 8px">Themes</div>
-  <div class="themes">${THEMES.map(t=>{const lock=x.level<t.lv;const c=t.v['--acc']||'#c6f432',bg=t.v['--card2']||'#1c2130';
-    return `<button class="theme ${t.id===on?'on':''}" style="background:${bg};color:${c};${lock?'opacity:.45':''}" ${lock?'disabled':''} data-on="${H(function(event){setTheme(`${t.id}`)})}">${t.n}<div class="t2" style="color:inherit;opacity:.8">${lock?'🔒 Level '+t.lv:(t.id===on?'In use':'Tap to use')}</div></button>`}).join('')}</div>`);
+  <div class="themes">${THEMES.map(t=>{const lock=x.level<t.lv||(t.st&&cleanRuns().best<t.st);const c=t.v['--acc']||'#c6f432',bg=t.v['--card2']||'#1c2130';
+    return `<button class="theme ${t.id===on?'on':''}" style="background:${bg};color:${c};${lock?'opacity:.45':''}" ${lock?'disabled':''} data-on="${H(function(event){setTheme(`${t.id}`)})}">${t.n}<div class="t2" style="color:inherit;opacity:.8">${lock?(t.st&&x.level>=t.lv?'🔒 '+t.st+' clean paychecks':'🔒 Level '+t.lv):(t.id===on?'In use':'Tap to use')}</div></button>`}).join('')}</div>`);
 }
-function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||xpData().level<t.lv)return;store.setSettings(Object.assign({},S.settings,{theme:id}));render();openLevel()}
+function setTheme(id){const t=THEMES.find(x=>x.id===id);if(!t||xpData().level<t.lv||(t.st&&cleanRuns().best<t.st))return;store.setSettings(Object.assign({},S.settings,{theme:id}));render();openLevel()}
 
 /* ---------- garage ---------- */
 const CARCATS=['gas','car','mods'];
@@ -1106,7 +1109,7 @@ function toolsGrid(){
   const c=cars()[0];const hs=hustles();const owed=hs.reduce((a,h)=>a+hustleStats(h).owed,0);
   const tl=(ic,t,s,fn)=>`<button class="tool" data-on="${H(fn)}"><span class="ti">${ic}</span><span class="t1">${t}</span><span class="t2">${s}</span></button>`;
   const ws=weekSum(weekDays(0));const ev=activeEvent()||events().filter(e=>e.start>todayISO()).sort((a,b)=>a.start<b.start?-1:1)[0];const wl=Object.values(S.watch);const hits=wl.filter(w=>w.price&&w.target&&w.price<=w.target).length;
-  return `<div class="tools">${tl('🗓️','Schedule',Object.keys(S.sched).length?`${+ws.hrs.toFixed(1)} shift hrs this week`:'Shifts, meetings, openings',()=>{WK=0;openSched()})}${tl('🎪','Events & trips',ev?esc(ev.name):'Budgets for cons and trips',()=>{openEvents()})}${tl('🚗','Garage',c?esc(c.name)+(c.status==='shop'?' · in the shop':''):'Gas, repairs, mods',()=>{openGarage()})}${tl('💼','Side hustles',hs.length?(owed?money(owed)+' owed to you':hs.length+' tracked'):'Earnings, invoices, taxes',()=>{openHustles()})}${tl('🧪','What if…','Try changes before you make them',()=>{openWhatIf()})}${tl('📼','Year in review',new Date().getFullYear()+' in money',()=>{openYear()})}${tl('🕊️','Freedom date',(()=>{const f=freedom();return f.date?'Freelance covers you '+f.date.toLocaleDateString(undefined,{month:'short',year:'numeric'}):'When freelance replaces the day job'})(),()=>{openFreedom()})}${tl(WL()?'☢️':'⭐','Level '+xpData().level,WL()?'Stats, perks, terminal':'Badges and themes',()=>{openLevel()})}</div>`;
+  return `<div class="tools">${tl('🗓️','Schedule',Object.keys(S.sched).length?`${+ws.hrs.toFixed(1)} shift hrs this week`:'Shifts, meetings, openings',()=>{WK=0;openSched()})}${tl('🎯','Missions',ev?esc(ev.name):'Budgets for cons, trips, meets',()=>{openEvents()})}${tl('🚗','Garage',c?esc(c.name)+(c.status==='shop'?' · in the shop':''):'Gas, repairs, mods',()=>{openGarage()})}${tl('💼','Side hustles',hs.length?(owed?money(owed)+' owed to you':hs.length+' tracked'):'Earnings, invoices, taxes',()=>{openHustles()})}${tl('💲','Price a gig','What to charge for commissions',()=>{openPricing()})}${tl('🛰️','Black box','Monthly ship logs',()=>{openLogs()})}${tl('🧪','What if…','Try changes before you make them',()=>{openWhatIf()})}${tl('📼','Year in review',new Date().getFullYear()+' in money',()=>{openYear()})}${tl('🕊️','Freedom date',(()=>{const f=freedom();return f.date?'Freelance covers you '+f.date.toLocaleDateString(undefined,{month:'short',year:'numeric'}):'When freelance replaces the day job'})(),()=>{openFreedom()})}${tl(WL()?'☢️':'⭐','Level '+xpData().level,WL()?'Stats, perks, terminal':'Badges and themes',()=>{openLevel()})}</div>`;
 }
 
 /* ---------- quick log (type or talk) ---------- */
@@ -1161,11 +1164,11 @@ function eventStats(e){
 }
 function openEvents(){
   const es=events().sort((a,b)=>a.start<b.start?1:-1);const t=todayISO();
-  openSheet(`<h3>🎪 Events & trips</h3>
+  openSheet(`<h3>🎯 Missions & trips</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">Give a con, trip, car meet or birthday its own budget, a savings pot and a countdown — then see what it really cost.</p>
   ${es.map(e=>{const s=eventStats(e);const st=t<e.start?'Upcoming':t>e.end?'Done':'Happening now';const p=e.budget?Math.min(100,s.share/e.budget*100):0;
     return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){openEvent(`${e.id}`)})}"><div class="row" style="justify-content:space-between"><div class="t1" style="font-size:17px">${esc(e.emoji||'🎪')} ${esc(e.name)}</div><div class="t2" style="color:${st==='Happening now'?'var(--acc)':'var(--dim)'}">${st}</div></div>
     <div class="t2">${esc(dayLabel(e.start))} – ${esc(dayLabel(e.end))} · ${money(s.share)}${e.budget?' of '+money(e.budget):''}</div>${e.budget?`<div class="meter" style="height:6px"><i class="${s.share>e.budget?'over':''}" style="width:${p}%"></i></div>`:''}</button>`}).join('')}
-  <button class="btn" data-on="${H(function(event){openEventEdit()})}">+ New event or trip</button>`);
+  <button class="btn" data-on="${H(function(event){openEventEdit()})}">+ New mission</button>`);
 }
 function openEventEdit(id){
   const e=id?events().find(x=>x.id===id):null;const E=['🎪','🎌','✈️','🚗','🏖️','🎤','🎮','🎂'];draft={emoji:e?e.emoji:'🎌'};
@@ -1179,7 +1182,7 @@ function openEventEdit(id){
 function saveEvent(id){
   const name=document.getElementById('eName').value.trim(),s=document.getElementById('eS').value,e=document.getElementById('eE').value;
   if(!name||!isoOK(s)||!isoOK(e)||e<s){toast('Add a name and valid dates');return}
-  const es=events().slice();const x=es.find(v=>v.id===id);const o={name:name.slice(0,40),start:s,end:e,budget:toCents(document.getElementById('eB').value),emoji:draft.emoji};
+  const es=events().slice();const x=es.find(v=>v.id===id);const bud=toCents(document.getElementById('eB').value);const o={name:name.slice(0,40),start:s,end:e,budget:bud,emoji:draft.emoji};if(x&&x.budgetAuto&&bud===x.budget)o.budgetAuto=true;else o.budgetAuto=false;
   if(x)Object.assign(x,o);else es.push(Object.assign({id:uid()},o));saveEvents(es);openEvents();render();
 }
 function openEvent(id){
@@ -1190,11 +1193,183 @@ function openEvent(id){
   ${e.budget?`<div class="meter"><i class="${s.share>e.budget?'over':''}" style="width:${Math.min(100,s.share/e.budget*100)}%"></i></div>`:''}
   <div class="allow">${!done&&s.daily?`<span>Spend up to <b>${money(Math.floor(s.daily))}</b>/day</span>`:done?`<span>${money(Math.round(s.share/s.days))}/day on average</span>`:'<span></span>'}${tc?`<span>Most on ${tc.e} ${esc(tc.n)}</span>`:''}</div></div>
   ${s.owed>0&&!e.settled?`<div class="card flag"><div class="row"><div class="grow"><div class="t1">Friends owe you ${money(s.owed)}</div><div class="t2">From split costs you paid</div></div><button class="btn" style="width:auto;padding:10px 14px" data-on="${H(function(event){settleEvent(`${e.id}`,(s.owed))})}">Settled</button></div></div>`:''}
+  ${missionSection(e)}<div class="sec-h"><h2>Spent so far</h2></div>
   ${s.t.length?s.t.sort(sortTx).map(x=>txRow(x)).join(''):`<div class="empty">${t<e.start?'Starts '+esc(dayLabel(e.start))+'. While it\u2019s on, new expenses can be tagged to it.':'Nothing logged for this event.'}</div>`}`);
 }
 function settleEvent(id,amt){
   const es=events().slice();const e=es.find(x=>x.id===id);e.settled=true;saveEvents(es);
   store.setTx({id:uid(),type:'in',cat:'refund',amount:amt,note:'Paid back · '+e.name,date:todayISO(),created:Date.now()});openEvent(id);render();toast('Settled up 🤝');
+}
+
+/* ---------- clean paychecks: no MyPay, no SpotMe ---------- */
+function noteNeg(){
+  const v=balNow();if(v==null||v>=0)return;const t=todayISO();const nd=S.settings.negDays||[];if(nd.includes(t))return;
+  store.setSettings(Object.assign({},S.settings,{negDays:nd.concat([t]).slice(-400)}));
+}
+function cleanRuns(){
+  const pays=[...new Set(Object.values(S.tx).filter(t=>t.type==='in'&&(t.cat==='pay'||t.payJob)&&t.date<=todayISO()).map(t=>t.date))].sort();
+  const adv=Object.values(S.tx).filter(t=>t.type==='in'&&t.cat==='mypay').map(t=>t.date);const neg=S.settings.negDays||[];
+  const dirty=(a,b)=>adv.some(d=>d>=a&&d<b)||neg.some(d=>d>=a&&d<b);
+  const periods=[];for(let i=0;i+1<pays.length;i++)periods.push({from:pays[i],to:pays[i+1],clean:!dirty(pays[i],pays[i+1])});
+  let cur=0;for(let i=periods.length-1;i>=0&&periods[i].clean;i--)cur++;
+  let best=0,run=0;periods.forEach(p=>{run=p.clean?run+1:0;best=Math.max(best,run)});
+  const last=pays[pays.length-1];const now=last?{from:last,clean:!dirty(last,'9999')}:null;
+  return {cur,best,periods,now,count:pays.length};
+}
+const CLEAN_GOALS=[3,6,12,26];
+function cleanCheck(){
+  const r=cleanRuns();const seen=S.settings.cleanSeen||0;
+  if(r.best>seen){store.setSettings(Object.assign({},S.settings,{cleanSeen:r.best}));const th=THEMES.find(t=>t.st&&t.st>seen&&t.st<=r.best);if(th&&seen>0)setTimeout(()=>toast('🎨 '+r.best+' clean paychecks — '+th.n+' theme unlocked'),800)}
+}
+function cleanCard(){
+  const b=bankCfg();if(!b.mypay&&!b.spotme)return '';const r=cleanRuns();if(r.count<1)return '';
+  const next=CLEAN_GOALS.find(n=>n>r.cur);const th=THEMES.find(t=>t.st===next);
+  const dots=r.periods.slice(-12).map(p=>`<i style="display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;background:${p.clean?'var(--in)':'var(--out)'};opacity:${p.clean?1:.6}" title="${esc(p.from)}"></i>`).join('');
+  return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(){openClean()})}"><div class="row" style="justify-content:space-between"><div class="label">⏩ No-MyPay streak</div><div class="t2">best ${r.best}</div></div>
+  <div class="big" style="font-size:30px;margin:4px 0 6px">${r.cur} <span class="t2" style="font-size:15px">clean paycheck${r.cur===1?'':'s'} in a row</span></div>
+  ${dots?`<div style="margin:2px 0 8px">${dots}</div>`:''}
+  <div class="t2" style="white-space:normal">${r.now?(r.now.clean?'This paycheck: clean so far — no advances, never below zero.':'<span class="out">This paycheck used MyPay or SpotMe — next payday starts a fresh run.</span>'):''}${next?` ${next-r.cur} more to ${th?'unlock '+esc(th.n):'hit '+next}.`:''}</div></button>`;
+}
+function openClean(){
+  const r=cleanRuns();
+  openSheet(`<h3>⏩ No-MyPay streak</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">A paycheck counts as clean when you get from one payday to the next without a MyPay advance and without your balance going below zero (SpotMe). Stash checks your balance each time you open it.</p>
+  <div class="pills">${[['Now',r.cur],['Best',r.best],['Paychecks',r.periods.length]].map(([l,v])=>`<div class="pill"><div class="label" style="font-size:11px">${l}</div><div class="v">${v}</div></div>`).join('')}</div>
+  <div class="label" style="margin:16px 2px 8px">Unlocks</div>
+  ${CLEAN_GOALS.map(n=>{const th=THEMES.find(t=>t.st===n);return `<div class="tx"><div class="emo">${r.best>=n?'✅':'🔒'}</div><div class="grow"><div class="t1">${n} clean paychecks</div><div class="t2">${th?esc(th.n)+' theme':'Bragging rights'}</div></div></div>`}).join('')}
+  <div class="label" style="margin:16px 2px 8px">Recent paychecks</div>
+  ${r.periods.slice(-8).reverse().map(p=>`<div class="tx"><div class="emo">${p.clean?'🟢':'🔴'}</div><div class="grow"><div class="t1">${esc(dayLabel(p.from))} → ${esc(dayLabel(p.to))}</div><div class="t2">${p.clean?'Clean':'Used MyPay or went below zero'}</div></div></div>`).join('')||'<div class="empty">Log two paychecks to start counting.</div>'}`);
+}
+
+/* ---------- mission budgets (events with a pot, a plan and a wrap-up) ---------- */
+function missionPot(e){return Object.values(S.goals).find(g=>g.kind==='mission'&&g.eventId===e.id)}
+function paysUntil(iso){const t=todayISO();if(iso<=t)return 0;const js=payJobs();if(js.length)return upcomingPaydays(addDays(t,1),iso).length;return Math.max(0,Math.floor((new Date(iso+'T12:00')-new Date(t+'T12:00'))/864e5/14))}
+function missionPlan(e){
+  const plan=(e.plan||[]).filter(okId);const est=plan.reduce((a,p)=>a+(p.est||0),0);const g=missionPot(e);const pot=g?(g.saved||0):0;
+  const target=e.budget||est;const days=Math.round((new Date(e.start+'T12:00')-new Date(todayISO()+'T12:00'))/864e5);const n=paysUntil(e.start);
+  const need=Math.max(0,target-pot);return {plan,est,pot,g,target,days,n,need,per:n?Math.ceil(need/n):need};
+}
+function missionCard(){
+  const t=todayISO();const e=events().filter(x=>x.start>t&&(x.budget||(x.plan||[]).length)).sort((a,b)=>a.start<b.start?-1:1)[0];if(!e)return '';
+  const m=missionPlan(e);if(m.days>90)return '';const p=m.target?Math.min(100,m.pot/m.target*100):0;
+  return `<button class="card" style="width:100%;text-align:left" data-on="${H(function(){openEvent(`${e.id}`)})}"><div class="row" style="justify-content:space-between"><div class="label">${esc(e.emoji||'🎯')} Mission · ${esc(e.name)}</div><div class="t2" style="color:var(--acc)">${m.days} day${m.days===1?'':'s'}</div></div>
+  <div class="big" style="font-size:26px;margin:4px 0 6px">${money(m.pot)} <span class="t2" style="font-size:15px">of ${money(m.target)} in the pot</span></div>
+  <div class="meter"><i style="width:${p}%;background:var(--save)"></i></div>
+  <div class="t2" style="white-space:normal;margin-top:6px">${m.need?(m.n?`Put ${money(m.per)} from each of your next ${m.n} paycheck${m.n>1?'s':''}`:`${money(m.need)} still to save`):'✅ Fully funded'}</div></button>`;
+}
+function startPot(id){
+  const e=events().find(x=>x.id===id);if(!e)return;if(missionPot(e)){openGoal(missionPot(e).id);return}
+  const m=missionPlan(e);const g={id:uid(),name:e.name+' pot',target:m.target||10000,saved:0,deadline:e.start,emoji:e.emoji||'🎯',created:Date.now(),kind:'mission',eventId:e.id};
+  store.setGoal(g);render();openGoal(g.id);toast('Pot started — add to it like any goal');
+}
+function addPlanItem(id){
+  const n=document.getElementById('mpN').value.trim(),c=toCents(document.getElementById('mpC').value);if(!n||c<=0){toast('Add what and how much');return}
+  const es=events().map(x=>Object.assign({},x));const e=es.find(x=>x.id===id);e.plan=(e.plan||[]).concat([{id:uid(),name:n.slice(0,30),est:c,cat:document.getElementById('mpK').value}]).slice(0,20);
+  if(!e.budget||e.budgetAuto){e.budget=e.plan.reduce((a,p)=>a+p.est,0);e.budgetAuto=true}saveEvents(es);openEvent(id);render();
+}
+function delPlanItem(id,pid){const es=events().map(x=>Object.assign({},x));const e=es.find(x=>x.id===id);e.plan=(e.plan||[]).filter(p=>p.id!==pid);if(e.budgetAuto)e.budget=e.plan.reduce((a,p)=>a+p.est,0);saveEvents(es);openEvent(id);render()}
+function missionSection(e){
+  const m=missionPlan(e);const s=eventStats(e);const t=todayISO();const done=t>e.end,before=t<e.start;
+  const actualBy={};s.t.forEach(x=>actualBy[x.cat]=(actualBy[x.cat]||0)+Math.round(x.amount/(x.split||1)));
+  const rows=m.plan.map(p=>{const c=catOf(p.cat||'other');const act=done||!before?(actualBy[p.cat]||0):null;
+    return `<div class="tx"><div class="emo">${c.e}</div><div class="grow"><div class="t1">${esc(p.name)}</div><div class="t2">Planned ${money(p.est)}${act!=null&&p.cat?` · spent ${money(act)}`:''}</div></div><button class="t2" aria-label="Remove ${esc(p.name)}" style="color:var(--dim)" data-on="${H(function(){delPlanItem(`${e.id}`,`${p.id}`)})}">✕</button></div>`}).join('');
+  let wrap='';
+  if(done){
+    const diff=(e.budget||m.est)-s.share;const surprise=Object.entries(actualBy).map(([k,v])=>[k,v-m.plan.filter(p=>p.cat===k).reduce((a,p)=>a+p.est,0)]).sort((a,b)=>b[1]-a[1])[0];
+    const sc=surprise&&surprise[1]>0?catOf(surprise[0]):null;
+    wrap=`<div class="card" style="border-color:${diff>=0?'var(--in)':'var(--out)'}"><div class="label">📋 Mission wrap-up</div>
+    <div class="big ${diff>=0?'in':'out'}" style="font-size:28px;margin:4px 0">${diff>=0?money(diff)+' under':money(-diff)+' over'}</div>
+    <div class="t2" style="white-space:normal">Planned ${money(e.budget||m.est)} · really cost ${money(s.share)}${m.g?` · pot had ${money(m.pot)}`:''}.${sc?` Biggest surprise: ${sc.e} ${esc(sc.n)} ran ${money(surprise[1])} past the plan.`:''}${m.g&&m.pot>s.share?` ${money(m.pot-s.share)} is left in the pot.`:''}</div></div>`;
+  }
+  return `${wrap}${before?`<div class="card"><div class="row" style="justify-content:space-between"><div class="label">🎯 Countdown</div><div class="t2" style="color:var(--acc)">${m.days} day${m.days===1?'':'s'} to go</div></div>
+    <div class="t1" style="margin-top:6px">${money(m.pot)} saved of ${money(m.target)}</div><div class="meter"><i style="width:${m.target?Math.min(100,m.pot/m.target*100):0}%;background:var(--save)"></i></div>
+    <div class="t2" style="white-space:normal">${m.need?(m.n?`${money(m.per)} from each of your next ${m.n} paycheck${m.n>1?'s':''} gets you there.`:`${money(m.need)} still to save.`):'✅ Fully funded.'}</div>
+    <button class="btn ghost" style="margin-top:10px;padding:11px" data-on="${H(function(){startPot(`${e.id}`)})}">${m.g?'Add to the pot':'Start a savings pot'}</button></div>`:''}
+  <div class="sec-h"><h2>The plan</h2><span class="t2">${money(m.est)} planned</span></div>
+  <div class="card" style="padding:6px 10px">${rows||'<div class="empty" style="padding:10px">List what it’ll cost: tickets, hotel, gas, food, merch.</div>'}
+  <div class="two" style="grid-template-columns:1.4fr 1fr;gap:6px;margin-top:8px"><input id="mpN" maxlength="30" placeholder="e.g. Badge"><input id="mpC" inputmode="decimal" placeholder="$"></div>
+  <div class="two" style="grid-template-columns:1fr auto;gap:6px;margin-top:6px"><select id="mpK">${EXP.filter(c=>!['mypay_out','fees'].includes(c.id)).map(c=>`<option value="${c.id}" ${c.id==='fun'?'selected':''}>${c.e} ${esc(c.n)}</option>`).join('')}</select><button class="btn" style="width:auto;padding:0 16px" data-on="${H(function(){addPlanItem(`${e.id}`)})}">Add</button></div></div>`;
+}
+
+/* ---------- black box: a ship's log for each month ---------- */
+function logFacts(m){
+  const r=recapData(m);const {t}=totals(m);const by={};t.filter(x=>x.type==='out'&&!['savings','mypay_out'].includes(x.cat)).forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amount);
+  const prevBy={};totals(shiftMonth(m,-1)).t.filter(x=>x.type==='out').forEach(x=>prevBy[x.cat]=(prevBy[x.cat]||0)+x.amount);
+  const leaks=Object.entries(by).map(([k,v])=>[catOf(k).n,v,v-(prevBy[k]||0)]).sort((a,b)=>b[2]-a[2]).slice(0,3).filter(x=>x[2]>0);
+  const budgets=S.settings.budgets||{};const over=Object.keys(budgets).filter(k=>budgets[k]>0&&(by[k]||0)>budgets[k]).map(k=>catOf(k).n);
+  const mp=t.filter(x=>x.cat==='mypay').length,neg=(S.settings.negDays||[]).filter(d=>d.startsWith(m)).length;
+  const d=v=>Math.round(v)/100;
+  return {month:monthLabel(m),earned:d(r.inc),spent:d(r.out),saved:d(r.sav),net:d(r.left),noSpendDays:r.ns,bestNoSpendStreak:r.best,
+    topCategory:r.top?[catOf(r.top[0]).n,d(r.top[1])]:null,biggestWin:r.win,rising:leaks.map(([n,v,up])=>({category:n,spent:d(v),upFromLastMonth:d(up)})),
+    overBudget:over,myPayAdvances:mp,daysBelowZero:neg,cleanPaycheckStreak:cleanRuns().cur};
+}
+function logTemplate(f){
+  const L=[`CAPTAIN'S LOG — ${f.month.toUpperCase()}.`,`Took in $${f.earned.toFixed(2)}, burned $${f.spent.toFixed(2)}, stashed $${f.saved.toFixed(2)}. Net ${f.net<0?'-':'+'}$${Math.abs(f.net).toFixed(2)}.`,
+    `What went right: ${f.biggestWin}.${f.noSpendDays?` ${f.noSpendDays} no-spend days on the books.`:''}`,
+    `Leaks: ${f.rising.length?f.rising.map(x=>`${x.category} up $${x.upFromLastMonth.toFixed(0)}`).join(', '):'none worth noting'}${f.myPayAdvances?`; ${f.myPayAdvances} MyPay advance${f.myPayAdvances>1?'s':''}`:''}${f.daysBelowZero?`; ${f.daysBelowZero} day${f.daysBelowZero>1?'s':''} below zero`:''}.`,
+    `Course correction: ${f.rising[0]?`hold ${f.rising[0].category} to last month's level`:f.overBudget[0]?`get ${f.overBudget[0]} back under budget`:'keep the same heading'}. End log.`];
+  return L.join('\n\n');
+}
+async function writeLog(m,btn){
+  if(btn){btn.disabled=true;btn.textContent='Writing the log…'}
+  const f=logFacts(m);let text='',ai=false;
+  if(AI){try{const r=await aiCall({task:'chat',context:JSON.stringify(f),messages:[{role:'user',content:'Write my monthly money report as a short captain\u2019s ship log from a space bounty-hunter ship, in first person. Three short parts: what went right, what leaked, and one course correction for next month. Use only these numbers. Under 120 words, plain text, no headings or lists.'}]});text=(r.text||'').trim();ai=!!text}catch(e){}}
+  if(!text)text=logTemplate(f);
+  const id=m.replace('-','_');store.setL('logs',{id,month:m,text:text.slice(0,2000),facts:f,ai,at:Date.now()});
+  openLogs(m);render();
+}
+function logCard(){
+  const prev=shiftMonth(ym(new Date()),-1);if(S.logs[prev.replace('-','_')])return '';if(!totals(prev).t.length)return '';
+  return `<button class="card ask" style="width:100%;text-align:left" data-on="${H(function(){openLogs(`${prev}`)})}"><div class="row"><div class="emo">🛰️</div><div class="grow"><div class="t1" style="white-space:normal">${esc(monthLabel(prev))} ship log is ready</div><div class="t2">What went right, what leaked, one correction</div></div><div style="color:var(--acc)">›</div></div></button>`;
+}
+function openLogs(m){
+  const logs=Object.values(S.logs).filter(x=>x&&x.month).sort((a,b)=>a.month<b.month?1:-1);const prev=shiftMonth(ym(new Date()),-1);
+  const sel=m&&S.logs[m.replace('-','_')]||null;const want=m||prev;
+  openSheet(`<h3>🛰️ Black box</h3><p class="t2" style="white-space:normal;margin:-6px 0 14px">A ship’s log for each month, kept encrypted with the rest of Stash.</p>
+  ${sel?`<div class="card" style="font-family:'Special Elite',monospace;white-space:pre-wrap;line-height:1.5">${esc(sel.text)}</div><div class="t2" style="margin:-4px 2px 12px">${sel.ai?'Written by Workers AI from your numbers':'Written from your numbers'} · ${esc(new Date(sel.at).toLocaleDateString())}</div>
+    <div class="btns"><button class="btn ghost" data-on="${H(function(){writeLog(`${sel.month}`,this)})}">Rewrite</button><button class="btn ghost" data-on="${H(function(){navigator.clipboard&&navigator.clipboard.writeText(`${''}`+S.logs[`${sel.id}`].text).then(()=>toast('Copied'))})}">Copy</button></div>`
+  :totals(want).t.length?`<button class="btn" data-on="${H(function(){writeLog(`${want}`,this)})}">Write the ${esc(monthLabel(want))} log</button>`:''}
+  <div class="label" style="margin:16px 2px 8px">Archive</div>
+  ${logs.map(l=>`<button class="tx" data-on="${H(function(){openLogs(`${l.month}`)})}"><div class="emo">🛰️</div><div class="grow"><div class="t1">${esc(monthLabel(l.month))}</div><div class="t2">${esc((l.text.split('\n').filter(Boolean)[1]||l.text).slice(0,70))}</div></div></button>`).join('')||'<div class="empty">No logs yet.</div>'}
+  ${(()=>{const ms=[];let k=shiftMonth(ym(new Date()),-1);for(let i=0;i<12;i++){if(!S.logs[k.replace('-','_')]&&totals(k).t.length&&k!==want)ms.push(k);k=shiftMonth(k,-1)}return ms.length?`<div class="label" style="margin:16px 2px 8px">Not written yet</div>${ms.map(x=>`<button class="tx" data-on="${H(function(){writeLog(`${x}`,null)})}"><div class="emo">✍️</div><div class="grow"><div class="t1">${esc(monthLabel(x))}</div><div class="t2">Tap to write</div></div></button>`).join('')}`:''})()}`);
+}
+
+/* ---------- commission pricing ---------- */
+const PRICE_KINDS=[{id:'voice',n:'Voice role',e:'🎙️',hrs:4,note:'Recording, retakes and editing'},{id:'web',n:'Website',e:'💻',hrs:20,note:'Design, build, revisions, launch'},{id:'discord',n:'Discord server',e:'🧰',hrs:8,note:'Channels, roles, bots, permissions'},{id:'other',n:'Something else',e:'✨',hrs:5,note:''}];
+function dayRate(){const j=jobs().find(x=>x.rate>0);return j?{rate:j.rate,net:j.net||80}:null}
+function freelanceHistory(){
+  const inc=Object.values(S.tx).filter(t=>t.type==='in'&&(t.hustleId||t.cat==='freelance'||t.cat==='commission'));
+  const logged=Object.values(S.sched).filter(x=>x.kind==='meet').length;return {total:sum(inc),n:inc.length,logged};
+}
+function priceFor(kind,hrs,costs){
+  const d=dayRate();const cfg=S.settings.pricing||{};const tax=(cfg.tax??25)/100;
+  const base=d?d.rate:2000;                                         // your day-job hourly rate (before taxes)
+  const floor=Math.round(base/(1-tax)+0);                           // what you'd need per hour to match it after setting aside tax
+  const markup=(cfg.markup??50)/100;const hr=Math.ceil(floor*(1+markup)/100)*100;
+  const quote=Math.ceil((hr*hrs+costs)/500)*500;                    // round up to the nearest $5
+  return {base,floor,hr,quote,low:Math.ceil((floor*hrs+costs)/500)*500,taxPct:Math.round(tax*100),markupPct:Math.round(markup*100),hasJob:!!d};
+}
+let PK='voice';
+function openPricing(kind){
+  PK=kind||PK;const k=PRICE_KINDS.find(x=>x.id===PK)||PRICE_KINDS[0];const cfg=S.settings.pricing||{};const saved=(cfg.hours||{})[k.id];
+  openSheet(`<h3>💲 What should I charge?</h3>
+  <div class="chips">${PRICE_KINDS.map(x=>`<button class="chip ${x.id===k.id?'on':''}" data-on="${H(function(){openPricing(`${x.id}`)})}"><span class="ce">${x.e}</span>${esc(x.n)}</button>`).join('')}</div>
+  <div class="two"><div class="field"><label>Your hours on it</label><input id="prH" inputmode="decimal" value="${saved??k.hrs}"></div><div class="field"><label>Costs (plugins, assets)</label><input id="prC" inputmode="decimal" placeholder="$0"></div></div>
+  <div class="two"><div class="field"><label>Tax set-aside %</label><input id="prT" inputmode="numeric" value="${cfg.tax??25}"></div><div class="field"><label>Above day-job pay %</label><input id="prM" inputmode="numeric" value="${cfg.markup??50}"></div></div>
+  <div id="prOut"></div>
+  <p class="t2" style="white-space:normal;margin:6px 2px 12px">Freelance pay has no taxes taken out, and you pay your own tools and time between gigs, so matching your day-job rate after tax is the floor, not the goal. Check prices other people charge for the same work, too.</p>
+  <button class="btn ghost" data-on="${H(function(){savePricing(`${k.id}`)})}">Save these numbers</button>`);
+  const upd=()=>{const h=Math.max(0,parseFloat(document.getElementById('prH').value)||0),c=toCents(document.getElementById('prC').value||'0');
+    const cur=Object.assign({},S.settings.pricing||{},{tax:Math.min(50,Math.max(0,parseInt(document.getElementById('prT').value)||0)),markup:Math.min(300,Math.max(0,parseInt(document.getElementById('prM').value)||0))});
+    const keep=S.settings.pricing;S.settings.pricing=cur;const p=priceFor(k.id,h,c);S.settings.pricing=keep;
+    document.getElementById('prOut').innerHTML=`<div class="card hero"><div class="label">${k.e} Suggested quote · ${esc(k.n)}</div><div class="big in" style="margin:4px 0 6px">${money(p.quote)}</div>
+      <div class="t2" style="white-space:normal">${money(p.hr)}/hr × ${h} hr${h===1?'':'s'}${c?' + '+money(c)+' costs':''}. Don’t go under <b>${money(p.low)}</b> — below that you’d earn less than your day job after taxes.</div>
+      <div class="t2" style="white-space:normal;margin-top:6px">${p.hasJob?`Day job: ${money(p.base)}/hr. Matching it with ${p.taxPct}% set aside takes ${money(p.floor)}/hr.`:'Add your day job’s hourly rate in Schedule → Jobs & hours to compare against it.'}${k.note?' Count: '+esc(k.note)+'.':''}</div></div>`};
+  ['prH','prC','prT','prM'].forEach(id=>document.getElementById(id).oninput=upd);upd();
+}
+function savePricing(kid){
+  const cfg=Object.assign({},S.settings.pricing||{});cfg.tax=Math.min(50,Math.max(0,parseInt(document.getElementById('prT').value)||0));cfg.markup=Math.min(300,Math.max(0,parseInt(document.getElementById('prM').value)||0));
+  cfg.hours=Object.assign({},cfg.hours||{},{[kid]:Math.min(500,Math.max(0,parseFloat(document.getElementById('prH').value)||0))});
+  store.setSettings(Object.assign({},S.settings,{pricing:cfg}));toast('Saved');
 }
 
 /* ---------- rainy-day meter ---------- */
@@ -1652,7 +1827,7 @@ function queueSummary(){
 
 /* ---------- render ---------- */
 function render(){
-  applyTheme();if(ready){levelTick();syncGuardian()}
+  applyTheme();if(ready){levelTick();syncGuardian();try{noteNeg();cleanCheck()}catch(e){}}
   if(ready)queueSummary();
   {const [y,mo]=V.month.split('-').map(Number);document.getElementById('mLabel').textContent=new Date(y,mo-1,1).toLocaleString(undefined,{month:'short',year:'numeric'})}
   document.getElementById('monthNav').style.visibility=(V.tab==='goals')?'hidden':'visible';
@@ -1727,7 +1902,7 @@ function viewHome(){
   ${WL()?charSheet():''}
   <div class="sec-h"><h2>${L('Goals')}</h2><button data-on="${H(function(event){go('goals')})}">See all</button></div>
   ${goalHTML}
-  ${V.month===ym(new Date())?fcCard()+rainyCard()+freedomCard():''}
+  ${V.month===ym(new Date())?missionCard()+fcCard()+cleanCard()+rainyCard()+freedomCard()+logCard():''}
   ${(()=>{const c=cars()[0];if(!c)return '';const st=carStats(c);const warn=c.status!=='shop'&&st.oil!=null&&st.oil<=500;return warn?`<button class="card flag" style="width:100%;text-align:left" data-on="${H(function(event){openGarage()})}"><div class="row"><div class="emo">🛢️</div><div class="grow"><div class="t1">${esc(c.name)}: oil change ${st.oil<=0?'due now':'in '+st.oil.toLocaleString()+' mi'}</div><div class="t2">Tap to open the garage</div></div></div></button>`:''})()}
   ${[11,0].includes(new Date().getMonth())&&V.month===ym(new Date())?`<button class="card ask" data-on="${H(function(event){openYear((new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()))})}"><div class="emo" style="background:rgba(198,244,50,.18)">📼</div><div class="grow"><div class="t1">Your ${new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()} in review</div><div class="t2">Your year in money, card by card</div></div><div style="color:var(--acc)">›</div></button>`:''}
   ${streakCard()}
@@ -1844,7 +2019,7 @@ function saveBudgets(){
 }
 function backupJSON(){
   const pick=k=>JSON.parse(JSON.stringify(S[k]||{}));
-  return JSON.stringify({app:'stash',version:1,exportedAt:new Date().toISOString(),tx:pick('tx'),goals:pick('goals'),recur:pick('recur'),inv:pick('inv'),sched:pick('sched'),sleep:pick('sleep'),settings:pick('settings'),shared:{goals:JSON.parse(JSON.stringify(SH.goals||{})),contrib:JSON.parse(JSON.stringify(SH.contrib||{}))}});
+  return JSON.stringify({app:'stash',version:1,exportedAt:new Date().toISOString(),tx:pick('tx'),goals:pick('goals'),recur:pick('recur'),inv:pick('inv'),sched:pick('sched'),sleep:pick('sleep'),logs:pick('logs'),settings:pick('settings'),shared:{goals:JSON.parse(JSON.stringify(SH.goals||{})),contrib:JSON.parse(JSON.stringify(SH.contrib||{}))}});
 }
 async function exportAll(){
   const data=backupJSON();const n=Object.keys(S.tx).length;const name='stash-backup-'+todayISO()+'.json';

@@ -40,7 +40,7 @@ test('only encrypted items are stored, under safe names', async () => {
     { op: 'nuke', k: 'tx/a1' },
   ];
   for (const op of bad) assert.equal((await A.post('/api/admin/stash', { ops: [op] })).status, 400, JSON.stringify(op));
-  assert.equal((await A.post('/api/admin/stash', { ops: [{ op: 'put', k: 'tx/a1', v: item() }, { op: 'put', k: 'settings/main', v: item() }] })).status, 200);
+  assert.equal((await A.post('/api/admin/stash', { ops: [{ op: 'put', k: 'tx/a1', v: item() }, { op: 'put', k: 'settings/main', v: item() }, { op: 'put', k: 'logs/2026_11', v: item() }, { op: 'del', k: 'logs/2026_11' }] })).status, 200);
   const g = await A.get('/api/admin/stash');
   assert.equal(g.status, 200);
   assert.equal(g.json.items.length, 2);
