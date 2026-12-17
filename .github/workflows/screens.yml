@@ -54,6 +54,8 @@ jobs:
         run: python3 scripts/overlay-check.py
       - name: Pluto check (chat steering)
         run: python3 scripts/pluto-check.py
+      - name: Stash check (saves survive a reload, every button works, fits a phone)
+        run: python3 scripts/stash-check.py
       - name: Upload what changed
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

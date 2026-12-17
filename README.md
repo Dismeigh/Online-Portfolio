@@ -51,6 +51,7 @@ Tests: `tests/stash.test.mjs`.
 - **Income from the dashboard:** `GET /api/admin/stash?income=YYYY-MM-DD` lists Ko-fi tips and client/care-plan payments since that day; the phone files them as encrypted income (ids `kofi_*` / `pay_*`, never twice), sorted into side hustles. Starts from the day it's turned on unless you ask for the last 30 days.
 - **Bank (Chime):** SpotMe limit draws a floor on the forecast and the bank card; MyPay advances are logged with the instant fee (3%, $2–$5) and paid back automatically from the next paycheck.
 - **Overdraft guardian:** the phone sends only alert times and a level (`{action:'alerts'}`, stored as `stash:alerts`, not backed up); `maybeStashAlert` on a page visit sends push kind `stash` with the generic text "Stash needs a look". No amounts leave the phone.
+- **Browser check:** `python3 scripts/stash-check.py` (runs in the Screenshot checks workflow) makes, edits and deletes every kind of data through the real forms and confirms each survives a reload and unlock, taps every button on every screen, and checks panels fit a phone screen.
 
 ### Under the Hood (/under-the-hood/)
 
