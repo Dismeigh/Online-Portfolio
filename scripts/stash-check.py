@@ -1,6 +1,6 @@
 """Stash check (/dashboard/stash/) on a phone-sized screen, on the local test server.
 1. Every kind of data (spending, goals, bills, jobs, shift types, named and split shifts, meetings, side hustles,
-   invoices, missions, bank balance, car, pricing, ship log, voice-logged spending, locked payday plan) is made through the real forms, then edited, then deleted,
+   invoices, missions, bank balance, car, pricing, ship log, voice-logged spending, locked payday plan, cancelled-subscription graveyard, rainy-day sweep) is made through the real forms, then edited, then deleted,
    and each step must still be there (or gone) after reloading the page and unlocking again — so a save that only
    looks saved fails here.
 2. Every button on every screen and tab gets tapped once; any page error fails the run.
@@ -100,7 +100,11 @@ def main():
             ev("openVoice()");pg.fill('#vIn','spent 9 at Sheetz');tap('#sheet form.ql button');pg.wait_for_timeout(800)
             ev("(()=>{const js=jobs().map(x=>Object.assign({},x,{rate:1700,freq:'biweekly',payday:addDays(todayISO(),1)}));saveJobsKeep(js)})()")
             ev("openPayday()");pg.wait_for_timeout(300);tap('#sheet button.btn:has-text("Lock in")');pg.wait_for_timeout(300)
+            ev("store.setRecur({id:'rsG',name:'P-sub',type:'out',cat:'subs',amount:999,day:3,start:ym(new Date())})");ev("openRecur('rsG')");tap('#sheet button:has-text("I cancelled it")')
+            ev("store.setSettings(Object.assign({},S.settings,{budgets:Object.assign({},S.settings.budgets||{},{food:90000})}))");ev("sweepWeek(weekDays(-1)[0],1500)")
             checks={
+               'graveyard':"graveyard().some(g=>g.name==='P-sub')&&!Object.values(S.recur).some(r=>r.name==='P-sub')",
+               'rainy-day sweep':"rainyGoal()&&(S.settings.sweeps||{})[weekDays(-1)[0]]&&(S.settings.sweeps||{})[weekDays(-1)[0]].amt===1500",
                'voice log':"Object.values(S.tx).some(t=>t.src==='voice')",
                'payday plan locked':"Object.values(S.settings.payPlans||{}).some(p=>p.locked)",
              'expense':"Object.values(S.tx).some(t=>t.note==='P-expense'&&t.amount===1234)",
@@ -170,7 +174,7 @@ def main():
              saveCars([{id:'c1',name:'Sojourn ST',odo:98000}]);render()})()""")
             pg.wait_for_timeout(500)
             gid=ev("Object.keys(S.goals)[0]");tid=ev("Object.keys(S.tx)[0]");rid=ev("Object.keys(S.recur)[0]||''");jid=ev("jobs()[0].id")
-            openers=["openSecurity()","openAsk()","openChallenge()","openMyPay()","openIncomeSettings()","openBalance()","openRecap()","openBuy()","openLevel()","openGarage()","openCarEdit('c1')","openHustles()","openHustleEdit('h1')","openInv('h1')","openWhatIf()","openYear()","openEvents()","openEventEdit('e1')","openEvent('e1')","openEvent('e2')","openClean()","openLogs()","openPricing('voice')","WK=0,openSched()","openSchedSettings()",f"openJob('{jid}')","openShift('',todayISO())","openShift('fz1',todayISO())","openShift('fz2',todayISO())","openSwap(todayISO(),'fz1')","openSwap(todayISO(),'fz2')","openMeet('fz3',addDays(todayISO(),1))","openSleep()","openSleepSettings()","openFreedom()",f"openRecur('{rid}')","openRecur()",f"openTx('{tid}')","openGoalEdit()",f"openGoalEdit('{gid}')",f"openGoal('{gid}')","openVoice()","openPayday()","openWeather()","TMD=20,openTimeMachine()"]
+            openers=["openSecurity()","openAsk()","openChallenge()","openMyPay()","openIncomeSettings()","openBalance()","openRecap()","openBuy()","openLevel()","openGarage()","openCarEdit('c1')","openHustles()","openHustleEdit('h1')","openInv('h1')","openWhatIf()","openYear()","openEvents()","openEventEdit('e1')","openEvent('e1')","openEvent('e2')","openClean()","openLogs()","openPricing('voice')","WK=0,openSched()","openSchedSettings()",f"openJob('{jid}')","openShift('',todayISO())","openShift('fz1',todayISO())","openShift('fz2',todayISO())","openSwap(todayISO(),'fz1')","openSwap(todayISO(),'fz2')","openMeet('fz3',addDays(todayISO(),1))","openSleep()","openSleepSettings()","openFreedom()",f"openRecur('{rid}')","openRecur()",f"openTx('{tid}')","openGoalEdit()",f"openGoalEdit('{gid}')",f"openGoal('{gid}')","openVoice()","openPayday()","openWeather()","TMD=20,openTimeMachine()","openGraveyard()"]
             SKIP=r"Erase|Lock now|Remove passkey|Turn on Face ID|Face ID|Sign out|Change password|Delete all|Export everything|Download"
             probs=[];clicks=0
             for op in openers:

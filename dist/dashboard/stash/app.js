@@ -1109,7 +1109,7 @@ function toolsGrid(){
   const c=cars()[0];const hs=hustles();const owed=hs.reduce((a,h)=>a+hustleStats(h).owed,0);
   const tl=(ic,t,s,fn)=>`<button class="tool" data-on="${H(fn)}"><span class="ti">${ic}</span><span class="t1">${t}</span><span class="t2">${s}</span></button>`;
   const ws=weekSum(weekDays(0));const ev=activeEvent()||events().filter(e=>e.start>todayISO()).sort((a,b)=>a.start<b.start?-1:1)[0];const wl=Object.values(S.watch);const hits=wl.filter(w=>w.price&&w.target&&w.price<=w.target).length;
-  return `<div class="tools">${tl('🗓️','Schedule',Object.keys(S.sched).length?`${+ws.hrs.toFixed(1)} shift hrs this week`:'Shifts, meetings, openings',()=>{WK=0;openSched()})}${tl('🎯','Missions',ev?esc(ev.name):'Budgets for cons, trips, meets',()=>{openEvents()})}${tl('🚗','Garage',c?esc(c.name)+(c.status==='shop'?' · in the shop':''):'Gas, repairs, mods',()=>{openGarage()})}${tl('💼','Side hustles',hs.length?(owed?money(owed)+' owed to you':hs.length+' tracked'):'Earnings, invoices, taxes',()=>{openHustles()})}${tl('🚀','Payday plan',(()=>{const np=nextPay();return np?'Next: '+esc(dayLabel(np.date)):'Where each paycheck goes'})(),()=>{openPayday()})}${tl('⏳','Time machine','Your money on any past day',()=>{TMD=30;openTimeMachine()})}${tl('🎙️','Ship’s computer','Talk to log or ask',()=>{openVoice()})}${tl('💲','Price a gig','What to charge for commissions',()=>{openPricing()})}${tl('🛰️','Black box','Monthly ship logs',()=>{openLogs()})}${tl('🧪','What if…','Try changes before you make them',()=>{openWhatIf()})}${tl('📼','Year in review',new Date().getFullYear()+' in money',()=>{openYear()})}${tl('🕊️','Freedom date',(()=>{const f=freedom();return f.date?'Freelance covers you '+f.date.toLocaleDateString(undefined,{month:'short',year:'numeric'}):'When freelance replaces the day job'})(),()=>{openFreedom()})}${tl(WL()?'☢️':'⭐','Level '+xpData().level,WL()?'Stats, perks, terminal':'Badges and themes',()=>{openLevel()})}</div>`;
+  return `<div class="tools">${tl('🗓️','Schedule',Object.keys(S.sched).length?`${+ws.hrs.toFixed(1)} shift hrs this week`:'Shifts, meetings, openings',()=>{WK=0;openSched()})}${tl('🎯','Missions',ev?esc(ev.name):'Budgets for cons, trips, meets',()=>{openEvents()})}${tl('🚗','Garage',c?esc(c.name)+(c.status==='shop'?' · in the shop':''):'Gas, repairs, mods',()=>{openGarage()})}${tl('💼','Side hustles',hs.length?(owed?money(owed)+' owed to you':hs.length+' tracked'):'Earnings, invoices, taxes',()=>{openHustles()})}${tl('🚀','Payday plan',(()=>{const np=nextPay();return np?'Next: '+esc(dayLabel(np.date)):'Where each paycheck goes'})(),()=>{openPayday()})}${tl('🪦','Graveyard',graveyard().length?money(graveyard().reduce((a,g)=>a+g.amount*12,0))+'/yr rescued':'Cancelled subscriptions',()=>{openGraveyard()})}${tl('⏳','Time machine','Your money on any past day',()=>{TMD=30;openTimeMachine()})}${tl('🎙️','Ship’s computer','Talk to log or ask',()=>{openVoice()})}${tl('💲','Price a gig','What to charge for commissions',()=>{openPricing()})}${tl('🛰️','Black box','Monthly ship logs',()=>{openLogs()})}${tl('🧪','What if…','Try changes before you make them',()=>{openWhatIf()})}${tl('📼','Year in review',new Date().getFullYear()+' in money',()=>{openYear()})}${tl('🕊️','Freedom date',(()=>{const f=freedom();return f.date?'Freelance covers you '+f.date.toLocaleDateString(undefined,{month:'short',year:'numeric'}):'When freelance replaces the day job'})(),()=>{openFreedom()})}${tl(WL()?'☢️':'⭐','Level '+xpData().level,WL()?'Stats, perks, terminal':'Badges and themes',()=>{openLevel()})}</div>`;
 }
 
 /* ---------- quick log (type or talk) ---------- */
@@ -1557,6 +1557,64 @@ function openVoice(){
   <p class="t2" style="white-space:normal;margin:10px 2px 0">Your phone turns speech into text. Logging and quick answers happen right here; other questions go to Workers AI on your site, like Ask.</p>`);
 }
 
+/* ---------- subscription graveyard ---------- */
+function graveyard(){return Array.isArray(S.settings.graveyard)?S.settings.graveyard.filter(g=>g&&okKey(g.id)):[]}
+function monthsGone(g){return Math.max(0,Math.floor((new Date(todayISO()+'T12:00')-new Date(g.diedAt+'T12:00'))/864e5/30.44))}
+function rescued(g){return g.amount*monthsGone(g)}
+function buryRecur(id){
+  const r=S.recur[id];if(!r)return;const t={id:uid(),name:String(r.name||'Subscription').slice(0,40),amount:r.amount,cat:r.cat,day:r.day,type:r.type,diedAt:todayISO(),bornAt:r.start||''};
+  store.setSettings(Object.assign({},S.settings,{graveyard:graveyard().concat([t]).slice(-100)}));store.delRecur(id);closeSheet();render();
+  toast(`🪦 RIP ${t.name} — ${money(t.amount*12)}/yr rescued`);
+}
+function resurrect(gid){
+  const t=graveyard().find(x=>x.id===gid);if(!t)return;
+  store.setRecur({id:uid(),name:t.name,type:t.type||'out',cat:t.cat||'subs',amount:t.amount,day:t.day||1,start:ym(new Date())});
+  store.setSettings(Object.assign({},S.settings,{graveyard:graveyard().filter(x=>x.id!==gid)}));openGraveyard();render();toast(t.name+' is back on your bills');
+}
+function graveCard(){
+  const gs=graveyard();if(!gs.length)return '';const tot=gs.reduce((a,g)=>a+rescued(g),0),yr=gs.reduce((a,g)=>a+g.amount*12,0);
+  return `<button class="card ask" data-on="${H(function(){openGraveyard()})}"><div class="emo">🪦</div><div class="grow"><div class="t1" style="white-space:normal">${money(tot)} rescued from ${gs.length} cancelled bill${gs.length>1?'s':''}</div><div class="t2" style="white-space:normal">${money(yr)} a year you’re not paying anymore</div></div><div style="color:var(--acc)">›</div></button>`;
+}
+function openGraveyard(){
+  const gs=graveyard().slice().sort((a,b)=>a.diedAt<b.diedAt?1:-1);const tot=gs.reduce((a,g)=>a+rescued(g),0),yr=gs.reduce((a,g)=>a+g.amount*12,0);
+  openSheet(`<h3>🪦 Subscription graveyard</h3>
+  <div class="card hero" style="text-align:center"><div class="label">Money rescued so far</div><div class="big in" style="margin:4px 0">${money(tot)}</div><div class="t2">${money(yr)} a year · ${gs.length} laid to rest</div></div>
+  ${gs.length?`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${gs.map(g=>`<div style="background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:40px 40px 10px 10px;padding:16px 12px 12px;text-align:center">
+    <div style="font-size:26px">🪦</div><div class="t1" style="white-space:normal;margin-top:4px">${esc(g.name)}</div><div class="t2" style="font-size:12px">RIP ${esc(new Date(g.diedAt+'T12:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}))}</div>
+    <div class="amt in" style="font-size:16px;margin-top:8px">${money(g.amount*12)}/yr</div><div class="t2" style="font-size:12px">${money(rescued(g))} rescued</div>
+    <button class="t2" style="color:var(--dim);margin-top:6px;min-height:36px" data-on="${H(function(){resurrect(`${g.id}`)})}" aria-label="Bring back ${esc(g.name)}">Bring it back</button></div>`).join('')}</div>`
+  :`<div class="empty">Nothing buried yet. When you cancel a subscription, open it under Bills and tap “🪦 I cancelled it”.</div>`}
+  <p class="t2" style="white-space:normal;margin:12px 2px 0">Rescued counts each full month since you cancelled.</p>`);
+}
+
+/* ---------- rainy-day autopilot ---------- */
+function weekBudget(){const b=Object.values(S.settings.budgets||{}).reduce((a,x)=>a+(x||0),0);return b>0?Math.round(b*12/52):0}
+function weekLeftover(days){
+  const wb=weekBudget();if(!wb)return null;const set=new Set(days);
+  const spent=sum(Object.values(S.tx).filter(t=>set.has(t.date)&&t.type==='out'&&!t.recurId&&!t.auto&&!['savings','mypay_out','fees'].includes(t.cat)));
+  return {wb,spent,left:wb-spent,mon:days[0],sun:days[6]};
+}
+function ensureRainy(){let g=rainyGoal();if(!g){const mc=monthlyCost();g={id:uid(),name:'Rainy-day fund',target:Math.max(10000,Math.round(mc*3/100)*100),saved:0,deadline:'',emoji:'☔',created:Date.now(),kind:'rainy'};store.setGoal(g)}return g}
+function sweepWeek(mon,amt,quiet){
+  const sw=Object.assign({},S.settings.sweeps||{});if(sw[mon])return;const g=Object.assign({},ensureRainy());
+  if(amt>0){g.saved=(g.saved||0)+amt;store.setGoal(g);store.setTx({id:uid(),type:'out',cat:'savings',goalId:g.id,amount:amt,note:'Rainy-day autopilot',date:todayISO(),created:Date.now()})}
+  sw[mon]={amt:amt>0?amt:0,at:todayISO()};Object.keys(sw).sort().slice(0,-60).forEach(k=>delete sw[k]);
+  store.setSettings(Object.assign({},S.settings,{sweeps:sw}));render();if(!quiet||amt>0)toast(amt>0?`☔ ${money(amt)} swept into your rainy-day fund`:'Skipped this week');
+}
+function skipSweep(mon){const sw=Object.assign({},S.settings.sweeps||{});sw[mon]={amt:0,skipped:true,at:todayISO()};store.setSettings(Object.assign({},S.settings,{sweeps:sw}));render()}
+function autoSweep(){
+  if(!S.settings.autoSweep)return;const w=weekLeftover(weekDays(-1));if(!w||(S.settings.sweeps||{})[w.mon])return;
+  if(firstDate()&&firstDate()>w.mon)return;sweepWeek(w.mon,Math.max(0,w.left),true);
+}
+function sweepCard(){
+  const w=weekLeftover(weekDays(-1));if(!w||(S.settings.sweeps||{})[w.mon]||!firstDate()||firstDate()>w.mon)return '';
+  if(w.left<100)return '';
+  return `<div class="card" style="border-color:var(--save)"><div class="row"><div class="emo">☔</div><div class="grow"><div class="t1" style="white-space:normal">Last week came in ${money(w.left)} under budget</div><div class="t2" style="white-space:normal">You spent ${money(w.spent)} of ${money(w.wb)} (${esc(dayLabel(w.mon))} – ${esc(dayLabel(w.sun))}, bills not counted)</div></div></div>
+  <div class="btns"><button class="btn" style="background:var(--save);color:#fff" data-on="${H(function(){sweepWeek(`${w.mon}`,(w.left))})}">Sweep it to rainy-day</button><button class="btn ghost" data-on="${H(function(){skipSweep(`${w.mon}`)})}">Not this week</button></div>
+  <label class="row" style="margin-top:10px"><div class="grow t2" style="white-space:normal">Do this automatically every week</div><input type="checkbox" style="width:22px;height:22px;flex:none;accent-color:var(--acc)" data-onchange="${H(function(){store.setSettings(Object.assign({},S.settings,{autoSweep:this.checked}));if(this.checked)autoSweep()})}"></label></div>`;
+}
+function sweptTotal(){return Object.values(S.settings.sweeps||{}).reduce((a,x)=>a+((x&&x.amt)||0),0)}
+
 /* ---------- rainy-day meter ---------- */
 function monthlyCost(){return sum(Object.values(S.recur).filter(r=>r.type==='out'))+dailyAvg()*30.44}
 function rainyGoal(){return Object.values(S.goals).find(g=>g.kind==='rainy')}
@@ -1568,7 +1626,7 @@ function rainyCard(){
   <div class="big" style="font-size:32px;margin:4px 0 8px">${months.toFixed(1)} <span class="t2" style="font-size:16px">months covered</span></div>
   <div style="position:relative"><div class="meter" style="height:12px"><i style="width:${W}%;background:${months>=3?'var(--in)':'var(--warn)'}"></i></div>
   ${[1,3,6].map(k=>`<span style="position:absolute;left:${k/6*100}%;top:-2px;width:2px;height:16px;background:var(--text);opacity:.5;transform:translateX(-1px)"></span>`).join('')}</div>
-  <div class="allow"><span>${money(g.saved||0)} saved</span><span>costs ≈ ${money(Math.round(mc))}/mo · goal: 3</span></div></button>`;
+  <div class="allow"><span>${money(g.saved||0)} saved</span><span>costs ≈ ${money(Math.round(mc))}/mo · goal: 3</span></div>${sweptTotal()?`<div class="t2" style="margin-top:4px">☔ Autopilot has swept ${money(sweptTotal())}${S.settings.autoSweep?' · on':''}</div>`:''}</button>`;
 }
 function startRainy(){const mc=monthlyCost();const g={id:uid(),name:'Rainy-day fund',target:Math.round(mc*3/100)*100,saved:0,deadline:'',emoji:'☔',created:Date.now(),kind:'rainy'};store.setGoal(g);render();openGoal(g.id);toast('Rainy-day fund started ☔')}
 
@@ -2047,7 +2105,7 @@ function queueSummary(){
 
 /* ---------- render ---------- */
 function render(){
-  applyTheme();if(ready){levelTick();syncGuardian();try{noteNeg();cleanCheck()}catch(e){}}
+  applyTheme();if(ready){levelTick();syncGuardian();try{noteNeg();cleanCheck();autoSweep()}catch(e){}}
   if(ready)queueSummary();
   {const [y,mo]=V.month.split('-').map(Number);document.getElementById('mLabel').textContent=new Date(y,mo-1,1).toLocaleString(undefined,{month:'short',year:'numeric'})}
   document.getElementById('monthNav').style.visibility=(V.tab==='goals')?'hidden':'visible';
@@ -2122,7 +2180,7 @@ function viewHome(){
   ${WL()?charSheet():''}
   <div class="sec-h"><h2>${L('Goals')}</h2><button data-on="${H(function(event){go('goals')})}">See all</button></div>
   ${goalHTML}
-  ${V.month===ym(new Date())?payCountdownCard()+weatherCard()+missionCard()+fcCard()+cleanCard()+rainyCard()+freedomCard()+logCard():''}
+  ${V.month===ym(new Date())?payCountdownCard()+sweepCard()+weatherCard()+missionCard()+fcCard()+cleanCard()+rainyCard()+freedomCard()+graveCard()+logCard():''}
   ${(()=>{const c=cars()[0];if(!c)return '';const st=carStats(c);const warn=c.status!=='shop'&&st.oil!=null&&st.oil<=500;return warn?`<button class="card flag" style="width:100%;text-align:left" data-on="${H(function(event){openGarage()})}"><div class="row"><div class="emo">🛢️</div><div class="grow"><div class="t1">${esc(c.name)}: oil change ${st.oil<=0?'due now':'in '+st.oil.toLocaleString()+' mi'}</div><div class="t2">Tap to open the garage</div></div></div></button>`:''})()}
   ${[11,0].includes(new Date().getMonth())&&V.month===ym(new Date())?`<button class="card ask" data-on="${H(function(event){openYear((new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()))})}"><div class="emo" style="background:rgba(198,244,50,.18)">📼</div><div class="grow"><div class="t1">Your ${new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear()} in review</div><div class="t2">Your year in money, card by card</div></div><div style="color:var(--acc)">›</div></button>`:''}
   ${streakCard()}
@@ -2218,7 +2276,7 @@ function drawRecur(){
   ${d._new?`<div class="field"><label>First one</label><select id="rStart"><option value="${cur}" ${passed?'':'selected'}>${esc(monthLabel(cur))}</option><option value="${nxt}" ${passed?'selected':''}>${esc(monthLabel(nxt))}</option></select></div>`:`<div class="field"><label>Next one</label><input disabled value="${esc(monthLabel(d.last?shiftMonth(d.last,1):d.start))}"></div>`}</div>
   <p class="t2" style="white-space:normal;margin:0 2px 12px">Logs itself on that day each month. Days past the month’s end land on the last day.</p>
   <button class="btn" data-on="${H(function(event){saveRecur()})}">${d._new?'Add recurring':'Save'}</button>
-  ${d._new?'':`<div class="btns"><button class="btn danger" data-on="${H(function(event){delRecur(`${d.id}`)})}">Stop repeating</button></div>`}`);
+  ${d._new?'':`<div class="btns">${d.type==='out'?`<button class="btn ghost" data-on="${H(function(event){buryRecur(`${d.id}`)})}">🪦 I cancelled it</button>`:''}<button class="btn danger" data-on="${H(function(event){delRecur(`${d.id}`)})}">Stop repeating</button></div>`}`);
 }
 function rSet(){const a=document.getElementById('rAmt'),n=document.getElementById('rName'),dy=document.getElementById('rDay');if(a)draft.amount=toCents(a.value);if(n)draft.name=n.value;if(dy)draft.day=Math.min(31,Math.max(1,parseInt(dy.value)||1))}
 function saveRecur(){
