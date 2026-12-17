@@ -336,7 +336,7 @@ const TOOLS=[
   {name:'forecast',description:'Projected account balance for the next 60 days (needs the balance set in Stash): start, lowest point and date, first day below zero, end, and upcoming recurring events.',inputSchema:{type:'object',properties:{}},
    execute(){const f=forecast();if(!f)return {error:'No balance set. The user can set it on the Home screen (Next 60 days).'};return {start:dollars(f.start),lowest:dollars(f.low.bal),lowestOn:f.low.iso,belowZeroOn:f.neg?f.neg.iso:null,in60days:dollars(f.end),everydaySpendPerDay:dollars(f.avg),events:f.events.slice(0,20).map(e=>({date:e.iso,name:e.name,amount:dollars(e.amt)}))}}},
   {name:'schedule',description:'The user\'s work shifts, client meetings and open freelance time for a week. weekOffset 0 is this week, 1 next week.',inputSchema:{type:'object',properties:{weekOffset:{type:'number'}}},
-   execute(q){const days=weekDays(Math.max(-8,Math.min(8,Math.round((q&&q.weekOffset)||0))));const ws=weekSum(days);return {shiftHours:+ws.hrs.toFixed(1),estPay:dollars(ws.pay),paydays:upcomingPaydays(days[0],days[6]).map(p=>({date:p.date,job:p.job.name,estTakeHome:dollars(p.net),hours:+p.hrs.toFixed(1)})),days:days.map(d=>{const it=onDay(d);return {date:d,items:it.map(x=>({kind:x.kind,start:x.start,end:x.end,title:x.kind==='meet'?x.title:shiftName(x),changed:!!x.changed})),openings:d>=todayISO()?openings(d,it).map(o=>tfmt(o[0])+'-'+tfmt(o[1])):[]}})}}},
+   execute(q){const days=weekDays(Math.max(-8,Math.min(8,Math.round((q&&q.weekOffset)||0))));const ws=weekSum(days);return {shiftHours:+ws.hrs.toFixed(1),overtimeHours:+(ws.ot||0).toFixed(1),estPay:dollars(ws.pay),paydays:upcomingPaydays(days[0],days[6]).map(p=>({date:p.date,job:p.job.name,estTakeHome:dollars(p.net),hours:+p.hrs.toFixed(1),overtimeHours:+(p.ot||0).toFixed(1)})),days:days.map(d=>{const it=onDay(d);return {date:d,items:it.map(x=>({kind:x.kind,start:x.start,end:x.end,title:x.kind==='meet'?x.title:shiftName(x),changed:!!x.changed})),openings:d>=todayISO()?openings(d,it).map(o=>tfmt(o[0])+'-'+tfmt(o[1])):[]}})}}},
   {name:'freedom_date',description:'Projection of when freelance/side-hustle income could replace the day job: current monthly freelance level, monthly costs, needed pre-tax amount, projected date.',inputSchema:{type:'object',properties:{}},
    execute(){const f=freedom();return {freelancePerMonth:dollars(f.level),monthlyCosts:dollars(f.need),neededBeforeTax:dollars(f.needGross),coveragePct:Math.round(f.cover*100),projected:f.k===0?'now':f.date?ym(f.date):null,monthsAway:f.k}}},
   {name:'sleep_energy',description:'Sleep log for the last 14 nights (hours, quality), sleep debt, energy after each shift type, tonight\'s bedtime plan.',inputSchema:{type:'object',properties:{}},
@@ -1230,9 +1230,9 @@ function openings(iso,items){
 }
 function weekDays(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return isoOf(x)})}
 function weekSum(days){
-  let hrs=0,pay=0,meets=0,open=0;days.forEach(d=>{const it=onDay(d);it.forEach(x=>{if(x.kind==='shift'){const h=(x.b-x.a)/60;hrs+=h;const j=jobs().find(j=>j.id===x.jobId);if(j&&j.rate)pay+=h*j.rate}else meets++});if(d>=todayISO())openings(d,it).forEach(o=>open+=(o[1]-o[0])/60)});
-  if(days.length===7)pay=Math.max(pay,jobs().reduce((a,j)=>a+(j.rate?(j.guar??40)*j.rate:0),0));
-  return {hrs,pay,meets,open};
+  let hrs=0,meets=0,open=0;days.forEach(d=>{const it=onDay(d);it.forEach(x=>{if(x.kind==='shift')hrs+=(x.b-x.a)/60;else meets++});if(d>=todayISO())openings(d,it).forEach(o=>open+=(o[1]-o[0])/60)});
+  let pay=0,ot=0;jobs().forEach(j=>{if(!j.rate)return;const r=stretchPay(j,days.reduce((a,d)=>a+jobHrsOn(j,d),0),days.length);pay+=r.gross;ot+=r.ot});
+  return {hrs,pay,ot,meets,open};
 }
 let swapBack=false;
 function openSched(){
@@ -1279,11 +1279,19 @@ function paydayList(j,from,to){
 }
 function prevPayday(j,iso){const l=paydayList(j,addDays(iso,-62),addDays(iso,-1));return l[l.length-1]||addDays(iso,j.freq==='weekly'?-7:j.freq==='biweekly'?-14:-15)}
 function nextPayday(j){return paydayList(j,todayISO(),addDays(todayISO(),62))[0]||null}
+function otCfg(j){return {after:j.otAfter??40,x:j.otX??1.5}}
+// One stretch of days (a week or less): guaranteed hours are the floor, hours past the overtime line pay extra.
+function stretchPay(j,sched,days){
+  const g=(j.guar??40)*days/7,o=otCfg(j),line=o.after>0?o.after*days/7:Infinity;
+  const ot=Math.max(0,sched-line),reg=Math.max(Math.min(sched,line),g);
+  return {reg,ot,hrs:reg+ot,gross:(reg+ot*o.x)*(j.rate||0)};
+}
+function jobHrsOn(j,d){let h=0;onDay(d).forEach(x=>{if(x.kind==='shift'&&x.jobId===j.id)h+=(x.b-x.a)/60});return h}
 function payFor(j,iso){
   const lag=Math.max(0,Math.min(30,j.lag||0));const endP=addDays(iso,-lag),startP=addDays(prevPayday(j,iso),-lag);
-  let hrs=0;for(let d=addDays(startP,1);d<=endP;d=addDays(d,1))onDay(d).forEach(x=>{if(x.kind==='shift'&&x.jobId===j.id)hrs+=(x.b-x.a)/60});
-  const sched=hrs;const g=j.guar??40;if(g>0){const days=Math.round((new Date(endP+'T12:00')-new Date(startP+'T12:00'))/864e5);hrs=Math.max(hrs,g*days/7)}
-  const gross=hrs*(j.rate||0);return {job:j,date:iso,hrs,sched,gross,net:Math.round(gross*(j.net||80)/100),from:addDays(startP,1),to:endP};
+  let sched=0,hrs=0,ot=0,gross=0,d=addDays(startP,1);
+  while(d<=endP){let n=0,h=0;for(;n<7&&d<=endP;n++,d=addDays(d,1))h+=jobHrsOn(j,d);const r=stretchPay(j,h,n);sched+=h;hrs+=r.hrs;ot+=r.ot;gross+=r.gross}
+  return {job:j,date:iso,hrs,sched,ot,gross,net:Math.round(gross*(j.net||80)/100),from:addDays(startP,1),to:endP};
 }
 function upcomingPaydays(from,to){return jobs().filter(j=>j.freq&&j.payday).flatMap(j=>paydayList(j,from,to).map(d=>payFor(j,d))).sort((a,b)=>a.date<b.date?-1:1)}
 function paidAlready(p){return Object.values(S.tx).some(t=>t.payJob===p.job.id&&t.payDate===p.date)}
@@ -1295,12 +1303,13 @@ function openJob(id){
   <div class="two"><div class="field"><label>A payday (any recent or next one)</label><input id="jbPay" type="date" value="${esc(j.payday||'')}"></div><div class="field"><label>Take-home %</label><input id="jbNet" inputmode="numeric" value="${j.net||80}"></div></div>
   <div class="label" style="margin:6px 2px 8px">Shift types</div>
   ${(j.types||[]).map(t=>`<button class="tx" data-on="${H(function(event){editType(`${j.id}`,`${t.id}`)})}"><div class="emo">🕘</div><div class="grow"><div class="t1">${esc(t.name)}</div><div class="t2">${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</div></div><div class="t2" style="color:var(--acc)">Edit ›</div></button>`).join('')}
-  ${(j.types||[]).length?'':`<button class="btn ghost" style="margin-bottom:8px;padding:11px" data-on="${H(function(event){addTypes(`${j.id}`,[['ID office','08:00','16:00'],['Patrol','09:00','17:00'],['DA','06:30','14:30']])})}">+ Add ID office 8–4, Patrol 9–5, DA 6:30–2:30</button>`}
+  ${(j.types||[]).length?'':`<button class="btn ghost" style="margin-bottom:8px;padding:11px" data-on="${H(function(event){addTypes(`${j.id}`,[['ID office','08:00','16:00'],['Patrol','09:00','17:00'],['DA','06:30','14:30'],['Exceptions','14:30','17:00']])})}">+ Add ID office, Patrol, DA and Exceptions</button>`}
   <div class="two" style="grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;margin-bottom:14px"><input id="tyName" placeholder="New type" maxlength="24"><input id="tyS" type="time" value="08:00"><input id="tyE" type="time" value="16:00"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){addTypes(`${j.id}`,[[document.getElementById('tyName').value.trim(),document.getElementById('tyS').value,document.getElementById('tyE').value]])})}">+</button></div>
   <div class="field"><label>Guaranteed hours a week (0 if none)</label><input id="jbGuar" inputmode="decimal" value="${j.guar??40}"></div>
+  <div class="two"><div class="field"><label>Overtime after (hrs/week)</label><input id="jbOtA" inputmode="decimal" value="${otCfg(j).after}"></div><div class="field"><label>Overtime pay (× rate)</label><input id="jbOtX" inputmode="decimal" value="${otCfg(j).x}"></div></div>
   <div class="field"><label>Pay period ends how many days before payday?</label><input id="jbLag" inputmode="numeric" value="${j.lag||0}"></div>
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">Use in the 60-day forecast</div><div class="t2">Replaces any recurring “Paycheck” so it isn’t counted twice</div></div><input id="jbFc" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${j.fc===false?'':'checked'}></label>
-  <p class="t2" style="white-space:normal;margin:0 2px 12px">Paychecks are estimated from your guaranteed hours (or the shifts you schedule, if that’s more) × your rate × take-home %. Which shift type you get doesn’t change the check. Taxes and deductions vary, so check your pay stub and adjust the %.</p>
+  <p class="t2" style="white-space:normal;margin:0 2px 12px">Paychecks are estimated from your guaranteed hours (or the shifts you schedule, if that’s more) × your rate × take-home %. Hours past the overtime line pay extra. Which shift type you get doesn’t change the check. Taxes and deductions vary, so check your pay stub and adjust the %.</p>
   <button class="btn" data-on="${H(function(event){saveJob(`${j.id}`)})}">Save</button><div class="btns"><button class="btn danger" data-on="${H(function(event){store.setSettings(Object.assign({},S.settings,{jobs:jobs().filter(x=>x.id!==`${j.id}`)}));openSchedSettings()})}">Remove job</button></div>`);
 }
 function saveJob(id){
@@ -1308,7 +1317,7 @@ function saveJob(id){
   const name=document.getElementById('jbName').value.trim();if(!name){toast('Name the job');return}
   const f=document.getElementById('jbFreq').value,pd=document.getElementById('jbPay').value;
   if(f&&!isoOK(pd)){toast('Pick a payday date');return}
-  Object.assign(j,{name:name.slice(0,30),rate:toCents(document.getElementById('jbRate').value),freq:FREQ[f]?f:'',payday:f?pd:'',net:Math.min(100,Math.max(1,parseInt(document.getElementById('jbNet').value)||80)),lag:Math.min(30,Math.max(0,parseInt(document.getElementById('jbLag').value)||0)),guar:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbGuar').value)||0)),fc:document.getElementById('jbFc').checked});
+  Object.assign(j,{name:name.slice(0,30),rate:toCents(document.getElementById('jbRate').value),freq:FREQ[f]?f:'',payday:f?pd:'',net:Math.min(100,Math.max(1,parseInt(document.getElementById('jbNet').value)||80)),lag:Math.min(30,Math.max(0,parseInt(document.getElementById('jbLag').value)||0)),guar:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbGuar').value)||0)),otAfter:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbOtA').value)||0)),otX:Math.min(3,Math.max(1,parseFloat(document.getElementById('jbOtX').value)||1.5)),fc:document.getElementById('jbFc').checked});
   store.setSettings(Object.assign({},S.settings,{jobs:js}));render();openSchedSettings();toast('Saved');
 }
 function logPayday(jid,date){
@@ -1371,6 +1380,10 @@ function openSwap(d,id){
    :`<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){job?openJob(job.id):openSchedSettings()})}"><div class="t1">Add shift types first</div><div class="t2">${job?'Like ID office, Patrol, DA — then switching is one tap':'Add your day job under Jobs & hours'}</div></button>`}
   <div class="label" style="margin:14px 2px 8px">Or custom times</div>
   <div class="two" style="grid-template-columns:1fr 1fr auto;gap:8px"><input id="swS" type="time" value="${cur?cur.start:'08:00'}"><input id="swE" type="time" value="${cur?cur.end:'16:00'}"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`,'',document.getElementById('swS').value,document.getElementById('swE').value)})}">Set</button></div>
+  ${types.length&&job?`<div class="label" style="margin:14px 2px 8px">Split the day between two roles</div>
+  <div class="two" style="grid-template-columns:1fr 1fr;gap:8px"><select id="spA">${types.map(t=>`<option value="${esc(t.id)}" ${cur&&cur.typeId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><select id="spB">${types.map(t=>`<option value="${esc(t.id)}" ${/exception/i.test(t.name)?'selected':''}>${esc(t.name)}</option>`).join('')}${types.some(x=>/exception/i.test(x.name))?'':'<option value="__exc" selected>Exceptions</option>'}</select></div>
+  <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><input id="spS" type="time" aria-label="Start" value="${cur?cur.start:'09:00'}"><input id="spM" type="time" aria-label="Switch at" value="14:30"><input id="spE" type="time" aria-label="End" value="${cur?cur.end:'17:00'}"></div>
+  <div class="t2" style="margin:4px 2px 0">Start · switch at · end</div><button class="btn" style="margin-top:8px" data-on="${H(function(event){splitDay(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`)})}">Split the day</button>`:''}
   <div class="btns">${cur?`<button class="btn ghost" data-on="${H(function(event){swapOff(`${d}`,`${cur.id}`)})}">Day off</button>`:''}${cur&&cur.changed?`<button class="btn ghost" data-on="${H(function(event){swapReset(`${d}`,`${cur.id}`)})}">Undo change</button>`:''}</div>
   ${base&&base.weekly?`<button class="t2" style="margin:14px 2px 0;color:var(--acc)" data-on="${H(function(event){openShift(`${base.id}`,`${d}`)})}">Edit the regular weekly shift ›</button>`:''}`);
 }
@@ -1384,6 +1397,21 @@ function swapTo(d,id,jid,tid,cs,ce){
   else store.setL('sched',{id:uid(),kind:'shift',jobId:jid||'',typeId:tid||'',date:d,start,end,weekly:false,created:Date.now()});
   render();if(swapBack){WK=Math.floor((new Date(d+'T12:00')-new Date(weekDays(0)[0]+'T12:00'))/864e5/7);openSched()}else closeSheet();
   toast('Shift updated for '+dayLabel(d));
+}
+function splitDay(d,id,jid){
+  const g=k=>document.getElementById(k).value;const a=g('spS'),m=g('spM'),e=g('spE'),ta=g('spA'),tb=g('spB');
+  if(![a,m,e].every(t=>/^\d\d:\d\d$/.test(t))){toast('Pick times');return}
+  const am=tmin(a),mm=tmin(m);let em=tmin(e);if(em<=am)em+=1440;let mm2=mm<am?mm+1440:mm;
+  if(!(mm2>am&&mm2<em)){toast('The switch time has to be between start and end');return}
+  let tB=tb;if(tb==='__exc'){const js=jobs().map(x=>Object.assign({},x));const j=js.find(x=>x.id===jid);if(!j){toast('Add your day job first');return}
+    const t={id:uid(),name:'Exceptions',start:m,end:e};j.types=(j.types||[]).concat([t]).slice(0,12);saveJobsKeep(js);tB=t.id}
+  const keep=swapBack;swapBack=false;swapTo(d,id,jid,'',a,m);swapBack=keep;
+  const x=id&&S.sched[id];if(x&&!x.weekly)store.setL('sched',Object.assign({},S.sched[id],{typeId:ta}));
+  else if(x&&x.weekly){const y=Object.assign({},S.sched[id]);y.over=Object.assign({},y.over);y.over[d]=Object.assign({},y.over[d],{typeId:ta});store.setL('sched',y)}
+  else{const n=Object.values(S.sched).find(z=>z.kind==='shift'&&z.date===d&&!z.weekly&&z.start===a&&z.end===m);if(n)store.setL('sched',Object.assign({},n,{typeId:ta}))}
+  store.setL('sched',{id:uid(),kind:'shift',jobId:jid||'',typeId:tB,date:d,start:m,end:e,weekly:false,split:true,created:Date.now()});
+  render();if(swapBack){WK=Math.floor((new Date(d+'T12:00')-new Date(weekDays(0)[0]+'T12:00'))/864e5/7);openSched()}else closeSheet();
+  toast('Split day saved for '+dayLabel(d));
 }
 function swapOff(d,id){const x=S.sched[id];if(!x)return;if(x.weekly){const y=Object.assign({},x);y.skip=(y.skip||[]).concat([d]).slice(-60);if(y.over){y.over=Object.assign({},y.over);delete y.over[d]}store.setL('sched',y)}else store.delL('sched',id);render();if(swapBack)openSched();else closeSheet();toast('Day off on '+dayLabel(d))}
 function swapReset(d,id){const x=S.sched[id];if(!x||!x.over)return;const y=Object.assign({},x);y.over=Object.assign({},y.over);delete y.over[d];store.setL('sched',y);openSwap(d,id);render()}
@@ -1414,7 +1442,7 @@ function schedCard(){
   const tdy=onDay(t).filter(x=>x.kind==='shift')[0];const hasTypes=allTypes().length>0;
   const swapRow=(tdy||hasTypes)?`<div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><div class="t2">Today's shift</div><div class="t1">${tdy?esc(shiftName(tdy))+' · '+tfmt(tdy.a)+'–'+tfmt(tdy.b%1440)+(tdy.changed?' <span class="t2" style="color:var(--warn)">changed</span>':''):'Off'}</div></div><button class="btn ghost" style="width:auto;padding:9px 14px" data-on="${H(function(event){swapBack=false;openSwap(`${t}`,`${tdy?esc(tdy.id):''}`)})}">🔀 Swap</button></div></div>`:'';
   return payCard+swapRow+`<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){WK=0;openSched()})}"><div class="row"><div class="emo">🗓️</div><div class="grow"><div class="t1">${next?esc(next.x.kind==='meet'?(next.x.title||'Client meeting'):shiftName(next.x))+(next.iso===t&&next.x.a<=now?' · now until '+tfmt(next.x.b%1440):' · '+esc(dayLabel(next.iso))+' '+tfmt(next.x.a)):'Nothing scheduled'}</div>
-  <div class="t2">This week: ${+ws.hrs.toFixed(1)} shift hrs${ws.pay?' · ~'+money(Math.round(ws.pay)):''} · ${Math.round(ws.open)} open hrs</div>${np?`<div class="t2">💰 Next payday ${esc(dayLabel(np.date))}${np.net?' · ~'+money(np.net):''}</div>`:''}</div><div style="color:var(--acc)">›</div></div></button>`;
+  <div class="t2">This week: ${+ws.hrs.toFixed(1)} shift hrs${ws.ot?` <span style="color:var(--in)">(${+ws.ot.toFixed(1)} OT)</span>`:''}${ws.pay?' · ~'+money(Math.round(ws.pay)):''} · ${Math.round(ws.open)} open hrs</div>${np?`<div class="t2">💰 Next payday ${esc(dayLabel(np.date))}${np.net?' · ~'+money(np.net):''}</div>`:''}</div><div style="color:var(--acc)">›</div></div></button>`;
 }
 
 /* ---------- sleep & shift energy ---------- */
