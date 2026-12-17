@@ -1,6 +1,6 @@
 """Stash check (/dashboard/stash/) on a phone-sized screen, on the local test server.
 1. Every kind of data (spending, goals, bills, jobs, shift types, named and split shifts, meetings, side hustles,
-   invoices, missions, bank balance, car, pricing, ship log) is made through the real forms, then edited, then deleted,
+   invoices, missions, bank balance, car, pricing, ship log, voice-logged spending, locked payday plan) is made through the real forms, then edited, then deleted,
    and each step must still be there (or gone) after reloading the page and unlocking again — so a save that only
    looks saved fails here.
 2. Every button on every screen and tab gets tapped once; any page error fails the run.
@@ -42,7 +42,9 @@ def main():
             ctx.add_cookies([{'name': c.split('=', 1)[0], 'value': c.split('=', 1)[1], 'url': URL + '/api/admin'} for c in cookies])
             pg = ctx.new_page()
             pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
-            pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' else None)
+            # server errors count, except the AI stand-in on the test server (it can't write budget answers, so it says 502)
+            pg.on('console', lambda m: errs.append('CONSOLE ' + m.text) if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+            pg.on('response', lambda r: errs.append(f'HTTP {r.status} {r.url}') if r.status >= 500 and '/api/admin/stashai' not in r.url else None)
             pg.on('dialog', lambda d: d.dismiss())
             ev = pg.evaluate; tap = lambda sel: pg.locator(sel).first.click()
             pg.goto(URL + '/dashboard/stash/'); pg.wait_for_selector('#gPw', timeout=15000)
@@ -95,7 +97,12 @@ def main():
             ev("logSleep&&openSleep()")
             ev("openPricing('web')");pg.fill('#prH','12');tap('#sheet button:has-text("Save these numbers")')
             ev("writeLog(shiftMonth(ym(new Date()),-1),null)");pg.wait_for_timeout(1500)
+            ev("openVoice()");pg.fill('#vIn','spent 9 at Sheetz');tap('#sheet form.ql button');pg.wait_for_timeout(800)
+            ev("(()=>{const js=jobs().map(x=>Object.assign({},x,{rate:1700,freq:'biweekly',payday:addDays(todayISO(),1)}));saveJobsKeep(js)})()")
+            ev("openPayday()");pg.wait_for_timeout(300);tap('#sheet button.btn:has-text("Lock in")');pg.wait_for_timeout(300)
             checks={
+               'voice log':"Object.values(S.tx).some(t=>t.src==='voice')",
+               'payday plan locked':"Object.values(S.settings.payPlans||{}).some(p=>p.locked)",
              'expense':"Object.values(S.tx).some(t=>t.note==='P-expense'&&t.amount===1234)",
              'goal + deposit':f"S.goals['{gid}']&&S.goals['{gid}'].saved===2000",
              'bill':"Object.values(S.recur).some(r=>r.name==='P-bill')",
@@ -163,7 +170,7 @@ def main():
              saveCars([{id:'c1',name:'Sojourn ST',odo:98000}]);render()})()""")
             pg.wait_for_timeout(500)
             gid=ev("Object.keys(S.goals)[0]");tid=ev("Object.keys(S.tx)[0]");rid=ev("Object.keys(S.recur)[0]||''");jid=ev("jobs()[0].id")
-            openers=["openSecurity()","openAsk()","openChallenge()","openMyPay()","openIncomeSettings()","openBalance()","openRecap()","openBuy()","openLevel()","openGarage()","openCarEdit('c1')","openHustles()","openHustleEdit('h1')","openInv('h1')","openWhatIf()","openYear()","openEvents()","openEventEdit('e1')","openEvent('e1')","openEvent('e2')","openClean()","openLogs()","openPricing('voice')","WK=0,openSched()","openSchedSettings()",f"openJob('{jid}')","openShift('',todayISO())","openShift('fz1',todayISO())","openShift('fz2',todayISO())","openSwap(todayISO(),'fz1')","openSwap(todayISO(),'fz2')","openMeet('fz3',addDays(todayISO(),1))","openSleep()","openSleepSettings()","openFreedom()",f"openRecur('{rid}')","openRecur()",f"openTx('{tid}')","openGoalEdit()",f"openGoalEdit('{gid}')",f"openGoal('{gid}')"]
+            openers=["openSecurity()","openAsk()","openChallenge()","openMyPay()","openIncomeSettings()","openBalance()","openRecap()","openBuy()","openLevel()","openGarage()","openCarEdit('c1')","openHustles()","openHustleEdit('h1')","openInv('h1')","openWhatIf()","openYear()","openEvents()","openEventEdit('e1')","openEvent('e1')","openEvent('e2')","openClean()","openLogs()","openPricing('voice')","WK=0,openSched()","openSchedSettings()",f"openJob('{jid}')","openShift('',todayISO())","openShift('fz1',todayISO())","openShift('fz2',todayISO())","openSwap(todayISO(),'fz1')","openSwap(todayISO(),'fz2')","openMeet('fz3',addDays(todayISO(),1))","openSleep()","openSleepSettings()","openFreedom()",f"openRecur('{rid}')","openRecur()",f"openTx('{tid}')","openGoalEdit()",f"openGoalEdit('{gid}')",f"openGoal('{gid}')","openVoice()","openPayday()","openWeather()","TMD=20,openTimeMachine()"]
             SKIP=r"Erase|Lock now|Remove passkey|Turn on Face ID|Face ID|Sign out|Change password|Delete all|Export everything|Download"
             probs=[];clicks=0
             for op in openers:
