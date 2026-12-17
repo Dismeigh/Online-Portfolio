@@ -206,6 +206,22 @@ html[data-theme=monitor] nav{background:rgba(20,17,15,.94)}
 .gate-key{font-family:var(--typed);font-size:20px;letter-spacing:1px;background:var(--card2);border:1px dashed var(--acc);border-radius:10px;padding:14px;text-align:center;margin-bottom:10px;word-break:break-all;user-select:all}
 .gate-check{display:flex!important;gap:10px;align-items:center;margin:14px 0!important;color:var(--text)!important;font-size:15px!important}
 .gate-check input{width:22px;height:22px;accent-color:var(--acc)}
+/* ---- phone fit ---- */
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+button,a,input,select,label{touch-action:manipulation}
+.wrap{overflow-x:clip}
+.two>*,.tools>*,.pills>*{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;min-height:46px;text-align:left;display:block}
+input::-webkit-date-and-time-value{text-align:left}
+.sheet{max-height:92vh;max-height:calc(100dvh - env(safe-area-inset-top) - 10px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:0;padding-bottom:calc(32px + env(safe-area-inset-bottom));touch-action:pan-y}
+.sheet .sheet-top{position:sticky;top:0;z-index:3;background:var(--card);margin:0 -18px 4px;padding:0 18px;height:48px;align-items:flex-start;padding-top:10px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.sheet .sheet-top .grab{margin:0}
+.sheet .sheet-x{position:absolute;right:12px;top:4px;width:40px;height:40px;border-radius:50%;background:var(--card2);color:var(--text);font-size:16px;line-height:40px;text-align:center;padding:0}
+html.sheet-lock,html.sheet-lock body{overflow:hidden}
+.sheet button.t2,.sheet .tx button{min-height:40px}
+.btns>.btn{flex:1 1 0;min-width:0;width:auto;white-space:normal}
+.row>.grow{min-width:0}
 </style>
 </head>
 <body>
@@ -232,10 +248,10 @@ html[data-theme=monitor] nav{background:rgba(20,17,15,.94)}
 </div></nav>
 
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="sheet-top" id="sheetTop"><div class="grab"></div><button type="button" class="sheet-x" id="sheetX" aria-label="Close">✕</button></div><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 
 </div>
-<script src="/dashboard/stash/app.js?v=5"></script>
+<script src="/dashboard/stash/app.js?v=7"></script>
 </body>
 </html>

@@ -234,7 +234,7 @@ function openSecurity(){
 function lockNow(){
   if(PENDING.size){flush();setTimeout(lockNow,1500);return}
   DK=null;DKRAW=null;KINDS.forEach(k=>S[k]={});S.settings={budgets:{},currency:'$'};ready=false;AI=null;CHAT=[];
-  document.getElementById('main').innerHTML='';showGate('unlock');
+  try{closeSheet()}catch(e){}document.getElementById('main').innerHTML='';showGate('unlock');
 }
 let hiddenAt=0;
 function armLock(){
@@ -1319,7 +1319,7 @@ async function writeLog(m,btn){
 }
 function logCard(){
   const prev=shiftMonth(ym(new Date()),-1);if(S.logs[prev.replace('-','_')])return '';if(!totals(prev).t.length)return '';
-  return `<button class="card ask" style="width:100%;text-align:left" data-on="${H(function(){openLogs(`${prev}`)})}"><div class="row"><div class="emo">🛰️</div><div class="grow"><div class="t1" style="white-space:normal">${esc(monthLabel(prev))} ship log is ready</div><div class="t2">What went right, what leaked, one correction</div></div><div style="color:var(--acc)">›</div></div></button>`;
+  return `<button class="card ask" data-on="${H(function(){openLogs(`${prev}`)})}"><div class="emo">🛰️</div><div class="grow"><div class="t1" style="white-space:normal">${esc(monthLabel(prev))} ship log is ready</div><div class="t2" style="white-space:normal">What went right, what leaked, one correction</div></div><div style="color:var(--acc)">›</div></button>`;
 }
 function openLogs(m){
   const logs=Object.values(S.logs).filter(x=>x&&x.month).sort((a,b)=>a.month<b.month?1:-1);const prev=shiftMonth(ym(new Date()),-1);
@@ -1396,7 +1396,7 @@ function win(){const w=S.settings.workWindow||{};return {from:w.from||'09:00',to
 function onDay(iso){
   const wd=new Date(iso+'T12:00').getDay();
   return Object.values(S.sched).filter(x=>x.date===iso||(x.weekly&&x.date<=iso&&new Date(x.date+'T12:00').getDay()===wd&&(!x.until||iso<=x.until)&&!(x.skip||[]).includes(iso)))
-    .map(x=>{const o=x.over&&x.over[iso];const y=o?Object.assign({},x,{start:o.start,end:o.end,typeId:o.typeId||'',changed:true}):x;const a=tmin(y.start);let b=tmin(y.end);if(b<=a)b+=1440;return Object.assign({},y,{a,b})}).sort((p,q)=>p.a-q.a);
+    .map(x=>{const o=x.over&&x.over[iso];const y=o?Object.assign({},x,{start:o.start,end:o.end,typeId:o.typeId||'',title:o.title||'',changed:true}):x;const a=tmin(y.start);let b=tmin(y.end);if(b<=a)b+=1440;return Object.assign({},y,{a,b})}).sort((p,q)=>p.a-q.a);
 }
 function openings(iso,items){
   const w=win();let a=tmin(w.from),b=tmin(w.to);const now=new Date();if(iso===todayISO())a=Math.max(a,Math.ceil((now.getHours()*60+now.getMinutes())/30)*30);
@@ -1479,7 +1479,9 @@ function openJob(id){
   <div class="label" style="margin:6px 2px 8px">Shift types</div>
   ${(j.types||[]).map(t=>`<button class="tx" data-on="${H(function(event){editType(`${j.id}`,`${t.id}`)})}"><div class="emo">🕘</div><div class="grow"><div class="t1">${esc(t.name)}</div><div class="t2">${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</div></div><div class="t2" style="color:var(--acc)">Edit ›</div></button>`).join('')}
   ${(j.types||[]).length?'':`<button class="btn ghost" style="margin-bottom:8px;padding:11px" data-on="${H(function(event){addTypes(`${j.id}`,[['ID office','08:00','16:00'],['Patrol','09:00','17:00'],['DA','06:30','14:30'],['Exceptions','14:30','17:00']])})}">+ Add ID office, Patrol, DA and Exceptions</button>`}
-  <div class="two" style="grid-template-columns:1.3fr 1fr 1fr auto;gap:6px;margin-bottom:14px"><input id="tyName" placeholder="New type" maxlength="24"><input id="tyS" type="time" value="08:00"><input id="tyE" type="time" value="16:00"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){addTypes(`${j.id}`,[[document.getElementById('tyName').value.trim(),document.getElementById('tyS').value,document.getElementById('tyE').value]])})}">+</button></div>
+  <div class="card" style="padding:12px;margin-bottom:14px"><div class="field"><label>New shift type</label><input id="tyName" placeholder="e.g. Exceptions" maxlength="24" autocapitalize="words"></div>
+  <div class="two"><div class="field"><label>Starts</label><input id="tyS" type="time" value="08:00"></div><div class="field"><label>Ends</label><input id="tyE" type="time" value="16:00"></div></div>
+  <button class="btn ghost" style="padding:11px" data-on="${H(function(event){addTypes(`${j.id}`,[[document.getElementById('tyName').value.trim(),document.getElementById('tyS').value,document.getElementById('tyE').value]])})}">+ Add shift type</button></div>
   <div class="field"><label>Guaranteed hours a week (0 if none)</label><input id="jbGuar" inputmode="decimal" value="${j.guar??40}"></div>
   <div class="two"><div class="field"><label>Overtime after (hrs/week)</label><input id="jbOtA" inputmode="decimal" value="${otCfg(j).after}"></div><div class="field"><label>Overtime pay (× rate)</label><input id="jbOtX" inputmode="decimal" value="${otCfg(j).x}"></div></div>
   <div class="field"><label>Pay period ends how many days before payday?</label><input id="jbLag" inputmode="numeric" value="${j.lag||0}"></div>
@@ -1487,13 +1489,14 @@ function openJob(id){
   <p class="t2" style="white-space:normal;margin:0 2px 12px">Paychecks are estimated from your guaranteed hours (or the shifts you schedule, if that’s more) × your rate × take-home %. Hours past the overtime line pay extra. Which shift type you get doesn’t change the check. Taxes and deductions vary, so check your pay stub and adjust the %.</p>
   <button class="btn" data-on="${H(function(event){saveJob(`${j.id}`)})}">Save</button><div class="btns"><button class="btn danger" data-on="${H(function(event){store.setSettings(Object.assign({},S.settings,{jobs:jobs().filter(x=>x.id!==`${j.id}`)}));openSchedSettings()})}">Remove job</button></div>`);
 }
-function saveJob(id){
+function saveJob(id,quiet){
+  if(!document.getElementById('jbName'))return;
   const js=jobs().map(x=>Object.assign({},x));const j=js.find(x=>x.id===id);if(!j)return;
-  const name=document.getElementById('jbName').value.trim();if(!name){toast('Name the job');return}
+  const name=document.getElementById('jbName').value.trim();if(!name){if(!quiet)toast('Name the job');return}
   const f=document.getElementById('jbFreq').value,pd=document.getElementById('jbPay').value;
-  if(f&&!isoOK(pd)){toast('Pick a payday date');return}
+  if(f&&!isoOK(pd)){if(!quiet)toast('Pick a payday date');return}
   Object.assign(j,{name:name.slice(0,30),rate:toCents(document.getElementById('jbRate').value),freq:FREQ[f]?f:'',payday:f?pd:'',net:Math.min(100,Math.max(1,parseInt(document.getElementById('jbNet').value)||80)),lag:Math.min(30,Math.max(0,parseInt(document.getElementById('jbLag').value)||0)),guar:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbGuar').value)||0)),otAfter:Math.min(80,Math.max(0,parseFloat(document.getElementById('jbOtA').value)||0)),otX:Math.min(3,Math.max(1,parseFloat(document.getElementById('jbOtX').value)||1.5)),fc:document.getElementById('jbFc').checked});
-  store.setSettings(Object.assign({},S.settings,{jobs:js}));render();openSchedSettings();toast('Saved');
+  store.setSettings(Object.assign({},S.settings,{jobs:js}));render();if(quiet)return;openSchedSettings();toast('Saved');
 }
 function logPayday(jid,date){
   const j=jobs().find(x=>x.id===jid);if(!j)return;const p=payFor(j,date);
@@ -1506,6 +1509,7 @@ function schedForm(kind,x,d,start){
   ${isM?`<div class="field"><label>Client or what</label><input id="sTitle" maxlength="40" placeholder="e.g. Logo call with Studio X" value="${esc(x?x.title:'')}"></div>
     ${hs.length?`<div class="field"><label>Side hustle</label><select id="sHust"><option value="">None</option>${hs.map(h=>`<option value="${esc(h.id)}" ${x&&x.hustleId===h.id?'selected':''}>${esc(h.emoji+' '+h.name)}</option>`).join('')}</select></div>`:''}`
   :(js.length?`<div class="field"><label>Job</label><select id="sJob">${js.map(j=>`<option value="${esc(j.id)}" ${x&&x.jobId===j.id?'selected':''}>${esc(j.name)}</option>`).join('')}</select></div>`+(allTypes().length?`<div class="field"><label>Shift type</label><select id="sType" data-onchange="${H(function(event){const t=allTypes().find(t=>t.id===this.value);if(t){document.getElementById('sStart').value=t.start;document.getElementById('sEnd').value=t.end;document.getElementById('sJob').value=t.job.id}})}"><option value="">Custom</option>${allTypes().map(t=>`<option value="${esc(t.id)}" ${x&&x.typeId===t.id?'selected':''}>${esc(t.name)} · ${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</option>`).join('')}</select></div>`:''):`<p class="t2" style="white-space:normal;margin:0 2px 12px">Tip: add your day job and hourly rate under ⚙️ to see estimated pay.</p>`)}
+  ${isM?'':`<div class="field"><label>Name (optional)</label><input id="sName" maxlength="30" autocapitalize="words" placeholder="Uses the shift type, e.g. Patrol" value="${esc(x&&x.title?x.title:'')}"></div>`}
   <div class="field"><label>Date</label><input id="sDate" type="date" value="${esc(x?(d||x.date):(d||todayISO()))}"></div>
   <div class="two"><div class="field"><label>Start</label><input id="sStart" type="time" value="${esc(x?x.start:(start||(isM?'14:00':'09:00')))}"></div><div class="field"><label>End</label><input id="sEnd" type="time" value="${esc(x?x.end:(start?pad((+start.slice(0,2)+1)%24)+start.slice(2):(isM?'15:00':'17:00')))}"></div></div>
   <label class="row" style="background:var(--card2);border-radius:12px;padding:12px 14px;margin-bottom:12px"><div class="grow"><div class="t1">🔁 Every week</div><div class="t2">Repeats on this weekday</div></div><input id="sWk" type="checkbox" style="width:22px;height:22px;accent-color:var(--acc)" ${x&&x.weekly?'checked':''}></label>
@@ -1515,14 +1519,17 @@ function schedForm(kind,x,d,start){
 function openShift(id,d){openSheet(schedForm('shift',id?S.sched[id]:null,d))}
 /* shift types + swaps */
 function allTypes(){return jobs().flatMap(j=>(j.types||[]).map(t=>Object.assign({},t,{job:j})))}
-function shiftName(x){const t=allTypes().find(t=>t.id===x.typeId);const j=jobs().find(j=>j.id===x.jobId);return t?t.name:(j?j.name:'Shift')}
+function shiftName(x){if(x.title)return x.title;const t=allTypes().find(t=>t.id===x.typeId);const j=jobs().find(j=>j.id===x.jobId);return t?t.name:(j?j.name:'Shift')}
 function addTypes(jid,list){
+  saveJob(jid,true);
   const js=jobs().map(x=>Object.assign({},x));const j=js.find(x=>x.id===jid);if(!j)return;
-  const ok=list.filter(([n,a,b])=>n&&/^\d\d:\d\d$/.test(a)&&/^\d\d:\d\d$/.test(b));if(!ok.length){toast('Add a name and times');return}
+  const have=new Set((j.types||[]).map(t=>t.name.toLowerCase()));
+  const ok=list.filter(([n,a,b])=>n&&/^\d\d:\d\d$/.test(a)&&/^\d\d:\d\d$/.test(b)&&!have.has(n.toLowerCase()));if(!ok.length){toast(list.some(([n])=>n&&have.has(n.toLowerCase()))?'You already have that shift type':'Add a name and times');return}
   j.types=(j.types||[]).concat(ok.map(([n,a,b])=>({id:uid(),name:n.slice(0,24),start:a,end:b}))).slice(0,12);
   saveJobsKeep(js);openJob(jid);
 }
 function editType(jid,tid){
+  saveJob(jid,true);
   const j=jobs().find(x=>x.id===jid);const t=j&&(j.types||[]).find(x=>x.id===tid);if(!t)return;
   openSheet(`<h3>🕘 Edit shift type</h3>
   <div class="field"><label>Name</label><input id="etN" maxlength="24" value="${esc(t.name)}"></div>
@@ -1554,7 +1561,8 @@ function openSwap(d,id){
   ${types.length?`<div class="label" style="margin:0 2px 8px">Switch to</div><div class="tools">${types.map(t=>`<button class="tool" style="min-height:0" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job.id}`,`${t.id}`)})}"><span class="t1">${esc(t.name)}</span><span class="t2">${tfmt(tmin(t.start))}–${tfmt(tmin(t.end))}</span></button>`).join('')}</div>`
    :`<button class="card" style="width:100%;text-align:left" data-on="${H(function(event){job?openJob(job.id):openSchedSettings()})}"><div class="t1">Add shift types first</div><div class="t2">${job?'Like ID office, Patrol, DA — then switching is one tap':'Add your day job under Jobs & hours'}</div></button>`}
   <div class="label" style="margin:14px 2px 8px">Or custom times</div>
-  <div class="two" style="grid-template-columns:1fr 1fr auto;gap:8px"><input id="swS" type="time" value="${cur?cur.start:'08:00'}"><input id="swE" type="time" value="${cur?cur.end:'16:00'}"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`,'',document.getElementById('swS').value,document.getElementById('swE').value)})}">Set</button></div>
+  <input id="swN" maxlength="30" autocapitalize="words" placeholder="Name (optional), e.g. Overtime" value="${esc(cur&&cur.changed&&cur.title?cur.title:'')}" style="margin-bottom:8px">
+  <div class="two" style="grid-template-columns:1fr 1fr auto;gap:8px"><input id="swS" type="time" aria-label="Start" value="${cur?cur.start:'08:00'}"><input id="swE" type="time" aria-label="End" value="${cur?cur.end:'16:00'}"><button class="btn" style="width:auto;padding:0 14px" data-on="${H(function(event){swapTo(`${d}`,`${cur?esc(cur.id):''}`,`${job?esc(job.id):''}`,'',document.getElementById('swS').value,document.getElementById('swE').value,document.getElementById('swN').value)})}">Set</button></div>
   ${types.length&&job?`<div class="label" style="margin:14px 2px 8px">Split the day between two roles</div>
   <div class="two" style="grid-template-columns:1fr 1fr;gap:8px"><select id="spA">${types.map(t=>`<option value="${esc(t.id)}" ${cur&&cur.typeId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select><select id="spB">${types.map(t=>`<option value="${esc(t.id)}" ${/exception/i.test(t.name)?'selected':''}>${esc(t.name)}</option>`).join('')}${types.some(x=>/exception/i.test(x.name))?'':'<option value="__exc" selected>Exceptions</option>'}</select></div>
   <div class="two" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px"><input id="spS" type="time" aria-label="Start" value="${cur?cur.start:'09:00'}"><input id="spM" type="time" aria-label="Switch at" value="14:30"><input id="spE" type="time" aria-label="End" value="${cur?cur.end:'17:00'}"></div>
@@ -1562,14 +1570,15 @@ function openSwap(d,id){
   <div class="btns">${cur?`<button class="btn ghost" data-on="${H(function(event){swapOff(`${d}`,`${cur.id}`)})}">Day off</button>`:''}${cur&&cur.changed?`<button class="btn ghost" data-on="${H(function(event){swapReset(`${d}`,`${cur.id}`)})}">Undo change</button>`:''}</div>
   ${base&&base.weekly?`<button class="t2" style="margin:14px 2px 0;color:var(--acc)" data-on="${H(function(event){openShift(`${base.id}`,`${d}`)})}">Edit the regular weekly shift ›</button>`:''}`);
 }
-function swapTo(d,id,jid,tid,cs,ce){
+function swapTo(d,id,jid,tid,cs,ce,nm){
+  const title=String(nm||'').trim().slice(0,30);
   const t=allTypes().find(x=>x.id===tid);const start=t?t.start:cs,end=t?t.end:ce;
   if(!/^\d\d:\d\d$/.test(start||'')||!/^\d\d:\d\d$/.test(end||'')){toast('Pick times');return}
   const x=id&&S.sched[id];
-  if(x&&x.weekly){const y=Object.assign({},x);y.over=Object.assign({},y.over||{});y.over[d]={start,end,typeId:tid||''};
+  if(x&&x.weekly){const y=Object.assign({},x);y.over=Object.assign({},y.over||{});y.over[d]={start,end,typeId:tid||''};if(title)y.over[d].title=title;
     const keys=Object.keys(y.over).sort();if(keys.length>90)keys.slice(0,keys.length-90).forEach(k=>delete y.over[k]);store.setL('sched',y)}
-  else if(x){store.setL('sched',Object.assign({},x,{start,end,typeId:tid||'',date:d}))}
-  else store.setL('sched',{id:uid(),kind:'shift',jobId:jid||'',typeId:tid||'',date:d,start,end,weekly:false,created:Date.now()});
+  else if(x){const y=Object.assign({},x,{start,end,typeId:tid||'',date:d});if(title)y.title=title;else delete y.title;store.setL('sched',y)}
+  else{const y={id:uid(),kind:'shift',jobId:jid||'',typeId:tid||'',date:d,start,end,weekly:false,created:Date.now()};if(title)y.title=title;store.setL('sched',y)}
   render();if(swapBack){WK=Math.floor((new Date(d+'T12:00')-new Date(weekDays(0)[0]+'T12:00'))/864e5/7);openSched()}else closeSheet();
   toast('Shift updated for '+dayLabel(d));
 }
@@ -1596,7 +1605,7 @@ function saveSched(kind,id){
   if(!isoOK(date)||!/^\d\d:\d\d$/.test(st)||!/^\d\d:\d\d$/.test(en)){toast('Add a date and times');return}
   const old=id&&S.sched[id];const x=Object.assign({},old||{id:uid(),created:Date.now()},{kind,date:old&&old.weekly?old.date:date,start:st,end:en,weekly:document.getElementById('sWk').checked});
   if(kind==='meet'){x.title=(document.getElementById('sTitle').value||'').trim().slice(0,40);const h=document.getElementById('sHust');x.hustleId=h?h.value:''}
-  else{const j=document.getElementById('sJob');x.jobId=j?j.value:'';const ty=document.getElementById('sType');x.typeId=ty?ty.value:''}
+  else{const j=document.getElementById('sJob');x.jobId=j?j.value:'';const ty=document.getElementById('sType');x.typeId=ty?ty.value:'';const nm=document.getElementById('sName');x.title=nm?nm.value.trim().slice(0,30):'';if(!x.title)delete x.title}
   if(!x.weekly)x.date=date;
   store.setL('sched',x);openSched();render();toast(kind==='meet'?'Meeting added':'Shift added');
 }
@@ -2040,9 +2049,25 @@ function askWipe(){
 
 /* ---------- sheets ---------- */
 const scrim=document.getElementById('scrim'),sheet=document.getElementById('sheet'),sb=document.getElementById('sheetBody');
-function openSheet(html){sb.innerHTML=html;scrim.classList.add('on');sheet.classList.add('on')}
-function closeSheet(){scrim.classList.remove('on');sheet.classList.remove('on')}
+let lockY=null;
+function lockPage(on){
+  const b=document.body,h=document.documentElement;
+  if(on&&lockY===null){lockY=scrollY;h.classList.add('sheet-lock');b.style.position='fixed';b.style.top=-lockY+'px';b.style.left='0';b.style.right='0'}
+  else if(!on&&lockY!==null){h.classList.remove('sheet-lock');b.style.position='';b.style.top='';b.style.left='';b.style.right='';scrollTo(0,lockY);lockY=null}
+}
+function openSheet(html){sb.innerHTML=html;sheet.style.transform='';scrim.classList.add('on');sheet.classList.add('on');sheet.scrollTop=0;lockPage(true)}
+function closeSheet(){scrim.classList.remove('on');sheet.classList.remove('on');sheet.style.transform='';lockPage(false)}
 scrim.onclick=closeSheet;
+document.getElementById('sheetX').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on'))closeSheet()});
+// swipe the top bar down to close
+(()=>{const top=document.getElementById('sheetTop');let y0=null,dy=0;
+  top.addEventListener('touchstart',e=>{if(e.target.closest('.sheet-x'))return;y0=e.touches[0].clientY;dy=0;sheet.style.transition='none'},{passive:true});
+  top.addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.max(0,e.touches[0].clientY-y0);sheet.style.transform=`translateY(${dy}px)`;e.preventDefault()},{passive:false});
+  top.addEventListener('touchend',()=>{if(y0===null)return;sheet.style.transition='';y0=null;if(dy>90)closeSheet();else sheet.style.transform=''},{passive:true});
+})();
+// keep a focused field above the keyboard
+sheet.addEventListener('focusin',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))setTimeout(()=>{try{e.target.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}},300)});
 
 let draft=null;
 function openTx(id){
