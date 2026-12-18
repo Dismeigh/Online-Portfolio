@@ -141,3 +141,9 @@ nav.dock[hidden]{display:none}
 .calm .confetti{display:none}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}}
 label.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+
+/* Phase 5 */
+.badge{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1}
+.badge[hidden]{display:none}
+.list .li .tag,.list .li .iconbtn,.list .li a.tag{display:inline-grid;place-items:center;width:auto;min-height:0;padding:6px 10px;border-bottom:0;flex:none}
+.list .li > button.grow{display:block;border-bottom:0;padding:0;min-height:0}

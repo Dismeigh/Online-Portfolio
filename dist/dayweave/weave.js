@@ -10,6 +10,8 @@ let ME = null, PARTNER = null, HH = null, VIEW = 'home', DAY = 0, CALM = 0, ACT 
 
 // ---------- icons (outline, 24px grid) ----------
 const P = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', list: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -144,7 +146,7 @@ async function boot() {
   $('#dock').hidden = false; drawDock();
   $('#root').innerHTML = '<div class="wrap"><div class="skel" style="height:170px"></div><div class="skel"></div><div class="skel"></div></div>';
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); pollSync(); startupReveals();
+  show(VIEW); pollSync(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -213,7 +215,7 @@ function drawDock() {
 }
 ACT.go = el => { show(el.dataset.arg); scrollTo(0, 0); };
 function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f()}</div>`; }
-const topBar = title => `<div class="top"><div class="brand">${LOGO}<span>${esc(title)}</span></div></div>`;
+const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
 function scene(title, sub) {
@@ -236,7 +238,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -253,6 +255,7 @@ async function pollSync() {
     try {
       const s = await api(`sync?since=${SEQ}`);
       if (s.kinds && s.kinds.length) { await loadData(s.kinds.filter(k => ALL_KINDS.includes(k))); refresh(); }
+      if (typeof s.unread === 'number' && s.unread !== UNREAD) setBadge(s.unread);
       SEQ = Math.max(SEQ, s.seq || 0);
     } catch {}
   }
@@ -333,6 +336,8 @@ function viewHome() {
   const left = D.gitem.filter(g => !g.done).length, evs = eventsOn(sel);
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
   return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
+  ${quickRow()}
+  ${PARTNER || D.late.length || D.status.length ? nowCard() : ''}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
   <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>
@@ -1660,8 +1665,290 @@ ACT.rRate = async el => { const [id, v] = el.dataset.arg.split('|'); try { await
 ACT.rRateOpen = el => { SHEET_LIVE = null; openSheet(rateSheet(D.dateidea.find(x => x.id === el.dataset.arg))); };
 ACT.rUnvisit = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg); if (await save('dateidea', strip(i, { visited: false }))) { toast('Moved back to “want to try”'); if (SHEET_LIVE) SHEET_LIVE(); } };
 
+// ---------- Phase 5: notifications, status, search, history, weekly planning, Weave Assist ----------
+let UNREAD = 0, INBOX = null;
+const setBadge = n => { UNREAD = n; const b = $('#bellN'); if (b) { b.textContent = n > 9 ? '9+' : String(n); b.hidden = !n; } try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch {} };
+const bell = () => `<button type="button" class="iconbtn" style="position:relative" data-act="openInbox" aria-label="Notifications">${ico('bell')}<span id="bellN" class="badge" ${UNREAD ? '' : 'hidden'}>${UNREAD > 9 ? '9+' : UNREAD}</span></button>`;
+const topTools = () => `<span class="row" style="gap:6px"><button type="button" class="iconbtn" data-act="openSearch" aria-label="Search">${ico('search')}</button>${bell()}</span>`;
+const CAT_ICO = { schedule: 'briefcase', events: 'calendar', meals: 'utensils', chores: 'check', pantry: 'box', together: 'heart', occasions: 'gift', pets: 'paw', vehicles: 'car', travel: 'plane', late: 'timer', digest: 'sparkles', weekly: 'calendar', ideas: 'sparkles' };
+let INF = '';
+async function loadInbox() { INBOX = await api('inbox'); setBadge(INBOX.unread); return INBOX; }
+function inboxSheet() {
+  const b = INBOX, list = b.items.filter(i => !INF || i.cat === INF), cats = [...new Set(b.items.map(i => i.cat))];
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+  return `<div class="spread"><h2 style="margin:0">Notifications</h2>${b.unread ? '<button type="button" class="tag" data-act="inboxAll">Mark all read</button>' : ''}</div>
+  ${cats.length > 1 ? `<div class="chips" style="margin:12px 0"><button type="button" class="chip ${!INF ? 'on' : ''}" data-act="inboxCat" data-arg="">All</button>${cats.map(c => `<button type="button" class="chip ${INF === c ? 'on' : ''}" data-act="inboxCat" data-arg="${esc(c)}">${esc(b.cats[c] || c)}</button>`).join('')}</div>` : ''}
+  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.map(i => `<div class="li" style="align-items:flex-start;gap:10px${i.read ? ';opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>`).join('') || '<div class="li dim small">You’re all caught up.</div>'}</div>
+  <div class="btns"><button type="button" class="btn ghost" data-act="openNotifySettings">Notification settings</button></div>`;
+}
+ACT.openInbox = async () => { SHEET_LIVE = null; INF = ''; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); try { await loadInbox(); openSheet(inboxSheet()); } catch (x) { toast(x.message); } };
+ACT.inboxCat = el => { INF = el.dataset.arg; openSheet(inboxSheet()); };
+ACT.inboxAll = async () => { await api('inbox-act', { all: true }).catch(() => {}); await loadInbox(); openSheet(inboxSheet()); };
+ACT.inboxSnooze = el => openSheet(`<h2>Remind me</h2><div class="list glass card" style="padding:2px 12px">${[['In 1 hour', 3600000], ['In 3 hours', 3 * 3600000], ['Tonight (7 PM)', 'tonight'], ['Tomorrow morning', 'tomorrow']].map(([n, v]) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="inboxSnoozeGo" data-arg="${el.dataset.arg}|${v}">${n}</button>`).join('')}</div><button type="button" class="btn ghost" data-act="openInbox">Back</button>`);
+ACT.inboxSnoozeGo = async el => { const [id, v] = el.dataset.arg.split('|'); const d = new Date(); let t; if (v === 'tonight') { d.setHours(19, 0, 0, 0); t = d < new Date() ? Date.now() + 3600000 : +d; } else if (v === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); t = +d; } else t = Date.now() + Number(v); await api('inbox-act', { id: Number(id), snooze: t }).catch(x => toast(x.message)); toast('Snoozed'); ACT.openInbox(); };
+async function openFromInbox(i) {
+  api('inbox-act', { id: i.id }).catch(() => {}); setBadge(Math.max(0, UNREAD - (i.read ? 0 : 1)));
+  closeSheet(); if (!i.act) return;
+  if (i.act === 'go') return show(i.arg || 'home');
+  const f = ACT[i.act]; if (f) { if (['eventOpen'].includes(i.act)) await loadData(['event']); f({ dataset: { arg: i.arg }, value: '' }); }
+}
+ACT.inboxOpen = el => { const i = INBOX.items.find(x => x.id === Number(el.dataset.arg)); if (i) openFromInbox(i); };
+// tapping a phone notification opens DayWeave at #n=<id>
+async function openNotifHash() { const m = location.hash.match(/^#n=(\d+)$/); if (!m) return; history.replaceState(null, '', location.pathname); try { await loadInbox(); const i = INBOX.items.find(x => x.id === Number(m[1])); if (i) openFromInbox(i); } catch {} }
+if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { location.hash = new URL(e.data.open, location.href).hash; openNotifHash(); } });
+window.addEventListener('hashchange', openNotifHash);
+
+// ---------- notification settings ----------
+const b64uToBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
+async function deviceSub() { try { const r = await navigator.serviceWorker.getRegistration('/dayweave/'); return r && await r.pushManager.getSubscription(); } catch { return null; } }
+async function notifySheet() {
+  const b = INBOX || await loadInbox(), n = b.notify, sub = await deviceSub(), canPush = 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
+  const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
+  return `<h2>Notifications</h2>
+  <div class="glass card"><h3>${ico('bell')}This phone</h3>
+    ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeave to your Home Screen first (Us → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
+      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeave is closed.</p><div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
+      : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? 'Notifications are blocked for DayWeave in this phone’s settings.' : 'Get reminders on this phone even when DayWeave is closed.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
+  <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
+  <div class="glass card"><h3>${ico('lock')}Quiet hours</h3><div class="row" style="gap:8px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="quietOn" ${n.quiet.on ? 'checked' : ''} style="width:22px;height:22px"><span>Hold notifications</span></label><input type="time" id="nQf" value="${esc(n.quiet.from)}" style="width:110px" aria-label="From"><span class="dim">–</span><input type="time" id="nQt" value="${esc(n.quiet.to)}" style="width:110px" aria-label="To"></div><p class="dim tiny" style="margin:6px 0 0">They still land in the bell. Running-late alerts always come through.</p>
+    <label class="row" style="padding:9px 0 0"><input type="checkbox" data-nset="private" ${n.preview === 'private' ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">Hide details on the lock screen<span class="dim tiny" style="display:block">Shows only “You have something new.”</span></span></label></div>
+  <div class="glass card"><h3>${ico('check')}What to remind me about</h3>${Object.entries(b.rules).map(([k, r]) => tog('rule:' + k, k in n.rules ? n.rules[k] : r.on, r.label)).join('')}</div>
+  <div class="glass card"><h3>${ico('list')}Categories</h3>${Object.entries(b.cats).map(([k, nm]) => tog('cat:' + k, n.cats[k] !== false, nm)).join('')}</div>
+  <button type="button" class="btn" data-act="notifySave">Save</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="autoLog">Automation history</button>`;
+}
+ACT.openNotifySettings = async () => { SHEET_LIVE = null; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); openSheet(await notifySheet()); };
+ACT.notifySave = async () => {
+  const v = k => { const e = document.querySelector(`[data-nset="${k}"]`); return e ? e.checked : false; };
+  const notify = { rules: {}, cats: {}, digest: v('digestOn') ? $('#nDigest').value : '', quiet: { on: v('quietOn'), from: $('#nQf').value, to: $('#nQt').value }, preview: v('private') ? 'private' : 'full' };
+  document.querySelectorAll('[data-nset^="rule:"]').forEach(e => { notify.rules[e.dataset.nset.slice(5)] = e.checked; });
+  document.querySelectorAll('[data-nset^="cat:"]').forEach(e => { notify.cats[e.dataset.nset.slice(4)] = e.checked; });
+  try { const r = await api('profile', { notify }); ME.prefs = r.prefs; INBOX = null; toast('Saved'); closeSheet(); } catch (x) { toast(x.message); }
+};
+ACT.pushOn = async () => {
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return toast('Notifications weren’t allowed.');
+    const reg = await navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }); await navigator.serviceWorker.ready;
+    const key = (INBOX || await loadInbox()).key; if (!key) return toast('Notifications aren’t set up on the server yet.');
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) });
+    await api('push', { sub: sub.toJSON(), test: true }); toast('Notifications are on'); openSheet(await notifySheet());
+  } catch (x) { toast(x.message || 'Couldn’t turn notifications on.'); }
+};
+ACT.pushTest = async () => { const s = await deviceSub(); if (!s) return; try { await api('push', { sub: s.toJSON(), test: true }); toast('Sent — check your notifications'); } catch (x) { toast(x.message); } };
+ACT.pushOff = async () => { const s = await deviceSub(); if (s) { await api('push', { off: true, endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); } toast('Turned off on this phone'); openSheet(await notifySheet()); };
+ACT.autoLog = async () => { try { const r = await api('automations'); openSheet(`<h2>Automation history</h2><p class="dim small" style="margin:-6px 0 12px">Reminders and suggestions DayWeave sent you in the last 60 days.</p><div class="glass card list" style="padding:2px 12px">${r.log.map(l => `<div class="li small"><span class="grow">${esc(l.result)}<span class="dim tiny" style="display:block">${esc(l.rule)} · ${esc(new Date(l.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing yet.</div>'}</div><button type="button" class="btn ghost" data-act="openNotifySettings">Back</button>`); } catch (x) { toast(x.message); } };
+
+// ---------- calendar subscription ----------
+async function calSubSheet() {
+  const on = (await api('ics-status')).on;
+  return `<h2>${ico('calendar')} Calendar subscription</h2><p class="small">See your shifts, both of your events (${PARTNER ? esc(PARTNER.name) + '’s' : 'your partner’s'} private ones as “busy”) and trips in Apple, Google or Samsung Calendar. Surprises are never included.</p>
+  ${on ? '<p class="small">A link is active. Making a new one turns the old one off.</p>' : ''}<div id="icsBox"></div>
+  <button type="button" class="btn" data-act="icsNew">${on ? 'Make a new link' : 'Make my calendar link'}</button>${on ? '<button type="button" class="btn ghost" style="margin-top:10px" data-act="icsOff">Turn the link off</button>' : ''}
+  <p class="dim tiny" style="margin-top:10px">Anyone with the link can see what’s in it, so keep it to yourself. It updates about every hour.</p>`;
+}
+ACT.openCalSub = async () => { SHEET_LIVE = null; openSheet(await calSubSheet()); };
+ACT.icsNew = async () => { try { const r = await api('ics-token', {}); const url = location.origin + r.path; $('#icsBox').innerHTML = `<div class="glass card"><input id="icsUrl" readonly value="${esc(url)}" aria-label="Calendar link"><div class="btns"><button type="button" class="btn" data-act="icsCopy">Copy link</button><a class="btn ghost" href="${esc(url.replace(/^https:/, 'webcal:'))}">Add to calendar</a></div><p class="dim tiny" style="margin:6px 0 0">Google Calendar: Settings → Add calendar → From URL, and paste it.</p></div>`; } catch (x) { toast(x.message); } };
+ACT.icsCopy = async () => { try { await navigator.clipboard.writeText($('#icsUrl').value); toast('Copied'); } catch { $('#icsUrl').select(); } };
+ACT.icsOff = async () => { await api('ics-token', { off: true }).catch(() => {}); toast('Turned off'); ACT.openCalSub(); };
+
+// ---------- right now: running late and status ----------
+const STATES = { free: ['🟢', 'Free'], busy: ['🔴', 'Busy'], work: ['💼', 'At work'], driving: ['🚗', 'Driving'], out: ['🛍️', 'Out'], sleep: ['😴', 'Sleeping'], custom: ['💬', ''] };
+const activeLate = uid => D.late.filter(l => l.owner === uid && !l.cancelled && l.until > Date.now()).sort((a, b) => b.updated - a.updated)[0];
+const activeStatus = uid => D.status.filter(s => s.owner === uid && (!s.until || s.until > Date.now())).sort((a, b) => b.updated - a.updated)[0];
+function nowCard() {
+  const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state];
+    return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${st ? `${st[0]} ${esc(s.text || st[1])}` : '<span class="dim">—</span>'}</span></div>`; };
+  return `<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}
+  <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
+}
+function lateSheet() {
+  const l = activeLate(ME.id), now = new Date(), base = now.getHours() * 60 + now.getMinutes();
+  return `<h2>⏱ Running late</h2><p class="dim small" style="margin:-6px 0 12px">${PARTNER ? esc(PARTNER.name) + ' gets a notification.' : 'Your partner gets a notification.'} No location is shared.</p>
+  <div class="chips" style="margin-bottom:12px">${[5, 10, 15, 30, 60].map(m => `<button type="button" class="chip ${l && l.minutes === m ? 'on' : ''}" data-act="lateMin" data-arg="${m}">${m} min</button>`).join('')}</div>
+  <form data-act="lateSend">${grid2(`<div class="field"><label for="ltM">Minutes late</label><input id="ltM" inputmode="numeric" value="${esc(l ? l.minutes : 15)}" data-act="lateCalc"></div><div class="field"><label for="ltA">Arriving around</label><input id="ltA" type="time" value="${esc(l ? l.arrive : `${String(Math.floor((base + 15) / 60) % 24).padStart(2, '0')}:${String((base + 15) % 60).padStart(2, '0')}`)}"></div>`)}
+  <div class="field"><label for="ltT">Message (optional)</label><input id="ltT" maxlength="140" value="${esc(l ? l.message : '')}" placeholder="e.g. Stuck in traffic"></div>
+  <div class="field"><label for="ltX">Clear it after</label><select id="ltX"><option value="60">An hour after I arrive</option><option value="15">15 minutes after</option><option value="180">3 hours after</option></select></div>
+  <button class="btn">${l ? 'Update' : 'Let them know'}</button></form>${l ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="lateCancel">I’m back on time — cancel it</button>` : ''}`;
+}
+ACT.lateOpen = () => { SHEET_LIVE = null; openSheet(lateSheet()); };
+ACT.lateMin = el => { $('#ltM').value = el.dataset.arg; ACT.lateCalc($('#ltM')); document.querySelectorAll('[data-act="lateMin"]').forEach(c => c.classList.toggle('on', c === el)); };
+ACT.lateCalc = el => { const m = Number(el.value) || 0, n = new Date(), t = n.getHours() * 60 + n.getMinutes() + m; $('#ltA').value = `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+ACT.lateSend = async (el, e) => {
+  e.preventDefault(); const l = activeLate(ME.id), minutes = Number($('#ltM').value), arrive = $('#ltA').value; if (!(minutes > 0)) return toast('How many minutes?');
+  const n = new Date(), [h, m] = arrive.split(':').map(Number); let at = new Date(n); at.setHours(h, m, 0, 0); if (at < n - 3600000) at = new Date(+at + 864e5);
+  const item = { minutes, arrive, message: $('#ltT').value, until: +at + Number($('#ltX').value) * 60000 }; if (l) Object.assign(item, { id: l.id, version: l.version });
+  if (await save('late', item)) { closeSheet(); refresh(); toast(`${PARTNER ? PARTNER.name : 'Your partner'} knows`); }
+};
+ACT.lateCancel = async () => { const l = activeLate(ME.id); if (l && await save('late', { id: l.id, version: l.version, minutes: l.minutes, arrive: l.arrive, message: l.message, until: Date.now() + 600000, cancelled: true })) { closeSheet(); refresh(); toast('Cancelled'); } };
+ACT.statusOpen = () => { SHEET_LIVE = null; const s = activeStatus(ME.id); openSheet(`<h2>My status</h2><div class="list glass card" style="padding:2px 12px">${Object.entries(STATES).filter(([k]) => k !== 'custom').map(([k, [em, nm]]) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="statusSet" data-arg="${k}">${em} <span class="grow">${nm}</span>${s && s.state === k ? '✓' : ''}</button>`).join('')}</div>
+  <form data-act="statusCustom" class="row" style="gap:8px"><input id="stT" maxlength="60" placeholder="Or say something…" class="grow" aria-label="Custom status" value="${esc(s && s.state === 'custom' ? s.text : '')}"><button class="btn" style="width:auto;padding:12px 16px">Set</button></form>
+  <div class="field" style="margin-top:10px"><label for="stU">Clear it</label><select id="stU"><option value="0">When I change it</option><option value="3600000">In 1 hour</option><option value="14400000">In 4 hours</option><option value="tonight">At midnight</option></select></div>
+  ${s ? '<button type="button" class="btn ghost" data-act="statusClear">Clear my status</button>' : ''}`); };
+const stUntil = () => { const v = $('#stU').value; if (v === 'tonight') { const d = new Date(); d.setHours(23, 59, 0, 0); return +d; } return Number(v) ? Date.now() + Number(v) : 0; };
+async function setStatus(state, text) { const s = D.status.find(x => x.owner === ME.id), item = { state, text, until: stUntil() }; if (s) Object.assign(item, { id: s.id, version: s.version }); if (await save('status', item)) { closeSheet(); refresh(); } }
+ACT.statusSet = el => setStatus(el.dataset.arg, '');
+ACT.statusCustom = (el, e) => { e.preventDefault(); const t = $('#stT').value.trim(); if (t) setStatus('custom', t); };
+ACT.statusClear = async () => { const s = D.status.find(x => x.owner === ME.id); if (s && await save('status', { id: s.id, version: s.version, state: s.state, text: s.text, until: Date.now() + 300000 })) { s.until = Date.now() - 1; closeSheet(); refresh(); } };
+
+// ---------- search ----------
+const RECENT_KEY = 'dw-recent-searches';
+const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
+const KIND_NAME = { shift: 'Work', event: 'Calendar', meal: 'Meals', recipe: 'Recipes', idea: 'Meal ideas', gitem: 'Groceries', task: 'Chores', routine: 'Routines', inv: 'Pantry', note: 'Notes', pet: 'Pets', vehicle: 'Garage', dateidea: 'Date ideas', memory: 'Memories', album: 'Albums', bucket: 'Bucket list', wish: 'Wishlist', countdown: 'Countdowns', travel: 'Trips' };
+const OPEN_BY = { shift: 'dayOpen', event: 'eventOpen', meal: 'dayOpen', recipe: 'recipeOpen', idea: 'openMeals', gitem: 'openGroceries', task: 'taskOpen', routine: 'routineOpen', inv: 'invOpen', note: 'noteOpen', pet: 'petOpen', vehicle: 'vehOpen', dateidea: 'ideaOpen', memory: 'memoryOpen', album: 'albumOpen', bucket: 'bucketEdit', wish: 'wishEdit', countdown: 'countdownEdit', travel: 'tripOpen' };
+let SR = { q: '', results: null, t: 0 };
+function searchSheet() {
+  const groups = {}; for (const r of SR.results || []) (groups[r.kind] = groups[r.kind] || []).push(r);
+  return `<h2>Search</h2><input id="srQ" type="search" placeholder="Search everything" value="${esc(SR.q)}" data-act="srType" aria-label="Search" autocomplete="off">
+  <div id="srBody" style="margin-top:12px">${SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
+    : Object.keys(groups).length ? Object.entries(groups).map(([k, l]) => `<p class="small" style="margin:12px 2px 4px;color:var(--accent);font-weight:700">${esc(KIND_NAME[k] || k)}</p><div class="glass card list" style="padding:2px 12px">${l.map(r => `<button type="button" class="li" style="width:100%;text-align:left" data-act="srOpen" data-arg="${esc(r.kind)}|${esc(r.id)}|${esc(r.date || '')}">${esc(r.title)}</button>`).join('')}</div>`).join('') : '<p class="dim small">Nothing found.</p>'}</div>`;
+}
+ACT.openSearch = () => { SHEET_LIVE = null; SR = { q: '', results: null }; openSheet(searchSheet()); setTimeout(() => $('#srQ') && $('#srQ').focus(), 50); };
+ACT.srType = el => { SR.q = el.value; clearTimeout(SR.t); SR.t = setTimeout(runSearch, 300); };
+async function runSearch() { const q = SR.q.trim(); if (q.length < 2) { SR.results = null; } else { try { SR.results = (await api('search?q=' + encodeURIComponent(q))).results; } catch { SR.results = []; } } const b = $('#srBody'); if (b) { const tmp = document.createElement('div'); tmp.innerHTML = searchSheet(); b.innerHTML = tmp.querySelector('#srBody').innerHTML; } }
+ACT.srRecent = el => { SR.q = el.dataset.arg; $('#srQ').value = SR.q; runSearch(); };
+ACT.srClear = () => { try { localStorage.removeItem(RECENT_KEY); } catch {} openSheet(searchSheet()); };
+ACT.srOpen = async el => {
+  const [kind, id, date] = el.dataset.arg.split('|');
+  try { const r = [SR.q.trim(), ...recent().filter(x => x.toLowerCase() !== SR.q.trim().toLowerCase())].slice(0, 8); localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch {}
+  if (date && ['shift', 'event', 'meal'].includes(kind)) await ensureRange(date);
+  const f = ACT[OPEN_BY[kind]]; if (f) f({ dataset: { arg: ['shift', 'meal'].includes(kind) ? date : id }, value: '' });
+};
+
+// ---------- activity history and recently deleted ----------
+let AV = 'history';
+async function activitySheet() {
+  const r = AV === 'history' ? await api('activity') : await api('deleted');
+  const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const verb = { create: 'added', update: 'changed', delete: 'deleted', done: '', restore: 'restored', undo: '' };
+  return `<h2>History</h2><div class="seg" style="margin-bottom:12px"><button type="button" class="${AV === 'history' ? 'on' : ''}" data-act="actView" data-arg="history">Recent changes</button><button type="button" class="${AV === 'deleted' ? 'on' : ''}" data-act="actView" data-arg="deleted">Recently deleted</button></div>
+  <div class="glass card list" style="padding:2px 12px">${AV === 'history' ? r.items.map(a => `<div class="li" style="align-items:flex-start"><span class="grow"><span style="display:block">${esc(nameOf(a.by) || 'Someone')} ${esc(verb[a.action] ?? a.action)} ${esc(a.summary)}${a.undone ? ' <span class="tag">undone</span>' : ''}</span><span class="dim tiny">${esc(when(a.at))}${a.changedSince ? ' · changed since' : ''}</span></span>${a.canUndo ? `<button type="button" class="tag" data-act="actUndo" data-arg="${a.id}">Undo</button>` : ''}</div>`).join('') || '<div class="li dim small">No changes yet.</div>'
+    : r.items.map(x => `<div class="li"><span class="grow"><span style="display:block">${esc(x.summary)}</span><span class="dim tiny">Deleted by ${esc(nameOf(x.by) || 'someone')} · ${esc(when(x.deleted))}</span></span>${x.canRestore ? `<button type="button" class="tag" data-act="actRestore" data-arg="${esc(x.id)}">Restore</button>` : ''}</div>`).join('') || '<div class="li dim small">Nothing deleted in the last 30 days.</div>'}</div>
+  <p class="dim tiny" style="margin-top:8px">${AV === 'history' ? 'Undo only works if nothing changed it since — it never overwrites a newer edit. Kept 90 days.' : 'Deleted things can be restored for 30 days. Photos are removed right away.'}</p>`;
+}
+ACT.openActivity = async () => { SHEET_LIVE = null; AV = 'history'; openSheet('<h2>History</h2><p class="dim">Loading…</p>'); openSheet(await activitySheet()); };
+ACT.actView = async el => { AV = el.dataset.arg; openSheet(await activitySheet()); };
+ACT.actUndo = async el => { try { const r = await api('undo', { id: Number(el.dataset.arg) }); await loadData([r.kind]); refresh(); toast('Undone'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
+ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dataset.arg }); await loadData([r.kind]); refresh(); toast('Restored'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
+
+// ---------- quick access ----------
+const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
+const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
+const quickRow = () => `<section aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
+ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
+ACT.quickSave = async () => { const quick = [...document.querySelectorAll('[data-quick]')].filter(c => c.checked).map(c => c.dataset.quick).slice(0, 8); try { const r = await api('profile', { quick }); ME.prefs = r.prefs; closeSheet(); show('home'); } catch (x) { toast(x.message); } };
+
+// ---------- Weekly Weave: plan the coming week together ----------
+const weaveWeekStart = () => { const t = todayIso(), dow = new Date(t + 'T12:00:00Z').getUTCDay(), mon = isoAdd(t, -((dow + 6) % 7)); return dow === 1 || dow === 2 ? mon : isoAdd(mon, 7); };
+const weekDays = w => [0, 1, 2, 3, 4, 5, 6].map(i => isoAdd(w, i));
+const fp = v => { const s = JSON.stringify(v); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return String(h >>> 0); };
+const WSTEPS = [
+  ['schedules', 'Work schedules', 'briefcase', w => D.shift.filter(s => weekDays(w).includes(s.date)).map(s => [s.owner, s.date, s.start, s.end, s.status])],
+  ['daysoff', 'Days off', 'home2', w => D.shift.filter(s => weekDays(w).includes(s.date) && !['scheduled', 'completed', 'cancelled'].includes(s.status)).map(s => [s.owner, s.date, s.status])],
+  ['together', 'Shared availability', 'heart', w => weekDays(w).map(d => ourTimeText(ourTime(d))[0])],
+  ['vote', 'Suggest and vote on meals', 'sparkles', w => D.idea.filter(i => i.week === w).map(i => [i.name, i.votes])],
+  ['meals', 'Breakfast, lunch and dinner', 'utensils', w => D.meal.filter(m => weekDays(w).includes(m.date)).map(m => [m.date, m.slot, m.name])],
+  ['groceries', 'Groceries', 'cart', () => D.gitem.filter(g => !g.done).map(g => g.name)],
+  ['chores', 'Household responsibilities', 'check', w => D.task.filter(t => !t.done && !t.petId && t.due && t.due <= isoAdd(w, 6)).map(t => [t.title, t.due, t.who])],
+  ['pets', 'Pet care', 'paw', w => D.task.filter(t => !t.done && t.petId && t.due && t.due <= isoAdd(w, 6)).map(t => [t.title, t.due])],
+  ['events', 'Upcoming events', 'calendar', w => D.event.filter(e => weekDays(w).includes(e.date)).map(e => [e.date, e.start, e.title || ''])],
+  ['dates', 'Time together', 'heart', w => dateEvents().filter(e => weekDays(w).includes(e.date)).map(e => [e.date, e.title])],
+  ['reminders', 'Travel and vehicle reminders', 'car', w => [...D.travel.filter(t => t.start <= isoAdd(w, 13) && t.end >= w).map(t => t.name), ...D.vehicle.flatMap(v => vehDue(v).filter(x => x.st !== 'ok').map(x => x.name))]],
+];
+let WK = null, WSTEP = '';
+const weekPlan = w => D.weekplan.find(p => p.week === w);
+function stepBody(k, w) {
+  const days = weekDays(w), dl = d => esc(fmtDate(d, { weekday: 'short', month: 'short', day: 'numeric' }));
+  if (k === 'schedules' || k === 'daysoff') return `<div class="glass card" style="padding:6px 12px">${days.map(d => `<div class="row" style="padding:6px 0;align-items:flex-start"><b class="small" style="width:92px">${dl(d)}</b><span class="grow small">${people().map(p => { const sh = shiftsOn(d, p.id); return `<span style="display:block"><span class="dot" style="background:${esc(p.color)}"></span> ${esc(p.name)}: ${sh.length ? esc(sh.map(shiftText).join(', ')) : '<span style="color:var(--warn)">not confirmed</span>'}</span>`; }).join('')}</span></div>`).join('')}</div>
+    <div class="btns"><button type="button" class="btn ghost" data-act="bulkOpen">Add my week</button><button type="button" class="btn ghost" data-act="importShots">📷 From screenshot</button></div>`;
+  if (k === 'together') return `<div class="glass card" style="padding:6px 12px">${days.map(d => `<div class="row" style="padding:6px 0"><b class="small" style="width:92px">${dl(d)}</b><span class="grow small">${esc(ourTimeText(ourTime(d))[0])}</span></div>`).join('')}</div><p class="dim tiny">Only from confirmed schedules — never guessed.</p>`;
+  if (k === 'vote') return `<p class="small">Suggest meals for the week and vote on each other’s.</p><button type="button" class="btn ghost" data-act="openMeals" data-arg="${w}">Open meal suggestions</button>`;
+  if (k === 'meals') return `<div class="glass card" style="padding:6px 12px">${days.map(d => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="dayOpen" data-arg="${d}"><b class="small" style="width:92px">${dl(d)}</b><span class="grow small">${['breakfast', 'lunch', 'dinner'].map(s => { const m = mealsOn(d).filter(x => x.slot === s); return m.length ? esc(m.map(x => x.name).join(', ')) : `<span class="dim">${s[0].toUpperCase()}${s.slice(1)} —</span>`; }).join(' · ')}</span></button>`).join('')}</div><button type="button" class="btn ghost" data-act="openMeals" data-arg="${w}">Plan meals</button>`;
+  if (k === 'groceries') { const left = D.gitem.filter(g => !g.done); return `<p class="small">${left.length} item${left.length === 1 ? '' : 's'} on the list.</p><div class="btns"><button type="button" class="btn ghost" data-act="gFromPlan">Add what this week’s meals need</button><button type="button" class="btn ghost" data-act="openGroceries">Open the list</button></div>`; }
+  if (k === 'chores' || k === 'pets') { const l = openTasks(t => (k === 'pets' ? !!t.petId : !t.petId) && t.due && t.due <= isoAdd(w, 6)); return `<div class="glass card" style="padding:6px 12px">${l.map(taskRow).join('') || '<p class="dim small">Nothing due this week.</p>'}</div><button type="button" class="btn ghost" data-act="${k === 'pets' ? 'openPets' : 'openChores'}">${k === 'pets' ? 'Pets' : 'All chores'}</button>`; }
+  if (k === 'events') { const l = days.flatMap(d => eventsOn(d)); return `<div class="glass card" style="padding:6px 12px">${l.map(e => `<div><span class="dim tiny">${dl(e.date)}</span>${eventRow(e)}</div>`).join('') || '<p class="dim small">Nothing on the calendar.</p>'}</div>`; }
+  if (k === 'dates') { const free = days.filter(d => ourTime(d).kind === 'free' || ourTime(d).kind === 'allday'); const planned = dateEvents().filter(e => days.includes(e.date)); return `${planned.length ? `<div class="glass card" style="padding:6px 12px">${planned.map(e => `<div class="row" style="padding:6px 0"><span class="grow">${esc(e.title)}</span><span class="dim small">${dl(e.date)}</span></div>`).join('')}</div>` : '<p class="small">No date night planned yet.</p>'}${free.length ? `<p class="dim small">You’re both free on ${free.map(dl).join(', ')}.</p>` : ''}<button type="button" class="btn ghost" data-act="openDates">Plan time together</button>`; }
+  if (k === 'reminders') { const trips = D.travel.filter(t => t.start <= isoAdd(w, 13) && t.end >= w), veh = D.vehicle.flatMap(v => vehDue(v).filter(x => x.st !== 'ok').map(x => ({ ...x, v }))); return `<div class="glass card" style="padding:6px 12px">${trips.map(t => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="tripOpen" data-arg="${esc(t.id)}">${ico('plane')}<span class="grow">${esc(t.name)} · ${esc(tripWhen(t))}</span></button>`).join('')}${veh.map(x => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="vehOpen" data-arg="${esc(x.v.id)}">${ico('car')}<span class="grow">${esc(vName(x.v))}: ${esc(x.name)} <span class="dim tiny">${esc(dueText(x))}</span></span></button>`).join('') || '<p class="dim small">Nothing coming up.</p>'}</div>`; }
+  return '';
+}
+function weaveSheet() {
+  const w = WK, plan = weekPlan(w) || { steps: {} }, done = WSTEPS.filter(([k, , , f]) => plan.steps[k] && plan.steps[k].fp === fp(f(w))).length;
+  if (WSTEP) { const s = WSTEPS.find(x => x[0] === WSTEP), st = plan.steps[WSTEP], changed = st && st.fp !== fp(s[3](w)), i = WSTEPS.indexOf(s);
+    return `<p class="dim tiny" style="margin:0">Step ${i + 1} of ${WSTEPS.length}</p><h2 style="margin-top:2px">${ico(s[2])} ${esc(s[1])}</h2>${changed ? `<p class="small" style="color:var(--warn)">Something changed since ${esc(nameOf(st.by))} checked this — take another look.</p>` : st ? `<p class="dim small">✓ Checked by ${esc(nameOf(st.by))}</p>` : ''}
+    ${stepBody(WSTEP, w)}<button type="button" class="btn" style="margin-top:12px" data-act="weaveDone" data-arg="${WSTEP}">${st && !changed ? 'Next step →' : 'Looks good →'}</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="weaveStep" data-arg="">All steps</button>`; }
+  return `<h2>${ico('calendar')} Weekly Weave</h2><p class="dim small" style="margin:-6px 0 8px">Week of ${esc(fmtDate(w, { month: 'long', day: 'numeric' }))}. Either of you can do any step, any time.</p>
+  <div style="height:8px;background:var(--surface2);border-radius:8px;overflow:hidden;margin-bottom:12px"><i style="display:block;height:100%;width:${done / WSTEPS.length * 100}%;background:var(--accent)"></i></div>
+  <div class="glass card list" style="padding:2px 12px">${WSTEPS.map(([k, n, i, f], j) => { const st = plan.steps[k], ok = st && st.fp === fp(f(w)); return `<button type="button" class="li" style="width:100%;text-align:left" data-act="weaveStep" data-arg="${k}"><span style="width:24px">${ok ? '✓' : st ? '⚠️' : j + 1}</span>${ico(i)}<span class="grow">${esc(n)}${st && !ok ? '<span class="tiny" style="display:block;color:var(--warn)">Changed — check again</span>' : ok ? `<span class="dim tiny" style="display:block">${esc(nameOf(st.by))}</span>` : ''}</span>${ico('chev')}</button>`; }).join('')}</div>
+  <div class="btns"><button type="button" class="btn ghost" data-act="weaveWeek" data-arg="-7">← Earlier week</button><button type="button" class="btn ghost" data-act="weaveWeek" data-arg="7">Next week →</button></div>
+  <p class="dim tiny">No money here — just schedules, meals, chores and time together.</p>`;
+}
+ACT.openWeave = () => { WK = WK || weaveWeekStart(); WSTEP = ''; ensureRange(isoAdd(WK, 13)).then(() => live(() => openSheet(weaveSheet()))); };
+ACT.weaveWeek = el => { WK = isoAdd(WK, Number(el.dataset.arg)); WSTEP = ''; ensureRange(WK).then(() => ensureRange(isoAdd(WK, 13))).then(() => live(() => openSheet(weaveSheet()))); };
+ACT.weaveStep = el => { WSTEP = el.dataset.arg; live(() => openSheet(weaveSheet())); };
+ACT.weaveDone = async el => {
+  const k = el.dataset.arg, s = WSTEPS.find(x => x[0] === k), p = weekPlan(WK), steps = { ...(p ? p.steps : {}), [k]: { by: ME.id, at: Date.now(), fp: fp(s[3](WK)) } };
+  const r = await save('weekplan', p ? { id: p.id, version: p.version, week: WK, steps } : { week: WK, steps }); if (!r) return;
+  const next = WSTEPS.slice(WSTEPS.indexOf(s) + 1).find(([kk, , , f]) => !(r.steps[kk] && r.steps[kk].fp === fp(f(WK))));
+  WSTEP = next ? next[0] : ''; if (!next) toast('The week is woven 🎉'); live(() => openSheet(weaveSheet()));
+};
+
+// ---------- Weekly recap (no scores, no comparisons; only confirmed time together) ----------
+function recapSheet() {
+  const t = todayIso(), from = isoAdd(t, -7), inWeek = d => d && d > from && d <= t, msIn = ms => ms > Date.parse(from + 'T12:00:00Z');
+  const meals = D.meal.filter(m => inWeek(m.date) && m.done), chores = D.task.flatMap(x => (x.history || []).filter(h => msIn(h.at)).map(() => x)), routines = D.routine.reduce((n, r) => n + Object.entries(r.progress || {}).filter(([d, s]) => inWeek(d) && s.length >= r.steps.length && r.steps.length).length, 0);
+  const dates = dateEvents().filter(e => inWeek(e.date)), together = D.event.filter(e => inWeek(e.date) && !e.busy && (e.category === 'date' || e.category === 'shared')), mems = D.memory.filter(m => inWeek(m.date)), bucket = D.bucket.filter(b => b.done && inWeek(b.doneAt));
+  const next = D.event.filter(e => e.date > t && e.date <= isoAdd(t, 7) && !e.busy).sort((a, b) => a.date.localeCompare(b.date));
+  const line = (em, n, label) => `<div class="row" style="padding:7px 0"><span style="font-size:20px;width:32px">${em}</span><span class="grow">${label}</span><b>${n}</b></div>`;
+  return `<h2>Our week</h2><p class="dim small" style="margin:-6px 0 12px">${esc(fmtDate(isoAdd(from, 1), { month: 'short', day: 'numeric' }))} – ${esc(fmtDate(t, { month: 'short', day: 'numeric' }))}</p>
+  <div class="glass card" style="padding:4px 14px">${line('🍽️', meals.length, 'Meals made')}${line('✅', chores.length, 'Chores and pet care done')}${line('✨', routines, 'Routines finished')}${line('🌙', dates.length, 'Date nights')}${line('💞', together.length, 'Plans together')}${line('📸', mems.length, 'New memories')}${line('🏔️', bucket.length, 'Bucket list adventures')}</div>
+  ${mems.length ? `<div class="glass card"><h3>${ico('images')}Memories</h3>${mems.map(m => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="memoryOpen" data-arg="${esc(m.id)}"><span class="grow">${esc(m.title)}</span></button>`).join('')}</div>` : ''}
+  <div class="glass card"><h3>${ico('calendar')}Coming up next week</h3>${next.slice(0, 8).map(e => `<div class="row small" style="padding:4px 0"><span class="grow">${esc(e.title)}</span><span class="dim">${esc(fmtDate(e.date, { weekday: 'short' }))}</span></div>`).join('') || '<p class="dim small">Nothing yet.</p>'}</div>
+  <p class="dim tiny">Time together counts only date nights and shared plans you put on the calendar. No scores, ever.</p><button type="button" class="btn" data-act="openWeave">Plan the coming week</button>`;
+}
+ACT.openRecap = () => live(() => openSheet(recapSheet()));
+
+// ---------- Weave Assist: answers from your own DayWeave data (no outside AI) ----------
+const ASK_CHIPS = ['What’s happening tomorrow?', 'When are we both off next week?', 'What’s for dinner tonight?', 'What can we make with what we have?', 'What groceries do we need?', 'What chores are left?', 'Suggest a date night', 'What pet care is due?', 'Any car maintenance coming up?', 'Help us get ready for our trip'];
+function answer(q) {
+  const s = q.toLowerCase(), t = todayIso(), btn = (act, label, arg = '') => `<button type="button" class="btn ghost" style="margin-top:8px" data-act="${act}" data-arg="${esc(arg)}">${label}</button>`;
+  const dayWhen = s.includes('tomorrow') ? isoAdd(t, 1) : t;
+  if (/\b(off|free)\b/.test(s) && /week|both/.test(s)) {
+    const w = s.includes('this week') ? isoAdd(t, -((new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7)) : isoAdd(t, 7 - ((new Date(t + 'T12:00:00Z').getUTCDay() + 6) % 7));
+    const days = weekDays(w), both = days.filter(d => people().every(p => shiftsOn(d, p.id).length && shiftsOn(d, p.id).every(x => !['scheduled', 'completed'].includes(x.status))));
+    const unk = days.filter(d => people().some(p => !shiftsOn(d, p.id).length));
+    return `<p>${both.length ? `You’re both off on <b>${both.map(d => esc(fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }))).join(', ')}</b>.` : 'No days where you’re both off are confirmed yet.'}</p>${unk.length ? `<p class="dim small">${unk.length} day${unk.length === 1 ? ' isn’t' : 's aren’t'} confirmed for one of you yet, so there could be more.</p>` : ''}${btn('openWeave', 'Open Weekly Weave')}`;
+  }
+  if (/dinner|lunch|breakfast|eat/.test(s) && !/make|ingredient|have/.test(s)) { const slot = /breakfast/.test(s) ? 'breakfast' : /lunch/.test(s) ? 'lunch' : 'dinner', m = mealsOn(dayWhen).filter(x => x.slot === slot); return m.length ? `<p>${slot[0].toUpperCase() + slot.slice(1)} ${dayWhen === t ? 'tonight' : 'tomorrow'}: <b>${m.map(x => esc(x.name)).join(', ')}</b>${m[0].cook ? ` — ${esc(nameOf(m[0].cook))} is cooking` : ''}.</p>` : `<p>Nothing planned for ${slot} yet.</p>${btn('openRandom', 'Pick something')}${btn('mealSlot', 'Plan it', `${dayWhen}|${slot}`)}`; }
+  if (/make|cook|ingredient|have/.test(s)) {
+    const have = D.inv.filter(i => i.qty > 0).map(i => i.name.toLowerCase()), hasIng = g => have.some(h => h.includes(g.name.toLowerCase()) || g.name.toLowerCase().includes(h));
+    const ranked = D.recipe.map(r => { const ing = r.ingredients || [], got = ing.filter(hasIng).length; return { r, got, n: ing.length, miss: ing.filter(g => !hasIng(g)) }; }).filter(x => x.n && x.got).sort((a, b) => (b.got / b.n) - (a.got / a.n)).slice(0, 5);
+    return ranked.length ? `<p>From what’s in the pantry:</p>${ranked.map(x => `<button type="button" class="glass card" style="width:100%;text-align:left;padding:10px 12px" data-act="recipeOpen" data-arg="${esc(x.r.id)}"><b>${esc(x.r.name)}</b><span class="dim tiny" style="display:block">You have ${x.got} of ${x.n}${x.miss.length ? ` · need ${esc(x.miss.slice(0, 4).map(g => g.name).join(', '))}` : ' — everything!'}</span></button>`).join('')}` : `<p>${D.recipe.length ? 'None of your recipes match what’s in the pantry yet.' : 'Add some recipes first, then I can match them to your pantry.'}</p>${btn('openInv', 'Open the pantry')}`;
+  }
+  if (/grocer|shopping|buy|need to get/.test(s)) { const l = D.gitem.filter(g => !g.done); return `<p>${l.length ? `${l.length} thing${l.length === 1 ? '' : 's'} on the list: ${esc(l.slice(0, 10).map(g => g.name).join(', '))}${l.length > 10 ? '…' : ''}` : 'The grocery list is empty.'}</p>${btn('openShop', '🛒 Shopping mode')}${btn('gFromPlan', 'Add what planned meals need')}`; }
+  if (/chore|clean|task|to do|todo/.test(s)) { const l = openTasks(x => !x.petId && x.due && x.due <= isoAdd(t, 7)); return `<p>${l.length ? `${l.length} due in the next week:` : 'No chores due this week. 🎉'}</p>${l.length ? `<div class="glass card" style="padding:4px 12px">${l.slice(0, 8).map(taskRow).join('')}</div>` : ''}${btn('openChores', 'All chores')}`; }
+  if (/pet|feed|litter|vet|cat|dog/.test(s)) { const l = openTasks(x => x.petId && x.due && x.due <= t); return `<p>${l.length ? `${l.length} pet-care task${l.length === 1 ? '' : 's'} due:` : 'All caught up on pet care.'}</p>${l.length ? `<div class="glass card" style="padding:4px 12px">${l.map(taskRow).join('')}</div>` : ''}${btn('openPets', 'Pets')}`; }
+  if (/car|vehicle|oil|maintenance|inspection|registration/.test(s)) { const l = D.vehicle.flatMap(v => vehDue(v).filter(x => x.st !== 'ok').map(x => ({ ...x, v }))); return `<p>${l.length ? 'Coming up:' : D.vehicle.length ? 'Nothing due soon on your vehicles.' : 'Add your vehicles in the Garage first.'}</p>${l.map(x => `<p class="small">🚗 ${esc(vName(x.v))}: <b>${esc(x.name)}</b> — ${esc(dueText(x))}</p>`).join('')}${btn('openGarage', 'Garage')}`; }
+  if (/trip|vacation|travel|pack|con\b/.test(s)) { const tr = D.travel.filter(x => x.end >= t).sort((a, b) => a.start.localeCompare(b.start))[0]; if (!tr) return `<p>No trips planned.</p>${btn('tripNew', 'Plan a trip')}`; const mine = (tr.packing || []).filter(p => !p.done && (p.who === ME.id || p.who === 'both')), prep = (tr.prep || []).filter(p => !p.done); return `<p><b>${esc(tr.name)}</b> ${daysTo(tr.start) > 0 ? `is in ${daysTo(tr.start)} day${daysTo(tr.start) === 1 ? '' : 's'}` : 'is happening now'}.</p><p class="small">${mine.length ? `You still need to pack: ${esc(mine.slice(0, 8).map(p => p.t).join(', '))}` : (tr.packing || []).length ? 'Your packing is done ✓' : 'No packing list yet.'}</p>${prep.length ? `<p class="small">Before you go: ${esc(prep.map(p => p.t).join(', '))}</p>` : ''}${btn('tripOpen', 'Open the trip', tr.id)}`; }
+  if (/date|romantic|go out|together/.test(s)) { const f = PARTNER ? freeEvenings() : [], pool = D.dateidea.filter(i => !i.visited || i.category !== 'restaurant'), idea = pool[Math.floor(Math.random() * pool.length)]; return `<p>${f.length ? `You’re both free <b>${esc(whenLabel(f[0].iso).toLowerCase())}</b>${f[0].all ? '' : ` from ${esc(tfmt(f[0].a))}`}.` : 'I don’t see a confirmed free evening for both of you in the next two weeks.'}${idea ? ` How about <b>${esc(idea.title)}</b>?` : ''}</p>${idea ? btn('ideaOpen', 'See the idea', idea.id) : btn('ideaNew', 'Add date ideas')}${f.length ? btn('dateNew', 'Plan it', `${f[0].iso}|${f[0].a}|${f[0].b}`) : ''}`; }
+  if (/today|tomorrow|happening|schedule|plan/.test(s)) {
+    const d = dayWhen, ev = eventsOn(d), m = mealsOn(d), tasks = openTasks(x => x.due === d);
+    return `<p><b>${esc(d === t ? 'Today' : 'Tomorrow')}, ${esc(fmtDate(d, { weekday: 'long', month: 'short', day: 'numeric' }))}</b></p>${people().map(p => `<p class="small" style="margin:4px 0">${esc(p.name)}: ${shiftsOn(d, p.id).length ? esc(shiftsOn(d, p.id).map(shiftText).join(', ')) : 'schedule not confirmed'}</p>`).join('')}<p class="small" style="margin:4px 0">Together: ${esc(ourTimeText(ourTime(d))[0])}</p>${ev.length ? `<p class="small" style="margin:4px 0">On the calendar: ${esc(ev.map(e => e.busy ? `${nameOf(e.owner)} busy` : e.title).join(', '))}</p>` : ''}<p class="small" style="margin:4px 0">Meals: ${m.length ? esc(m.map(x => `${x.slot} ${x.name}`).join(', ')) : 'none planned'}</p>${tasks.length ? `<p class="small" style="margin:4px 0">Chores: ${esc(tasks.map(x => x.title).join(', '))}</p>` : ''}${btn('dayOpen', 'Open the day', d)}`;
+  }
+  return null;
+}
+let ASK_LOG = [];
+function assistSheet() {
+  return `<h2>${ico('sparkles')} Weave Assist</h2><p class="dim tiny" style="margin:-6px 0 10px">Answers come from your own DayWeave — nothing is sent to an outside AI.</p>
+  ${ASK_LOG.map(x => `<p class="small" style="text-align:right;margin:12px 0 6px"><span class="tag">${esc(x.q)}</span></p><div class="glass card" style="padding:10px 14px">${x.a}</div>`).join('')}
+  <form data-act="askGo" class="row" style="gap:8px;margin-top:12px"><input id="askQ" placeholder="Ask about your plans…" maxlength="120" class="grow" autocomplete="off" aria-label="Ask Weave Assist"><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>
+  <div class="chips" style="margin-top:10px">${ASK_CHIPS.map(c => `<button type="button" class="chip" data-act="askChip" data-arg="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+}
+ACT.openAssist = () => { SHEET_LIVE = null; openSheet(assistSheet()); };
+function ask(q) { const a = answer(q); ASK_LOG = [...ASK_LOG, { q, a: a || `<p>I’m not sure about that one yet. Here’s what I can help with — or try search.</p><button type="button" class="btn ghost" style="margin-top:8px" data-act="openSearch">Search for “${esc(q.slice(0, 30))}”</button>` }].slice(-4); openSheet(assistSheet()); const s = $('#sheet'); if (s) s.scrollTop = s.scrollHeight; }
+ACT.askGo = (el, e) => { e.preventDefault(); const q = $('#askQ').value.trim(); if (q) ask(q); };
+ACT.askChip = el => ask(el.dataset.arg);
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------
@@ -1671,7 +1958,7 @@ function viewUs() {
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -1696,7 +1983,7 @@ const SHEETS = {
     <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
     <p class="dim small">Notifications (coming later) only work from the Home Screen app on iPhone.</p>`,
 };
-ACT.sheet = el => { openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
+ACT.sheet = el => { const x = { notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
 ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };
 ACT.pfColorPick = el => { ME._c = el.value.toUpperCase(); setColorUI(ME._c); };
 ACT.pfColorHex = el => { if (/^#[0-9a-f]{6}$/i.test(el.value)) { ME._c = el.value.toUpperCase(); setColorUI(ME._c); } };

@@ -401,3 +401,83 @@ test('restaurants: been there, personal “would go back”, bulk add skips repe
   assert.equal((await him.post('/api/dw/save', { kind: 'dateidea', item: { ...after, ratings: {} } })).status, 200);
   assert.equal(Object.keys((await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === aldos.id).ratings).length, 2, 'ratings only change through idea-rate');
 });
+
+// ---------- Phase 5 ----------
+test('running late and status: only the owner changes them; the partner gets notified', async () => {
+  const himId = (await him.get('/api/dw/me')).json.me.id;
+  const r = await her.post('/api/dw/save', { kind: 'late', item: { minutes: 15, arrive: '17:45', message: 'Traffic' } }); assert.equal(r.status, 200);
+  assert.equal((await him.post('/api/dw/save', { kind: 'late', item: { id: r.json.item.id, version: 1, minutes: 1 } })).status, 403);
+  const box = (await him.get('/api/dw/inbox')).json; const n = box.items.find(i => i.cat === 'late');
+  assert.ok(n && /15 min late/.test(n.title) && /5:45 PM/.test(n.body), JSON.stringify(box.items[0]));
+  assert.ok(box.unread >= 1);
+  assert.equal((await him.get('/api/dw/sync?since=0')).json.unread, box.unread, 'unread count comes with sync');
+  await him.post('/api/dw/inbox-act', { id: n.id }); assert.equal((await him.get('/api/dw/inbox')).json.items.find(i => i.id === n.id).read, 1);
+  await him.post('/api/dw/inbox-act', { id: n.id, snooze: Date.now() + 3600000 }); assert.ok(!(await him.get('/api/dw/inbox')).json.items.some(i => i.id === n.id), 'snoozed out of sight');
+  assert.equal((await her.post('/api/dw/inbox-act', { id: n.id, read: true })).status, 200); // touching his notification does nothing to it
+  assert.equal((await her.get('/api/dw/inbox')).json.items.some(i => i.id === n.id), false, 'notification centers are personal');
+  assert.equal((await her.post('/api/dw/push', { sub: { endpoint: 'https://evil.example/x', keys: { p256dh: 'a'.repeat(87), auth: 'b'.repeat(22) } } })).status, 400, 'only real push services');
+  assert.equal((await her.post('/api/dw/save', { kind: 'status', item: { state: 'driving', text: 'On my way' } })).status, 200);
+  assert.ok(himId);
+});
+
+test('reminders: the timed check sends each one once, respects settings and never reads private details', async () => {
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await him.post('/api/dw/household', { timezone: 'America/New_York' });
+  await him.post('/api/dw/save', { kind: 'shift', item: { date: '2027-03-01', start: '09:00', end: '17:00' } });
+  await her.post('/api/dw/save', { kind: 'event', item: { date: '2027-03-01', start: '19:00', end: '20:00', title: 'Secret gift pickup', visibility: 'private' } });
+  await her.post('/api/dw/profile', { notify: { rules: { noDinner: false } } });
+  const at = Date.parse('2027-03-01T12:40:00Z');  // 7:40 AM in New York: digest time
+  const r1 = await runTick(S.env, at, true); assert.ok(r1.sent >= 2, JSON.stringify(r1));
+  const himBox = (await him.get('/api/dw/inbox')).json.items, digest = himBox.find(i => i.cat === 'digest' && /Your day/.test(i.title));
+  assert.ok(digest && /You: 9 AM–5 PM/.test(digest.body), digest && digest.body);
+  assert.ok(!JSON.stringify(himBox).includes('Secret gift'), 'her private event never reaches him');
+  const r2 = await runTick(S.env, at + 60000, true); assert.equal(r2.sent, 0, 'no duplicates');
+  const pm3 = Date.parse('2027-03-01T20:05:00Z');  // 3:05 PM
+  await runTick(S.env, pm3, true);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /No dinner planned/.test(i.title)), 'his reminder');
+  assert.ok(!(await her.get('/api/dw/inbox')).json.items.some(i => /No dinner planned/.test(i.title)), 'she turned that one off');
+  assert.ok((await him.get('/api/dw/automations')).json.log.length >= 2, 'automation history');
+  const t = await fetch(S.url + '/api/dw/tick'); assert.equal(t.status, 200); assert.deepEqual(Object.keys(await t.json()).sort(), ['ok', 'ran']);
+});
+
+test('activity history and undo: refuses to overwrite newer changes; private items stay private; recently deleted', async () => {
+  const c = await him.post('/api/dw/save', { kind: 'gitem', item: { name: 'Coffee beans' } }); const id = c.json.item.id;
+  const u1 = await her.post('/api/dw/save', { kind: 'gitem', item: { id, version: 1, name: 'Decaf beans' } });
+  assert.equal(u1.status, 200);
+  const act = (await him.get('/api/dw/activity')).json.items;
+  const created = act.find(a => a.itemId === id && a.action === 'create'), updated = act.find(a => a.itemId === id && a.action === 'update');
+  assert.equal(created.canUndo, false, 'changed since'); assert.equal(created.changedSince, true); assert.equal(updated.canUndo, true);
+  assert.equal((await him.post('/api/dw/undo', { id: created.id })).status, 409, 'would overwrite her newer change');
+  assert.equal((await him.post('/api/dw/undo', { id: updated.id })).status, 200);
+  assert.equal((await him.get('/api/dw/data?kinds=gitem')).json.gitem.find(g => g.id === id).name, 'Coffee beans');
+  const p = await her.post('/api/dw/save', { kind: 'event', item: { date: '2027-03-02', start: '10:00', end: '11:00', title: 'Jeweler appointment', visibility: 'private' } });
+  assert.ok(!JSON.stringify((await him.get('/api/dw/activity')).json).includes('Jeweler'), 'private activity is hers only');
+  assert.ok(JSON.stringify((await her.get('/api/dw/activity')).json).includes('Jeweler'));
+  await her.post('/api/dw/remove', { id: p.json.item.id });
+  assert.ok(!JSON.stringify((await him.get('/api/dw/deleted')).json).includes('Jeweler'), 'or in recently deleted');
+  await him.post('/api/dw/remove', { id });
+  const del = (await her.get('/api/dw/deleted')).json.items.find(x => x.id === id); assert.ok(del && del.canRestore);
+  assert.equal((await her.post('/api/dw/restore', { id })).status, 200);
+  assert.ok((await him.get('/api/dw/data?kinds=gitem')).json.gitem.some(g => g.id === id));
+  const ev = await her.post('/api/dw/save', { kind: 'event', item: { date: '2027-03-03', start: '10:00', end: '11:00', title: 'Her dentist' } });
+  await her.post('/api/dw/remove', { id: ev.json.item.id });
+  assert.equal((await him.post('/api/dw/restore', { id: ev.json.item.id })).status, 404, 'only the owner restores her own event');
+});
+
+test('search finds what you can see — never the other person’s private details or surprises', async () => {
+  await her.post('/api/dw/save', { kind: 'event', item: { date: '2027-03-04', start: '10:00', end: '11:00', title: 'Zebrapattern ring fitting', visibility: 'private' } });
+  await him.post('/api/dw/save', { kind: 'recipe', item: { name: 'Zebrapattern pasta' } });
+  const his = (await him.get('/api/dw/search?q=zebrapattern')).json.results;
+  assert.deepEqual(his.map(r => r.kind), ['recipe'], 'her private event isn’t found or counted');
+  assert.equal((await her.get('/api/dw/search?q=zebrapattern')).json.results.length, 2);
+  assert.deepEqual((await him.get('/api/dw/search?q=%25')).json.results.filter(r => /ring/i.test(r.title)), [], 'wildcards are literal');
+});
+
+test('calendar feed: secret link, her private events as busy, no surprises', async () => {
+  const t = await him.post('/api/dw/ics-token', {}); assert.equal(t.status, 200);
+  assert.equal((await fetch(S.url + '/api/dw/ics?t=' + '0'.repeat(48))).status, 404);
+  const f = await fetch(S.url + t.json.path); assert.equal(f.status, 200); assert.match(f.headers.get('content-type'), /text\/calendar/);
+  const body = await f.text(); assert.match(body, /BEGIN:VCALENDAR/); assert.ok(!/Zebrapattern ring|Jeweler/.test(body)); assert.match(body, /busy/);
+  const t2 = await him.post('/api/dw/ics-token', { off: true }); assert.equal(t2.json.url, '');
+  assert.equal((await fetch(S.url + t.json.path)).status, 404, 'turned off');
+});

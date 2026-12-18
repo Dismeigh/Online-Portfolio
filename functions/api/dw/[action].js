@@ -1,26 +1,31 @@
 // DayWeave API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
 // Signed out: POST join | signin | reset | check | passkey-options | passkey-signin, POST signout.
-// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST schedule-read (form: image) | idea-rate | bulk-ideas; POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
+// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST schedule-read (form: image) | idea-rate | bulk-ideas | inbox-act | push | undo | restore | ics-token; GET inbox | activity | deleted | search?q= | automations | ics-status; open: GET tick, GET ics?t=; POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
 import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, checkInvite, passkeyLoginOptions, passkeyLogin,
   me as meView, saveProfile, saveHousehold, changePassword, sessions, endSession, passkeyOptions, passkeyAdd, passkeyList, passkeyRemove } from '../../../lib/dayweave.js';
-import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday } from '../../../lib/dayweave-data.js';
+import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search } from '../../../lib/dayweave-data.js';
+import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, unreadCount } from '../../../lib/dayweave-notify.js';
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
 
 const OPEN = { join, signin: signIn, signout: signOut, reset: resetPassword, check: checkInvite, 'passkey-options': passkeyLoginOptions, 'passkey-signin': passkeyLogin };
 const body = async request => { const t = await request.text().catch(() => ''); if (t.length > 60000) return null; try { const b = JSON.parse(t || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } };
 
-const GETS = { photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: ({ env, request }) => sync(env, new URL(request.url).searchParams), me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
+const GETS = { inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = {
   profile: (c, b) => saveProfile(c.env, c.me, b), household: (c, b) => saveHousehold(c.env, c.me, b), password: (c, b) => changePassword(c.env, c.request, c.me, b),
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
   vote: (c, b) => vote(c.env, c.me, b), fav: (c, b) => favorite(c.env, c.me, b), tick: (c, b) => checkItem(c.env, c.me, b),
   'task-done': (c, b) => taskDone(c.env, c.me, b), 'task-undo': (c, b) => taskUndo(c.env, c.me, b), 'subtask': (c, b) => subtaskTick(c.env, c.me, b), 'routine-step': (c, b) => routineStep(c.env, c.me, b),
-  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
+  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
   'end-session': (c, b) => endSession(c.env, c.me, b), 'passkey-new': c => passkeyOptions(c.env, c.request, c.me), 'passkey-add': (c, b) => passkeyAdd(c.env, c.request, c.me, b), 'passkey-remove': (c, b) => passkeyRemove(c.env, c.me, b),
 };
 
 export async function onRequestGet(ctx) {
-  const f = GETS[ctx.params.action]; if (!f) return json({ error: 'Not found.' }, 404);
+  const a = ctx.params.action;
+  // the reminder clock (pinged every 10 minutes; does the due work at most once per 5 minutes, returns nothing private)
+  if (a === 'tick') { if (!ctx.env.ARCADE) return json({ ok: false }, 503); await dwTables(ctx.env.ARCADE); const r = await runTick(ctx.env).catch(() => ({ ran: false })); return json({ ok: true, ran: !!r.ran }); }
+  if (a === 'ics') { if (!ctx.env.ARCADE) return new Response('Not found', { status: 404 }); await dwTables(ctx.env.ARCADE); return icsFeed(ctx.env, new URL(ctx.request.url).searchParams); }
+  const f = GETS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(f)(ctx);
 }
 export async function onRequestPost(ctx) {
