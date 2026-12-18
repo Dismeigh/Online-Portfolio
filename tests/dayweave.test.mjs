@@ -134,7 +134,7 @@ test('reset links: dashboard-made, single use, sign out everywhere, leave a note
   const ok = await S.visitor(80).post('/api/dw/reset', { token: t, password: 'reset to this one' });
   assert.equal(ok.status, 200);
   assert.equal((await her.get('/api/dw/me')).status, 401, 'old sessions gone');
-  her = member(80, cookieFrom(ok));
+  herCookie = cookieFrom(ok); her = member(80, herCookie);
   assert.ok((await her.get('/api/dw/me')).json.me.resetNote > 0);
   assert.equal((await S.visitor(81).post('/api/dw/reset', { token: t, password: 'reset to this again' })).status, 404, 'single use');
 });
@@ -296,4 +296,70 @@ test('“today” for chores follows the household time zone, not the server’s
   assert.equal(await hhToday(db, lateEvening), '2026-12-17');
   const bad = { prepare: () => ({ first: async () => ({ v: 'Not/AZone' }) }) };
   assert.equal(await hhToday(bad, lateEvening), '2026-12-17');
+});
+
+// ---------- Phase 4 ----------
+const upload = (cookie, ip, full, thumb, extra = {}) => { const fd = new FormData(); fd.append('full', new Blob([full], { type: 'image/webp' }), 'p.webp'); fd.append('thumb', new Blob([thumb], { type: 'image/webp' }), 't.webp'); for (const [k, v] of Object.entries(extra)) fd.append(k, v);
+  return fetch(S.url + '/api/dw/photo', { method: 'POST', headers: { Origin: S.url, Cookie: cookie, 'x-fake-ip': ip }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+
+test('photos: members only, no location data, storage keys never shown, files removed on delete', async () => {
+  const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+  assert.equal((await upload('', '203.0.113.90', webp, webp)).status, 401, 'signed out');
+  const exif = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, 0x45, 0x78, 0x69, 0x66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xd9]);
+  const bad = new FormData(); bad.append('full', new Blob([exif], { type: 'image/jpeg' }), 'a.jpg'); bad.append('thumb', new Blob([exif], { type: 'image/jpeg' }), 'b.jpg');
+  const rb = await fetch(S.url + '/api/dw/photo', { method: 'POST', headers: { Origin: S.url, Cookie: himCookie, 'x-fake-ip': '203.0.113.31' }, body: bad });
+  assert.equal(rb.status, 400, 'photo with camera/location data refused');
+  const html = new TextEncoder().encode('<html><script>alert(1)</script></html>');
+  assert.equal((await upload(himCookie, '203.0.113.31', html, html)).status, 415);
+  const up = await upload(himCookie, '203.0.113.31', webp, webp, { w: '1000', h: '940', date: '2026-06-01' });
+  assert.equal(up.status, 200, JSON.stringify(up.json)); const pid = up.json.item.id;
+  assert.equal(up.json.item.rkey, undefined);
+  const list = (await her.get('/api/dw/data?kinds=photo')).json.photo; assert.equal(list.length, 1); assert.equal(list[0].rkey, undefined); assert.equal(list[0].tkey, undefined);
+  const raw = await S.rawDb.prepare("SELECT data FROM dw_items WHERE id = ?").bind(pid).first(); assert.match(raw.data, /private\/dayweave\//);
+  const g = await fetch(S.url + `/api/dw/photo?id=${pid}&s=t`, { headers: { Cookie: herCookie, 'x-fake-ip': '203.0.113.80' } });
+  assert.equal(g.status, 200); assert.equal(g.headers.get('content-type'), 'image/webp'); assert.match(g.headers.get('cache-control'), /private/);
+  assert.equal((await fetch(S.url + `/api/dw/photo?id=${pid}`)).status, 401, 'no cookie, no photo');
+  assert.equal((await him.post('/api/dw/save', { kind: 'photo', item: { caption: 'made up' } })).status, 400, 'photos only come from uploads');
+  const cur = (await him.get('/api/dw/data?kinds=photo')).json.photo[0];
+  assert.equal((await her.post('/api/dw/save', { kind: 'photo', item: { id: pid, version: cur.version, caption: 'Pluto!' } })).status, 200);
+  const after = await S.rawDb.prepare("SELECT data FROM dw_items WHERE id = ?").bind(pid).first(); assert.match(after.data, /private\/dayweave\//, 'caption edit keeps the file');
+  assert.equal((await him.post('/api/dw/remove', { id: pid })).status, 200);
+  assert.equal((await fetch(S.url + `/api/dw/photo?id=${pid}`, { headers: { Cookie: herCookie, 'x-fake-ip': '203.0.113.80' } })).status, 404);
+  assert.equal((await S.rawDb.prepare("SELECT data FROM dw_items WHERE id = ?").bind(pid).first()).data, '{}');
+});
+
+test('relationship and travel records: no money fields, https links only', async () => {
+  assert.equal((await him.post('/api/dw/save', { kind: 'wish', item: { title: 'Lamp', price: 40 } })).status, 400);
+  assert.equal((await him.post('/api/dw/save', { kind: 'travel', item: { name: 'Beach', start: '2027-06-01', end: '2027-06-05', budget: 900 } })).status, 400);
+  assert.equal((await him.post('/api/dw/save', { kind: 'travel', item: { name: 'Beach', start: '2027-06-05', end: '2027-06-01' } })).status, 400);
+  const w = await him.post('/api/dw/save', { kind: 'wish', item: { title: 'Lamp', link: 'javascript:alert(1)' } }); assert.equal(w.status, 200); assert.equal(w.json.item.link, '');
+  const d = await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Sushi night', category: 'restaurant', website: 'https://example.com/menu' } }); assert.equal(d.json.item.website, 'https://example.com/menu');
+  await her.post('/api/dw/fav', { id: d.json.item.id, on: true });
+  assert.equal((await him.get('/api/dw/data?kinds=dateidea')).json.dateidea[0].favs.length, 1);
+  const c = await him.post('/api/dw/save', { kind: 'countdown', item: { title: 'Beach trip', date: '2027-06-01', category: 'vacation' } }); await him.post('/api/dw/fav', { id: c.json.item.id, on: true });
+  assert.equal((await her.get('/api/dw/data?kinds=countdown')).json.countdown[0].pins.length, 1);
+  const t = await her.post('/api/dw/save', { kind: 'travel', item: { name: 'Beach', start: '2027-06-01', end: '2027-06-03', days: { '2027-06-02': [{ title: 'Aquarium', time: '10:00' }], '2027-07-09': [{ title: 'outside the trip' }] }, packing: [{ t: 'Sunscreen', who: 'both' }] } });
+  assert.equal(t.status, 200); assert.deepEqual(Object.keys(t.json.item.days), ['2027-06-02']);
+  const m = await him.post('/api/dw/save', { kind: 'memory', item: { title: 'First date', date: '2024-05-04', milestone: true } }); assert.equal(m.status, 200);
+  const b = await him.post('/api/dw/save', { kind: 'bucket', item: { title: 'See the northern lights', done: true } }); assert.ok(b.json.item.doneAt);
+});
+
+test('Surprise Mode: ciphertext only, invisible to the partner everywhere (data, sync, edits, deletes)', async () => {
+  const sync0 = (await her.get('/api/dw/sync?since=0')).json.seq;
+  assert.equal((await him.post('/api/dw/save', { kind: 'secret', item: { title: 'plain text gift idea' } })).status, 400, 'plain text refused');
+  const v = await him.post('/api/dw/save', { kind: 'vault', item: { salt: 'A'.repeat(22), iv: 'B'.repeat(16), wrapped: 'C'.repeat(60), check: 'D'.repeat(40), checkIv: 'E'.repeat(16), iter: 600000 } });
+  assert.equal(v.status, 200, v.text);
+  assert.equal((await him.post('/api/dw/save', { kind: 'vault', item: { salt: 'A'.repeat(22), iv: 'B'.repeat(16), wrapped: 'C'.repeat(60), check: 'D'.repeat(40), checkIv: 'E'.repeat(16) } })).status, 409, 'one key per person');
+  const s = await him.post('/api/dw/save', { kind: 'secret', item: { ct: 'Zm9vYmFy'.repeat(10), iv: 'MTIzNDU2Nzg5MDEy', revealOn: '2027-04-12' } });
+  assert.equal(s.status, 200); const sid = s.json.item.id;
+  const hers = (await her.get('/api/dw/data?kinds=secret,vault')).json;
+  assert.deepEqual(hers.secret, []); assert.deepEqual(hers.vault, []);
+  assert.equal((await him.get('/api/dw/data?kinds=secret')).json.secret.length, 1);
+  const sync1 = (await her.get(`/api/dw/sync?since=${sync0}`)).json; assert.ok(!sync1.kinds.includes('secret') && !sync1.kinds.includes('vault'), 'no realtime signal');
+  assert.equal((await her.post('/api/dw/save', { kind: 'secret', item: { id: sid, version: 1, ct: 'eA==', iv: 'MTIzNDU2Nzg5MDEy' } })).status, 404, 'looks like it doesn’t exist');
+  assert.equal((await her.post('/api/dw/save', { kind: 'note', item: { id: sid, version: 1, title: 'x' } })).status, 404);
+  assert.equal((await her.post('/api/dw/remove', { id: sid })).status, 200);
+  assert.equal((await him.get('/api/dw/data?kinds=secret')).json.secret.length, 1, 'her delete did nothing');
+  assert.equal((await him.post('/api/dw/remove', { id: sid })).status, 200);
+  assert.equal((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(sid).first()).data, '{}', 'ciphertext gone after delete');
 });

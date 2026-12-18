@@ -1,14 +1,14 @@
 // DayWeave API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
 // Signed out: POST join | signin | reset | check | passkey-options | passkey-signin, POST signout.
-// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
+// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
 import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, checkInvite, passkeyLoginOptions, passkeyLogin,
   me as meView, saveProfile, saveHousehold, changePassword, sessions, endSession, passkeyOptions, passkeyAdd, passkeyList, passkeyRemove } from '../../../lib/dayweave.js';
-import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal } from '../../../lib/dayweave-data.js';
+import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile } from '../../../lib/dayweave-data.js';
 
 const OPEN = { join, signin: signIn, signout: signOut, reset: resetPassword, check: checkInvite, 'passkey-options': passkeyLoginOptions, 'passkey-signin': passkeyLogin };
 const body = async request => { const t = await request.text().catch(() => ''); if (t.length > 60000) return null; try { const b = JSON.parse(t || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } };
 
-const GETS = { data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: ({ env, request }) => sync(env, new URL(request.url).searchParams), me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
+const GETS = { photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: ({ env, request }) => sync(env, new URL(request.url).searchParams), me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = {
   profile: (c, b) => saveProfile(c.env, c.me, b), household: (c, b) => saveHousehold(c.env, c.me, b), password: (c, b) => changePassword(c.env, c.request, c.me, b),
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
@@ -26,6 +26,7 @@ export async function onRequestPost(ctx) {
   const a = ctx.params.action;
   if (!ctx.env.ARCADE) return json({ error: 'Not available.' }, 503);
   if (OPEN[a]) { await dwTables(ctx.env.ARCADE); return OPEN[a](ctx.env, ctx.request); }
+  if (a === 'photo') return membersOnly(c => uploadPhoto(c.env, c.me, c.request))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(async c => { const b = await body(c.request); if (!b) return json({ error: 'Bad request.' }, 400); return f(c, b); })(ctx);
 }

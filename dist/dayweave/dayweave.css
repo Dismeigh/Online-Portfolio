@@ -133,3 +133,11 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 nav.dock[hidden]{display:none}
 
 #snack{pointer-events:none}#snack.on{pointer-events:auto}
+
+/* Phase 4: anniversary confetti (skipped with reduced motion) */
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;opacity:.9;animation:dwFall 3.2s ease-in 2 forwards}
+@keyframes dwFall{to{transform:translateY(260px) rotate(540deg);opacity:0}}
+.calm .confetti{display:none}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}
+label.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}

@@ -144,7 +144,7 @@ async function boot() {
   $('#dock').hidden = false; drawDock();
   $('#root').innerHTML = '<div class="wrap"><div class="skel" style="height:170px"></div><div class="skel"></div><div class="skel"></div></div>';
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); pollSync();
+  show(VIEW); pollSync(); startupReveals();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -236,7 +236,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -340,12 +340,13 @@ function viewHome() {
   <section class="glass card" aria-labelledby="hMeal"><div class="spread"><h3 id="hMeal">${ico('utensils')}Meal plan</h3><button type="button" class="tag" data-act="openMeals" data-arg="${sel}">Week</button></div>
     ${mealRow('breakfast', 'utensils', 'Breakfast')}${mealRow('lunch', 'utensils', 'Lunch')}${mealRow('dinner', 'utensils', 'Dinner')}</section>
   ${evs.length ? `<section class="glass card"><h3>${ico('calendar')}On the calendar</h3>${evs.map(eventRow).join('')}</section>` : ''}
+  ${sel === today ? homeUs() : ''}
   ${homeHousehold(sel)}
   ${a ? `<section class="glass card" aria-labelledby="hAnn"><h3 id="hAnn">${ico('timer')}Anniversary</h3><div class="spread" style="margin-top:8px"><div><p class="head" style="font-size:24px;margin:0">${a.days === 0 ? 'Today! 🎉' : `${a.days} day${a.days === 1 ? '' : 's'}`}</p><p class="dim small" style="margin:2px 0 0">${a.days === 0 ? `Happy ${ord(a.nth)} anniversary` : `until ${esc(longDate(a.next))}`}</p></div><div style="text-align:right"><p class="dim tiny" style="margin:0">Together</p><p class="small" style="margin:2px 0 0;font-weight:700">${esc(a.together)}</p></div></div></section>` : ''}
   <div class="tiles"><button type="button" class="tile glass" data-act="openGroceries">${ico('cart')}<div><div class="t">Groceries</div><div class="s">${left ? `${left} item${left === 1 ? '' : 's'} to get` : 'All set'}</div></div></button>
   <button type="button" class="tile glass" data-act="openRecipes">${ico('note')}<div><div class="t">Recipes</div><div class="s">${D.recipe.length} saved</div></div></button>
   <button type="button" class="tile glass" data-act="openNotes">${ico('note')}<div><div class="t">Notes</div><div class="s">${D.note.filter(n => !n.archived).length} notes</div></div></button>
-  <div class="tile glass soon">${ico('heart')}<div><div class="t">Date night</div><div class="s">Ideas and plans together</div></div><span class="tag" style="align-self:flex-start;margin-top:8px">Coming soon</span></div></div>`;
+  <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`;
 }
 ACT.day = el => { DAY = Number(el.dataset.arg); show('home'); };
 function eventRow(e) {
@@ -360,6 +361,7 @@ function dayDots(iso) {
   const out = [];
   if (CALF.me && D.shift.some(s => s.owner === ME.id && s.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:${esc(colorOf(ME.id))}"></span>`);
   if (PARTNER && CALF.partner && D.shift.some(s => s.owner === PARTNER.id && s.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:${esc(colorOf(PARTNER.id))}"></span>`);
+  if (CALF.events && tripsOn(iso).length) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--accent)"></span>`);
   if (CALF.events && D.event.some(e => e.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--text);opacity:.6"></span>`);
   if (CALF.meals && D.meal.some(m => m.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--dim);opacity:.6;border-radius:2px"></span>`);
   return out.join('');
@@ -407,6 +409,7 @@ function daySheet(iso) {
   <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
     <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">+ My shift</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
   <div class="glass card"><h3>${ico('heart')}Our time</h3><p class="head" style="font-size:19px;margin:6px 0 2px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></div>
+  ${tripsOn(iso).map(t => `<button type="button" class="glass card row" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(t.id)}">${ico('plane')}<span class="grow"><b>${esc(t.name)}</b><span class="dim tiny" style="display:block">Day ${tripDays(t).indexOf(iso) + 1} of ${tripDays(t).length}${t.destination ? ' · ' + esc(t.destination) : ''}</span></span>${ico('chev')}</button>`).join('')}
   <div class="glass card"><div class="spread"><h3>${ico('calendar')}Events</h3><button type="button" class="tag" data-act="eventNew" data-arg="${iso}">+ Event</button></div>${eventsOn(iso).map(eventRow).join('') || '<p class="dim small" style="margin:6px 0 0">Nothing planned.</p>'}</div>
   <div class="glass card"><h3>${ico('utensils')}Meals</h3>${['breakfast', 'lunch', 'dinner'].map(s => { const m = mealsOn(iso).filter(x => x.slot === s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${iso}|${s}"><span class="grow" style="text-transform:capitalize">${s}</span><span class="${m.length ? '' : 'dim'}">${m.length ? m.map(x => esc(x.name)).join(', ') : '+ Add'}</span></button>`; }).join('')}</div>`;
 }
@@ -883,9 +886,9 @@ function noteForm(n) {
   <div class="field"><label for="nfB">Note</label>${ta('nfB', x.body, 6)}</div>
   <div class="field"><label for="nfC">Checklist (one per line, optional)</label>${ta('nfC', x.checklist.map(c => c.t).join('\n'), 3)}</div>
   <div class="field"><label>Color</label><div class="swatches">${Object.keys(NOTE_COLORS).map(c => `<label class="swatch ${x.color === c ? 'on' : ''}" style="background:${noteBg(c)};display:grid;place-items:center"><input type="radio" name="nfCol" value="${c}" ${x.color === c ? 'checked' : ''} class="sr" aria-label="${c}"></label>`).join('')}</div></div>
-  ${!n || n.owner === ME.id ? `<div class="field"><label for="nfV">Who can see it</label><select id="nfV" data-act="nfVis"><option value="shared">Both of us</option><option value="private" ${x.visibility === 'private' ? 'selected' : ''}>Just me</option><option value="surprise" ${x.visibility === 'surprise' ? 'selected' : ''}>Surprise (hidden until I reveal it)</option></select></div>
+  ${n && n.owner === ME.id && n.visibility !== 'shared' ? `<div class="field"><label for="nfV">Who can see it</label><select id="nfV" data-act="nfVis"><option value="shared">Both of us</option><option value="private" ${x.visibility === 'private' ? 'selected' : ''}>Just me</option><option value="surprise" ${x.visibility === 'surprise' ? 'selected' : ''}>Surprise (hidden until I reveal it)</option></select></div>
   <div id="nfS" ${x.visibility === 'surprise' ? '' : 'hidden'}>${grid2(`<div class="field"><label for="nfR">Reveal on (optional)</label><input id="nfR" type="date" value="${esc(x.revealOn)}"></div><label class="row" style="margin-top:28px"><input id="nfA" type="checkbox" ${x.autoReveal ? 'checked' : ''} style="width:22px;height:22px"><span class="small">Reveal automatically that day</span></label>`)}</div>
-  <p class="dim tiny" style="margin:-4px 2px 12px">“Just me” and surprises are kept from your partner by the server — they don’t show up anywhere for them.</p>` : ''}
+  <p class="dim tiny" style="margin:-4px 2px 12px">This older note is hidden from your partner by the server. Surprise Mode can encrypt it on your phone instead.</p>` : `<p class="dim tiny" style="margin:-4px 2px 12px">Shared with both of you. For something private or a surprise, <button type="button" data-act="openSurprise" style="text-decoration:underline;color:var(--accent)">use Surprise Mode</button> — it’s encrypted on your phone.</p>`}
   <button class="btn">Save</button></form>`;
 }
 ACT.nfVis = el => { $('#nfS').hidden = el.value !== 'surprise'; };
@@ -1018,16 +1021,561 @@ function homeHousehold(sel) {
   return out;
 }
 
+// ---------- Phase 4: relationship and travel ----------
+const strip = (x, over = {}) => { const { kind, owner, updated, updatedBy, ...rest } = x; return { ...rest, ...over }; };
+const fmtDate = (iso, o = { month: 'short', day: 'numeric' }) => iso ? new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', ...o }) : '';
+const yearOf = iso => Number(String(iso).slice(0, 4));
+const sid = () => Math.random().toString(36).slice(2, 10);
+
+// ---------- photos: shrunk and re-saved on the phone (drops location and camera data), stored privately ----------
+const photoSrc = (id, thumb) => `/api/dw/photo?id=${encodeURIComponent(id)}${thumb ? '&s=t' : ''}`;
+const havePhoto = id => D.photo.some(p => p.id === id);
+const thumb = (id, size = 72, act = 'photoOpen') => havePhoto(id) ? `<button type="button" data-act="${act}" data-arg="${esc(id)}" style="width:${size}px;height:${size}px;border-radius:12px;overflow:hidden;flex:none;background:var(--surface2)" aria-label="Open photo"><img src="${photoSrc(id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block"></button>` : '';
+async function shrink(file, max, q) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h); bmp.close && bmp.close();
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); return { blob, w, h };
+}
+async function uploadFiles(files, date) {
+  const out = [];
+  for (const f of [...files].slice(0, 20)) {
+    try {
+      toast(`Adding photo ${out.length + 1} of ${Math.min(files.length, 20)}…`);
+      const full = await shrink(f, 1600, 0.85), th = await shrink(f, 480, 0.75);
+      const fd = new FormData(); fd.append('full', full.blob, 'p.jpg'); fd.append('thumb', th.blob, 't.jpg'); fd.append('w', full.w); fd.append('h', full.h); if (date) fd.append('date', date);
+      const r = await fetch('/api/dw/photo', { method: 'POST', credentials: 'same-origin', body: fd }); const j = await r.json().catch(() => ({}));
+      if (!r.ok) { toast(j.error || 'That photo couldn’t be added.'); continue; }
+      upsert('photo', j.item); out.push(j.item.id);
+    } catch { toast('That photo couldn’t be read.'); }
+  }
+  return out;
+}
+const fileBtn = (act, label = 'Add photos', arg = '') => `<label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}${label}<input type="file" accept="image/*" multiple data-act="${act}" data-arg="${esc(arg)}" class="sr"></label>`;
+function photoSheet(id, back) {
+  const p = D.photo.find(x => x.id === id); if (!p) return closeSheet();
+  return `<div style="margin:-4px -4px 12px;border-radius:18px;overflow:hidden;background:#000"><img src="${photoSrc(id)}" alt="${esc(p.caption || 'Photo')}" style="width:100%;display:block;max-height:62vh;object-fit:contain"></div>
+  <form data-act="photoCaption" data-arg="${esc(id)}" class="row" style="gap:8px"><input id="phC" maxlength="140" value="${esc(p.caption)}" placeholder="Add a caption" class="grow" aria-label="Caption"><button class="btn ghost" style="width:auto;padding:12px 16px">Save</button></form>
+  <p class="dim tiny" style="margin:8px 2px">${esc([fmtDate(p.date, { month: 'long', day: 'numeric', year: 'numeric' }), nameOf(p.by) ? `added by ${nameOf(p.by)}` : ''].filter(Boolean).join(' · '))}</p>
+  <div class="btns"><a class="btn ghost" href="${photoSrc(id)}" download="dayweave-photo.jpg">Download</a><button type="button" class="btn bad" data-act="photoDelete" data-arg="${esc(id)}">Delete photo</button></div>
+  ${back ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="${back[0]}" data-arg="${esc(back[1])}">← Back</button>` : ''}`;
+}
+let PHOTO_BACK = null;
+ACT.photoOpen = el => { SHEET_LIVE = null; openSheet(photoSheet(el.dataset.arg, PHOTO_BACK)); };
+ACT.photoCaption = async (el, e) => { e.preventDefault(); const p = D.photo.find(x => x.id === el.dataset.arg); if (await save('photo', strip(p, { caption: $('#phC').value }))) toast('Saved'); };
+ACT.photoDelete = async el => { if (!confirm('Delete this photo for both of you? It’s removed from every album and memory.')) return; if (await remove('photo', el.dataset.arg)) { toast('Photo deleted'); if (PHOTO_BACK) ACT[PHOTO_BACK[0]]({ dataset: { arg: PHOTO_BACK[1] } }); else closeSheet(); refresh(); } };
+
+// ---------- date nights ----------
+const DATE_CATS = [['restaurant', 'Restaurants'], ['outdoor', 'Outdoors'], ['home', 'At home'], ['entertainment', 'Movies & fun'], ['daytrip', 'Day trips'], ['special', 'Special occasions'], ['custom', 'Other']];
+const catName = (list, k) => (list.find(c => c[0] === k) || [k, k])[1];
+const dateEvents = () => D.event.filter(e => e.category === 'date' && !e.busy);
+function freeEvenings(n = 14) {
+  const t = todayIso(), out = [];
+  for (let i = 0; i < n && out.length < 4; i++) {
+    const iso = isoAdd(t, i), o = ourTime(iso);
+    if (o.kind === 'allday') { out.push({ iso, a: 18 * 60, b: 23 * 60, all: true }); continue; }
+    if (o.kind !== 'free') continue;
+    const w = o.windows.find(([a, b]) => b >= 19 * 60 && b - Math.max(a, 16 * 60) >= 120); if (w) out.push({ iso, a: Math.max(w[0], 16 * 60), b: w[1] });
+  }
+  return out;
+}
+let DNV = 'plans', DNC = '';
+function datesSheet() {
+  const t = todayIso(), up = dateEvents().filter(e => e.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), past = dateEvents().filter(e => e.date < t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const head = `<div class="spread"><h2 style="margin:0">Date nights</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="${DNV === 'ideas' ? 'ideaNew' : 'dateNew'}">+ ${DNV === 'ideas' ? 'Idea' : 'Plan'}</button></div>
+  <div class="seg" style="margin-top:12px"><button type="button" class="${DNV === 'plans' ? 'on' : ''}" data-act="dnView" data-arg="plans">Plans</button><button type="button" class="${DNV === 'ideas' ? 'on' : ''}" data-act="dnView" data-arg="ideas">Ideas (${D.dateidea.length})</button></div>`;
+  if (DNV === 'ideas') {
+    const list = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)).sort((a, b) => ((b.favs || []).length - (a.favs || []).length) || a.title.localeCompare(b.title));
+    return `${head}<div class="chips" style="margin-bottom:10px"><button type="button" class="chip ${!DNC ? 'on' : ''}" data-act="dnCat" data-arg="">All</button><button type="button" class="chip ${DNC === 'fav' ? 'on' : ''}" data-act="dnCat" data-arg="fav">♥ Mine</button>${DATE_CATS.map(([k, n]) => `<button type="button" class="chip ${DNC === k ? 'on' : ''}" data-act="dnCat" data-arg="${k}">${n}</button>`).join('')}</div>
+    ${D.dateidea.length ? `<button type="button" class="btn ghost" style="margin-bottom:12px" data-act="ideaRandom">${ico('sparkles')} Surprise us — pick one</button>` : ''}
+    <div class="glass card list" style="padding:2px 14px">${list.map(i => `<div class="li"><button type="button" class="grow" style="text-align:left" data-act="ideaOpen" data-arg="${esc(i.id)}"><span style="display:block;font-weight:600">${esc(i.title)}</span><span class="dim tiny">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</span></button><button type="button" class="iconbtn" style="width:38px;height:38px" data-act="ideaFav" data-arg="${esc(i.id)}" aria-pressed="${(i.favs || []).includes(ME.id)}" aria-label="Favorite">${(i.favs || []).includes(ME.id) ? '♥' : '♡'}</button></div>`).join('') || `<div class="li dim small">${D.dateidea.length ? 'Nothing in this group.' : 'Save restaurants, walks, movie nights and day trips you want to try together.'}</div>`}</div>`;
+  }
+  const free = PARTNER ? freeEvenings() : [];
+  return `${head}
+  ${free.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('heart')}You’re both free</h3>${free.map(f => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="dateNew" data-arg="${f.iso}|${f.a}|${f.b}"><span class="grow"><span style="display:block;font-weight:600">${esc(whenLabel(f.iso))}</span><span class="dim tiny">${f.all ? 'Both off all day' : `Free ${tfmt(f.a)} – ${tfmt(f.b)}`}</span></span><span class="tag">Plan</span></button>`).join('')}<p class="dim tiny" style="margin:4px 0 0">From confirmed schedules only.</p></div>` : PARTNER ? `<div class="glass card"><p class="dim small" style="margin:0">No shared free evenings in the next two weeks yet. Add both work schedules and DayWeave will point them out.</p></div>` : ''}
+  <div class="glass card" style="padding:8px 14px"><h3>${ico('calendar')}Coming up</h3>${up.map(e => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}"><span class="grow"><span style="display:block;font-weight:600">${esc(e.title)}</span><span class="dim tiny">${esc([whenLabel(e.date), e.allDay ? 'All day' : tfmt(tmin(e.start)), e.location].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<p class="dim small">Nothing planned yet.</p>'}</div>
+  ${past.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('images')}Recent</h3>${past.map(e => `<div class="row" style="padding:8px 0"><span class="grow"><span style="display:block">${esc(e.title)}</span><span class="dim tiny">${esc(fmtDate(e.date, { month: 'long', day: 'numeric' }))}</span></span>${D.memory.some(m => m.eventId === e.id) ? '<span class="tag">Saved</span>' : `<button type="button" class="tag" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: e.title, date: e.date, location: e.location, category: 'date', eventId: e.id }))}'>Save as memory</button>`}</div>`).join('')}</div>` : ''}
+  <p class="dim tiny" style="margin:6px 2px">Planning a surprise? Use Surprise Mode so it stays hidden.</p>`;
+}
+ACT.openDates = () => { DNV = 'plans'; live(() => openSheet(datesSheet())); };
+ACT.dnView = el => { DNV = el.dataset.arg; live(() => openSheet(datesSheet())); };
+ACT.dnCat = el => { DNC = el.dataset.arg; live(() => openSheet(datesSheet())); };
+ACT.ideaFav = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg), on = !(i.favs || []).includes(ME.id); i.favs = on ? [...(i.favs || []), ME.id] : (i.favs || []).filter(x => x !== ME.id); if (SHEET_LIVE) SHEET_LIVE(); try { await api('fav', { id: i.id, on }); } catch (x) { toast(x.message); } };
+ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)); const list = pool.length ? pool : D.dateidea; const i = list[Math.floor(Math.random() * list.length)]; ACT.ideaOpen({ dataset: { arg: i.id } }); };
+function ideaView(i) {
+  return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>
+  ${havePhoto(i.photo) ? `<img src="${photoSrc(i.photo)}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px">` : ''}${i.description ? `<p style="white-space:pre-wrap">${esc(i.description)}</p>` : ''}${i.notes ? `<p class="dim small" style="white-space:pre-wrap">${esc(i.notes)}</p>` : ''}
+  ${i.website ? `<a class="btn ghost" style="margin-bottom:10px" href="${esc(i.website)}" target="_blank" rel="noopener noreferrer">Open website ↗</a>` : ''}
+  <button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(i.id)}">Plan this date</button>
+  <div class="btns"><button type="button" class="btn ghost" data-act="ideaRandom">Pick another</button><button type="button" class="btn ghost" data-act="openDates">All dates</button></div>`;
+}
+ACT.ideaOpen = el => { const id = el.dataset.arg; live(() => { const i = D.dateidea.find(x => x.id === id); if (i) openSheet(ideaView(i)); else closeSheet(); }); };
+function ideaForm(i) {
+  const x = i || { title: '', description: '', location: '', website: '', category: 'restaurant', notes: '', photo: '' };
+  return `<h2>${i ? 'Edit idea' : 'New date idea'}</h2><form data-act="ideaSave" data-arg="${i ? esc(i.id) : ''}">
+  <div class="field"><label for="diT">What</label><input id="diT" maxlength="80" value="${esc(x.title)}" required placeholder="e.g. Sushi at the waterfront"></div>
+  <div class="field"><label for="diC">Kind</label><select id="diC">${DATE_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="diD">Description</label>${ta('diD', x.description, 3)}</div>
+  <div class="field"><label for="diL">Where (optional)</label><input id="diL" maxlength="80" value="${esc(x.location)}"></div>
+  <div class="field"><label for="diW">Website (optional)</label><input id="diW" type="url" inputmode="url" maxlength="300" value="${esc(x.website)}" placeholder="https://"></div>
+  <div class="field"><label for="diN">Notes</label><input id="diN" maxlength="400" value="${esc(x.notes)}"></div>
+  <button class="btn">Save</button></form>${i ? `<div class="btns"><button type="button" class="btn bad" data-act="ideaDelete" data-arg="${esc(i.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No budgets or prices — just the idea.</p>`;
+}
+ACT.ideaNew = () => { SHEET_LIVE = null; openSheet(ideaForm(null)); };
+ACT.ideaEdit = el => { SHEET_LIVE = null; openSheet(ideaForm(D.dateidea.find(x => x.id === el.dataset.arg))); };
+ACT.ideaSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.dateidea.find(x => x.id === el.dataset.arg); const f = { title: $('#diT').value, category: $('#diC').value, description: $('#diD').value, location: $('#diL').value, website: $('#diW').value.trim(), notes: $('#diN').value }; if (f.website && !/^https:\/\//i.test(f.website)) return toast('Websites need to start with https://'); const r = await save('dateidea', old ? strip(old, f) : f); if (r) ACT.ideaOpen({ dataset: { arg: r.id } }); };
+ACT.ideaDelete = async el => { if (await remove('dateidea', el.dataset.arg)) { DNV = 'ideas'; live(() => openSheet(datesSheet())); } };
+function planForm(pre) {
+  const idea = pre.ideaId && D.dateidea.find(i => i.id === pre.ideaId);
+  const st = pre.a != null ? Math.ceil(Math.max(pre.a, 18 * 60) / 30) * 30 : 19 * 60, en = pre.b != null ? Math.min(st + 180, pre.b) : st + 180;
+  const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  return `<h2>Plan a date</h2><form data-act="dateSave">
+  <div class="field"><label for="dpI">From your ideas (optional)</label><select id="dpI" data-act="dpIdea"><option value="">—</option>${D.dateidea.map(i => `<option value="${esc(i.id)}" ${idea && idea.id === i.id ? 'selected' : ''}>${esc(i.title)}</option>`).join('')}</select></div>
+  <div class="field"><label for="dpT">What</label><input id="dpT" maxlength="80" value="${esc(idea ? idea.title : '')}" required placeholder="Date night"></div>
+  <div class="field"><label for="dpD">Day</label><input id="dpD" type="date" value="${esc(pre.iso || todayIso())}" data-act="dpDay"></div>
+  <p id="dpFree" class="dim tiny" style="margin:-6px 2px 10px">${esc(ourTimeText(ourTime(pre.iso || todayIso()))[0])}</p>
+  ${grid2(`<div class="field"><label for="dpS">Starts</label><input id="dpS" type="time" value="${hm(st)}"></div><div class="field"><label for="dpE">Ends</label><input id="dpE" type="time" value="${hm(Math.min(en, 1439))}"></div>`)}
+  <div class="field"><label for="dpL">Where (optional)</label><input id="dpL" maxlength="80" value="${esc(idea ? idea.location : '')}"></div>
+  <div class="field"><label for="dpN">Notes (optional)</label><input id="dpN" maxlength="300"></div>
+  <button class="btn">Add to our calendar</button></form><p class="dim tiny" style="margin-top:10px">It shows up on the shared calendar and Home for both of you.</p>`;
+}
+ACT.dateNew = el => { const a = el && el.dataset.arg || ''; let pre = {}; if (a.startsWith('idea:')) pre = { ideaId: a.slice(5) }; else if (a) { const [iso, x, y] = a.split('|'); pre = { iso, a: Number(x), b: Number(y) }; } SHEET_LIVE = null; openSheet(planForm(pre)); };
+ACT.dpIdea = el => { const i = D.dateidea.find(x => x.id === el.value); if (i) { $('#dpT').value = i.title; $('#dpL').value = i.location || ''; } };
+ACT.dpDay = el => { if (el.value) $('#dpFree').textContent = ourTimeText(ourTime(el.value))[0]; };
+ACT.dateSave = async (el, e) => { e.preventDefault(); const r = await save('event', { date: $('#dpD').value, start: $('#dpS').value, end: $('#dpE').value, title: $('#dpT').value, location: $('#dpL').value, notes: $('#dpN').value, category: 'date', visibility: 'shared', ideaId: $('#dpI').value }); if (r) { toast('Date night added 💜'); DNV = 'plans'; live(() => openSheet(datesSheet())); refresh(); } };
+
+// ---------- memories and timeline ----------
+const MEM_CATS = [['date', 'Date'], ['trip', 'Trip'], ['milestone', 'Milestone'], ['holiday', 'Holiday'], ['everyday', 'Everyday'], ['custom', 'Other']];
+let MV = { y: '', q: '', fav: false };
+const onThisDay = () => { const t = todayIso(); return D.memory.filter(m => m.date.slice(5) === t.slice(5) && m.date < t); };
+function memoryCard(m) {
+  const ph = (m.photos || []).filter(havePhoto);
+  return `<button type="button" class="glass card" style="width:100%;text-align:left;padding:12px" data-act="memoryOpen" data-arg="${esc(m.id)}">${ph.length ? `<div class="row" style="gap:6px;margin-bottom:8px">${ph.slice(0, 3).map(id => `<img src="${photoSrc(id, true)}" alt="" loading="lazy" style="width:${ph.length === 1 ? '100%' : '33%'};height:${ph.length === 1 ? 170 : 90}px;object-fit:cover;border-radius:12px">`).join('')}</div>` : ''}
+  <div class="spread"><b>${esc(m.title)}</b><span class="tiny">${m.fav ? '★' : ''}${m.milestone ? ' 🏁' : ''}</span></div><span class="dim tiny">${esc([fmtDate(m.date, { month: 'long', day: 'numeric', year: 'numeric' }), m.location].filter(Boolean).join(' · '))}</span>${m.description ? `<p class="dim small" style="margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(m.description)}</p>` : ''}</button>`;
+}
+function memoriesSheet() {
+  const q = MV.q.toLowerCase(), years = [...new Set(D.memory.map(m => yearOf(m.date)))].sort((a, b) => b - a);
+  const list = D.memory.filter(m => (!MV.y || yearOf(m.date) === Number(MV.y)) && (!MV.fav || m.fav) && (!q || (m.title + ' ' + m.description + ' ' + m.location).toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+  let last = '', body = '';
+  for (const m of list) { const mo = fmtDate(m.date, { month: 'long', year: 'numeric' }); if (mo !== last) { body += `<p class="small" style="margin:16px 2px 8px;color:var(--accent);font-weight:700">${esc(mo)}</p>`; last = mo; } body += memoryCard(m); }
+  const otd = onThisDay();
+  return `<div class="spread"><h2 style="margin:0">Memories</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="memoryNew">+ Add</button></div>
+  <div class="btns" style="margin-top:12px"><button type="button" class="btn ghost" data-act="openAlbums">${ico('images')} Albums & photos</button></div>
+  ${otd.length && !MV.q && !MV.y ? `<div class="glass card"><h3>${ico('sparkles')}On this day</h3>${otd.map(m => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="memoryOpen" data-arg="${esc(m.id)}"><span class="grow">${esc(m.title)}</span><span class="dim small">${new Date().getFullYear() - yearOf(m.date)} yr ago</span></button>`).join('')}</div>` : ''}
+  <div class="chips" style="margin:10px 0"><button type="button" class="chip ${!MV.y ? 'on' : ''}" data-act="memYear" data-arg="">All years</button>${years.map(y => `<button type="button" class="chip ${String(MV.y) === String(y) ? 'on' : ''}" data-act="memYear" data-arg="${y}">${y}</button>`).join('')}<button type="button" class="chip ${MV.fav ? 'on' : ''}" data-act="memFav">★ Favorites</button></div>
+  <input id="mmQ" placeholder="Search memories" value="${esc(MV.q)}" data-act="memSearch" aria-label="Search memories" style="margin-bottom:4px">
+  ${body || `<div class="glass card" style="margin-top:12px"><p class="dim" style="margin:0">${D.memory.length ? 'No matches.' : 'Your first date, trips, little everyday moments — add them here and they become your timeline.'}</p></div>`}`;
+}
+ACT.openMemories = () => { MV = { y: '', q: '', fav: false }; PHOTO_BACK = null; live(() => openSheet(memoriesSheet())); };
+ACT.memYear = el => { MV.y = el.dataset.arg; live(() => openSheet(memoriesSheet())); };
+ACT.memFav = () => { MV.fav = !MV.fav; live(() => openSheet(memoriesSheet())); };
+ACT.memSearch = el => { MV.q = el.value; const p = el.selectionStart; openSheet(memoriesSheet()); const i = $('#mmQ'); i.focus(); i.setSelectionRange(p, p); };
+function memoryView(m) {
+  const ph = (m.photos || []).filter(havePhoto), trip = m.tripId && D.travel.find(t => t.id === m.tripId);
+  return `<div class="spread"><h2 style="margin:0">${esc(m.title)}</h2><button type="button" class="iconbtn" data-act="memStar" data-arg="${esc(m.id)}" aria-pressed="${m.fav}" aria-label="Favorite">${m.fav ? '★' : '☆'}</button></div>
+  <p class="dim small">${esc([fmtDate(m.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), m.location, catName(MEM_CATS, m.category)].filter(Boolean).join(' · '))}${m.milestone ? ' · 🏁 Milestone' : ''}</p>
+  ${m.description ? `<p style="white-space:pre-wrap">${esc(m.description)}</p>` : ''}
+  ${ph.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0">${ph.map(id => `<button type="button" data-act="photoOpen" data-arg="${esc(id)}" style="aspect-ratio:1;border-radius:12px;overflow:hidden" aria-label="Open photo"><img src="${photoSrc(id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}
+  ${trip ? `<button type="button" class="row glass card" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(trip.id)}">${ico('plane')}<span class="grow">${esc(trip.name)}</span>${ico('chev')}</button>` : ''}
+  ${fileBtn('memAddPhotos', 'Add photos', m.id)}
+  <div class="btns"><button type="button" class="btn ghost" data-act="memoryEdit" data-arg="${esc(m.id)}">Edit</button><button type="button" class="btn bad" data-act="memoryDelete" data-arg="${esc(m.id)}">Delete</button></div>`;
+}
+ACT.memoryOpen = el => { const id = el.dataset.arg; PHOTO_BACK = ['memoryOpen', id]; live(() => { const m = D.memory.find(x => x.id === id); if (m) openSheet(memoryView(m)); else closeSheet(); }); };
+ACT.memStar = async el => { const m = D.memory.find(x => x.id === el.dataset.arg); if (await save('memory', strip(m, { fav: !m.fav }))) if (SHEET_LIVE) SHEET_LIVE(); };
+ACT.memAddPhotos = async el => { const m = D.memory.find(x => x.id === el.dataset.arg), got = await uploadFiles(el.files, m.date); if (got.length) { const cur = D.memory.find(x => x.id === m.id); if (await save('memory', strip(cur, { photos: [...(cur.photos || []), ...got] }))) { toast(`${got.length} photo${got.length === 1 ? '' : 's'} added`); if (SHEET_LIVE) SHEET_LIVE(); } } };
+let MEM_DRAFT = [];
+function memoryForm(m, pre = {}) {
+  const x = m || { title: pre.title || '', date: pre.date || todayIso(), location: pre.location || '', category: pre.category || 'everyday', description: '', milestone: false, fav: false, tripId: pre.tripId || '', eventId: pre.eventId || '', bucketId: pre.bucketId || '' };
+  MEM_DRAFT = m ? [...(m.photos || [])] : [];
+  return `<h2>${m ? 'Edit memory' : 'New memory'}</h2><form data-act="memorySave" data-arg="${m ? esc(m.id) : ''}" data-link='${esc(JSON.stringify({ tripId: x.tripId, eventId: x.eventId, bucketId: x.bucketId }))}'>
+  <div class="field"><label for="mfT">Title</label><input id="mfT" maxlength="80" value="${esc(x.title)}" required></div>
+  ${grid2(`<div class="field"><label for="mfD">Date</label><input id="mfD" type="date" value="${esc(x.date)}" required></div><div class="field"><label for="mfC">Kind</label><select id="mfC">${MEM_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`)}
+  <div class="field"><label for="mfL">Where (optional)</label><input id="mfL" maxlength="80" value="${esc(x.location)}"></div>
+  <div class="field"><label for="mfB">What happened</label>${ta('mfB', x.description, 5)}</div>
+  <label class="row" style="margin-bottom:8px"><input id="mfM" type="checkbox" ${x.milestone ? 'checked' : ''} style="width:22px;height:22px"><span>Relationship milestone</span></label>
+  <label class="row" style="margin-bottom:12px"><input id="mfF" type="checkbox" ${x.fav ? 'checked' : ''} style="width:22px;height:22px"><span>Favorite</span></label>
+  <div id="mfP" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${MEM_DRAFT.map(id => thumb(id, 64, 'mfDrop')).join('')}</div>
+  ${fileBtn('mfPhotos')}
+  <button class="btn" style="margin-top:10px">Save memory</button></form><p class="dim tiny" style="margin-top:10px">Photos are shrunk on your phone and their location data is removed before they’re saved.</p>`;
+}
+const redrawDraft = () => { $('#mfP').innerHTML = MEM_DRAFT.map(id => thumb(id, 64, 'mfDrop')).join(''); };
+ACT.mfPhotos = async el => { const got = await uploadFiles(el.files, $('#mfD').value); MEM_DRAFT.push(...got); redrawDraft(); if (got.length) toast(`${got.length} photo${got.length === 1 ? '' : 's'} ready`); };
+ACT.mfDrop = el => { MEM_DRAFT = MEM_DRAFT.filter(x => x !== el.dataset.arg); redrawDraft(); toast('Taken off this memory (still in your photos)'); };
+ACT.memoryNew = el => { SHEET_LIVE = null; const a = el && el.dataset && el.dataset.arg; openSheet(memoryForm(null, a ? JSON.parse(a) : {})); };
+ACT.memoryEdit = el => { SHEET_LIVE = null; openSheet(memoryForm(D.memory.find(x => x.id === el.dataset.arg))); };
+ACT.memorySave = async (el, e) => {
+  e.preventDefault(); const old = el.dataset.arg && D.memory.find(x => x.id === el.dataset.arg), link = JSON.parse(el.dataset.link || '{}');
+  const f = { title: $('#mfT').value, date: $('#mfD').value, category: $('#mfC').value, location: $('#mfL').value, description: $('#mfB').value, milestone: $('#mfM').checked, fav: $('#mfF').checked, photos: MEM_DRAFT, ...link };
+  const r = await save('memory', old ? strip(old, f) : f); if (!r) return;
+  if (link.bucketId && !old) { const b = D.bucket.find(x => x.id === link.bucketId); if (b) await save('bucket', strip(b, { memoryId: r.id })); }
+  toast('Saved'); ACT.memoryOpen({ dataset: { arg: r.id } }); refresh();
+};
+ACT.memoryDelete = async el => { if (!confirm('Delete this memory? Its photos stay in your photos.')) return; if (await remove('memory', el.dataset.arg)) { ACT.openMemories(); refresh(); } };
+
+// ---------- albums ----------
+function albumsSheet() {
+  return `<div class="spread"><h2 style="margin:0">Albums</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="albumNew">+ Album</button></div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">
+  <button type="button" class="glass" style="border-radius:16px;overflow:hidden;text-align:left" data-act="allPhotos"><div style="aspect-ratio:1;background:var(--surface2);display:grid;place-items:center">${D.photo.length ? `<img src="${photoSrc(D.photo.slice().sort((a, b) => b.version - a.version)[0].id, true)}" alt="" style="width:100%;height:100%;object-fit:cover">` : ico('images')}</div><div style="padding:8px 10px"><b class="small">All photos</b><span class="dim tiny" style="display:block">${D.photo.length}</span></div></button>
+  ${D.album.map(a => { const ph = a.photos.filter(p => havePhoto(p.id)), cover = havePhoto(a.cover) ? a.cover : ph[0] && ph[0].id; return `<button type="button" class="glass" style="border-radius:16px;overflow:hidden;text-align:left" data-act="albumOpen" data-arg="${esc(a.id)}"><div style="aspect-ratio:1;background:var(--surface2);display:grid;place-items:center">${cover ? `<img src="${photoSrc(cover, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">` : ico('images')}</div><div style="padding:8px 10px"><b class="small">${esc(a.name)}</b><span class="dim tiny" style="display:block">${ph.length} photo${ph.length === 1 ? '' : 's'}</span></div></button>`; }).join('')}</div>
+  <button type="button" class="btn ghost" style="margin-top:12px" data-act="openMemories">← Memories</button>`;
+}
+ACT.openAlbums = () => { PHOTO_BACK = null; live(() => openSheet(albumsSheet())); };
+ACT.allPhotos = () => { PHOTO_BACK = ['allPhotos', '']; live(() => openSheet(`<h2>All photos</h2>${fileBtn('libAdd')}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">${D.photo.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(p => `<button type="button" data-act="photoOpen" data-arg="${esc(p.id)}" style="aspect-ratio:1;border-radius:10px;overflow:hidden" aria-label="Open photo"><img src="${photoSrc(p.id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>${D.photo.length ? '' : '<p class="dim">No photos yet.</p>'}<button type="button" class="btn ghost" style="margin-top:12px" data-act="openAlbums">← Albums</button>`)); };
+ACT.libAdd = async el => { const got = await uploadFiles(el.files); if (got.length) { toast(`${got.length} added`); if (SHEET_LIVE) SHEET_LIVE(); } };
+function albumView(a) {
+  const ph = a.photos.filter(p => havePhoto(p.id));
+  return `<div class="spread"><h2 style="margin:0">${esc(a.name)}</h2><button type="button" class="tag" data-act="albumEdit" data-arg="${esc(a.id)}">Edit</button></div>${a.description ? `<p class="dim small">${esc(a.description)}</p>` : ''}
+  ${fileBtn('albumAdd', 'Add photos', a.id)}
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px">${ph.map(p => `<button type="button" data-act="albumPhoto" data-arg="${esc(a.id)}|${esc(p.id)}" style="aspect-ratio:1;border-radius:10px;overflow:hidden;position:relative" aria-label="${esc(p.caption || 'Photo')}"><img src="${photoSrc(p.id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">${a.cover === p.id ? '<span class="tag" style="position:absolute;left:4px;bottom:4px;font-size:10px">Cover</span>' : ''}</button>`).join('')}</div>
+  ${ph.length ? '' : '<p class="dim">No photos in this album yet.</p>'}<button type="button" class="btn ghost" style="margin-top:12px" data-act="openAlbums">← Albums</button>`;
+}
+ACT.albumOpen = el => { const id = el.dataset.arg; live(() => { const a = D.album.find(x => x.id === id); if (a) openSheet(albumView(a)); else ACT.openAlbums(); }); };
+ACT.albumAdd = async el => { const id = el.dataset.arg, got = await uploadFiles(el.files); if (!got.length) return; const a = D.album.find(x => x.id === id); if (await save('album', strip(a, { photos: [...a.photos, ...got.map(g => ({ id: g, caption: '' }))] }))) { toast(`${got.length} added`); if (SHEET_LIVE) SHEET_LIVE(); } };
+function albumPhoto(a, pid) {
+  const ph = a.photos.filter(p => havePhoto(p.id)), i = ph.findIndex(p => p.id === pid), p = ph[i]; if (!p) return albumView(a);
+  return `<div style="margin:-4px -4px 12px;border-radius:18px;overflow:hidden;background:#000"><img src="${photoSrc(pid)}" alt="${esc(p.caption || 'Photo')}" style="width:100%;display:block;max-height:58vh;object-fit:contain"></div>
+  <form data-act="apCaption" data-arg="${esc(a.id)}|${esc(pid)}" class="row" style="gap:8px"><input id="apC" maxlength="140" value="${esc(p.caption)}" placeholder="Caption" class="grow" aria-label="Caption"><button class="btn ghost" style="width:auto;padding:12px 16px">Save</button></form>
+  <div class="btns"><button type="button" class="btn ghost" data-act="apMove" data-arg="${esc(a.id)}|${esc(pid)}|-1" ${i === 0 ? 'disabled' : ''}>← Earlier</button><button type="button" class="btn ghost" data-act="apMove" data-arg="${esc(a.id)}|${esc(pid)}|1" ${i === ph.length - 1 ? 'disabled' : ''}>Later →</button></div>
+  <div class="btns"><button type="button" class="btn ghost" data-act="apCover" data-arg="${esc(a.id)}|${esc(pid)}" ${a.cover === pid ? 'disabled' : ''}>${a.cover === pid ? 'This is the cover' : 'Make cover'}</button><a class="btn ghost" href="${photoSrc(pid)}" download="dayweave-photo.jpg">Download</a></div>
+  <div class="btns"><button type="button" class="btn ghost" data-act="apRemove" data-arg="${esc(a.id)}|${esc(pid)}">Remove from album</button><button type="button" class="btn ghost" data-act="albumOpen" data-arg="${esc(a.id)}">← Album</button></div>`;
+}
+ACT.albumPhoto = el => { const [aid, pid] = el.dataset.arg.split('|'); live(() => { const a = D.album.find(x => x.id === aid); if (a) openSheet(albumPhoto(a, pid)); }); };
+const albumEditPhotos = async (aid, f) => { const a = D.album.find(x => x.id === aid); return save('album', strip(a, f(a))); };
+ACT.apCaption = async (el, e) => { e.preventDefault(); const [aid, pid] = el.dataset.arg.split('|'), c = $('#apC').value; if (await albumEditPhotos(aid, a => ({ photos: a.photos.map(p => p.id === pid ? { ...p, caption: c } : p) }))) toast('Saved'); };
+ACT.apMove = async el => { const [aid, pid, d] = el.dataset.arg.split('|'); if (await albumEditPhotos(aid, a => { const l = a.photos.slice(), i = l.findIndex(p => p.id === pid), j = i + Number(d); if (j < 0 || j >= l.length) return {}; [l[i], l[j]] = [l[j], l[i]]; return { photos: l }; })) if (SHEET_LIVE) SHEET_LIVE(); };
+ACT.apCover = async el => { const [aid, pid] = el.dataset.arg.split('|'); if (await albumEditPhotos(aid, () => ({ cover: pid }))) { toast('Cover set'); if (SHEET_LIVE) SHEET_LIVE(); } };
+ACT.apRemove = async el => { const [aid, pid] = el.dataset.arg.split('|'); if (await albumEditPhotos(aid, a => ({ photos: a.photos.filter(p => p.id !== pid) }))) ACT.albumOpen({ dataset: { arg: aid } }); };
+function albumForm(a) { return `<h2>${a ? 'Edit album' : 'New album'}</h2><form data-act="albumSave" data-arg="${a ? esc(a.id) : ''}"><div class="field"><label for="alN">Name</label><input id="alN" maxlength="60" value="${esc(a ? a.name : '')}" required></div><div class="field"><label for="alD">Description</label><input id="alD" maxlength="400" value="${esc(a ? a.description : '')}"></div><button class="btn">Save</button></form>${a ? `<div class="btns"><button type="button" class="btn bad" data-act="albumDelete" data-arg="${esc(a.id)}">Delete album</button></div><p class="dim tiny">Deleting an album keeps its photos.</p>` : ''}`; }
+ACT.albumNew = () => { SHEET_LIVE = null; openSheet(albumForm(null)); };
+ACT.albumEdit = el => { SHEET_LIVE = null; openSheet(albumForm(D.album.find(x => x.id === el.dataset.arg))); };
+ACT.albumSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.album.find(x => x.id === el.dataset.arg), f = { name: $('#alN').value, description: $('#alD').value }; const r = await save('album', old ? strip(old, f) : { ...f, photos: [] }); if (r) ACT.albumOpen({ dataset: { arg: r.id } }); };
+ACT.albumDelete = async el => { if (await remove('album', el.dataset.arg)) ACT.openAlbums(); };
+
+// ---------- bucket list ----------
+const BUCKET_CATS = [['travel', 'Travel'], ['adventure', 'Adventure'], ['food', 'Food'], ['learn', 'Learn something'], ['home', 'Home'], ['event', 'Events'], ['custom', 'Other']];
+let BKV = 'open';
+function bucketSheet() {
+  const list = D.bucket.filter(b => BKV === 'done' ? b.done : !b.done).sort((a, b) => BKV === 'done' ? b.doneAt.localeCompare(a.doneAt) : (({ high: 0, normal: 1, low: 2 })[a.priority] - ({ high: 0, normal: 1, low: 2 })[b.priority]) || (a.target || '9').localeCompare(b.target || '9'));
+  return `<div class="spread"><h2 style="margin:0">Bucket list</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="bucketNew">+ Add</button></div>
+  <div class="seg" style="margin-top:12px"><button type="button" class="${BKV === 'open' ? 'on' : ''}" data-act="bkView" data-arg="open">Someday (${D.bucket.filter(b => !b.done).length})</button><button type="button" class="${BKV === 'done' ? 'on' : ''}" data-act="bkView" data-arg="done">Done (${D.bucket.filter(b => b.done).length})</button></div>
+  <div class="glass card" style="padding:6px 14px">${list.map(b => `<div class="row" style="padding:8px 0;min-height:52px">${b.done ? '<span style="width:30px;text-align:center">✓</span>' : `<button type="button" data-act="bucketDone" data-arg="${esc(b.id)}" aria-label="We did it: ${esc(b.title)}" style="width:30px;height:30px;border-radius:50%;border:2px solid var(--dim);flex:none"></button>`}<button type="button" class="grow" style="text-align:left" data-act="bucketEdit" data-arg="${esc(b.id)}"><span style="display:block;font-weight:600">${b.priority === 'high' ? '★ ' : ''}${esc(b.title)}</span><span class="dim tiny">${esc([catName(BUCKET_CATS, b.category), b.location, b.done ? `Done ${fmtDate(b.doneAt, { month: 'short', day: 'numeric', year: 'numeric' })}` : b.target ? `By ${fmtDate(b.target, { month: 'short', year: 'numeric' })}` : ''].filter(Boolean).join(' · '))}</span></button>${b.memoryId && D.memory.some(m => m.id === b.memoryId) ? `<button type="button" class="tag" data-act="memoryOpen" data-arg="${esc(b.memoryId)}">Memory</button>` : ''}</div>`).join('') || `<p class="dim small" style="margin:8px 0">${BKV === 'done' ? 'Nothing crossed off yet.' : 'Places to see, things to try, experiences to share.'}</p>`}</div>`;
+}
+ACT.openBucket = () => { BKV = 'open'; live(() => openSheet(bucketSheet())); };
+ACT.bkView = el => { BKV = el.dataset.arg; live(() => openSheet(bucketSheet())); };
+ACT.bucketDone = async el => { const b = D.bucket.find(x => x.id === el.dataset.arg), r = await save('bucket', strip(b, { done: true, doneAt: todayIso() })); if (!r) return; SHEET_LIVE = null; openSheet(`<div style="text-align:center"><p style="font-size:44px;margin:8px 0">🎉</p><h2>You did it!</h2><p class="dim">“${esc(r.title)}” is crossed off. Add it to your timeline with photos?</p></div><button type="button" class="btn" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: r.title, date: todayIso(), location: r.location, category: 'milestone', bucketId: r.id }))}'>Add to our timeline</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openBucket">Not now</button>`); };
+function bucketForm(b) {
+  const x = b || { title: '', description: '', category: 'travel', location: '', target: '', priority: 'normal', done: false };
+  return `<h2>${b ? 'Edit' : 'Add to the bucket list'}</h2><form data-act="bucketSave" data-arg="${b ? esc(b.id) : ''}"><div class="field"><label for="bkT">What</label><input id="bkT" maxlength="80" value="${esc(x.title)}" required></div>
+  <div class="field"><label for="bkD">Description</label>${ta('bkD', x.description, 3)}</div>
+  ${grid2(`<div class="field"><label for="bkC">Kind</label><select id="bkC">${BUCKET_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field"><label for="bkP">Priority</label><select id="bkP">${[['high', 'Can’t wait'], ['normal', 'Someday'], ['low', 'Maybe']].map(([k, n]) => `<option value="${k}" ${x.priority === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`)}
+  ${grid2(`<div class="field"><label for="bkL">Where</label><input id="bkL" maxlength="80" value="${esc(x.location)}"></div><div class="field"><label for="bkG">Hope to by</label><input id="bkG" type="date" value="${esc(x.target)}"></div>`)}
+  ${b ? `<label class="row" style="margin-bottom:12px"><input id="bkX" type="checkbox" ${x.done ? 'checked' : ''} style="width:22px;height:22px"><span>We did this</span></label>` : ''}
+  <button class="btn">Save</button></form>${b ? `<div class="btns"><button type="button" class="btn bad" data-act="bucketDelete" data-arg="${esc(b.id)}">Delete</button></div>` : ''}`;
+}
+ACT.bucketNew = () => { SHEET_LIVE = null; openSheet(bucketForm(null)); };
+ACT.bucketEdit = el => { SHEET_LIVE = null; openSheet(bucketForm(D.bucket.find(x => x.id === el.dataset.arg))); };
+ACT.bucketSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.bucket.find(x => x.id === el.dataset.arg), f = { title: $('#bkT').value, description: $('#bkD').value, category: $('#bkC').value, priority: $('#bkP').value, location: $('#bkL').value, target: $('#bkG').value, done: $('#bkX') ? $('#bkX').checked : false }; if (await save('bucket', old ? strip(old, f) : f)) ACT.openBucket(); };
+ACT.bucketDelete = async el => { if (await remove('bucket', el.dataset.arg)) ACT.openBucket(); };
+
+// ---------- wishlist (shared; secret gift ideas go in Surprise Mode) ----------
+const WISH_CATS = [['gift', 'Gift idea'], ['want', 'Something I want'], ['household', 'For the home'], ['future', 'Someday']];
+let WV = 'all';
+function wishSheet() {
+  const list = D.wish.filter(w => WV === 'all' ? !w.acquired : WV === 'got' ? w.acquired : !w.acquired && w.forWho === (WV === 'me' ? ME.id : WV === 'us' ? 'us' : PARTNER && PARTNER.id)).sort((a, b) => (({ high: 0, normal: 1, low: 2 })[a.priority] - ({ high: 0, normal: 1, low: 2 })[b.priority]) || a.title.localeCompare(b.title));
+  return `<div class="spread"><h2 style="margin:0">Wishlist</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="wishNew">+ Add</button></div>
+  <div class="chips" style="margin:12px 0">${[['all', 'Everything'], ['me', `${ME.name}’s`], ...(PARTNER ? [['partner', `${PARTNER.name}’s`]] : []), ['us', 'For us'], ['got', 'Got it']].map(([k, n]) => `<button type="button" class="chip ${WV === k ? 'on' : ''}" data-act="wishView" data-arg="${k}">${esc(n)}</button>`).join('')}</div>
+  <div class="glass card" style="padding:6px 14px">${list.map(w => `<div class="row" style="padding:8px 0;min-height:52px">${thumb(w.photo, 44, 'photoOpen')}<button type="button" class="grow" style="text-align:left" data-act="wishEdit" data-arg="${esc(w.id)}"><span style="display:block;font-weight:600;${w.acquired ? 'text-decoration:line-through;opacity:.6' : ''}">${w.priority === 'high' ? '★ ' : ''}${esc(w.title)}</span><span class="dim tiny">${esc([w.forWho === 'us' ? 'For us' : `${nameOf(w.forWho)}’s`, catName(WISH_CATS, w.category)].join(' · '))}</span></button>${w.link ? `<a class="tag" href="${esc(w.link)}" target="_blank" rel="noopener noreferrer">Link ↗</a>` : ''}</div>`).join('') || '<p class="dim small" style="margin:8px 0">Nothing here yet.</p>'}</div>
+  <p class="dim tiny" style="margin:6px 2px">Everything here is shared. Secret gift ideas go in <button type="button" data-act="openSurprise" style="text-decoration:underline;color:var(--accent)">Surprise Mode</button>.</p>`;
+}
+ACT.openWish = () => { WV = 'all'; live(() => openSheet(wishSheet())); };
+ACT.wishView = el => { WV = el.dataset.arg; live(() => openSheet(wishSheet())); };
+let WISH_PHOTO = '';
+function wishForm(w) {
+  const x = w || { title: '', link: '', notes: '', category: 'want', priority: 'normal', forWho: ME.id, photo: '', acquired: false }; WISH_PHOTO = x.photo;
+  return `<h2>${w ? 'Edit wish' : 'Add to the wishlist'}</h2><form data-act="wishSave" data-arg="${w ? esc(w.id) : ''}"><div class="field"><label for="wsT">What</label><input id="wsT" maxlength="80" value="${esc(x.title)}" required></div>
+  ${grid2(`<div class="field"><label for="wsF">Whose wish</label><select id="wsF">${people().map(p => `<option value="${esc(p.id)}" ${x.forWho === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}<option value="us" ${x.forWho === 'us' ? 'selected' : ''}>Both of us</option></select></div><div class="field"><label for="wsC">Kind</label><select id="wsC">${WISH_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`)}
+  <div class="field"><label for="wsL">Link (optional)</label><input id="wsL" type="url" inputmode="url" maxlength="300" value="${esc(x.link)}" placeholder="https://"></div>
+  <div class="field"><label for="wsN">Notes (size, color…)</label><input id="wsN" maxlength="400" value="${esc(x.notes)}"></div>
+  <div class="field"><label for="wsP">How much it’s wanted</label><select id="wsP">${[['high', 'Really want'], ['normal', 'Would like'], ['low', 'Nice to have']].map(([k, n]) => `<option value="${k}" ${x.priority === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div id="wsPh" style="margin-bottom:8px">${thumb(WISH_PHOTO, 80)}</div>${fileBtn('wsPhoto', WISH_PHOTO ? 'Change photo' : 'Add a photo')}
+  ${w ? `<label class="row" style="margin:12px 0"><input id="wsA" type="checkbox" ${x.acquired ? 'checked' : ''} style="width:22px;height:22px"><span>Got it</span></label>` : ''}
+  <button class="btn" style="margin-top:10px">Save</button></form>${w ? `<div class="btns"><button type="button" class="btn bad" data-act="wishDelete" data-arg="${esc(w.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No prices — DayWeave keeps money out.</p>`;
+}
+ACT.wsPhoto = async el => { const got = await uploadFiles([el.files[0]].filter(Boolean)); if (got[0]) { WISH_PHOTO = got[0]; $('#wsPh').innerHTML = thumb(WISH_PHOTO, 80); } };
+ACT.wishNew = () => { SHEET_LIVE = null; openSheet(wishForm(null)); };
+ACT.wishEdit = el => { SHEET_LIVE = null; openSheet(wishForm(D.wish.find(x => x.id === el.dataset.arg))); };
+ACT.wishSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.wish.find(x => x.id === el.dataset.arg), f = { title: $('#wsT').value, forWho: $('#wsF').value, category: $('#wsC').value, link: $('#wsL').value.trim(), notes: $('#wsN').value, priority: $('#wsP').value, photo: WISH_PHOTO, acquired: $('#wsA') ? $('#wsA').checked : false }; if (f.link && !/^https:\/\//i.test(f.link)) return toast('Links need to start with https://'); if (await save('wish', old ? strip(old, f) : f)) ACT.openWish(); };
+ACT.wishDelete = async el => { if (await remove('wish', el.dataset.arg)) ACT.openWish(); };
+
+// ---------- countdowns ----------
+const CD_CATS = [['anniversary', 'Anniversary'], ['birthday', 'Birthday'], ['vacation', 'Vacation'], ['date', 'Date night'], ['holiday', 'Holiday'], ['special', 'Special occasion'], ['custom', 'Other']];
+const CD_EMOJI = { anniversary: '💞', birthday: '🎂', vacation: '🌴', date: '🌙', holiday: '🎄', special: '✨', custom: '⏳' };
+function nextOcc(c) { const t = todayIso(); let d = c.date; if (c.annual) { let y = yearOf(t); d = `${y}${c.date.slice(4)}`; if (d < t) d = `${y + 1}${c.date.slice(4)}`; } return d; }
+function leftText(d, time) {
+  const n = daysTo(d); if (n < 0) return ['Passed', ''];
+  if (n === 0) { if (time) { const now = new Date(), [h, m] = time.split(':').map(Number), mins = h * 60 + m - (dayParts().hour * 60 + now.getMinutes()); if (mins > 0) return [mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`, 'to go']; } return ['Today', '🎉']; }
+  if (n < 60) return [String(n), n === 1 ? 'day' : 'days'];
+  const w = Math.round(n / 7); return n < 180 ? [String(w), 'weeks'] : [String(Math.round(n / 30.4)), 'months'];
+}
+function allCountdowns() {
+  const list = D.countdown.map(c => ({ id: c.id, title: c.title, date: nextOcc(c), time: c.time, cat: c.category, home: c.home, pinned: (c.pins || []).includes(ME.id), photo: c.photo }));
+  const a = annivInfo(); if (a) list.push({ id: '', title: 'Our anniversary', date: a.next, cat: 'anniversary', home: true, auto: true });
+  for (const t of D.travel) if (t.end >= todayIso()) list.push({ id: '', trip: t.id, title: t.name, date: t.start, cat: 'vacation', home: true, auto: true });
+  return list.filter(c => daysTo(c.date) >= 0).sort((a, b) => (b.pinned - a.pinned) || a.date.localeCompare(b.date));
+}
+function cdTile(c) { const [n, u] = leftText(c.date, c.time); return `<button type="button" class="glass" style="border-radius:18px;padding:14px;text-align:left;min-height:110px;display:flex;flex-direction:column;justify-content:space-between" data-act="${c.trip ? 'tripOpen' : c.auto ? 'openCountdowns' : 'countdownEdit'}" data-arg="${esc(c.trip || c.id)}"><span class="small">${CD_EMOJI[c.cat] || '⏳'} ${c.pinned ? '📌' : ''}</span><span><span class="head" style="font-size:30px;display:block;line-height:1.1">${esc(n)} <span class="small dim" style="font-size:14px">${esc(u)}</span></span><b class="small">${esc(c.title)}</b><span class="dim tiny" style="display:block">${esc(fmtDate(c.date, { weekday: 'short', month: 'short', day: 'numeric' }))}</span></span></button>`; }
+function countdownsSheet() {
+  const list = allCountdowns();
+  return `<div class="spread"><h2 style="margin:0">Countdowns</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="countdownNew">+ Add</button></div>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px">${list.map(cdTile).join('')}</div>${list.length ? '' : '<p class="dim">Nothing to count down to yet.</p>'}
+  <p class="dim tiny" style="margin-top:10px">Your anniversary and upcoming trips are added automatically.</p>`;
+}
+ACT.openCountdowns = () => live(() => openSheet(countdownsSheet()));
+function countdownForm(c) {
+  const x = c || { title: '', date: '', time: '', category: 'special', annual: false, home: true, remind: 0 };
+  return `<h2>${c ? 'Edit countdown' : 'New countdown'}</h2><form data-act="countdownSave" data-arg="${c ? esc(c.id) : ''}"><div class="field"><label for="cdT">What</label><input id="cdT" maxlength="60" value="${esc(x.title)}" required></div>
+  ${grid2(`<div class="field"><label for="cdD">Date</label><input id="cdD" type="date" value="${esc(x.date)}" required></div><div class="field"><label for="cdM">Time (optional)</label><input id="cdM" type="time" value="${esc(x.time)}"></div>`)}
+  <div class="field"><label for="cdC">Kind</label><select id="cdC">${CD_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <label class="row" style="margin-bottom:8px"><input id="cdA" type="checkbox" ${x.annual ? 'checked' : ''} style="width:22px;height:22px"><span>Every year</span></label>
+  <label class="row" style="margin-bottom:8px"><input id="cdH" type="checkbox" ${x.home ? 'checked' : ''} style="width:22px;height:22px"><span>Show on Home</span></label>
+  ${c ? `<label class="row" style="margin-bottom:12px"><input id="cdP" type="checkbox" ${(c.pins || []).includes(ME.id) ? 'checked' : ''} style="width:22px;height:22px"><span>Pin to the top for me</span></label>` : ''}
+  <button class="btn">Save</button></form>${c ? `<div class="btns"><button type="button" class="btn bad" data-act="countdownDelete" data-arg="${esc(c.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">Reminders arrive with notifications in a later update.</p>`;
+}
+ACT.countdownNew = () => { SHEET_LIVE = null; openSheet(countdownForm(null)); };
+ACT.countdownEdit = el => { const c = D.countdown.find(x => x.id === el.dataset.arg); if (!c) return ACT.openCountdowns(); SHEET_LIVE = null; openSheet(countdownForm(c)); };
+ACT.countdownSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.countdown.find(x => x.id === el.dataset.arg), f = { title: $('#cdT').value, date: $('#cdD').value, time: $('#cdM').value, category: $('#cdC').value, annual: $('#cdA').checked, home: $('#cdH').checked }; const r = await save('countdown', old ? strip(old, f) : f); if (!r) return; const pin = $('#cdP'); if (pin && pin.checked !== (r.pins || []).includes(ME.id)) { await api('fav', { id: r.id, on: pin.checked }).catch(() => {}); await loadData(['countdown']); } ACT.openCountdowns(); refresh(); };
+ACT.countdownDelete = async el => { if (await remove('countdown', el.dataset.arg)) { ACT.openCountdowns(); refresh(); } };
+
+// ---------- travel ----------
+const tripDays = t => { const out = []; for (let d = t.start; d <= t.end && out.length < 60; d = isoAdd(d, 1)) out.push(d); return out; };
+const tripsOn = iso => D.travel.filter(t => t.start <= iso && t.end >= iso);
+const tripState = t => { const td = todayIso(); return t.end < td ? 'past' : t.start <= td ? 'now' : 'soon'; };
+const tripWhen = t => `${fmtDate(t.start, { month: 'short', day: 'numeric' })} – ${fmtDate(t.end, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+function tripsSheet() {
+  const up = D.travel.filter(t => tripState(t) !== 'past').sort((a, b) => a.start.localeCompare(b.start)), past = D.travel.filter(t => tripState(t) === 'past').sort((a, b) => b.start.localeCompare(a.start));
+  const card = t => { const s = tripState(t), n = daysTo(t.start), pk = t.packing || [], done = pk.filter(p => p.done).length; return `<button type="button" class="glass card" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(t.id)}">${havePhoto(t.cover) ? `<img src="${photoSrc(t.cover, true)}" alt="" style="width:100%;height:110px;object-fit:cover;border-radius:12px;margin-bottom:8px">` : ''}<div class="spread"><b style="font-size:17px">${esc(t.name)}</b><span class="tag">${s === 'now' ? 'Happening now' : s === 'past' ? 'Done' : n === 1 ? 'Tomorrow' : `${n} days`}</span></div><span class="dim small">${esc([t.destination, tripWhen(t)].filter(Boolean).join(' · '))}</span>${s !== 'past' && pk.length ? `<span class="dim tiny" style="display:block;margin-top:4px">Packed ${done}/${pk.length}</span>` : ''}</button>`; };
+  return `<div class="spread"><h2 style="margin:0">Trips</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="tripNew">+ Trip</button></div><div style="margin-top:12px">${up.map(card).join('') || '<div class="glass card"><p class="dim" style="margin:0">Vacations, cons, weekend getaways — plan them here with an itinerary and a shared packing list.</p></div>'}</div>
+  ${past.length ? `<h3 style="margin:16px 2px 8px">Past trips</h3>${past.map(card).join('')}` : ''}<p class="dim tiny">No budgets, expenses or travel documents are stored — just the plan.</p>`;
+}
+ACT.openTrips = () => live(() => openSheet(tripsSheet()));
+let TV = 'plan', TDAY = '';
+function tripView(t) {
+  const s = tripState(t), n = daysTo(t.start), pk = t.packing || [], tabs = [['plan', 'Plan'], ['places', 'Places'], ['res', 'Bookings'], ['pack', `Packing ${pk.filter(p => p.done).length}/${pk.length}`], ['prep', 'Before we go']];
+  const days = tripDays(t); if (!days.includes(TDAY)) TDAY = days.includes(todayIso()) ? todayIso() : days[0];
+  let body = '';
+  if (TV === 'plan') body = `<div class="chips" style="margin-bottom:10px">${days.map((d, i) => `<button type="button" class="chip ${TDAY === d ? 'on' : ''}" data-act="tripDay" data-arg="${d}">Day ${i + 1} · ${esc(fmtDate(d, { weekday: 'short' }))}</button>`).join('')}</div>
+    <div class="glass card" style="padding:6px 14px">${((t.days || {})[TDAY] || []).map(x => `<div class="row" style="padding:8px 0"><span class="small" style="width:70px;font-weight:700">${x.time ? esc(tfmt(tmin(x.time))) : '—'}</span><span class="grow">${esc(x.title)}${x.place ? `<span class="dim tiny" style="display:block">${esc(x.place)}</span>` : ''}</span><button type="button" class="iconbtn" style="width:32px;height:32px" data-act="tripDel" data-arg="days|${esc(x.id)}" aria-label="Remove ${esc(x.title)}">✕</button></div>`).join('') || `<p class="dim small" style="margin:8px 0">Nothing planned for ${esc(fmtDate(TDAY, { weekday: 'long' }))} yet.</p>`}</div>
+    <form data-act="tripAddPlan" class="glass card">${grid2(`<input id="taT" type="time" aria-label="Time">`+`<input id="taP" maxlength="80" placeholder="Where (optional)" aria-label="Where">`)}<input id="taN" maxlength="80" placeholder="Activity" aria-label="Activity" required style="margin-top:8px"><button class="btn ghost" style="margin-top:8px">Add to ${esc(fmtDate(TDAY, { weekday: 'long' }))}</button></form>`;
+  if (TV === 'places') body = `${[['attraction', 'Things to do'], ['restaurant', 'Places to eat'], ['place', 'Saved places']].map(([k, nm]) => { const l = (t.places || []).filter(p => p.kind === k); return l.length ? `<div class="glass card" style="padding:6px 14px"><p class="small" style="margin:6px 0;color:var(--accent);font-weight:700">${nm}</p>${l.map(p => `<div class="row" style="padding:7px 0"><span class="grow">${esc(p.name)}${p.notes ? `<span class="dim tiny" style="display:block">${esc(p.notes)}</span>` : ''}</span>${p.link ? `<a class="tag" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">↗</a>` : ''}<button type="button" class="iconbtn" style="width:32px;height:32px" data-act="tripDel" data-arg="places|${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button></div>`).join('')}</div>` : ''; }).join('') || '<p class="dim small">Save restaurants, attractions and spots you want to see.</p>'}
+    <form data-act="tripAddPlace" class="glass card"><input id="tpN" maxlength="80" placeholder="Name" aria-label="Place name" required>${grid2(`<select id="tpK" aria-label="Kind"><option value="attraction">Thing to do</option><option value="restaurant">Place to eat</option><option value="place">Other place</option></select><input id="tpL" type="url" inputmode="url" placeholder="https:// (optional)" aria-label="Link">`)}<input id="tpO" maxlength="300" placeholder="Notes (optional)" aria-label="Notes" style="margin-top:8px"><button class="btn ghost" style="margin-top:8px">Save place</button></form>`;
+  if (TV === 'res') body = `<div class="glass card" style="padding:6px 14px">${(t.reservations || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map(r => `<div class="row" style="padding:8px 0"><span class="grow">${esc(r.title)}<span class="dim tiny" style="display:block">${esc([r.date ? fmtDate(r.date, { weekday: 'short', month: 'short', day: 'numeric' }) : '', r.time ? tfmt(tmin(r.time)) : '', r.ref ? `Ref ${r.ref}` : '', r.notes].filter(Boolean).join(' · '))}</span></span><button type="button" class="iconbtn" style="width:32px;height:32px" data-act="tripDel" data-arg="reservations|${esc(r.id)}" aria-label="Remove ${esc(r.title)}">✕</button></div>`).join('') || '<p class="dim small" style="margin:8px 0">Hotel, flights, dinner reservations, con badges — typed in by you.</p>'}</div>
+    <form data-act="tripAddRes" class="glass card"><input id="trT" maxlength="80" placeholder="e.g. Hotel check-in" aria-label="What" required>${grid2(`<input id="trD" type="date" min="${esc(isoAdd(t.start, -2))}" value="${esc(t.start)}" aria-label="Date"><input id="trM" type="time" aria-label="Time">`)}<input id="trR" maxlength="40" placeholder="Confirmation number (optional)" aria-label="Confirmation reference" style="margin-top:8px"><input id="trN" maxlength="300" placeholder="Notes (optional)" aria-label="Notes" style="margin-top:8px"><button class="btn ghost" style="margin-top:8px">Add booking</button><p class="dim tiny" style="margin:6px 0 0">Don’t add passwords, card numbers or passport details.</p></form>`;
+  if (TV === 'pack') { const whoName = w => w === 'both' ? 'Both' : nameOf(w); body = `<div style="height:8px;background:var(--surface2);border-radius:8px;overflow:hidden;margin-bottom:10px"><i style="display:block;height:100%;width:${pk.length ? pk.filter(p => p.done).length / pk.length * 100 : 0}%;background:var(--accent)"></i></div>
+    ${[...people().map(p => p.id), 'both'].map(w => { const l = pk.filter(p => p.who === w); return l.length ? `<div class="glass card" style="padding:6px 14px"><p class="small" style="margin:6px 0;color:var(--accent);font-weight:700">${esc(w === 'both' ? 'Shared' : `${whoName(w)} packs`)}</p>${l.map(p => `<label class="row" style="padding:8px 0"><input type="checkbox" data-act="tripTick" data-arg="packing|${esc(p.id)}" ${p.done ? 'checked' : ''} style="width:24px;height:24px"><span class="grow" style="${p.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(p.t)}</span><button type="button" class="iconbtn" style="width:30px;height:30px" data-act="tripDel" data-arg="packing|${esc(p.id)}" aria-label="Remove ${esc(p.t)}">✕</button></label>`).join('')}</div>` : ''; }).join('')}
+    <form data-act="tripAddPack" class="glass card row" style="gap:8px"><input id="tkI" maxlength="60" placeholder="Add an item" aria-label="Packing item" class="grow" required><select id="tkW" aria-label="Who packs it" style="width:110px">${people().map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="both" selected>Shared</option></select><button class="btn" style="width:auto;padding:12px 14px">Add</button></form>
+    ${pk.length ? '' : `<button type="button" class="btn ghost" data-act="tripBasics" data-arg="packing">Start with the basics</button>`}`; }
+  if (TV === 'prep') body = `<div class="glass card" style="padding:6px 14px">${(t.prep || []).map(p => `<label class="row" style="padding:8px 0"><input type="checkbox" data-act="tripTick" data-arg="prep|${esc(p.id)}" ${p.done ? 'checked' : ''} style="width:24px;height:24px"><span class="grow" style="${p.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(p.t)}</span><button type="button" class="iconbtn" style="width:30px;height:30px" data-act="tripDel" data-arg="prep|${esc(p.id)}" aria-label="Remove ${esc(p.t)}">✕</button></label>`).join('') || '<p class="dim small" style="margin:8px 0">Things to handle before you leave.</p>'}</div>
+    <form data-act="tripAddPrep" class="glass card row" style="gap:8px"><input id="tqI" maxlength="80" placeholder="e.g. Ask someone to feed Pluto" aria-label="To do before the trip" class="grow" required><button class="btn" style="width:auto;padding:12px 14px">Add</button></form>${(t.prep || []).length ? '' : `<button type="button" class="btn ghost" data-act="tripBasics" data-arg="prep">Start with the usual</button>`}`;
+  return `<div class="spread"><h2 style="margin:0">${esc(t.name)}</h2><button type="button" class="tag" data-act="tripEdit" data-arg="${esc(t.id)}">Edit</button></div>
+  <p class="dim small" style="margin:4px 0 10px">${esc([t.destination, tripWhen(t), s === 'soon' ? (n === 1 ? 'tomorrow' : `in ${n} days`) : s === 'now' ? 'happening now' : ''].filter(Boolean).join(' · '))}</p>${t.description ? `<p class="small">${esc(t.description)}</p>` : ''}
+  <div class="chips" style="margin-bottom:12px">${tabs.map(([k, nm]) => `<button type="button" class="chip ${TV === k ? 'on' : ''}" data-act="tripTab" data-arg="${k}">${esc(nm)}</button>`).join('')}</div>${body}
+  ${t.notes ? `<div class="glass card"><h3>${ico('note')}Notes</h3><p class="small" style="white-space:pre-wrap;margin:6px 0 0">${esc(t.notes)}</p></div>` : ''}
+  <div class="btns"><button type="button" class="btn ghost" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: t.name, date: s === 'soon' ? t.start : (s === 'now' ? todayIso() : t.end), location: t.destination, category: 'trip', tripId: t.id }))}'>${ico('images')} Add a memory</button><button type="button" class="btn ghost" data-act="openTrips">All trips</button></div>
+  ${D.memory.filter(m => m.tripId === t.id).map(memoryCard).join('')}`;
+}
+let OPEN_TRIP = '';
+ACT.tripOpen = el => { const id = el.dataset.arg; if (OPEN_TRIP !== id) { TV = 'plan'; TDAY = ''; } OPEN_TRIP = id; PHOTO_BACK = ['tripOpen', id]; live(() => { const t = D.travel.find(x => x.id === id); if (t) openSheet(tripView(t)); else ACT.openTrips(); }); };
+ACT.tripTab = el => { TV = el.dataset.arg; if (SHEET_LIVE) SHEET_LIVE(); };
+ACT.tripDay = el => { TDAY = el.dataset.arg; if (SHEET_LIVE) SHEET_LIVE(); };
+const curTrip = () => D.travel.find(x => x.id === OPEN_TRIP);
+async function tripPatch(f) { const t = curTrip(); if (!t) return; const r = await save('travel', strip(t, f(t))); if (r && SHEET_LIVE) SHEET_LIVE(); return r; }
+ACT.tripAddPlan = async (el, e) => { e.preventDefault(); const x = { id: sid(), time: $('#taT').value, title: $('#taN').value, place: $('#taP').value }; await tripPatch(t => ({ days: { ...(t.days || {}), [TDAY]: [...((t.days || {})[TDAY] || []), x] } })); };
+ACT.tripAddPlace = async (el, e) => { e.preventDefault(); const link = $('#tpL').value.trim(); if (link && !/^https:\/\//i.test(link)) return toast('Links need to start with https://'); const x = { id: sid(), name: $('#tpN').value, kind: $('#tpK').value, link, notes: $('#tpO').value }; await tripPatch(t => ({ places: [...(t.places || []), x] })); };
+ACT.tripAddRes = async (el, e) => { e.preventDefault(); const x = { id: sid(), title: $('#trT').value, date: $('#trD').value, time: $('#trM').value, ref: $('#trR').value, notes: $('#trN').value }; await tripPatch(t => ({ reservations: [...(t.reservations || []), x] })); };
+ACT.tripAddPack = async (el, e) => { e.preventDefault(); const x = { id: sid(), t: $('#tkI').value, who: $('#tkW').value, done: false }; await tripPatch(t => ({ packing: [...(t.packing || []), x] })); const i = $('#tkI'); if (i) i.focus(); };
+ACT.tripAddPrep = async (el, e) => { e.preventDefault(); const x = { id: sid(), t: $('#tqI').value, done: false }; await tripPatch(t => ({ prep: [...(t.prep || []), x] })); };
+ACT.tripTick = async el => { const [k, id] = el.dataset.arg.split('|'), on = el.checked; await tripPatch(t => ({ [k]: t[k].map(x => x.id === id ? { ...x, done: on } : x) })); };
+ACT.tripDel = async el => { const [k, id] = el.dataset.arg.split('|'); await tripPatch(t => k === 'days' ? { days: Object.fromEntries(Object.entries(t.days || {}).map(([d, l]) => [d, l.filter(x => x.id !== id)])) } : { [k]: t[k].filter(x => x.id !== id) }); };
+ACT.tripBasics = async el => { const k = el.dataset.arg, list = k === 'packing' ? ['Phone chargers', 'Toiletries', 'Clothes', 'Pajamas', 'Comfortable shoes', 'Sunglasses', 'Snacks for the road'] : ['Arrange pet care', 'Take out the trash', 'Adjust the thermostat', 'Charge everything', 'Download offline maps', 'Check the car']; await tripPatch(t => ({ [k]: [...(t[k] || []), ...list.map(x => k === 'packing' ? { id: sid(), t: x, who: 'both', done: false } : { id: sid(), t: x, done: false })] })); };
+let TRIP_COVER = '';
+function tripForm(t) {
+  const x = t || { name: '', destination: '', start: '', end: '', description: '', notes: '', who: people().map(p => p.id), cover: '' }; TRIP_COVER = x.cover;
+  return `<h2>${t ? 'Edit trip' : 'New trip'}</h2><form data-act="tripSave" data-arg="${t ? esc(t.id) : ''}"><div class="field"><label for="tfN">Trip name</label><input id="tfN" maxlength="60" value="${esc(x.name)}" required placeholder="e.g. Anime convention weekend"></div>
+  <div class="field"><label for="tfD">Destination</label><input id="tfD" maxlength="80" value="${esc(x.destination)}"></div>
+  ${grid2(`<div class="field"><label for="tfS">Leave</label><input id="tfS" type="date" value="${esc(x.start)}" required></div><div class="field"><label for="tfE">Come back</label><input id="tfE" type="date" value="${esc(x.end)}" required></div>`)}
+  <div class="field"><label>Who’s going</label><div class="chips">${people().map(p => `<label class="chip"><input type="checkbox" data-tw="${esc(p.id)}" ${x.who.includes(p.id) ? 'checked' : ''} style="width:auto">${esc(p.name)}</label>`).join('')}</div></div>
+  <div class="field"><label for="tfB">About the trip</label>${ta('tfB', x.description, 2)}</div><div class="field"><label for="tfO">Notes</label>${ta('tfO', x.notes, 3)}</div>
+  <div id="tfC" style="margin-bottom:8px">${thumb(TRIP_COVER, 80)}</div>${fileBtn('tfCover', TRIP_COVER ? 'Change cover photo' : 'Add a cover photo')}
+  <button class="btn" style="margin-top:10px">Save trip</button></form>${t ? `<div class="btns"><button type="button" class="btn bad" data-act="tripDelete" data-arg="${esc(t.id)}">Delete trip</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">The trip shows on the calendar and its countdown on Home.</p>`;
+}
+ACT.tfCover = async el => { const got = await uploadFiles([el.files[0]].filter(Boolean)); if (got[0]) { TRIP_COVER = got[0]; $('#tfC').innerHTML = thumb(TRIP_COVER, 80); } };
+ACT.tripNew = () => { SHEET_LIVE = null; openSheet(tripForm(null)); };
+ACT.tripEdit = el => { SHEET_LIVE = null; openSheet(tripForm(D.travel.find(x => x.id === el.dataset.arg))); };
+ACT.tripSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.travel.find(x => x.id === el.dataset.arg), f = { name: $('#tfN').value, destination: $('#tfD').value, start: $('#tfS').value, end: $('#tfE').value, description: $('#tfB').value, notes: $('#tfO').value, who: [...document.querySelectorAll('[data-tw]')].filter(c => c.checked).map(c => c.dataset.tw), cover: TRIP_COVER }; const r = await save('travel', old ? strip(old, f) : f); if (r) { ACT.tripOpen({ dataset: { arg: r.id } }); refresh(); } };
+ACT.tripDelete = async el => { if (!confirm('Delete this trip and its plans? Memories from it stay.')) return; if (await remove('travel', el.dataset.arg)) { ACT.openTrips(); refresh(); } };
+
+// ---------- Surprise Mode: encrypted on this phone with a key only you can unlock ----------
+const SV = { row: null, key: null, items: [], loaded: false, remember: false };
+const b64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+async function passKey(pass, salt, iter) { const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); }
+async function seal(obj) { const iv = rand(12); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, SV.key, new TextEncoder().encode(JSON.stringify(obj))); return { ct: b64(ct), iv: b64(iv) }; }
+async function open_(it) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(it.iv) }, SV.key, unb64(it.ct)))); }
+// "Keep unlocked on this phone": the key is stored so it can't be read out, only used, and only on this device
+const idb = (mode, fn) => new Promise((res, rej) => { const r = indexedDB.open('dayweave', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => rej(r.error); r.onsuccess = () => { const tx = r.result.transaction('k', mode), st = tx.objectStore('k'), q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }; });
+const keyName = () => 'vault:' + ME.id;
+async function loadVault() {
+  const r = await api('data?kinds=vault,secret'); SV.row = (r.vault || [])[0] || null; SV.loaded = true;
+  if (SV.row && !SV.key) { try { const k = await idb('readonly', st => st.get(keyName())); if (k) { SV.key = k; SV.remember = true; } } catch {} }
+  if (SV.key) await decryptAll(r.secret || []); else SV.raw = r.secret || [];
+}
+async function decryptAll(list) { const out = []; for (const it of list) { try { out.push({ ...it, p: await open_(it) }); } catch { out.push({ ...it, p: null }); } } SV.items = out; }
+const SEC_TYPES = [['gift', '🎁', 'Gift idea'], ['date', '🌙', 'Surprise date'], ['plan', '🎂', 'Birthday or anniversary plan'], ['note', '📝', 'Private note'], ['list', '☑️', 'Private checklist']];
+const secType = k => SEC_TYPES.find(x => x[0] === k) || SEC_TYPES[3];
+async function surpriseSheet() {
+  if (!SV.loaded) await loadVault();
+  if (!SV.row) return `<h2>${ico('lock')} Surprise Mode</h2><p>A private space for gift ideas, surprise dates, birthday plans and private notes.</p>
+    <div class="glass card small"><p style="margin:0 0 6px"><b>Only you can ever read it.</b> Everything is encrypted on this phone with a Surprise passcode before it’s saved. ${PARTNER ? esc(PARTNER.name) : 'Your partner'} can’t see it anywhere — not on Home, the calendar, search, or the list of changes — and neither can the server.</p><p class="dim" style="margin:0">If you forget the passcode, the surprises can’t be recovered. Make it different from your DayWeave password.</p></div>
+    <form data-act="svSetup"><div class="field"><label for="svP">Surprise passcode</label><input id="svP" type="password" minlength="6" autocomplete="new-password" required></div><div class="field"><label for="svP2">Again</label><input id="svP2" type="password" minlength="6" autocomplete="new-password" required></div><button class="btn">Set up Surprise Mode</button></form>`;
+  if (!SV.key) return `<h2>${ico('lock')} Surprise Mode</h2><p class="dim">Locked. Enter your Surprise passcode.</p><form data-act="svUnlock"><div class="field"><label for="svU">Surprise passcode</label><input id="svU" type="password" autocomplete="current-password" required></div><label class="row" style="margin-bottom:12px"><input id="svR" type="checkbox" style="width:22px;height:22px"><span class="small">Keep unlocked on this phone (needed for automatic reveals)</span></label><button class="btn">Unlock</button></form><button type="button" class="btn ghost" style="margin-top:14px" data-act="svForgot">Forgot the passcode?</button>`;
+  const t = todayIso(), legacy = D.note.filter(n => n.owner === ME.id && n.visibility !== 'shared' && !n.revealed);
+  const items = SV.items.slice().sort((a, b) => ((a.p && a.p.date) || a.revealOn || '9').localeCompare((b.p && b.p.date) || b.revealOn || '9'));
+  return `<div class="spread"><h2 style="margin:0">${ico('lock')} Surprise Mode</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="svNew">+ Add</button></div>
+  <p class="dim tiny" style="margin:6px 2px 12px">🔐 Encrypted on this phone. Only you can read these.</p>
+  ${legacy.length ? `<div class="glass card"><p class="small" style="margin:0 0 8px">You have ${legacy.length} private or surprise note${legacy.length === 1 ? '' : 's'} from before Surprise Mode. Move ${legacy.length === 1 ? 'it' : 'them'} here so ${legacy.length === 1 ? 'it’s' : 'they’re'} encrypted too?</p><button type="button" class="btn ghost" data-act="svMigrate">Move ${legacy.length} note${legacy.length === 1 ? '' : 's'} into Surprise Mode</button></div>` : ''}
+  <div class="glass card" style="padding:6px 14px">${items.map(it => { const p = it.p; if (!p) return `<div class="li dim small">This item couldn’t be opened.</div>`; const [, em, nm] = secType(p.type); return `<button type="button" class="row" style="width:100%;padding:9px 0;text-align:left" data-act="svOpen" data-arg="${esc(it.id)}"><span style="font-size:20px">${em}</span><span class="grow"><span style="display:block;font-weight:600">${esc(p.title || nm)}</span><span class="dim tiny">${esc([nm, p.date ? fmtDate(p.date, { weekday: 'short', month: 'short', day: 'numeric' }) : '', it.revealOn ? `${it.autoReveal ? 'Reveals' : 'Reveal'} ${fmtDate(it.revealOn, { month: 'short', day: 'numeric' })}${it.revealOn <= t && !it.autoReveal ? ' (ready)' : ''}` : 'Manual reveal'].filter(Boolean).join(' · '))}</span></span>${ico('chev')}</button>`; }).join('') || '<p class="dim small" style="margin:8px 0">Nothing planned yet. Your secrets are safe here.</p>'}</div>
+  <div class="btns"><button type="button" class="btn ghost" data-act="svLock">Lock now</button></div>`;
+}
+ACT.openSurprise = async () => { SHEET_LIVE = null; openSheet('<h2>Surprise Mode</h2><p class="dim">Opening…</p>'); try { openSheet(await surpriseSheet()); await autoReveals(); } catch (x) { toast(x.message); } };
+const svRedraw = async () => openSheet(await surpriseSheet());
+ACT.svSetup = async (el, e) => {
+  e.preventDefault(); const a = $('#svP').value, b = $('#svP2').value; if (a.length < 6) return toast('Use at least 6 characters.'); if (a !== b) return toast('The passcodes don’t match.');
+  toast('Setting up…');
+  const salt = rand(16), iv = rand(12), checkIv = rand(12), iter = 600000, wrapKey = await passKey(a, salt, iter);
+  const data = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']), raw = await crypto.subtle.exportKey('raw', data);
+  const wrapped = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, wrapKey, raw);
+  SV.key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  const check = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: checkIv }, SV.key, new TextEncoder().encode('dayweave'));
+  try { const r = await api('save', { kind: 'vault', item: { salt: b64(salt), iv: b64(iv), wrapped: b64(wrapped), check: b64(check), checkIv: b64(checkIv), iter } }); SV.row = r.item; SV.items = []; toast('Surprise Mode is ready 🔐'); await svRedraw(); } catch (x) { SV.key = null; toast(x.message); }
+};
+ACT.svUnlock = async (el, e) => {
+  e.preventDefault(); const v = SV.row; toast('Unlocking…');
+  try {
+    const wk = await passKey($('#svU').value, unb64(v.salt), v.iter), raw = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, wk, unb64(v.wrapped));
+    SV.key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  } catch { return toast('That passcode isn’t right.'); }
+  if ($('#svR').checked) { try { await idb('readwrite', st => st.put(SV.key, keyName())); SV.remember = true; } catch {} }
+  await decryptAll(SV.raw || (await api('data?kinds=secret')).secret || []); SV.raw = null; await svRedraw(); await autoReveals();
+};
+ACT.svLock = async () => { SV.key = null; SV.items = []; SV.loaded = false; SV.remember = false; try { await idb('readwrite', st => st.delete(keyName())); } catch {} toast('Locked'); closeSheet(); };
+ACT.svForgot = () => openSheet(`<h2>Forgot the passcode?</h2><p>Nobody can open your surprises without it — not DayWeave, not the server. The only way forward is to start over, which <b>permanently deletes</b> everything in your Surprise Mode.</p><button type="button" class="btn bad" data-act="svReset">Delete my surprises and start over</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openSurprise">Back</button>`);
+ACT.svReset = async () => { if (!confirm('Delete everything in your Surprise Mode? This can’t be undone.')) return; try { const r = await api('data?kinds=secret,vault'); for (const it of [...(r.secret || []), ...(r.vault || [])]) await api('remove', { id: it.id }); } catch (x) { return toast(x.message); } SV.row = null; SV.key = null; SV.items = []; SV.loaded = false; try { await idb('readwrite', st => st.delete(keyName())); } catch {} ACT.openSurprise(); };
+// lock again after 10 minutes in the background unless "keep unlocked" is on
+let SV_HIDDEN = 0; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') SV_HIDDEN = Date.now(); else if (SV.key && !SV.remember && SV_HIDDEN && Date.now() - SV_HIDDEN > 600000) { SV.key = null; SV.items = []; SV.loaded = false; } });
+function svForm(it, type) {
+  const p = it ? it.p : { type: type || 'gift', title: '', body: '', checklist: [], date: '', start: '', end: '', place: '', link: '' }, ty = p.type;
+  return `<h2>${it ? 'Edit' : 'New'} ${esc(secType(ty)[2].toLowerCase())}</h2>${it ? '' : `<div class="chips" style="margin-bottom:12px">${SEC_TYPES.map(([k, em, nm]) => `<button type="button" class="chip ${ty === k ? 'on' : ''}" data-act="svType" data-arg="${k}">${em} ${nm}</button>`).join('')}</div>`}
+  <form data-act="svSave" data-arg="${it ? esc(it.id) : ''}" data-type="${ty}"><div class="field"><label for="sfT">Title</label><input id="sfT" maxlength="80" value="${esc(p.title)}" required></div>
+  ${ty === 'date' || ty === 'plan' ? `${grid2(`<div class="field"><label for="sfD">Day</label><input id="sfD" type="date" value="${esc(p.date)}"></div><div class="field"><label for="sfL">Where</label><input id="sfL" maxlength="80" value="${esc(p.place)}"></div>`)}${ty === 'date' ? grid2(`<div class="field"><label for="sfS">Starts</label><input id="sfS" type="time" value="${esc(p.start)}"></div><div class="field"><label for="sfE">Ends</label><input id="sfE" type="time" value="${esc(p.end)}"></div>`) : ''}` : ''}
+  ${ty === 'gift' ? `<div class="field"><label for="sfK">Link (optional)</label><input id="sfK" type="url" inputmode="url" maxlength="300" value="${esc(p.link)}" placeholder="https://"></div>` : ''}
+  ${ty !== 'list' ? `<div class="field"><label for="sfB">${ty === 'gift' ? 'Notes (size, color, where to get it)' : 'Details'}</label>${ta('sfB', p.body, 5)}</div>` : ''}
+  ${ty === 'list' || ty === 'plan' || ty === 'date' ? `<div class="field"><label for="sfC">Checklist (one per line)</label>${ta('sfC', (p.checklist || []).map(c => c.t).join('\n'), 4)}</div>` : ''}
+  ${ty === 'date' ? `<label class="row" style="margin-bottom:10px"><input id="sfX" type="checkbox" ${it ? (it.busy ? 'checked' : '') : 'checked'} style="width:22px;height:22px"><span class="small">Block that time on the shared calendar — ${esc(PARTNER ? PARTNER.name : 'your partner')} only sees you as “busy”</span></label>` : ''}
+  ${grid2(`<div class="field"><label for="sfR">Reveal on (optional)</label><input id="sfR" type="date" value="${esc(it ? it.revealOn : '')}"></div><label class="row" style="margin-top:28px"><input id="sfA" type="checkbox" ${it && it.autoReveal ? 'checked' : ''} style="width:22px;height:22px"><span class="small">Reveal automatically</span></label>`)}
+  <p class="dim tiny" style="margin:-4px 2px 12px">Revealing is manual unless you turn on automatic. Automatic reveals happen the next time you open DayWeave with Surprise Mode unlocked on or after that day.</p>
+  <button class="btn">Save secretly</button></form>`;
+}
+ACT.svNew = () => openSheet(svForm(null, 'gift'));
+ACT.svType = el => openSheet(svForm(null, el.dataset.arg));
+ACT.svSave = async (el, e) => {
+  e.preventDefault(); const old = el.dataset.arg && SV.items.find(x => x.id === el.dataset.arg), ty = el.dataset.type, v = id => { const x = $(id); return x ? x.value : ''; };
+  const p = { type: ty, title: v('#sfT'), body: v('#sfB'), link: v('#sfK').trim(), date: v('#sfD'), start: v('#sfS'), end: v('#sfE'), place: v('#sfL'), checklist: v('#sfC').split('\n').map(s => s.trim()).filter(Boolean).map(t => (old && old.p.checklist || []).find(c => c.t === t) || { t, done: false }) };
+  if (p.link && !/^https:\/\//i.test(p.link)) return toast('Links need to start with https://');
+  const revealOn = v('#sfR'), autoReveal = $('#sfA').checked && !!revealOn;
+  // the busy block: a private event that says only "Busy"; the real plan stays encrypted
+  let busy = old ? old.busy : '';
+  const wantBusy = ty === 'date' && $('#sfX') && $('#sfX').checked && p.date && p.start && p.end;
+  if (busy) { await api('remove', { id: busy }).catch(() => {}); busy = ''; }
+  if (wantBusy) { try { const r = await api('save', { kind: 'event', item: { date: p.date, start: p.start, end: p.end, title: 'Busy', visibility: 'private', category: 'personal' } }); busy = r.item.id; } catch (x) { toast(x.message); } }
+  const sealed = await seal(p);
+  try { const r = await api('save', { kind: 'secret', item: { ...(old ? { id: old.id, version: old.version } : {}), ...sealed, revealOn, autoReveal, busy } }); const it = { ...r.item, p }; SV.items = [...SV.items.filter(x => x.id !== it.id), it]; await loadData(['event']); toast('Saved secretly 🤫'); openSheet(svView(it)); } catch (x) { toast(x.message); }
+};
+function svView(it) {
+  const p = it.p, [, em, nm] = secType(p.type);
+  return `<div class="spread"><h2 style="margin:0">${em} ${esc(p.title || nm)}</h2><button type="button" class="tag" data-act="svEdit" data-arg="${esc(it.id)}">Edit</button></div><p class="dim small">${esc([nm, p.date ? longDate(p.date) : '', p.start ? `${tfmt(tmin(p.start))}${p.end ? ' – ' + tfmt(tmin(p.end)) : ''}` : '', p.place].filter(Boolean).join(' · '))}</p>
+  ${p.body ? `<div class="glass card" style="white-space:pre-wrap">${esc(p.body)}</div>` : ''}${p.link ? `<a class="btn ghost" style="margin-bottom:10px" href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Open link ↗</a>` : ''}
+  ${(p.checklist || []).length ? `<div class="glass card" style="padding:6px 14px">${p.checklist.map((c, i) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-act="svCheck" data-arg="${esc(it.id)}|${i}" ${c.done ? 'checked' : ''} style="width:22px;height:22px"><span style="${c.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(c.t)}</span></label>`).join('')}</div>` : ''}
+  <p class="dim tiny">🔐 Only you can see this.${it.busy ? ` ${esc(PARTNER ? PARTNER.name : 'Your partner')} sees that time as “busy”.` : ''} ${it.revealOn ? `${it.autoReveal ? 'Reveals automatically' : 'Planned reveal'}: ${esc(longDate(it.revealOn))}.` : 'Reveal it whenever you’re ready.'}</p>
+  <button type="button" class="btn" data-act="svReveal" data-arg="${esc(it.id)}">Reveal to ${esc(PARTNER ? PARTNER.name : 'your partner')} now</button>
+  <div class="btns"><button type="button" class="btn ghost" data-act="openSurprise">Back</button><button type="button" class="btn bad" data-act="svDelete" data-arg="${esc(it.id)}">Delete</button></div>`;
+}
+ACT.svOpen = el => { const it = SV.items.find(x => x.id === el.dataset.arg); if (it && it.p) { SHEET_LIVE = null; openSheet(svView(it)); } };
+ACT.svEdit = el => openSheet(svForm(SV.items.find(x => x.id === el.dataset.arg)));
+ACT.svCheck = async el => { const [id, i] = el.dataset.arg.split('|'), it = SV.items.find(x => x.id === id); it.p.checklist[i].done = el.checked; try { const r = await api('save', { kind: 'secret', item: { id, version: it.version, ...(await seal(it.p)), revealOn: it.revealOn, autoReveal: it.autoReveal, busy: it.busy } }); it.version = r.item.version; } catch (x) { toast(x.message); } };
+ACT.svDelete = async el => { if (!confirm('Delete this for good?')) return; const it = SV.items.find(x => x.id === el.dataset.arg); try { if (it.busy) await api('remove', { id: it.busy }).catch(() => {}); await api('remove', { id: it.id }); SV.items = SV.items.filter(x => x.id !== it.id); await loadData(['event']); ACT.openSurprise(); refresh(); } catch (x) { toast(x.message); } };
+// Reveal: turn it into normal shared things (a note, and for a date a real calendar event), then delete the secret
+async function revealOne(it) {
+  const p = it.p, [, em, nm] = secType(p.type);
+  const lines = [p.body, p.link, p.place && `Where: ${p.place}`, p.date && `When: ${longDate(p.date)}${p.start ? `, ${tfmt(tmin(p.start))}` : ''}`].filter(Boolean).join('\n');
+  await api('save', { kind: 'note', item: { title: `${em} ${p.title || nm}`, body: lines, checklist: p.checklist || [], visibility: 'shared', color: 'lavender' } });
+  if (p.type === 'date' && p.date) { if (it.busy) await api('remove', { id: it.busy }).catch(() => {}); await api('save', { kind: 'event', item: { date: p.date, start: p.start || '', end: p.end || '', allDay: !p.start, title: p.title || 'Date night', location: p.place, category: 'date', visibility: 'shared' } }); }
+  else if (it.busy) await api('remove', { id: it.busy }).catch(() => {});
+  await api('remove', { id: it.id }); SV.items = SV.items.filter(x => x.id !== it.id);
+}
+ACT.svReveal = async el => { const it = SV.items.find(x => x.id === el.dataset.arg); if (!confirm(`Reveal “${it.p.title}” to ${PARTNER ? PARTNER.name : 'your partner'}? It becomes a shared note${it.p.type === 'date' ? ' and a date on the calendar' : ''}.`)) return; try { await revealOne(it); await loadData(['note', 'event']); toast('Revealed 🎁'); ACT.openSurprise(); refresh(); } catch (x) { toast(x.message); } };
+async function autoReveals() { if (!SV.key) return; const t = todayIso(), due = SV.items.filter(it => it.p && it.autoReveal && it.revealOn && it.revealOn <= t); for (const it of due) { try { await revealOne(it); } catch {} } if (due.length) { await loadData(['note', 'event']); toast(`${due.length} surprise${due.length === 1 ? '' : 's'} revealed 🎁`); refresh(); } }
+ACT.svMigrate = async () => {
+  const legacy = D.note.filter(n => n.owner === ME.id && n.visibility !== 'shared' && !n.revealed); let n = 0;
+  for (const x of legacy) { try { const p = { type: x.checklist.length && !x.body ? 'list' : 'note', title: x.title, body: x.body, checklist: x.checklist }; const r = await api('save', { kind: 'secret', item: { ...(await seal(p)), revealOn: x.visibility === 'surprise' ? x.revealOn : '', autoReveal: x.visibility === 'surprise' && x.autoReveal } }); SV.items.push({ ...r.item, p }); await api('remove', { id: x.id }); n++; } catch (e) { toast(e.message); break; } }
+  await loadData(['note']); toast(`${n} note${n === 1 ? '' : 's'} moved and encrypted`); await svRedraw();
+};
+// When "keep unlocked" is on, due automatic reveals happen as soon as DayWeave opens
+async function startupReveals() { try { const k = await idb('readonly', st => st.get(keyName())); if (!k) return; SV.key = k; SV.remember = true; await loadVault(); await autoReveals(); } catch {} }
+
+// ---------- Us: Our Story ----------
+function storyCard() {
+  const a = annivInfo(), otd = onThisDay(), ms = D.memory.filter(m => m.milestone).sort((x, y) => x.date.localeCompare(y.date));
+  const party = a && a.days === 0 && !document.documentElement.classList.contains('calm');
+  return `<section class="glass card" style="text-align:center;position:relative;overflow:hidden">${party ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 6) * 0.25}s;background:${['#B8A5D9', '#6E91BE', '#E8B4C8', '#F2D08A'][i % 4]}"></i>`).join('')}</div>` : ''}${ico('heart')}
+  <h3 style="justify-content:center;font-size:20px;margin-top:6px">${a ? `Together ${esc(a.together)}` : 'Our story'}</h3><p class="dim small" style="margin:6px 0 0">${a ? (a.days === 0 ? `Happy ${ord(a.nth)} anniversary 🎉` : `${ord(a.nth)} anniversary in ${a.days} day${a.days === 1 ? '' : 's'} · ${esc(fmtDate(a.next, { month: 'long', day: 'numeric' }))}`) : 'Add the day you got together in Household settings.'}</p>
+  ${ms.length ? `<div class="row" style="gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px">${ms.map(m => `<button type="button" class="tag" style="white-space:nowrap" data-act="memoryOpen" data-arg="${esc(m.id)}">${esc(fmtDate(m.date, { month: 'short', year: 'numeric' }))} · ${esc(m.title)}</button>`).join('')}</div>` : ''}
+  ${otd.length ? `<button type="button" class="row" style="width:100%;margin-top:10px;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${ico('sparkles')}<span class="grow small">On this day, ${new Date().getFullYear() - yearOf(otd[0].date)} year${new Date().getFullYear() - yearOf(otd[0].date) === 1 ? '' : 's'} ago: <b>${esc(otd[0].title)}</b></span></button>` : ''}</section>`;
+}
+function usTiles() {
+  const t = todayIso(), nextDate = dateEvents().filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0], nextTrip = D.travel.filter(x => x.end >= t).sort((a, b) => a.start.localeCompare(b.start))[0];
+  return `<div class="tiles">${[
+    ['openDates', 'heart', 'Date nights', nextDate ? `Next: ${whenLabel(nextDate.date)}` : `${D.dateidea.length} ideas saved`],
+    ['openMemories', 'images', 'Memories', `${D.memory.length} moments · ${D.photo.length} photos`],
+    ['openBucket', 'check', 'Bucket list', `${D.bucket.filter(b => b.done).length} of ${D.bucket.length} done`],
+    ['openWish', 'gift', 'Wishlist', (n => `${n} wish${n === 1 ? '' : 'es'}`)(D.wish.filter(w => !w.acquired).length)],
+    ['openCountdowns', 'timer', 'Countdowns', (() => { const c = allCountdowns()[0]; return c ? `${c.title}: ${leftText(c.date, c.time).join(' ')}` : 'Something to look forward to'; })()],
+    ['openTrips', 'plane', 'Trips', nextTrip ? `${nextTrip.name}` : 'Plans and packing'],
+    ['openSurprise', 'lock', 'Surprise Mode', 'Just for your eyes'],
+  ].map(([a, i, n, s]) => `<button type="button" class="tile glass" data-act="${a}">${ico(i)}<div><div class="t">${n}</div><div class="s">${esc(s)}</div></div></button>`).join('')}</div>`;
+}
+// Home: what's coming up together
+function homeUs() {
+  const t = todayIso(), dates = dateEvents().filter(e => e.date > t && e.date <= isoAdd(t, 14)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
+  const cds = allCountdowns().filter(c => c.home && c.cat !== 'anniversary').slice(0, 4), otd = onThisDay();
+  let out = '';
+  if (dates.length || cds.length) out += `<section class="glass card"><div class="spread"><h3>${ico('timer')}Coming up together</h3><button type="button" class="tag" data-act="openCountdowns">All</button></div>
+    ${dates.map(e => `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}">${ico('heart')}<span class="grow">${esc(e.title)}<span class="dim tiny" style="display:block">Date night · ${esc(whenLabel(e.date))}${e.start ? ` · ${esc(tfmt(tmin(e.start)))}` : ''}</span></span></button>`).join('')}
+    ${cds.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${cds.map(cdTile).join('')}</div>` : ''}</section>`;
+  if (otd.length) out += `<section class="glass card"><button type="button" class="row" style="width:100%;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${(otd[0].photos || []).filter(havePhoto)[0] ? `<img src="${photoSrc(otd[0].photos.filter(havePhoto)[0], true)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">` : ico('sparkles')}<span class="grow"><span class="dim tiny" style="display:block">On this day · ${new Date().getFullYear() - yearOf(otd[0].date)} yr ago</span><b>${esc(otd[0].title)}</b></span></button></section>`;
+  return out;
+}
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
-  ${['Date night|heart', 'Memory|images', 'Countdown|timer', 'Wishlist item|gift', 'Bucket list item|sparkles', 'Trip|plane'].map(s => { const [t2, i] = s.split('|'); return `<div class="li soon">${ico(i)}<span class="grow">${t2}</span><span class="tag">Soon</span></div>`; }).join('')}</div>`); };
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+  </div>`); };
 
 // ---------- Us ----------
 function viewUs() {
-  const a = annivInfo();
   return `${topBar('Us')}${scene('Our Story', 'Every day is part of our story.')}
-  <section class="glass card" style="text-align:center">${ico('heart')}<h3 style="justify-content:center;font-size:20px;margin-top:6px">${a ? `Together ${esc(a.together)}` : 'Our anniversary'}</h3><p class="dim small" style="margin:6px 0 0">${a ? (a.days === 0 ? 'It’s your anniversary today 🎉' : `Next anniversary in ${a.days} day${a.days === 1 ? '' : 's'}`) : 'Add your anniversary in Household settings.'}</p></section>
-  <div class="tiles">${['Date nights|heart|Make plans together', 'Memories|images|Our favorite moments', 'Bucket list|check|Things to experience', 'Wishlists|gift|Ideas for each other', 'Countdowns|timer|Something to look forward to', 'Surprise mode|lock|Just for your eyes', 'Travel|plane|Trips and packing'].map(s => { const [t, i, d] = s.split('|'); return `<div class="tile glass soon">${ico(i)}<div><div class="t">${t}</div><div class="s">${d}</div></div><span class="tag" style="align-self:flex-start;margin-top:8px">Coming soon</span></div>`; }).join('')}</div>
+  ${storyCard()}
+  ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
   <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
@@ -1087,7 +1635,7 @@ async function addPasskey() {
     toast('Face ID is on for this device'); return true;
   } catch (x) { toast(x && x.name === 'NotAllowedError' ? 'Face ID was cancelled' : (x.message || 'Couldn’t add Face ID')); return false; }
 }
-ACT.signout = async () => { try { await api('signout', {}); } catch {} ME = null; showGate('signin'); };
+ACT.signout = async () => { try { if (ME) await idb('readwrite', st => st.delete(keyName())); } catch {} SV.key = null; SV.items = []; SV.loaded = false; SV.row = null; try { await api('signout', {}); } catch {} ME = null; showGate('signin'); };
 
 // ---------- delegated events ----------
 function fire(e, kind) {
@@ -1096,8 +1644,8 @@ function fire(e, kind) {
   if (kind === 'submit' ? !isForm : isForm) return;
   if (kind === 'click' && /^(INPUT|SELECT)$/.test(el.tagName)) return;
   if ((kind === 'input' || kind === 'change') && !/^(INPUT|SELECT)$/.test(el.tagName)) return;
-  if (kind === 'input' && el.type === 'checkbox') return;
-  if (kind === 'change' && el.type !== 'checkbox' && el.type !== 'color') return;
+  if (kind === 'input' && (el.type === 'checkbox' || el.type === 'file')) return;
+  if (kind === 'change' && el.type !== 'checkbox' && el.type !== 'color' && el.type !== 'file') return;
   const f = ACT[el.dataset.act]; if (f) f(el, e);
 }
 document.addEventListener('click', e => fire(e, 'click'));

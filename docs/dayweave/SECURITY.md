@@ -9,7 +9,9 @@
 - Recovery: the dashboard owner can make a one-time reset link (24 hours, needs Face ID / code). Using it signs that person out everywhere and their Security screen says a reset happened. This means the owner *can* reset the other account; it's visible when it happens.
 - Page: `noindex`, `no-referrer`, `no-store`, not framable, strict CSP, not in the sitemap. The URL being unlisted is not treated as protection: all data needs a session.
 - Partner view: `me` returns only the partner's name and colors — never their email or anything else.
-- Planned: Surprise Mode and private notes end-to-end encrypted (Phase 4); private calendar events only expose a busy block.
+- Surprise Mode (Phase 4) is end-to-end encrypted on the writer's phone (AES-GCM key wrapped with a PBKDF2-SHA256 600k-round key from a separate Surprise passcode). The server keeps ciphertext only; secret and vault rows are never returned to the other member, give "not found" to their edits, silently ignore their deletes, and don't appear in sync (tested). Deleted secrets have their ciphertext wiped. The busy block for a surprise date is a private event titled only "Busy".
+- Photos: re-encoded on the phone (drops EXIF/GPS); the server checks the real file type and refuses any with EXIF/XMP data; stored under private/ in R2 with random keys that are never sent to the browser; served only to signed-in members with private caching; files deleted from R2 when the photo is deleted (tested).
+- Private calendar events only expose a busy block.
 
 ## Phase 2
 - Shifts and events can only be changed or deleted by the person they belong to (server-checked).

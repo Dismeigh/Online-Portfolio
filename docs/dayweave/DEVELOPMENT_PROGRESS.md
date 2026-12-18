@@ -15,8 +15,15 @@ Chores (one-time or repeating daily / weekly on chosen days / monthly; me, partn
 
 Not yet: notifications for routines and reminders (Phase 5), leftovers tracking, Surprise Mode end-to-end encryption (Phase 4 — Phase 3 surprise notes are protected by the server).
 
+## Phase 4 — relationship and travel ✅ (Dec 18, 2026)
+Our Story (time together, next anniversary, milestones, on-this-day memories, a small celebration on the anniversary that's skipped with reduced motion), date nights (idea library with categories, personal favorites, "pick one for us", free evenings worked out from confirmed schedules, plans go on the shared calendar and Home, past dates can be saved as memories), memories and timeline (photos, year filters, search, favorites, milestones, links to trips, dates and bucket list items), photo albums (upload, captions, reorder, cover, download, remove; photos are shrunk and re-saved on the phone so location and camera data are dropped, the server refuses any that still carry it, and they're stored privately in R2 and only served to the two of you), bucket list (completing one offers to add it to the timeline), shared wishlist (no prices), countdowns (yearly, pinned per person, on Home; the anniversary and trips are added automatically), trips (itinerary by day, places, bookings typed in by you, packing split by person or shared, before-we-go checklist, cover photo, on the calendar, countdown, trip memories; no budgets, expenses or documents), and Surprise Mode.
+
+Surprise Mode is end-to-end encrypted: a key made on the phone, locked with a separate Surprise passcode (PBKDF2, 600,000 rounds, AES-GCM). The server stores only ciphertext and never sends it, or any sign that it changed, to the other person. Gift ideas, surprise dates (optionally blocking the time as "busy"), birthday/anniversary plans, private notes and checklists. Reveal is manual by default; automatic reveal happens when the writer next opens DayWeave with Surprise Mode unlocked (or "keep unlocked on this phone" on). Older Phase 3 private notes can be moved in and encrypted. A forgotten passcode can't be recovered — only reset (deletes the surprises).
+
+Not yet: countdown and departure reminders (Phase 5 notifications), photos inside Surprise Mode items.
+
 ## Later phases
-4 relationship and travel (Surprise Mode end-to-end encrypted) · 5 notifications, Running Late, Weekly Weave, search, automations, schedule screenshot import · 6 offline editing, conflict handling, full security and device testing.
+5 notifications, Running Late, Weekly Weave, search, automations, schedule screenshot import · 6 offline editing, conflict handling, full security and device testing.
 
 ## Known limits
 Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Home Screen widgets aren't possible for a web app. iPhone web apps can't sync in the background; data refreshes when the app opens.
