@@ -14,6 +14,7 @@
 ## Phase 2
 - Shifts and events can only be changed or deleted by the person they belong to (server-checked).
 - Private events: the partner receives only date, times and "busy" — title, notes and location never leave the server for them (tested).
+- Private and unrevealed surprise notes: never sent to the partner (filtered out on the server); the partner gets "not found" if they try to save one, can't change a shared note's visibility, and only the writer can reveal (tested). Household items (chores, pantry, pets, vehicles, routines) are shared by design. No money fields exist in any item type.
 - Votes and recipe favorites can only be set for yourself; saving a suggestion can't rewrite votes.
 - Every edit carries the version it was based on; a stale edit gets a 409 with the current record.
 - Recipe links must be https; all text is length-limited and stripped of control characters; up to 6,000 records per kind.

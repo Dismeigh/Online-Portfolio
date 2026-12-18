@@ -10,8 +10,13 @@ Work shifts (dated only — the server refuses any repeat fields; overnight; sev
 
 Not yet: pantry-aware grocery math and shopping mode extras (Phase 3), leftovers tracking (Phase 3), schedule screenshot import (Phase 5).
 
+## Phase 3 — household ✅ (Dec 17, 2026)
+Chores (one-time or repeating daily / weekly on chosen days / monthly; me, partner, either, both or take turns — turns pass automatically; checklists; undo; history; no scores), routines (ordered steps, ticked off per day), pantry and household inventory (locations, quantities, running-low level, use-by dates, change history; running-low items go to groceries in one tap), shopping mode (big checkboxes, progress, "put it away" adds what was bought to the pantry and records the trip), "We made it" on a planned meal (review which ingredients come out of the pantry — never automatic, no unit conversion), notes (shared, just me, surprise with reveal now or on a date; color, pin per person, checklist, archive, search — private and unrevealed surprise notes never leave the server for the partner), pets (profile, care tasks, care history, vet visits, weight log), garage (vehicles, maintenance by miles and/or months, service / repair / mod history, inspection, registration and insurance dates — no costs). Home shows responsibilities, today's routines, pet care and a "Heads up" card (vehicle reminders, expiring and running-low items). "Today" for chores and routines follows the household time zone.
+
+Not yet: notifications for routines and reminders (Phase 5), leftovers tracking, Surprise Mode end-to-end encryption (Phase 4 — Phase 3 surprise notes are protected by the server).
+
 ## Later phases
-3 household (pantry, shopping mode, chores, routines, notes, pets, garage) · 4 relationship and travel (Surprise Mode end-to-end encrypted) · 5 notifications, Running Late, Weekly Weave, search, automations, schedule screenshot import · 6 offline editing, conflict handling, full security and device testing.
+4 relationship and travel (Surprise Mode end-to-end encrypted) · 5 notifications, Running Late, Weekly Weave, search, automations, schedule screenshot import · 6 offline editing, conflict handling, full security and device testing.
 
 ## Known limits
 Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Home Screen widgets aren't possible for a web app. iPhone web apps can't sync in the background; data refreshes when the app opens.

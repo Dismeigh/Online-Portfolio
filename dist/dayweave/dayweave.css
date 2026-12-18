@@ -131,3 +131,5 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
   .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 nav.dock[hidden]{display:none}
+
+#snack{pointer-events:none}#snack.on{pointer-events:auto}

@@ -238,3 +238,62 @@ test('votes and favorites are personal; groceries tick and sync', async () => {
   await her.post('/api/dw/tick', { id: milk.id, done: true });
   assert.equal((await him.get('/api/dw/data?kinds=gitem')).json.gitem.find(i => i.name === 'Milk').done, true);
 });
+
+// ---------- Phase 3 ----------
+test('notes: private and unrevealed surprises never reach the other person', async () => {
+  const shared = await him.post('/api/dw/save', { kind: 'note', item: { title: 'Wifi password for guests', body: 'ask me', visibility: 'shared' } });
+  const priv = await him.post('/api/dw/save', { kind: 'note', item: { title: 'My private thoughts', visibility: 'private' } });
+  const sur = await him.post('/api/dw/save', { kind: 'note', item: { title: 'Anniversary surprise', body: 'Book the cabin', visibility: 'surprise', revealOn: '2099-01-01', autoReveal: true } });
+  const past = await him.post('/api/dw/save', { kind: 'note', item: { title: 'Old surprise', visibility: 'surprise', revealOn: '2020-01-01', autoReveal: true } });
+  const herView = await her.get('/api/dw/data?kinds=note');
+  assert.ok(herView.json.note.some(n => n.id === shared.json.item.id));
+  assert.ok(herView.json.note.some(n => n.id === past.json.item.id), 'auto-revealed after its date');
+  assert.doesNotMatch(herView.text, /private thoughts|Anniversary surprise|cabin/);
+  assert.equal((await her.post('/api/dw/save', { kind: 'note', item: { id: priv.json.item.id, version: 1, title: 'x' } })).status, 404);
+  await her.post('/api/dw/remove', { id: sur.json.item.id });
+  assert.ok((await him.get('/api/dw/data?kinds=note')).json.note.some(n => n.id === sur.json.item.id), 'she could not delete his surprise');
+  // she can edit the shared one, but can't make it private
+  assert.equal((await her.post('/api/dw/save', { kind: 'note', item: { id: shared.json.item.id, version: 1, title: 'Guest wifi', body: 'ask me', visibility: 'private' } })).status, 403);
+  assert.equal((await her.post('/api/dw/save', { kind: 'note', item: { id: shared.json.item.id, version: 1, title: 'Guest wifi', body: 'ask me', visibility: 'shared' } })).status, 200);
+  assert.equal((await her.post('/api/dw/note-reveal', { id: sur.json.item.id })).status, 404, 'only the writer reveals');
+  assert.equal((await him.post('/api/dw/note-reveal', { id: sur.json.item.id })).status, 200);
+  assert.ok((await her.get('/api/dw/data?kinds=note')).json.note.some(n => n.id === sur.json.item.id));
+});
+
+test('chores: repeat, rotate between you, undo; one-time ones finish', async () => {
+  const t = await him.post('/api/dw/save', { kind: 'task', item: { title: 'Take out trash', due: '2026-12-21', assign: 'rotate', rule: { freq: 'weekly', every: 1 } } });
+  const id = t.json.item.id, herId = (await her.get('/api/dw/me')).json.me.id;
+  const d1 = await him.post('/api/dw/task-done', { id });
+  assert.equal(d1.json.due, '2026-12-28'); assert.equal(d1.json.who, herId);
+  await her.post('/api/dw/task-undo', { id });
+  const back = (await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === id);
+  assert.equal(back.due, '2026-12-21'); assert.notEqual(back.who, herId);
+  const once = await her.post('/api/dw/save', { kind: 'task', item: { title: 'Call the landlord', assign: 'either', subtasks: [{ t: 'Find lease' }] } });
+  await her.post('/api/dw/task-done', { id: once.json.item.id });
+  assert.equal((await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === once.json.item.id).done, true);
+  const m = await him.post('/api/dw/save', { kind: 'task', item: { title: 'Pay rent reminder', due: '2026-01-31', rule: { freq: 'monthly' } } });
+  assert.equal((await him.post('/api/dw/task-done', { id: m.json.item.id })).json.due >= '2026-02-28', true);
+});
+
+test('routines, inventory, pets and vehicles', async () => {
+  const r = await him.post('/api/dw/save', { kind: 'routine', item: { name: 'Night', steps: [{ t: 'Dishes' }, { t: 'Lock up' }], rule: { freq: 'daily' } } });
+  const step = r.json.item.steps[0].id;
+  await her.post('/api/dw/routine-step', { id: r.json.item.id, step, done: true, date: '2026-12-20' });
+  assert.deepEqual((await him.get('/api/dw/data?kinds=routine')).json.routine.find(x => x.id === r.json.item.id).progress['2026-12-20'], [step]);
+  const inv = await him.post('/api/dw/save', { kind: 'inv', item: { name: 'Eggs', qty: 6, location: 'Refrigerator', min: 4 } });
+  await her.post('/api/dw/inv-adjust', { changes: [{ id: inv.json.item.id, delta: -10, why: 'cooked' }] });
+  const eggs = (await him.get('/api/dw/data?kinds=inv')).json.inv.find(x => x.id === inv.json.item.id);
+  assert.equal(eggs.qty, 0); assert.equal(eggs.history.at(-1).to, 0);
+  assert.equal((await him.post('/api/dw/save', { kind: 'pet', item: { name: 'Pluto', species: 'Cat', weights: [{ date: '2026-12-01', lbs: 11.2 }] } })).status, 200);
+  const car = await him.post('/api/dw/save', { kind: 'vehicle', item: { nickname: 'Sojourn ST', make: 'Ford', mileage: 98000, rules: [{ name: 'Oil change', miles: 5000, lastMiles: 95000 }], price: 9999, cost: 50 } });
+  assert.equal(car.status, 200); assert.ok(!('price' in car.json.item) && !('cost' in car.json.item), 'no money fields');
+});
+
+test('“today” for chores follows the household time zone, not the server’s UTC clock', async () => {
+  const { hhToday } = await import('../lib/dayweave-data.js');
+  const db = { prepare: () => ({ first: async () => ({ v: 'America/New_York' }) }) };
+  const lateEvening = new Date('2026-12-18T04:30:00Z'); // 11:30 PM Dec 17 in New York
+  assert.equal(await hhToday(db, lateEvening), '2026-12-17');
+  const bad = { prepare: () => ({ first: async () => ({ v: 'Not/AZone' }) }) };
+  assert.equal(await hhToday(bad, lateEvening), '2026-12-17');
+});
