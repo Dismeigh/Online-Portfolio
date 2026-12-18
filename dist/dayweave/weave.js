@@ -249,7 +249,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -354,7 +354,7 @@ function viewHome() {
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
   return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
   ${quickRow()}
-  ${sel === today ? eatHomeCard() + yearBanner() + handoffCard() : ''}
+  ${sel === today ? eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
   ${PARTNER || D.late.length || D.status.length ? nowCard() : ''}
   ${sel === today ? dayOffCard() : ''}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
@@ -515,7 +515,7 @@ ACT.eventDelete = async el => { if (await remove('event', el.dataset.arg)) { clo
 // ---------- Lists ----------
 function viewLists() {
   const left = D.gitem.filter(g => !g.done).length;
-  const live = [['openMeals', 'utensils', 'Meal planning', 'Breakfast, lunch and dinner'], ['openRecipes', 'note', 'Recipes', `${D.recipe.length} saved`], ['openGroceries', 'cart', 'Groceries', left ? `${left} to get` : 'All set'], ['openRandom', 'sparkles', 'What should we eat?', 'Pick from your recipes'], ['duelOpen', 'utensils', 'Dinner duel', 'Cook at home or go out?']];
+  const live = [['openMeals', 'utensils', 'Meal planning', 'Breakfast, lunch and dinner'], ['openRecipes', 'note', 'Recipes', `${D.recipe.length} saved`], ['openGroceries', 'cart', 'Groceries', left ? `${left} to get` : 'All set'], ['openRandom', 'sparkles', 'What should we eat?', 'Pick from your recipes'], ['duelOpen', 'utensils', 'Dinner duel', 'Cook at home or go out?'], ['openLeftovers', 'box', 'Leftovers', leftLabel()], ['openScan', 'images', 'Fridge scan', 'Photo → pantry']];
   return `${topBar('Lists')}<div class="tiles">${live.map(([a, i, t, d]) => `<button type="button" class="tile glass" data-act="${a}">${ico(i)}<div><div class="t">${t}</div><div class="s">${esc(d)}</div></div></button>`).join('')}
   ${[['openShop', '', 'cart', 'Shopping mode', 'Big checkboxes for the store'], ['openChores', '', 'check', 'Chores', `${openTasks(t => t.due && t.due <= todayIso()).length} due today`], ['openRoutines', '', 'sparkles', 'Routines', `${D.routine.length} saved`], ['openInv', 'pantry', 'box', 'Pantry', `${D.inv.filter(i => i.area === 'pantry').length} items`], ['openInv', 'home', 'home2', 'Household', 'Supplies and storage'], ['openNotes', '', 'note', 'Notes', 'Shared, private and surprise']].map(([a, arg, i, t, d]) => `<button type="button" class="tile glass" data-act="${a}" data-arg="${arg}">${ico(i)}<div><div class="t">${t}</div><div class="s">${esc(d)}</div></div></button>`).join('')}</div>`;
 }
@@ -597,7 +597,7 @@ const parseIng = line => { const m = String(line).trim().match(/^(\d+(?:[.,]\d+)
 const ingText = i => `${i.qty != null ? (+i.qty.toFixed(2)) + ' ' : ''}${i.unit ? i.unit + ' ' : ''}${i.name}`;
 function recipesSheet() {
   const q = RQ.toLowerCase(), list = D.recipe.filter(r => !q || r.name.toLowerCase().includes(q) || (r.tags || []).some(t => t.includes(q)) || (r.cuisine || '').toLowerCase().includes(q)).sort((a, b) => ((b.favs || []).includes(ME.id) - (a.favs || []).includes(ME.id)) || a.name.localeCompare(b.name));
-  return `<h2>Recipes</h2><div class="row" style="gap:8px;margin-bottom:12px"><input id="rcQ" placeholder="Search recipes" value="${esc(RQ)}" data-act="recipeSearch" class="grow" aria-label="Search recipes"><button type="button" class="btn" style="width:auto;padding:12px 16px" data-act="recipeNew">+ New</button></div>
+  return `<h2>Recipes</h2><div class="row" style="gap:8px;margin-bottom:12px"><input id="rcQ" placeholder="Search recipes" value="${esc(RQ)}" data-act="recipeSearch" class="grow" aria-label="Search recipes"><button type="button" class="btn" style="width:auto;padding:12px 16px" data-act="recipeNew">+ New</button><button type="button" class="btn ghost" style="width:auto;padding:12px 14px" data-act="recipeSnap" aria-label="Recipe from a link or screenshot">📸 Snap</button></div>
   <div class="glass card list" style="padding:4px 14px">${list.map(r => `<button type="button" data-act="recipeOpen" data-arg="${esc(r.id)}">${(r.favs || []).includes(ME.id) ? '<span aria-label="Favorite">★</span>' : ico('note')}<span class="grow"><span style="display:block;font-weight:600">${esc(r.name)}</span><span class="dim tiny">${[r.cuisine, (r.prep || r.cook) ? `${(r.prep || 0) + (r.cook || 0)} min` : '', `${(r.ingredients || []).length} ingredients`].filter(Boolean).map(esc).join(' · ')}</span></span>${ico('chev')}</button>`).join('') || `<div class="li dim small">${D.recipe.length ? 'No matches.' : 'No recipes yet. Add your go-to meals and they’ll show up in the planner and “What should we eat?”.'}</div>`}</div>`;
 }
 ACT.openRecipes = () => { RQ = ''; live(() => openSheet(recipesSheet())); };
@@ -613,7 +613,8 @@ function recipeView(r) {
   <div class="btns"><button type="button" class="btn ghost" data-act="recipeEdit" data-arg="${esc(r.id)}">Edit</button><button type="button" class="btn bad" data-act="recipeDelete" data-arg="${esc(r.id)}">Delete</button></div>`;
 }
 function recipeForm(r) {
-  return `<h2>${r ? 'Edit recipe' : 'New recipe'}</h2><form data-act="recipeSave" data-arg="${r ? esc(r.id) : ''}">
+  const edit = !!(r && r.id);
+  return `<h2>${edit ? 'Edit recipe' : 'New recipe'}</h2>${r && r._via ? `<p class="small glass card" style="padding:10px 14px;margin:-4px 0 12px">✨ Filled in from ${r._via === 'page' ? 'the recipe page' : 'your link or picture by AI'} — check it over, then save.</p>` : ''}<form data-act="recipeSave" data-arg="${edit ? esc(r.id) : ''}">
   <div class="field"><label for="rcN">Name</label><input id="rcN" maxlength="60" value="${esc(r ? r.name : '')}" required></div>
   <div class="field"><label for="rcDs">Short description (optional)</label><input id="rcDs" maxlength="300" value="${esc(r ? r.description : '')}"></div>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="field"><label for="rcSv">Serves</label><input id="rcSv" inputmode="numeric" value="${esc(r && r.servings || '')}"></div><div class="field"><label for="rcP">Prep min</label><input id="rcP" inputmode="numeric" value="${esc(r && r.prep || '')}"></div><div class="field"><label for="rcCk">Cook min</label><input id="rcCk" inputmode="numeric" value="${esc(r && r.cook || '')}"></div></div>
@@ -623,7 +624,7 @@ function recipeForm(r) {
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px"><div class="field"><label for="rcCu">Cuisine</label><input id="rcCu" maxlength="30" value="${esc(r ? r.cuisine : '')}"></div><div class="field"><label for="rcT">Tags (commas)</label><input id="rcT" maxlength="120" value="${esc(r ? (r.tags || []).join(', ') : '')}"></div></div>
   <div class="field"><label for="rcU">Link to the original (optional)</label><input id="rcU" type="url" inputmode="url" value="${esc(r ? r.sourceUrl : '')}" placeholder="https://"></div>
   <div class="field"><label for="rcNo">Notes (optional)</label><input id="rcNo" maxlength="500" value="${esc(r ? r.notes : '')}"></div>
-  <button class="btn">${r ? 'Save' : 'Save recipe'}</button></form>`;
+  <button class="btn">${edit ? 'Save' : 'Save recipe'}</button></form>`;
 }
 ACT.recipeNew = () => { SHEET_LIVE = null; openSheet(recipeForm(null)); };
 ACT.recipeOpen = el => { const id = el.dataset.arg; live(() => { const r = D.recipe.find(x => x.id === id); if (r) openSheet(recipeView(r)); else closeSheet(); }); };
@@ -1865,7 +1866,7 @@ ACT.actUndo = async el => { try { const r = await api('undo', { id: Number(el.da
 ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dataset.arg }); await loadData([r.kind]); refresh(); toast('Restored'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
 
 // ---------- quick access ----------
-const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
+const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openLeftovers: ['box', 'Leftovers'], openScan: ['images', 'Fridge scan'], recipeSnap: ['images', 'Recipe snap'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
 const quickRow = () => `<section aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
@@ -2317,7 +2318,7 @@ const eatOthers = r => [PARTNER, ...(r.guests || []).map(g => ({ name: g.name })
 function eatStartSheet() {
   const near = homeNear(), duel = EM === 'duel';
   return `<h2>${EAT_TITLE[EM]}</h2><p class="dim small" style="margin:-6px 0 12px">${duel ? `Cook at home or go out? Your recipes — ranked by what’s in the pantry — go up against real places nearby. The first card you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.` : `You each swipe through real places nearby. The first one you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.`}</p>
-  ${duel && !D.recipe.length ? `<div class="glass card" style="border-color:var(--warn)"><p class="small" style="margin:0">Add a few recipes first — they’re the “cook at home” side.</p><button type="button" class="btn ghost" style="margin-top:8px" data-act="recipeNew">Add a recipe</button></div>` : ''}
+  ${duel && !D.recipe.length && !D.leftover.some(x => x.status === 'open') ? `<div class="glass card" style="border-color:var(--warn)"><p class="small" style="margin:0">Add a few recipes first — they’re the “cook at home” side.</p><button type="button" class="btn ghost" style="margin-top:8px" data-act="recipeNew">Add a recipe</button></div>` : ''}
   <div class="field"><label>${duel ? 'Going out means' : 'Kinds of places'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${Object.entries(EAT_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${EAT.kinds.includes(k) ? 'on' : ''}" data-act="eatKind" data-arg="${k}" aria-pressed="${EAT.kinds.includes(k)}">${em} ${n}</button>`).join('')}</div></div>
   <div class="field"><label for="eatR">Within <b id="eatRv">${EAT.radius}</b> mile${EAT.radius === 1 ? '' : 's'}</label><input id="eatR" type="range" min="1" max="25" step="1" value="${EAT.radius}" data-act="eatRadius" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${EAT.radius} miles"><div class="spread tiny dim"><span>1 mi</span><span>25 mi</span></div></div>
   <div class="field"><label>Around</label><div class="list glass card" style="padding:2px 12px">
@@ -2330,7 +2331,7 @@ function eatStartSheet() {
   <button type="button" class="btn" data-act="eatGo">Start swiping</button>
   <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap. Only the search area is sent, never your name or anything else in DayWeave.${duel ? ' Recipes and pantry stay in DayWeave.' : ''}</p>`;
 }
-ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
+ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
 ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
 ACT.eatNew = () => { SHEET_LIVE = null; openSheet(eatStartSheet()); };
 ACT.eatKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', EAT.kinds.includes(k)); };
@@ -2341,7 +2342,7 @@ ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await a
 const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
 ACT.eatGo = async el => {
   EAT.open = $('#eatO').checked; if (!EAT.kinds.length) return toast('Pick at least one kind of place');
-  if (EM === 'duel' && !D.recipe.length) return toast('Add a few recipes first');
+  if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
   const body = { mode: EM, kinds: EAT.kinds, radius: EAT.radius, openNow: EAT.open };
   try {
     if (EAT.where === 'here') Object.assign(body, await here());
@@ -2351,10 +2352,10 @@ ACT.eatGo = async el => {
     await api('eat-start', body); await loadData(['eatround']); showEat();
   } catch (x) { toast(x.message); el.disabled = false; el.textContent = 'Start swiping'; }
 };
-const cardEmoji = p => p.kind === 'cook' ? '🍳' : p.mine ? '💜' : (EAT_KINDS[p.kind] || ['🍽️'])[0];
-const cardTag = p => p.kind === 'cook' ? 'Cook at home' : p.mine ? 'On your list' : EM === 'duel' ? `Go out · ${(EAT_KINDS[p.kind] || ['', 'Food'])[1]}` : (EAT_KINDS[p.kind] || ['', 'Food'])[1];
-const cardMeta = p => p.kind === 'cook' ? [p.cuisine, p.mins ? `${p.mins} min` : ''].filter(Boolean).join(' · ') : [p.cuisine, p.dist != null ? `${p.dist} mi away` : ''].filter(Boolean).join(' · ');
-const cardLine = p => p.kind === 'cook' ? (p.need ? (p.missing.length ? `🥫 You have ${p.have} of ${p.need} · need ${esc(p.missing.slice(0, 3).join(', '))}${p.missing.length > 3 ? '…' : ''}` : `🥫 You have everything (${p.need} of ${p.need})`) : '🥫 No ingredients listed') : p.open === true ? '🟢 Open now' : p.open === false ? '🔴 Closed now' : p.mine ? '' : 'Hours unknown';
+const cardEmoji = p => p.kind === 'leftover' ? '🥡' : p.kind === 'cook' ? '🍳' : p.mine ? '💜' : (EAT_KINDS[p.kind] || ['🍽️'])[0];
+const cardTag = p => p.kind === 'leftover' ? 'Already made 🔥' : p.kind === 'cook' ? 'Cook at home' : p.mine ? 'On your list' : EM === 'duel' ? `Go out · ${(EAT_KINDS[p.kind] || ['', 'Food'])[1]}` : (EAT_KINDS[p.kind] || ['', 'Food'])[1];
+const cardMeta = p => p.kind === 'leftover' ? `${p.servings} serving${p.servings === 1 ? '' : 's'} left` : p.kind === 'cook' ? [p.cuisine, p.mins ? `${p.mins} min` : ''].filter(Boolean).join(' · ') : [p.cuisine, p.dist != null ? `${p.dist} mi away` : ''].filter(Boolean).join(' · ');
+const cardLine = p => p.kind === 'leftover' ? (p.daysLeft <= 0 ? '⏰ Eat it today' : p.daysLeft === 1 ? '⏰ Good until tomorrow' : `Good for ${p.daysLeft} more days`) : p.kind === 'cook' ? (p.need ? (p.missing.length ? `🥫 You have ${p.have} of ${p.need} · need ${esc(p.missing.slice(0, 3).join(', '))}${p.missing.length > 3 ? '…' : ''}` : `🥫 You have everything (${p.need} of ${p.need})`) : '🥫 No ingredients listed') : p.open === true ? '🟢 Open now' : p.open === false ? '🔴 Closed now' : p.mine ? '' : 'Hours unknown';
 function guestBox(r) {
   if (modeOf(r) !== 'eat' || r.match) return '';
   const gs = r.guests || [];
@@ -2378,10 +2379,12 @@ ACT.eatLinkSel = el => el.select();
 function matchSheet(r, m, best) {
   const saved = m.kind !== 'cook' && restaurants().some(i => i.title.toLowerCase() === m.name.toLowerCase()), all = (r.guests || []).length ? 'You all' : 'You both';
   const top = best ? `<h2 style="margin:6px 0">No one place won everyone</h2><p class="dim small" style="margin:0">Most picked — ${best.yes} of ${best.of} said yes</p>` : `<h2 style="margin:6px 0">${all} picked</h2>`;
+  if (m.kind === 'leftover') return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">🔥</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Leftover ${esc(m.name)}</p><p class="dim">Already made — just heat it up</p></div>
+    <div style="display:grid;gap:10px;margin-top:8px"><button type="button" class="btn" data-act="leftEat" data-arg="${esc(m.leftoverId)}">We’re eating it tonight</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
   if (m.kind === 'cook') {
     const planned = mealsOn(todayIso()).some(x => x.slot === 'dinner' && x.recipeId === m.recipeId);
     return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">🍳</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Cooking ${esc(m.name)}</p><p class="dim">${esc(cardMeta(m))}</p><p class="small">${cardLine(m)}</p></div>
-    <div style="display:grid;gap:10px;margin-top:8px">${planned ? '<p class="small" style="text-align:center;margin:0">✓ It’s tonight’s dinner</p>' : `<button type="button" class="btn" data-act="duelPlan" data-arg="${esc(m.recipeId)}">Make it tonight’s dinner</button>`}${m.missing && m.missing.length ? `<button type="button" class="btn ghost" data-act="duelGroceries">🛒 Add ${m.missing.length} missing to groceries</button>` : ''}<button type="button" class="btn ghost" data-act="recipeOpen" data-arg="${esc(m.recipeId)}">Open recipe</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
+    <div style="display:grid;gap:10px;margin-top:8px">${planned ? '<p class="small" style="text-align:center;margin:0">✓ It’s tonight’s dinner</p>' : `<button type="button" class="btn" data-act="duelPlan" data-arg="${esc(m.recipeId)}">Make it tonight’s dinner</button>`}${m.missing && m.missing.length ? `<button type="button" class="btn ghost" data-act="duelGroceries">🛒 Add ${m.missing.length} missing to groceries</button>` : ''}<button type="button" class="btn ghost" data-act="recipeOpen" data-arg="${esc(m.recipeId)}">Open recipe</button><button type="button" class="btn ghost" data-act="leftNew" data-arg="${esc(m.name)}|${esc(m.recipeId)}">🥡 Made extra? Save leftovers</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
   }
   return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">${best ? '🏆' : '🎉'}</p>${top}<p class="head" style="font-size:30px;margin:4px 0">${esc(m.name)}</p><p class="dim">${esc([m.cuisine, m.dist != null ? `${m.dist} mi` : ''].filter(Boolean).join(' · '))}</p></div>
     <a class="btn" href="${esc(placeUrl(m))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a>
@@ -2423,14 +2426,131 @@ function eatHomeCard() {
   return ['eat', 'duel'].map(mode => {
     const r = eatRound(mode); if (!r || r.started < Date.now() - 12 * 3600000) return '';
     const arg = mode === 'duel' ? 'duel' : '', win = r.match ? r.deck.find(d => d.id === r.match) : r.best ? r.deck.find(d => d.id === r.best.id) : null;
-    if (win) return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${win.kind === 'cook' ? '🍳' : r.match ? '🎉' : '🏆'}</span><span class="grow"><b>${win.kind === 'cook' ? `Cooking ${esc(win.name)} tonight` : `${r.match ? ((r.guests || []).length ? 'You all picked' : 'You both picked') : 'Most picked:'} ${esc(win.name)}`}</b><span class="dim tiny" style="display:block">${esc(cardMeta(win))}</span></span>${ico('chev')}</button>`;
+    if (win) return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${win.kind === 'leftover' ? '🥡' : win.kind === 'cook' ? '🍳' : r.match ? '🎉' : '🏆'}</span><span class="grow"><b>${win.kind === 'leftover' ? `Leftover ${esc(win.name)} tonight` : win.kind === 'cook' ? `Cooking ${esc(win.name)} tonight` : `${r.match ? ((r.guests || []).length ? 'You all picked' : 'You both picked') : 'Most picked:'} ${esc(win.name)}`}</b><span class="dim tiny" style="display:block">${esc(cardMeta(win))}</span></span>${ico('chev')}</button>`;
     const mine = Object.keys((r.swipes || {})[ME.id] || {}).length; if (mine >= r.deck.length) return '';
     return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${mode === 'duel' ? '🥘' : '🍔'}</span><span class="grow"><b>${r.by === ME.id ? (mode === 'duel' ? 'Your Dinner duel' : 'Your food round') : `${esc(nameOf(r.by))} ${mode === 'duel' ? 'started a Dinner duel' : 'wants to pick a place to eat'}`}</b><span class="dim tiny" style="display:block">${r.deck.length - mine} cards left to swipe</span></span>${ico('chev')}</button>`;
   }).join('');
 }
 
+
+// ---------- Recipe snap: a link or a screenshot -> recipe form, filled in ----------
+function snapSheet(msg = '') {
+  return `<h2>📸 Recipe snap</h2><p class="dim small" style="margin:-4px 0 12px">Paste a recipe link (any recipe site, TikTok or Instagram), or use a screenshot or photo of a recipe. DayWeave fills in the recipe for you to check before saving.</p>
+  <form data-act="recipeLink" class="glass card"><label for="snU" class="small" style="font-weight:700">Recipe link</label><input id="snU" type="url" inputmode="url" placeholder="https://" style="margin:8px 0 10px" required><button class="btn">Read the link</button></form>
+  <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Use a screenshot or photo<input type="file" accept="image/*" data-act="recipeShot" class="sr"></label>
+  <div id="snMsg" class="small" style="margin-top:12px;min-height:20px" role="status">${esc(msg)}</div>
+  <p class="dim tiny" style="margin-top:8px">Links are opened by DayWeave’s server; most recipe sites publish the recipe in a standard format that’s read directly. Otherwise, and for pictures, Cloudflare’s AI reads it once and nothing is kept.</p>`;
+}
+ACT.recipeSnap = () => { SHEET_LIVE = null; openSheet(snapSheet()); };
+const draftToForm = (d, via) => ({ name: d.name, description: d.description || '', servings: d.servings, prep: d.prep, cook: d.cook, cuisine: d.cuisine || '', tags: [], slots: [], ingredients: (d.ingredients || []).map(parseIng), steps: d.steps || [], sourceUrl: d.sourceUrl || '', notes: '', _via: via });
+const snapBusy = (on, t) => { const m = $('#snMsg'); if (m) m.textContent = t || ''; document.querySelectorAll('#sheet .btn').forEach(b => { b.disabled = on; b.style.opacity = on ? .6 : ''; }); };
+ACT.recipeLink = async (el, e) => {
+  e.preventDefault(); const url = $('#snU').value.trim(); if (!url) return;
+  snapBusy(true, 'Reading the recipe…');
+  try { const r = await api('recipe-read', { url }); SHEET_LIVE = null; openSheet(recipeForm(draftToForm(r.recipe, r.via))); }
+  catch (x) { snapBusy(false, x.message); }
+};
+ACT.recipeShot = async el => {
+  const f = el.files && el.files[0]; if (!f) return; snapBusy(true, 'Reading the picture… this takes a few seconds');
+  try {
+    const fd = new FormData(); fd.append('image', await shrinkShot(f), 'recipe.jpg');
+    const r = await fetch('/api/dw/recipe-read', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'That picture couldn’t be read.');
+    SHEET_LIVE = null; openSheet(recipeForm(draftToForm(j.recipe, 'ai')));
+  } catch (x) { snapBusy(false, x.message); }
+  el.value = '';
+};
+
+// ---------- Leftovers clock ----------
+const openLeft = () => D.leftover.filter(x => x.status === 'open').sort((a, b) => a.expires.localeCompare(b.expires));
+const leftLabel = () => { const l = openLeft(); if (!l.length) return 'Nothing in the fridge'; const d = daysTo(l[0].expires); return `${l.length} in the fridge${d <= 1 ? ' · eat one soon' : ''}`; };
+const leftWhen = x => { const d = daysTo(x.expires); return d < 0 ? `⚠️ Past its time (${Math.abs(d)} day${d === -1 ? '' : 's'} ago)` : d === 0 ? '⏰ Eat it today' : d === 1 ? '⏰ Eat by tomorrow' : `Good for ${d} more days`; };
+function leftSheet() {
+  const open = openLeft(), done = D.leftover.filter(x => x.status !== 'open').sort((a, b) => b.made.localeCompare(a.made)).slice(0, 5);
+  return `<div class="spread"><h2 style="margin:0">🥡 Leftovers</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="leftNew">+ Add</button></div>
+  <p class="dim small" style="margin:6px 2px 12px">What’s already made. They show up first in Dinner duel, and you’ll get a nudge at 5 PM the day before they should be eaten.</p>
+  ${open.length ? `<div class="glass card list" style="padding:4px 14px">${open.map(x => { const d = daysTo(x.expires); return `<div class="li" style="gap:10px;align-items:flex-start;padding:10px 0"><span style="font-size:24px" aria-hidden="true">${d <= 1 ? '🔥' : '🥡'}</span><span class="grow"><b>${esc(x.name)}</b><span class="tiny" style="display:block;color:${d <= 1 ? 'var(--warn)' : 'var(--dim)'};font-weight:${d <= 1 ? 700 : 400}">${leftWhen(x)}</span><span class="dim tiny" style="display:block">${x.servings} serving${x.servings === 1 ? '' : 's'} · made ${esc(fmtDate(x.made, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>
+    <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tag" data-act="leftServe" data-arg="${esc(x.id)}" aria-label="Ate one serving of ${esc(x.name)}">Ate one</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|eaten" aria-label="Finished ${esc(x.name)}">All gone ✓</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|tossed" aria-label="Threw out ${esc(x.name)}">Tossed</button></span></span></div>`; }).join('')}</div>` : '<div class="glass card" style="text-align:center;padding:22px 14px"><p style="font-size:36px;margin:0">🥡</p><p class="small dim" style="margin:6px 0 0">No leftovers right now. Made extra? Add it so it doesn’t get forgotten.</p></div>'}
+  ${done.length ? `<p class="small dim" style="margin:14px 4px 6px">Recently finished</p><div class="glass card list" style="padding:2px 14px">${done.map(x => `<div class="li small"><span class="grow">${esc(x.name)}</span><span class="dim tiny">${x.status === 'tossed' ? 'Tossed' : 'Eaten'}</span></div>`).join('')}</div>` : ''}`;
+}
+ACT.openLeftovers = async () => { SHEET_LIVE = null; await loadData(['leftover']).catch(() => {}); live(() => openSheet(leftSheet())); };
+function leftForm(name = '', recipeId = '') {
+  return `<h2>🥡 Save leftovers</h2><form data-act="leftSave" data-arg="${esc(recipeId)}">
+  <div class="field"><label for="lfN">What is it?</label><input id="lfN" maxlength="50" value="${esc(name)}" placeholder="e.g. Chicken Alfredo" required></div>
+  ${grid2(`<div class="field"><label for="lfS">Servings left</label><input id="lfS" inputmode="numeric" value="2"></div><div class="field"><label for="lfM">Made</label><input id="lfM" type="date" value="${esc(todayIso())}" max="${esc(todayIso())}"></div>`)}
+  <div class="field"><label for="lfD">Good for</label><select id="lfD">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} day${n === 1 ? '' : 's'}${n === 4 ? ' (most cooked food)' : n === 3 ? ' (seafood, rice)' : ''}</option>`).join('')}</select></div>
+  <button class="btn">Save</button></form><p class="dim tiny" style="margin-top:10px">Most cooked leftovers keep 3–4 days in the fridge. When in doubt, throw it out.</p>`;
+}
+ACT.leftNew = el => { const [n, rid] = String(el && el.dataset && el.dataset.arg || '').split('|'); SHEET_LIVE = null; openSheet(leftForm(n || '', rid || '')); };
+ACT.leftSave = async (el, e) => { e.preventDefault(); const r = await save('leftover', { name: $('#lfN').value, servings: Number($('#lfS').value) || 1, made: $('#lfM').value || todayIso(), days: Number($('#lfD').value), recipeId: el.dataset.arg || '' }); if (r) { toast('Saved — we’ll remind you before it goes bad'); await loadData(['leftover']).catch(() => {}); live(() => openSheet(leftSheet())); } };
+const leftUpdate = async (id, patch) => { const x = D.leftover.find(y => y.id === id); if (!x) return null; const r = await save('leftover', { ...x, ...patch, id: x.id, version: x.version }); if (r) { await loadData(['leftover']).catch(() => {}); refresh(); if (SHEET_LIVE) SHEET_LIVE(); } return r; };
+ACT.leftServe = async el => { const x = D.leftover.find(y => y.id === el.dataset.arg); if (!x) return; const n = Math.max(0, (x.servings || 1) - 1); await leftUpdate(x.id, n ? { servings: n } : { servings: 0, status: 'eaten' }); toast(n ? `${n} serving${n === 1 ? '' : 's'} left` : 'All gone ✓'); };
+ACT.leftDone = async el => { const [id, st] = el.dataset.arg.split('|'); if (await leftUpdate(id, { status: st })) toast(st === 'tossed' ? 'Tossed' : 'All gone ✓'); };
+ACT.leftEat = async el => { const x = D.leftover.find(y => y.id === el.dataset.arg); if (!x) return toast('That’s gone'); const ok = await save('meal', { date: todayIso(), slot: 'dinner', name: x.name, kind: 'leftovers', recipeId: x.recipeId || '' }); if (ok) { await loadData(['meal']).catch(() => {}); SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:16px 0"><p style="font-size:48px;margin:0">🍽️</p><h2>Leftover ${esc(x.name)} for dinner</h2><p class="dim small">Want to update how much is left?</p></div><div style="display:grid;gap:10px"><button type="button" class="btn" data-act="leftDone" data-arg="${esc(x.id)}|eaten">We’ll finish it</button><button type="button" class="btn ghost" data-act="leftServe" data-arg="${esc(x.id)}">Just one serving</button><button type="button" class="btn ghost" data-act="openLeftovers">Leftovers</button></div>`); } };
+function leftHomeCard() {
+  const soon = openLeft().filter(x => daysTo(x.expires) <= 1); if (!soon.length) return '';
+  return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openLeftovers"><span style="font-size:28px">🔥</span><span class="grow"><b>${soon.length === 1 ? `Eat the ${esc(soon[0].name)} ${daysTo(soon[0].expires) <= 0 ? 'today' : 'by tomorrow'}` : `${soon.length} leftovers to eat soon`}</b><span class="dim tiny" style="display:block">${esc(soon.map(x => x.name).join(', '))}</span></span>${ico('chev')}</button>`;
+}
+
+// ---------- Fridge scan: photo -> pantry (shelf, or one item at a time) ----------
+let SCAN = { mode: 'shelf', items: [], added: 0 };
+const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').map(w => w.length > 3 ? w.replace(/(es|s)$/, '') : w).join(' ');
+const scanMatch = name => { const n = normName(name); return D.inv.find(i => i.area === 'pantry' && normName(i.name) === n); };
+function scanStart(msg = '') {
+  return `<h2>📸 Fridge scan</h2><p class="dim small" style="margin:-4px 0 12px">Take a photo and DayWeave adds what it sees to the pantry — you check everything before it’s saved.</p>
+  <div style="display:grid;gap:10px">
+  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🧊</span><span class="grow"><b>A whole shelf</b><span class="dim tiny" style="display:block">Fridge, freezer or pantry — finds everything it can see</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="shelf" class="sr"></label>
+  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🔎</span><span class="grow"><b>One item at a time</b><span class="dim tiny" style="display:block">Reads the label, size and expiration date — great after a grocery run</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="one" class="sr"></label></div>
+  <div id="scMsg" class="small" style="margin-top:12px;min-height:20px" role="status">${esc(msg)}</div>
+  <p class="dim tiny" style="margin-top:8px">The photo is read once by Cloudflare’s AI and isn’t kept. It can get things wrong, so nothing is added until you say so.</p>`;
+}
+ACT.openScan = async () => { SHEET_LIVE = null; SCAN = { mode: 'shelf', items: [], added: 0 }; await loadData(['inv']).catch(() => {}); openSheet(scanStart()); };
+ACT.scanFile = async el => {
+  const f = el.files && el.files[0], mode = el.dataset.arg === 'one' ? 'one' : 'shelf'; if (!f) return;
+  const msg = t => { const m = $('#scMsg'); if (m) m.textContent = t; }; msg(mode === 'one' ? 'Reading the label…' : 'Looking at the shelf… this takes a few seconds');
+  try {
+    const fd = new FormData(); fd.append('image', await shrinkShot(f), 'scan.jpg'); fd.append('mode', mode);
+    const r = await fetch('/api/dw/pantry-read', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'That photo couldn’t be read.');
+    SCAN.mode = mode; SCAN.items = j.items.map(x => ({ ...x, on: true, qty: x.qty || 1, unit: x.unit || (x.size || '') }));
+    openSheet(scanReview());
+  } catch (x) { msg(x.message); }
+  el.value = '';
+};
+function scanReview() {
+  const one = SCAN.mode === 'one', its = SCAN.items;
+  const row = (x, i) => { const m = scanMatch(x.name); return `<div class="glass card" style="padding:12px 14px;margin:0 0 10px">
+    <label class="row" style="gap:10px"><input type="checkbox" data-act="scanTick" data-arg="${i}" ${x.on ? 'checked' : ''} aria-label="Add ${esc(x.name)}"><input data-act="scanEdit" data-arg="${i}|name" value="${esc(x.name)}" maxlength="50" aria-label="Item name" class="grow" style="font-weight:700"></label>
+    <div style="display:grid;grid-template-columns:70px 1fr 1fr;gap:8px;margin-top:8px"><input data-act="scanEdit" data-arg="${i}|qty" inputmode="decimal" value="${esc(x.qty)}" aria-label="How many"><input data-act="scanEdit" data-arg="${i}|unit" value="${esc(x.unit)}" maxlength="14" placeholder="unit" aria-label="Unit"><select data-act="scanEdit" data-arg="${i}|where" aria-label="Where it’s kept">${['Refrigerator', 'Freezer', 'Pantry'].map(w => `<option ${w === x.where ? 'selected' : ''}>${w}</option>`).join('')}</select></div>
+    <div class="row" style="gap:8px;margin-top:8px"><label class="tiny dim" for="scE${i}" style="flex:none">Use by</label><input id="scE${i}" type="date" data-act="scanEdit" data-arg="${i}|expires" value="${esc(x.expires)}" class="grow"></div>
+    ${m ? `<p class="tiny" style="margin:6px 0 0;color:var(--accent)">Adds to “${esc(m.name)}” (you have ${esc(+m.qty)}${m.unit ? ' ' + esc(m.unit) : ''})</p>` : '<p class="tiny dim" style="margin:6px 0 0">New to the pantry</p>'}</div>`; };
+  const n = its.filter(x => x.on).length;
+  return `<h2>${one ? '🔎 Is this right?' : `🧊 Found ${its.length} thing${its.length === 1 ? '' : 's'}`}</h2><p class="dim small" style="margin:-4px 0 12px">${one ? 'Fix anything it got wrong.' : 'Untick anything that’s wrong, fix names and counts, then add.'}</p>
+  ${its.map(row).join('')}
+  <button type="button" class="btn" data-act="scanSave" ${n ? '' : 'disabled'}>${one ? 'Add it' : `Add ${n} to the pantry`}</button>
+  <button type="button" class="btn ghost" style="margin-top:8px" data-act="openScan">Start over</button>`;
+}
+ACT.scanTick = el => { SCAN.items[Number(el.dataset.arg)].on = el.checked; const n = SCAN.items.filter(x => x.on).length, b = document.querySelector('[data-act="scanSave"]'); if (b) { b.disabled = !n; if (SCAN.mode !== 'one') b.textContent = `Add ${n} to the pantry`; } };
+ACT.scanEdit = el => { const [i, k] = el.dataset.arg.split('|'); SCAN.items[Number(i)][k] = el.value; };
+ACT.scanSave = async el => {
+  const list = SCAN.items.filter(x => x.on && String(x.name).trim()); if (!list.length) return;
+  el.disabled = true; el.textContent = 'Adding…'; let added = 0, merged = 0; const changes = [];
+  for (const x of list) {
+    const qty = Math.max(0, Number(x.qty) || 1), m = scanMatch(x.name);
+    if (m) { changes.push({ id: m.id, delta: qty, why: 'Fridge scan' }); if (x.expires && (!m.expires || x.expires < m.expires)) await save('inv', { ...m, expires: x.expires, id: m.id, version: m.version }); merged++; }
+    else if (await save('inv', { name: x.name, qty, unit: String(x.unit || '').slice(0, 14), area: 'pantry', location: x.where, expires: x.expires || '', category: guessCat(x.name) })) added++;
+  }
+  if (changes.length) { try { await api('inv-adjust', { changes }); } catch (e) { toast(e.message); } }
+  await loadData(['inv']).catch(() => {}); SCAN.added += added + merged;
+  const done = `${added ? `${added} added` : ''}${added && merged ? ' · ' : ''}${merged ? `${merged} topped up` : ''}`;
+  if (SCAN.mode === 'one') { openSheet(`<div style="text-align:center;padding:14px 0 4px"><p style="font-size:44px;margin:0">✅</p><h2 style="margin:6px 0">${esc(list[0].name)} — ${merged ? 'topped up' : 'added'}</h2><p class="dim small">${SCAN.added} item${SCAN.added === 1 ? '' : 's'} scanned so far</p></div>
+    <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">📸 Next item<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="one" class="sr"></label><div id="scMsg" class="small" style="margin-top:10px;min-height:20px;text-align:center" role="status"></div>
+    <div style="display:grid;gap:8px;margin-top:6px"><button type="button" class="btn ghost" data-act="openInv" data-arg="pantry">I’m done — see the pantry</button></div>`); }
+  else { toast(done || 'Nothing added'); ACT.openInv({ dataset: { arg: 'pantry' } }); }
+};
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------

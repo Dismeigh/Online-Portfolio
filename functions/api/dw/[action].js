@@ -1,11 +1,13 @@
 // DayWeave API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
 // Signed out: POST join | signin | reset | check | passkey-options | passkey-signin, POST signout.
-// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST schedule-read (form: image) | eat-home | eat-start | eat-swipe | eat-guest | idea-rate | bulk-ideas | inbox-act | push | undo | restore | ics-token; GET inbox | activity | deleted | search?q= | automations | ics-status; open: GET tick, GET ics?t=, POST guest-round | guest-join | guest-swipe (guest link for one restaurant round); POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
+// Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST schedule-read (form: image) | recipe-read (JSON url, or form: image) | pantry-read (form: image, mode) | eat-home | eat-start | eat-swipe | eat-guest | idea-rate | bulk-ideas | inbox-act | push | undo | restore | ics-token; GET inbox | activity | deleted | search?q= | automations | ics-status; open: GET tick, GET ics?t=, POST guest-round | guest-join | guest-swipe (guest link for one restaurant round); POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
 import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, checkInvite, passkeyLoginOptions, passkeyLogin,
   me as meView, saveProfile, saveHousehold, changePassword, sessions, endSession, passkeyOptions, passkeyAdd, passkeyList, passkeyRemove } from '../../../lib/dayweave.js';
 import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search, opSeen, opDone, exportData, ideaSwipe, draftReset, uploadAudio, audioFile } from '../../../lib/dayweave-data.js';
 import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, unreadCount, pulse } from '../../../lib/dayweave-notify.js';
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
+import { readRecipe } from '../../../lib/dayweave-recipe.js';
+import { readPantry } from '../../../lib/dayweave-pantry.js';
 import { setHome, startRound, swipeRound, guestLink, guestOpen, guestJoin, guestSwipe } from '../../../lib/dayweave-eat.js';
 import { sameOrigin } from '../../../lib/arcade.js';
 import { bumpKind } from '../../../lib/dayweave-data.js';
@@ -40,6 +42,8 @@ export async function onRequestPost(ctx) {
   if (GUEST[a]) { if (!sameOrigin(ctx.request)) return json({ error: 'Not allowed.' }, 403); await dwTables(ctx.env.ARCADE); const b = await body(ctx.request); if (!b) return json({ error: 'Bad request.' }, 400); return GUEST[a](ctx.env, b); }
   if (a === 'photo') return membersOnly(c => uploadPhoto(c.env, c.me, c.request))(ctx);
   if (a === 'audio') return membersOnly(c => uploadAudio(c.env, c.me, c.request))(ctx);
+  if (a === 'pantry-read') return membersOnly(async c => readPantry(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
+  if (a === 'recipe-read') return membersOnly(async c => readRecipe(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   if (a === 'schedule-read') return membersOnly(async c => readSchedule(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(async c => {
