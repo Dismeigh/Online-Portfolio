@@ -553,3 +553,11 @@ test('map pins are checked; shift-end notes stay sealed until they unlock', asyn
   assert.ok((await her.get('/api/dw/inbox')).json.items.some(n => /A note from/.test(n.title)), 'unlock notification');
   assert.equal((await her.get('/api/dw/geocode?q=ab')).json.results.length, 0, 'too short to search');
 });
+
+test('daily digest counts down to the next confirmed day off', async () => {
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await him.post('/api/dw/bulk-shifts', { shifts: [{ date: '2027-06-07', status: 'scheduled', start: '09:00', end: '17:00' }, { date: '2027-06-10', status: 'off' }] });
+  await runTick(S.env, Date.parse('2027-06-07T11:40:00Z'), true);  // 7:40 AM in New York
+  const d = (await him.get('/api/dw/inbox')).json.items.find(i => i.cat === 'digest' && /Jun 7/.test(i.title));
+  assert.ok(d && /Next day off: Thursday \(3 days\)/.test(d.body), d && d.body);
+});

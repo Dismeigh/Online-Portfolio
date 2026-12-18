@@ -343,7 +343,7 @@ function ourTimeText(o) {
 // ---------- Home: Daily Weave ----------
 function personDay(p, iso) {
   const sh = shiftsOn(iso, p.id);
-  const right = sh.length ? sh.map(s => `<span class="small" style="color:${esc(p.color)};font-weight:700">${esc(shiftText(s))}</span>`).join('<br>') : `<span class="tag">Not confirmed</span>`;
+  const right = sh.length ? sh.map(s => `<span class="small" style="color:color-mix(in srgb, ${esc(p.color)} 55%, var(--text));font-weight:700">${esc(shiftText(s))}</span>`).join('<br>') : `<span class="tag">Not confirmed</span>`;
   return `<div class="row" style="padding:7px 0;align-items:flex-start"><span class="dot" style="background:${esc(p.color)};margin-top:6px" aria-hidden="true"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${sh.some(s => s.workplace) ? `<span class="dim tiny" style="display:block">${esc(sh.map(s => s.workplace).filter(Boolean).join(' · '))}</span>` : ''}</span><span style="text-align:right">${right}</span></div>`;
 }
 function viewHome() {
@@ -356,6 +356,7 @@ function viewHome() {
   ${quickRow()}
   ${sel === today ? yearBanner() + handoffCard() : ''}
   ${PARTNER || D.late.length || D.status.length ? nowCard() : ''}
+  ${sel === today ? dayOffCard() : ''}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
   <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>
@@ -2247,6 +2248,24 @@ ACT.handoffSave = async (el, e) => {
   if (await save('handoff', { body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked })) { toast('Sealed 💌'); openSheet(handoffForm()); }
 };
 ACT.handoffDelete = async el => { if (await remove('handoff', el.dataset.arg)) openSheet(handoffForm()); };
+
+
+// ---------- Countdown to the next day off (from confirmed schedules only) ----------
+const OFF_KINDS = ['off', 'pto', 'vacation'];
+const isOff = (iso, uid) => { const sh = shiftsOn(iso, uid); return sh.length > 0 && sh.every(x => OFF_KINDS.includes(x.status)); };
+const nextOff = (uid, span = 28) => { const t = todayIso(); for (let i = 0; i <= span; i++) { const d = isoAdd(t, i); if (isOff(d, uid)) return { d, n: i, kind: shiftsOn(d, uid)[0].status }; } return null; };
+const bothOff = (span = 28) => { if (!PARTNER) return null; const t = todayIso(); for (let i = 0; i <= span; i++) { const d = isoAdd(t, i); if (isOff(d, ME.id) && isOff(d, PARTNER.id)) return { d, n: i }; } return null; };
+const offWhen = x => x.n === 0 ? 'today' : x.n === 1 ? 'tomorrow' : x.n < 7 ? `on ${fmtDate(x.d, { weekday: 'long' })}` : `on ${fmtDate(x.d, { weekday: 'short', month: 'short', day: 'numeric' })}`;
+function dayOffCard() {
+  const mine = nextOff(ME.id), theirs = PARTNER && nextOff(PARTNER.id), both = bothOff();
+  if (!mine && !theirs) return D.shift.some(x => x.owner === ME.id && x.date >= todayIso()) ? '' : `<section class="glass card row" style="gap:12px"><span style="font-size:26px">🎉</span><span class="grow small">Add your days off (or import a schedule screenshot) to see a countdown to your next one.</span><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button></section>`;
+  const big = mine ? (mine.n === 0 ? '<span class="head" style="font-size:30px">You’re off today 🎉</span>' : `<span class="head" style="font-size:44px;line-height:1">${mine.n}</span><span class="small" style="display:block">day${mine.n === 1 ? '' : 's'} until your ${mine.kind === 'vacation' ? 'vacation' : mine.kind === 'pto' ? 'PTO' : 'day off'} · ${esc(fmtDate(mine.d, { weekday: 'long' }))}</span>`) : '<span class="small dim">No day off confirmed in the next 4 weeks.</span>';
+  const plan = both || mine;
+  return `<section class="glass card" aria-labelledby="hOff"><h3 id="hOff">🎉 Next day off</h3><div style="margin:8px 0 4px">${big}</div>
+  ${theirs ? `<p class="small" style="margin:6px 0 0">${esc(PARTNER.name)} is off ${esc(offWhen(theirs))}</p>` : ''}
+  ${both ? `<p class="small" style="margin:4px 0 0;color:var(--accent);font-weight:700">💜 You’re both off ${esc(offWhen(both))}</p>` : ''}
+  ${plan ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="dateNew" data-arg="${plan.d}|${11 * 60}|${23 * 60}">Plan something${both ? ' together' : ''} ${esc(offWhen(plan))}</button>` : ''}</section>`;
+}
 
 // ---------- Create (+) ----------
 ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
