@@ -637,3 +637,52 @@ test('mood weather: set by each person, partner notified on rough days, never sh
   const sunny = await him.post('/api/dw/save', { kind: 'mood', item: { date: today, weather: 'sunny' } }); assert.equal(sunny.status, 200);
   assert.ok(!(await her.get('/api/dw/inbox')).json.items.some(i => /sunny|great day/i.test(i.title)), 'good days don’t ping');
 });
+
+// ---------- What should we eat? ----------
+test('opening hours: common forms, past midnight, unknown stays unknown', async () => {
+  const { openNow } = await import('../lib/dayweave-eat.js');
+  assert.equal(openNow('24/7', 3, 200), true);
+  assert.equal(openNow('Mo-Su 10:30-22:00', 5, 12 * 60), true);
+  assert.equal(openNow('Mo-Su 10:30-22:00', 5, 23 * 60), false);
+  assert.equal(openNow('Mo-Fr 07:00-21:00; Sa,Su 08:00-21:00', 6, 7 * 60 + 30), false, 'Saturday opens at 8');
+  assert.equal(openNow('Fr-Sa 18:00-02:00', 6, 60), true, 'Friday night runs past midnight into Saturday');
+  assert.equal(openNow('Mo-Su 11:00-23:00; Tu off', 2, 13 * 60), false);
+  assert.equal(openNow('sunrise-sunset', 1, 600), null); assert.equal(openNow('', 1, 600), null);
+});
+
+test('food rounds: real places nearby, hidden swipes, first mutual yes wins', async () => {
+  const keep = globalThis.fetch, asked = [];
+  globalThis.fetch = async (u, o) => {
+    const url = String(u);
+    if (url.includes('overpass-api.de')) { asked.push(decodeURIComponent(String(o.body))); return new Response(JSON.stringify({ elements: [
+      { type: 'node', id: 1, lat: 36.85, lon: -76.03, tags: { amenity: 'fast_food', name: 'Chick-fil-A', opening_hours: '24/7' } },
+      { type: 'node', id: 2, lat: 36.90, lon: -76.03, tags: { amenity: 'fast_food', name: 'Chick-fil-A', opening_hours: '24/7' } },
+      { type: 'way', id: 3, center: { lat: 36.86, lon: -76.02 }, tags: { amenity: 'restaurant', name: 'Taco Spot', cuisine: 'mexican;tex-mex', opening_hours: 'Mo-Su 00:00-00:01' } },
+      { type: 'node', id: 4, lat: 36.84, lon: -76.04, tags: { amenity: 'cafe', name: 'Bean <b>Bar</b>' } },
+      { type: 'node', id: 5, lat: 36.84, lon: -76.04, tags: { amenity: 'restaurant' } } ] }), { headers: { 'content-type': 'application/json' } }); }
+    if (url.includes('nominatim')) return new Response(JSON.stringify([{ lat: '36.8529', lon: '-75.9780', display_name: 'Virginia Beach, Virginia, United States' }]), { headers: { 'content-type': 'application/json' } });
+    return keep(u, o);
+  };
+  try {
+    assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'] })).json.needHome, true, 'needs a home area or a location');
+    const h = await him.post('/api/dw/eat-home', { q: '23451' }); assert.equal(h.json.near.label, 'Virginia Beach, Virginia'); assert.equal(h.json.near.lat, 36.85);
+    const s = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit', 'sweet'], radius: 99 }); assert.equal(s.status, 200, s.text);
+    assert.match(asked[0], /around:40234,36\.85,-75\.98/, 'radius capped at 25 miles, centered on the rounded home area');
+    const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround[0], names = round.deck.map(d => d.name);
+    assert.equal(names.filter(n => n === 'Chick-fil-A').length, 1, 'one per chain, the closest'); assert.ok(!names.includes('Taco Spot'), 'closed now');
+    assert.ok(names.some(n => n.startsWith('Bean')) && !names.some(n => n.includes('<')), 'cleaned'); assert.ok(!names.includes(''), 'nameless skipped');
+    assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /wants to pick a place to eat/.test(i.title)));
+    const cfa = round.deck.find(d => d.name === 'Chick-fil-A'), bean = round.deck.find(d => d.name.startsWith('Bean'));
+    await him.post('/api/dw/eat-swipe', { id: round.id, place: cfa.id, value: 'yes' }); await him.post('/api/dw/eat-swipe', { id: round.id, place: bean.id, value: 'no' });
+    const hers = (await her.get('/api/dw/data?kinds=eatround')).json.eatround[0];
+    assert.deepEqual(Object.values(hers.swipes)[0], {}, 'his answers hidden'); assert.equal(Object.values(hers.others)[0], 2, 'only how many he’s done');
+    assert.equal((await her.post('/api/dw/eat-swipe', { id: round.id, place: bean.id, value: 'yes' })).json.match, null);
+    const m = await her.post('/api/dw/eat-swipe', { id: round.id, place: cfa.id, value: 'yes' }); assert.equal(m.json.match.name, 'Chick-fil-A');
+    assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /You both picked Chick-fil-A/.test(i.title)));
+    const away = await her.post('/api/dw/eat-start', { kinds: ['bar'], radius: 20, where: 'Norfolk, VA', openNow: false }); assert.equal(away.status, 200, away.text);
+    assert.match(asked.at(-1), /around:32187,/, '20 miles');
+    assert.equal((await him.get('/api/dw/data?kinds=eatround')).json.eatround.length, 1, 'one round at a time');
+    assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'], lat: 999, lon: 0 })).status, 400);
+    assert.ok(!(await him.get('/api/dw/activity')).text.includes('Chick-fil-A'), 'rounds stay out of history');
+  } finally { globalThis.fetch = keep; }
+});

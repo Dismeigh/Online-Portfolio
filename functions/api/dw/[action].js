@@ -6,6 +6,8 @@ import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, chec
 import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search, opSeen, opDone, exportData, ideaSwipe, draftReset, uploadAudio, audioFile } from '../../../lib/dayweave-data.js';
 import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, unreadCount, pulse } from '../../../lib/dayweave-notify.js';
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
+import { setHome, startRound, swipeRound } from '../../../lib/dayweave-eat.js';
+import { bumpKind } from '../../../lib/dayweave-data.js';
 
 const OPEN = { join, signin: signIn, signout: signOut, reset: resetPassword, check: checkInvite, 'passkey-options': passkeyLoginOptions, 'passkey-signin': passkeyLogin };
 const body = async request => { const t = await request.text().catch(() => ''); if (t.length > 60000) return null; try { const b = JSON.parse(t || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } };
@@ -16,7 +18,7 @@ const POSTS = {
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
   vote: (c, b) => vote(c.env, c.me, b), fav: (c, b) => favorite(c.env, c.me, b), tick: (c, b) => checkItem(c.env, c.me, b),
   'task-done': (c, b) => taskDone(c.env, c.me, b), 'task-undo': (c, b) => taskUndo(c.env, c.me, b), 'subtask': (c, b) => subtaskTick(c.env, c.me, b), 'routine-step': (c, b) => routineStep(c.env, c.me, b),
-  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
+  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'eat-home': (c, b) => setHome(c.env, c.me, b), 'eat-start': (c, b) => startRound(c.env, c.me, b, bumpKind), 'eat-swipe': (c, b) => swipeRound(c.env, c.me, b, bumpKind), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
   'end-session': (c, b) => endSession(c.env, c.me, b), 'passkey-new': c => passkeyOptions(c.env, c.request, c.me), 'passkey-add': (c, b) => passkeyAdd(c.env, c.request, c.me, b), 'passkey-remove': (c, b) => passkeyRemove(c.env, c.me, b),
 };
 
