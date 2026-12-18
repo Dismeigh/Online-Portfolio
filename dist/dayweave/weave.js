@@ -2855,11 +2855,14 @@ ACT.spGo = async () => {
     step('Finding the area…');
     const body = { kinds: SP.kinds, radius: SP.radius }, area = await api('spots-area', body);
     let res;
-    if (area.cached) res = await api('spots-list', { ...body, center: area.center, cached: true });
+    if (area.cached) res = await api('spots-list', { ...body, center: area.center });
     else {
-      step('Asking OpenStreetMap…'); let osm = null;
-      try { osm = await osmFromPhone(area.query, area.servers); } catch { step('OpenStreetMap is busy, using the backup…'); }
-      res = await api('spots-list', osm ? { ...body, center: area.center, rows: spotRows(osm.text, area.center, SP.radius) } : { ...body, center: area.center, finder: true });
+      // OpenStreetMap busy in the last 15 minutes: go straight to the backup instead of waiting on it again
+      let osm = null, why = area.osmDown ? '' : '', t0 = Date.now();
+      if (!area.osmDown) { step('Asking OpenStreetMap…'); try { osm = await osmFromPhone(area.query, area.servers, { stagger: 2000, deadline: 15000 }); } catch (e) { why = String(e.why || e.message || 'failed').slice(0, 300); } }
+      const took = Date.now() - t0;
+      if (osm) res = await api('spots-list', { ...body, center: area.center, rows: spotRows(osm.text, area.center, SP.radius), took });
+      else { step('Using the backup place finder…'); res = await api('spots-list', { ...body, center: area.center, finder: true, took, why }); }
     }
     SP.places = res.places;
   } catch (x) { toast(x.message); }

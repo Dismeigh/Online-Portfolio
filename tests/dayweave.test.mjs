@@ -1124,10 +1124,17 @@ test('Find places nearby + Free / Paid: phone results checked, free from OpenStr
   assert.equal(by('Mount Trashmore Park').cost, 'free'); assert.equal(by('Mount Trashmore Park').sure, false); assert.equal(by('Mount Trashmore Park').addr, '310 Edwin Dr, Virginia Beach');
   assert.equal(by('Virginia Aquarium').cost, 'paid'); assert.equal(by('Virginia Aquarium').sure, true); assert.equal(by('Free Art Museum').cost, 'free'); assert.equal(by('Glow Lanes').cost, 'paid');
   assert.ok(!by('A Bank') && !by('Bad'), 'only the kinds asked for, real spots');
+  // remembered per kind: the same search, fewer kinds or a smaller distance need no new search; a new kind asks only for itself
   assert.equal((await him.post('/api/dw/spots-area', { kinds: ['parks', 'museums', 'bowling'], radius: 10 })).json.cached, true, 'remembered');
-  // the place finder backup when the phone can't reach OpenStreetMap
-  const keep = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('nominatim') && String(u).includes('bounded=1') ? new Response(JSON.stringify([{ osm_type: 'way', osm_id: 77, lat: String(c.lat), lon: String(c.lon), name: 'Red Wing Park', category: 'leisure', type: 'park', address: { road: 'General Booth Blvd' }, extratags: {} }]), { headers: { 'content-type': 'application/json' } }) : keep(u, o);
-  try { const f = await him.post('/api/dw/spots-list', { kinds: ['parks'], radius: 5, center: c, finder: true }); assert.equal(f.json.places[0].name, 'Red Wing Park'); } finally { globalThis.fetch = keep; }
+  assert.equal((await him.post('/api/dw/spots-area', { kinds: ['parks'], radius: 5 })).json.cached, true, 'a smaller distance reuses it');
+  const more = (await him.post('/api/dw/spots-area', { kinds: ['parks', 'beaches'], radius: 10 })).json; assert.deepEqual(more.need, ['beaches']); assert.match(more.query, /natural/); assert.doesNotMatch(more.query, /\["leisure"~/);
+  const small = await him.post('/api/dw/spots-list', { kinds: ['parks'], radius: 10, center: c }); assert.deepEqual(small.json.places.map(p => p.name), ['Mount Trashmore Park']);
+  // the place finder backup when the phone can't reach OpenStreetMap: only for the kinds not remembered, and OpenStreetMap is skipped for 15 minutes
+  await S.rawDb.prepare("DELETE FROM site_settings WHERE key = 'dw:osmdown'").run();
+  const keep = globalThis.fetch; let asked = []; globalThis.fetch = async (u, o) => { if (String(u).includes('nominatim') && String(u).includes('bounded=1')) { asked.push(new URL(String(u)).searchParams.get('q')); return new Response(JSON.stringify([{ osm_type: 'way', osm_id: 77, lat: String(c.lat), lon: String(c.lon), name: 'Sandbridge Beach', category: 'natural', type: 'beach', address: { road: 'Sandfiddler Rd' }, extratags: {} }]), { headers: { 'content-type': 'application/json' } }); } return keep(u, o); };
+  try { const f = await him.post('/api/dw/spots-list', { kinds: ['parks', 'beaches'], radius: 10, center: c, finder: true, why: 'no answer in 15s', took: 15000 }); assert.deepEqual(asked, ['beach']); assert.deepEqual(f.json.places.map(p => p.name).sort(), ['Mount Trashmore Park', 'Sandbridge Beach']); } finally { globalThis.fetch = keep; }
+  assert.equal((await him.post('/api/dw/spots-area', { kinds: ['bowling', 'movies'], radius: 10 })).json.osmDown, true, 'skips the busy servers for a while');
+  const log = JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:spotlog'").first()).value); assert.equal(log[0].how, 'finder'); assert.equal(log[0].phoneMs, 15000);
   // Add: saved with its address, cost only when sure, odd place details cleaned
   const added = await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Mount Trashmore Park', category: 'outdoor', cost: '', setting: 'outdoor', spot: true, place: { addr: '310 Edwin Dr', web: 'javascript:alert(1)', lat: 36.8, lon: -76.1, facts: ['Takeout', '<script>'] } } });
   assert.equal(added.status, 200, added.text); const pl = added.json.item.place; assert.equal(pl.addr, '310 Edwin Dr'); assert.equal(pl.web, ''); assert.deepEqual(pl.facts, ['Takeout']);
