@@ -355,7 +355,7 @@ function viewHome() {
   return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
   ${quickRow()}
   ${sel === today ? eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
-  ${PARTNER || D.late.length || D.status.length ? nowCard() : ''}
+  ${nowCard()}
   ${sel === today ? dayOffCard() : ''}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
   <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
