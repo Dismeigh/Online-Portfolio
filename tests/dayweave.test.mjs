@@ -517,3 +517,39 @@ test('owner page: usage shows counts and sizes, never content', async () => {
   assert.ok(r.json.usage && Array.isArray(r.json.usage.kinds));
   assert.ok(!r.text.includes('Qx7PrivateMarker') && !r.text.includes('Zebrapattern'), 'no content');
 });
+
+// ---------- Draft, map pins, shift-end notes ----------
+test('Date Night Draft: you can’t see their swipe until you’ve swiped; both yes is a match', async () => {
+  const i = (await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Glow bowling', category: 'entertainment' } })).json.item;
+  await him.post('/api/dw/idea-swipe', { id: i.id, value: 'yes' });
+  assert.deepEqual((await her.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(x => x.id === i.id).swipes, {}, 'his swipe is hidden from her');
+  const m = await her.post('/api/dw/idea-swipe', { id: i.id, value: 'yes' }); assert.equal(m.json.match, true);
+  assert.equal(Object.keys((await her.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(x => x.id === i.id).swipes).length, 2);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(n => /match: Glow bowling/.test(n.title)));
+  const cur = (await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(x => x.id === i.id);
+  await him.post('/api/dw/save', { kind: 'dateidea', item: { ...cur, swipes: {} } });
+  assert.equal(Object.keys((await her.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(x => x.id === i.id).swipes).length, 2, 'swipes only change through idea-swipe');
+  const r = await her.post('/api/dw/draft-reset', {}); assert.ok(r.json.cleared >= 1);
+});
+
+test('map pins are checked; shift-end notes stay sealed until they unlock', async () => {
+  const bad = await him.post('/api/dw/save', { kind: 'memory', item: { title: 'Pier', date: '2026-07-04', geo: { lat: 999, lon: 5 } } }); assert.equal(bad.json.item.geo, null);
+  const ok = await him.post('/api/dw/save', { kind: 'memory', item: { title: 'Pier', date: '2026-07-04', geo: { lat: 36.85293, lon: -75.97799, label: '<b>Boardwalk</b>' } } });
+  assert.equal(ok.json.item.geo.lat, 36.85293); assert.ok(!ok.json.item.geo.label.includes('<'));
+  const soon = Date.now() + 3600000;
+  const h = await him.post('/api/dw/save', { kind: 'handoff', item: { body: 'Proud of you. Dinner’s on me.', unlockAt: soon, label: 'when you get off at 5 PM' } });
+  assert.equal(h.status, 200);
+  const hers = (await her.get('/api/dw/data?kinds=handoff')).json.handoff[0];
+  assert.equal(hers.locked, true); assert.equal(hers.body, undefined, 'sealed');
+  assert.ok(!(await her.get('/api/dw/search?q=proud')).text.includes('Proud'));
+  assert.ok(!(await her.get('/api/dw/export')).text.includes('Proud'));
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(n => /left you a note/.test(n.title)), 'teaser');
+  const s = await him.post('/api/dw/save', { kind: 'handoff', item: { body: 'Total surprise', unlockAt: soon, tease: false } });
+  assert.ok(!(await her.get('/api/dw/data?kinds=handoff')).json.handoff.some(x => x.id === s.json.item.id), 'a total surprise isn’t even listed');
+  assert.equal((await her.post('/api/dw/save', { kind: 'handoff', item: { id: h.json.item.id, version: 1, body: 'x', unlockAt: Date.now() } })).status, 403);
+  await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.unlockAt', ?) WHERE id = ?").bind(Date.now() - 1000, h.json.item.id).run();
+  assert.equal((await her.get('/api/dw/data?kinds=handoff')).json.handoff.find(x => x.id === h.json.item.id).body, 'Proud of you. Dinner’s on me.');
+  const { runTick } = await import('../lib/dayweave-notify.js'); await runTick(S.env, Date.now(), true);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(n => /A note from/.test(n.title)), 'unlock notification');
+  assert.equal((await her.get('/api/dw/geocode?q=ab')).json.results.length, 0, 'too short to search');
+});

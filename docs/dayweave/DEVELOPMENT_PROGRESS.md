@@ -43,3 +43,9 @@ Not yet: importing from an outside calendar (subscribing out works), notificatio
 
 ## Known limits
 Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Home Screen widgets aren't possible for a web app. iPhone web apps can't sync in the background; data refreshes when the app opens.
+
+## After Phase 6 (Dec 18, 2026)
+- Date Night Draft: each person swipes yes/no on date ideas and unvisited restaurants. The server hides the other person's answer on an idea until you've answered it too; when both say yes it's a match (notification for both). Matches list, "pick one of our matches", start over.
+- Our Map: restaurants, date ideas, memories and trips pinned on a small built-in map (CARTO tiles from OpenStreetMap data; pan, pinch and zoom, fit all, filters, tap a pin to open it). Pins are only set when a person picks a search result (OpenStreetMap search, run on the server; only the place name or address is sent, 300 searches a day). "Find them on the map" looks everything up and shows the matches for review first. Restaurant Passport: a stamp for each place you've been.
+- Year in Weave: a story-style recap of the year (restaurants tried, date nights and favorite kind, trips and days away, memories and photos, most-made meal, chores handled together, milestones and bucket list), shown on Home in December and early January.
+- Notes for when they get off: a note sealed by the server until the end of the partner's shift (or a chosen time). The partner sees a teaser and gets a notification ("left you a note"), or nothing at all if it's a total surprise, then a notification when it unlocks. Kept out of shared history and search while sealed. (Protected by the server, not end-to-end encrypted like Surprise Mode.)

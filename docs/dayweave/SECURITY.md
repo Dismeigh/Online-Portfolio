@@ -26,3 +26,6 @@
 - Calendar feed: a random 48-character link stored only as a hash; turning it off or making a new one stops the old link; the other person's private events show as busy and surprises are never included (tested).
 - Offline copy: kept in the phone's IndexedDB under the signed-in person's id, holding only what the server already let that person see (never the other person's private details or Surprise Mode plaintext), and deleted on sign-out. The Surprise Mode key is stored only if "keep unlocked on this phone" is chosen, as a non-extractable key, and deleted on lock or sign-out. The service worker never caches /api/.
 - Retried changes: operation ids are per person (one person can't replay or block the other's), kept 14 days (tested).
+- Date Night Draft swipes: the other person's swipe on an idea is withheld by the server until you've swiped on it (tested); swipes only change through idea-swipe.
+- Shift-end notes: the body is withheld by the server until the unlock time; a total surprise isn't listed at all; search, export and history never expose a sealed note (tested).
+- Map: coordinates are validated and rounded; place lookups go from the server to OpenStreetMap's Nominatim with only the typed text, rate-limited; map tiles load from CARTO (no cookies; Referrer-Policy strict-origin on tiles).

@@ -153,4 +153,5 @@ label.btn input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .syncpill.bad{background:var(--warn);color:#1b1205}
 .card h2.h3{font-size:18px;display:flex;align-items:center;gap:10px}
 button.tag,a.tag{min-height:28px;min-width:28px;display:inline-flex;align-items:center;justify-content:center}
-input[type=checkbox]{flex:none;min-width:24px;min-height:24px}
+input[type=checkbox]{flex:none;width:24px;height:24px;min-width:24px;min-height:24px}
+input[type=radio]{width:24px;height:24px;min-width:24px;flex:none}
