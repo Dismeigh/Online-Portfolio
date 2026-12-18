@@ -834,8 +834,9 @@ test('food rounds read OpenStreetMap’s light tab-separated answer, and a crash
     assert.match(sent[0], /^data=\[out:csv\(/, 'asks for only the fields it uses');
     const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel');
     assert.deepEqual(round.deck.filter(d => !d.mine).map(d => d.name).sort(), ['Commune', 'Waffle House']);
-    globalThis.fetch = async (u, o) => { if (String(u).includes('overpass-api.de')) return { ok: true, headers: { get: () => 'application/json' }, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 36.85, lon: -75.98, get tags() { throw new Error('boom'); } }] }) }; return keep(u, o); };
+    globalThis.fetch = async (u, o) => { if (String(u).includes('overpass-api.de')) return new Response('{"elements":5}', { headers: { 'content-type': 'application/json' } }); return keep(u, o); };
     const c = await him.post('/api/dw/eat-start', { kinds: ['fast'] }); assert.equal(c.status, 500); assert.match(c.json.error, /Couldn’t finish/);
-    assert.match((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eaterr'").first()).value, /boom/, 'the cause is noted for fixing');
+    assert.match((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eaterr'").first()).value, /iterable/, 'the cause is noted for fixing');
+    assert.equal(JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatstep'").first()).value).stage, 'answered', 'and how far it got');
   } finally { globalThis.fetch = keep; }
 });
