@@ -907,3 +907,81 @@ test('when every OpenStreetMap search server is full or broken, the place finder
     const st = JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatstep'").first()).value); assert.ok(['place finder', 'sorted', 'saved'].includes(st.stage));
   } finally { globalThis.fetch = keep; }
 });
+
+test('richer cards, remembered places, skipping a down OpenStreetMap, and ending a round', async () => {
+  const { cardInfo } = await import('../lib/dayweave-eat.js');
+  const ci = cardInfo({ hn: '1608', street: 'Laskin Road', city: 'Virginia Beach', takeaway: 'yes', outdoor: 'yes', veg: 'yes', vegan: 'no', website: 'javascript:alert(1)', image: 'http://x.com/a.jpg', commons: 'File:Front of shop.jpg', about: 'Family-run <b>Mexican</b>' });
+  assert.equal(ci.addr, '1608 Laskin Road, Virginia Beach'); assert.deepEqual(ci.facts, ['Takeout', 'Outdoor seating', 'Vegetarian options']);
+  assert.equal(ci.web, '', 'only real web links'); assert.match(ci.img, /^https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Front_of_shop\.jpg/); assert.ok(!ci.about.includes('<'));
+  assert.equal(cardInfo({ image: 'http://x.com/a.jpg' }).img, '', 'no plain-http images'); assert.equal(cardInfo({ image: 'https://x.com/a.jpg' }).img, 'https://x.com/a.jpg');
+  // a phone search with the extra fields; the area is then remembered
+  await him.post('/api/dw/eat-home', { q: '23451' }).catch(() => {});
+  const kinds = ['sweet'], a = (await him.post('/api/dw/eat-area', { kinds, radius: 3 })).json; assert.equal(a.cached, false);
+  const row = ['node', '51', a.center.lat + 0.001, a.center.lon, 'Bean Bar', 'cafe', '', '', 'coffee_shop', '', '200', 'Atlantic Ave', 'Virginia Beach', 'https://beanbar.example.org', '', '', 'yes', '', 'yes', '', '', '', 'Tiny <i>espresso</i> bar'];
+  const s1 = await him.post('/api/dw/eat-start', { kinds, radius: 3, openNow: false, center: a.center, places: [row], from: 'overpass-api.de' }); assert.equal(s1.status, 200, s1.text);
+  let card = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel').deck.find(d => d.name === 'Bean Bar');
+  assert.equal(card.addr, '200 Atlantic Ave, Virginia Beach'); assert.deepEqual(card.facts, ['Takeout', 'Outdoor seating']); assert.equal(card.web, 'https://beanbar.example.org/'); assert.equal(card.about, 'Tiny espresso bar');
+  const a2 = (await him.post('/api/dw/eat-area', { kinds, radius: 3 })).json; assert.equal(a2.cached, true, 'remembered for this area');
+  const s2 = await her.post('/api/dw/eat-start', { kinds, radius: 3, openNow: false, center: a2.center, cached: true }); assert.equal(s2.status, 200, s2.text);
+  const r2 = (await her.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel'); assert.ok(r2.deck.some(d => d.name === 'Bean Bar'), 'deck from the remembered list');
+  const log = JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatlog'").first()).value); assert.ok(log.some(x => x.stage === 'remembered')); assert.ok(log.length <= 12);
+  // OpenStreetMap reported down by the phone: the next area says skip straight to the backup
+  const keep = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('bounded=1') ? new Response('[]', { headers: { 'content-type': 'application/json' } }) : keep(u, o);
+  try { await him.post('/api/dw/eat-start', { kinds: ['bar'], radius: 2, center: a.center, finder: true, why: 'overpass-api.de 502' }); } finally { globalThis.fetch = keep; }
+  assert.equal((await him.post('/api/dw/eat-area', { kinds: ['fast'], radius: 4 })).json.osmDown, true);
+  // either of you can end a round
+  const cur = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel');
+  assert.equal((await her.post('/api/dw/eat-end', { id: cur.id })).status, 200);
+  assert.ok(!(await him.get('/api/dw/data?kinds=eatround')).json.eatround.some(x => x.id === cur.id), 'gone for both');
+  assert.equal((await S.visitor(95).post('/api/dw/eat-end', { id: cur.id })).status, 401);
+});
+
+test('chain logos come from Wikidata (once per brand), photos still win, and a failed lookup is harmless', async () => {
+  const keep = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async (u, o) => { const url = String(u);
+    if (url.includes('wikidata.org')) { calls++; return new Response(JSON.stringify({ entities: { Q847743: { claims: { P154: [{ mainsnak: { datavalue: { value: "Dunkin' logo.svg" } } }] } }, Q38076: { claims: {} } } }), { headers: { 'content-type': 'application/json' } }); }
+    return keep(u, o); };
+  try {
+    const a = (await him.post('/api/dw/eat-area', { kinds: ['sweet', 'fast'], radius: 2 })).json;
+    const blank = Array(13).fill('');
+    const rows = [
+      ['node', '61', a.center.lat, a.center.lon, "Dunkin'", 'cafe', '', '', 'donut;coffee_shop', '', ...blank.slice(0, 13), 'Q847743'],
+      ['node', '62', a.center.lat, a.center.lon, "McDonald's", 'fast_food', '', '', 'burger', '', ...blank.slice(0, 13), 'Q38076'],
+      ['node', '63', a.center.lat, a.center.lon, 'Corner Cafe', 'cafe', '', '', '', '', '', '', '', '', 'https://x.org/p.jpg', '', '', '', '', '', '', '', '', 'Q847743'],
+    ];
+    assert.equal((await him.post('/api/dw/eat-start', { kinds: ['sweet', 'fast'], radius: 2, openNow: false, center: a.center, places: rows })).status, 200);
+    const deck = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel').deck, by = n => deck.find(d => d.name === n);
+    assert.equal(by("Dunkin'").logo, "https://commons.wikimedia.org/wiki/Special:FilePath/Dunkin'_logo.svg?width=256");
+    assert.ok(!by("McDonald's").logo, 'no logo on Wikidata, no logo'); assert.equal(by('Corner Cafe').img, 'https://x.org/p.jpg'); assert.ok(!by('Corner Cafe').logo, 'a photo wins');
+    assert.ok(!deck.some(d => 'brand' in d), 'the brand id itself isn’t kept');
+    await him.post('/api/dw/eat-start', { kinds: ['sweet', 'fast'], radius: 2, openNow: false, center: a.center, places: rows });
+    assert.equal(calls, 1, 'remembered: Wikidata asked once');
+    globalThis.fetch = async (u, o) => String(u).includes('wikidata.org') ? Promise.reject(new Error('down')) : keep(u, o);
+    await S.rawDb.prepare("DELETE FROM site_settings WHERE key = 'dw:logos'").run();
+    assert.equal((await him.post('/api/dw/eat-start', { kinds: ['sweet', 'fast'], radius: 2, openNow: false, center: a.center, places: rows })).status, 200, 'still works without logos');
+  } finally { globalThis.fetch = keep; }
+});
+
+test('Date Night Draft: restaurant ideas get looked up once (address, facts, website, logo) and keep it when edited', async () => {
+  const keep = globalThis.fetch, asked = [];
+  globalThis.fetch = async (u, o) => { const url = String(u);
+    if (url.includes('nominatim') && url.includes('limit=1&bounded=1')) { const q = decodeURIComponent(url.split('&q=')[1]); asked.push(q);
+      return new Response(JSON.stringify(q === 'Olive Garden' ? [{ lat: '36.84', lon: '-76.13', address: { house_number: '4405', road: 'Virginia Beach Blvd', city: 'Virginia Beach' }, extratags: { cuisine: 'italian', takeaway: 'yes', website: 'https://www.olivegarden.com', 'brand:wikidata': 'Q3045312' } }] : []), { headers: { 'content-type': 'application/json' } }); }
+    if (url.includes('wikidata.org')) return new Response(JSON.stringify({ entities: { Q3045312: { claims: { P154: [{ mainsnak: { datavalue: { value: 'Olive Garden logo.svg' } } }] } } } }), { headers: { 'content-type': 'application/json' } });
+    return keep(u, o); };
+  try {
+    await him.post('/api/dw/bulk-ideas', { items: [{ title: 'Olive Garden', category: 'restaurant' }, { title: 'Nowhere Diner XYZ', category: 'restaurant' }] });
+    const ideas = (await him.get('/api/dw/data?kinds=dateidea')).json.dateidea, og = ideas.find(i => i.title === 'Olive Garden'), nd = ideas.find(i => i.title === 'Nowhere Diner XYZ');
+    const r = await him.post('/api/dw/idea-enrich', { ids: [og.id, nd.id] }); assert.equal(r.status, 200, r.text); assert.equal(r.json.done, 2);
+    const after = (await her.get('/api/dw/data?kinds=dateidea')).json.dateidea, og2 = after.find(i => i.id === og.id);
+    assert.equal(og2.place.addr, '4405 Virginia Beach Blvd, Virginia Beach'); assert.deepEqual(og2.place.facts, ['Takeout']); assert.equal(og2.place.cuisine, 'italian'); assert.match(og2.place.logo, /Olive_Garden_logo\.svg/);
+    assert.equal(after.find(i => i.id === nd.id).place.none, true, 'a miss is remembered');
+    asked.length = 0; await him.post('/api/dw/idea-enrich', { ids: [og.id, nd.id] }); assert.equal(asked.length, 0, 'not looked up again');
+    const e1 = await him.post('/api/dw/save', { kind: 'dateidea', item: { ...og2, notes: 'Breadsticks!' } }); assert.equal(e1.status, 200, e1.text);
+    assert.ok((await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === og.id).place, 'kept when the name stays');
+    const og3 = (await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === og.id);
+    await him.post('/api/dw/save', { kind: 'dateidea', item: { ...og3, title: 'Olive Garden Lynnhaven' } });
+    assert.ok(!(await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === og.id).place, 'looked up again after a rename');
+    assert.equal((await S.visitor(97).post('/api/dw/idea-enrich', { ids: [og.id] })).status, 401);
+  } finally { globalThis.fetch = keep; }
+});
