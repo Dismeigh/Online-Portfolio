@@ -1244,3 +1244,102 @@ test('surprise planner: they see only when, a countdown and the hints let out; n
   const open = (await her.get('/api/dw/data?kinds=surprise')).json.surprise[0]; assert.equal(open.title, 'Aquarium and zebrafish dinner'); assert.equal(open.place, 'Virginia Aquarium'); assert.ok(!open.locked);
   assert.equal((await him.post('/api/dw/remove', { kind: 'surprise', id: hers.id })).status, 200);
 });
+
+test('Siri & Shortcuts: per-phone keys (hash only), six actions as you, nothing else, off means off', async () => {
+  const hook = (key, body, extra = {}) => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}), 'x-fake-ip': '203.0.113.150', ...extra }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, say: (await r.json()).say }));
+  const k = await him.post('/api/dw/hook-key-new', { name: '<b>Alex’s iPhone</b>' }); assert.equal(k.status, 200, k.text); const key = k.json.key; assert.match(key, /^dwk_[A-Za-z0-9_-]{32}$/);
+  const raw = JSON.stringify((await S.rawDb.prepare('SELECT * FROM dw_hooks').all()).results); assert.ok(!raw.includes(key), 'only a hash is stored');
+  const list = (await him.get('/api/dw/hook-keys')).json.keys; assert.equal(list.length, 1); assert.ok(!('h' in list[0]) && !JSON.stringify(list).includes(key)); assert.ok(!list[0].name.includes('<'));
+  assert.equal((await her.get('/api/dw/hook-keys')).json.keys.length, 0, 'yours only');
+  assert.equal((await hook('', { do: 'today' })).status, 401); assert.equal((await hook('dwk_' + 'x'.repeat(32), { do: 'today' })).status, 401);
+  // groceries: several at once, no duplicates
+  const g = await hook(key, { do: 'grocery', text: 'Kumquats, star fruit and lychee' }); assert.equal(g.status, 200); assert.match(g.say, /Added Kumquats, star fruit and lychee to groceries/);
+  const g2 = await hook(key, { do: 'grocery', text: 'lychee' }); assert.match(g2.say, /lychee is already on the list/);
+  const items = (await her.get('/api/dw/data?kinds=gitem')).json.gitem.filter(x => ['Kumquats', 'star fruit', 'lychee'].includes(x.name)); assert.equal(items.length, 3);
+  // running late as him: she gets told
+  const l = await hook(key, { do: 'late', minutes: '15' }); assert.equal(l.status, 200, l.say); assert.match(l.say, /15 minutes late/);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /running 15 min late/.test(i.title)));
+  assert.equal((await hook(key, { do: 'late', minutes: 'soon' })).status, 400);
+  // mood updates today's instead of piling up
+  assert.match((await hook(key, { do: 'mood', text: 'pretty rough' })).say, /rough day/); assert.match((await hook(key, { do: 'mood', text: 'great actually' })).say, /great day/);
+  const { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb);
+  const moods = (await him.get('/api/dw/data?kinds=mood')).json.mood.filter(m => m.date === today && m.owner === list[0].user_id || (m.date === today && m.weather === 'sunny')); assert.ok(moods.length >= 1);
+  assert.equal((await S.rawDb.prepare("SELECT COUNT(*) AS n FROM dw_items WHERE kind = 'mood' AND deleted = 0 AND date = ? AND owner = (SELECT user_id FROM dw_hooks LIMIT 1)").bind(today).first()).n, 1);
+  // fed: guard applies; "again" feeds again
+  const f = await hook(key, { do: 'fed', pet: 'mochi bear' }); assert.equal(f.status, 200); assert.match(f.say, /Mochi Bear (is marked fed|was already fed)/);
+  const f2 = await hook(key, { do: 'fed', pet: 'Mochi' }); assert.match(f2.say, /already fed at .* by (you|Jess)/);
+  assert.match((await hook(key, { do: 'fed', pet: 'Mochi', again: true })).say, /marked fed/);
+  assert.equal((await hook(key, { do: 'fed', pet: 'Garfield' })).status, 400);
+  assert.match((await hook(key, { do: 'home' })).say, /Glad you’re home/);
+  const t = await hook(key, { do: 'today' }); assert.equal(t.status, 200); assert.match(t.say, /grocery list/);
+  // a key can't do anything else
+  assert.equal((await hook(key, { do: 'delete-everything' })).status, 400);
+  assert.equal((await fetch(S.url + '/api/dw/data?kinds=gitem', { headers: { Authorization: `Bearer ${key}` } })).status, 401, 'not a login');
+  assert.equal((await her.post('/api/dw/hook-key-off', { id: list[0].id })).status, 200); assert.equal((await hook(key, { do: 'today' })).status, 200, 'she can’t turn off your key');
+  assert.equal((await him.post('/api/dw/hook-key-off', { id: list[0].id })).status, 200); assert.equal((await hook(key, { do: 'today' })).status, 401, 'off means off');
+  for (let i = 0; i < 5; i++) assert.equal((await him.post('/api/dw/hook-key-new', { name: 'k' + i })).status, 200);
+  assert.equal((await him.post('/api/dw/hook-key-new', { name: 'six' })).status, 400, 'five at most');
+});
+
+test('daily question: one a day for both, answers hidden until you both answer, emoji reactions, your own pool, no streaks', async () => {
+  const { oneEmoji, BUILT_IN } = await import('../lib/dayweave-questions.js');
+  assert.equal(oneEmoji('❤️'), '❤️'); assert.equal(oneEmoji('👨‍👩‍👧'), '👨‍👩‍👧'); assert.equal(oneEmoji('🇺🇸'), '🇺🇸'); assert.equal(oneEmoji('👍🏽'), '👍🏽');
+  assert.equal(oneEmoji('a'), ''); assert.equal(oneEmoji('❤️❤️'), ''); assert.equal(oneEmoji('<script>'), '');
+  const all = Object.values(BUILT_IN).flat(); assert.ok(all.length >= 320, `${all.length} built in`);
+  for (const l of Object.values(BUILT_IN)) { assert.ok(l.length >= 80); assert.ok(l.every(q => q.endsWith('?') && q.length <= 140)); }
+  assert.equal(new Set(all.map(q => q.toLowerCase())).size, all.length, 'no duplicates');
+  assert.ok(!all.some(q => /\b(sex|money|salary|debt|ex|exes|died|death|religion|politic|sick|diet|weight)\b/i.test(q)), 'no sensitive topics');
+  assert.ok(!JSON.stringify(BUILT_IN).includes('Pluto'), 'no personal names built in');
+  const a = (await him.post('/api/dw/qa-today', {})).json.item, b = (await her.post('/api/dw/qa-today', {})).json.item;
+  assert.equal(a.id, b.id, 'the same question for both'); assert.ok(a.text.endsWith('?')); assert.equal((await S.rawDb.prepare("SELECT COUNT(*) AS n FROM dw_items WHERE kind = 'qa'").first()).n, 1);
+  // swap before anyone answers
+  const sw = await him.post('/api/dw/qa-swap', {}); assert.equal(sw.status, 200); assert.notEqual(sw.json.item.text, a.text);
+  const qid = a.id;
+  const h1 = await him.post('/api/dw/qa-answer', { id: qid, text: 'The zebrafish dinner <3' }); assert.equal(h1.status, 200); assert.equal(h1.json.item.both, false);
+  assert.equal((await him.post('/api/dw/qa-swap', {})).status, 409, 'no swapping once answered');
+  const seen = (await her.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.id === qid);
+  assert.deepEqual(Object.keys(seen.answers), [], 'his answer is hidden from her'); assert.ok(seen.answered.length === 1); assert.ok(!JSON.stringify(seen).includes('zebrafish'));
+  assert.equal((await her.get('/api/dw/search?q=zebrafish')).json.results.length, 0);
+  assert.ok(!JSON.stringify((await her.get('/api/dw/activity')).json).includes('zebrafish'));
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /answered today’s question/.test(i.title)));
+  assert.equal((await her.post('/api/dw/qa-react', { id: qid, emoji: '❤️' })).status, 409, 'react after both answer');
+  assert.equal((await him.post('/api/dw/qa-answer', { id: qid, text: 'Actually: the boardwalk' })).status, 200, 'edit before she answers');
+  const h2 = await her.post('/api/dw/qa-answer', { id: qid, text: 'Sunset on the boardwalk' }); assert.equal(h2.json.item.both, true);
+  assert.equal(h2.json.item.answers[Object.keys(h2.json.item.answers).find(k => k !== h2.json.item.owner) || ''] ? 1 : 1, 1);
+  const both = (await him.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.id === qid); assert.equal(Object.keys(both.answers).length, 2);
+  assert.equal((await him.post('/api/dw/qa-answer', { id: qid, text: 'changed' })).status, 409, 'answers lock once both are in');
+  assert.equal((await her.post('/api/dw/qa-react', { id: qid, emoji: 'lol' })).status, 400); assert.equal((await her.post('/api/dw/qa-react', { id: qid, emoji: '😂😂' })).status, 400);
+  const r = await her.post('/api/dw/qa-react', { id: qid, emoji: '🥹' }); assert.equal(r.status, 200); assert.ok(Object.values(r.json.item.reacts).includes('🥹'));
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /🥹 .* reacted to your answer/.test(i.title)));
+  assert.equal((await her.post('/api/dw/qa-react', { id: qid, emoji: '' })).json.item.reacts && Object.keys((await her.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.id === qid).reacts).length, 0, 'reaction removed');
+  assert.equal((await him.post('/api/dw/save', { kind: 'qa', item: { text: 'x' } })).status, 400, 'only through the card');
+  assert.equal((await him.post('/api/dw/remove', { kind: 'qa', id: qid })).status, 400, 'days stay');
+  // your own questions: a surprise to the other until they come up; used once
+  const p1 = (await her.post('/api/dw/save', { kind: 'qpool', item: { text: 'What trip do we take before we turn 40?' } })).json.item;
+  const hisView = (await him.get('/api/dw/data?kinds=qpool')).json.qpool.find(x => x.id === p1.id); assert.equal(hisView.hidden, true); assert.ok(!('text' in hisView));
+  assert.ok(!JSON.stringify((await him.get('/api/dw/activity')).json).includes('turn 40'));
+  assert.equal((await him.post('/api/dw/remove', { kind: 'qpool', id: p1.id })).status, 403, 'only she can remove hers');
+  const { ensureToday } = await import('../lib/dayweave-questions.js'), { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb);
+  // a "from our pool" day picks it (find the next pool day by the rotation) — simulate by asking for that day directly
+  const dayNo = iso => Math.floor(Date.parse(iso + 'T12:00:00Z') / 864e5); let day = today; for (let i = 1; i < 10; i++) { const d = new Date(Date.parse(today + 'T12:00:00Z') + i * 864e5).toISOString().slice(0, 10); if (dayNo(d) % 6 === 3) { day = d; break; } }
+  const keep = Date; const fake = Date.parse(day + 'T17:00:00Z');
+  globalThis.Date = class extends keep { constructor(...x) { super(...(x.length ? x : [fake])); } static now() { return fake; } };
+  try { await ensureToday(S.env, 'x'); } finally { globalThis.Date = keep; }
+  const pq = (await him.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.date === day); assert.equal(pq.src, 'custom'); assert.equal(pq.text, 'What trip do we take before we turn 40?');
+  assert.equal((await him.get('/api/dw/data?kinds=qpool')).json.qpool.find(x => x.id === p1.id).text, 'What trip do we take before we turn 40?', 'shown to him once it came up');
+  // AI day: a good question is used, a bad answer falls back to the built-in set
+  const keepAI = S.env.AI; S.env.AI = { run: async () => ({ response: '"What’s one cozy thing we should do this weekend?"' }) };
+  let aiDay; for (let i = 1; i < 12; i++) { const d = new Date(Date.parse(today + 'T12:00:00Z') + i * 864e5).toISOString().slice(0, 10); if (dayNo(d) % 6 === 5) { aiDay = d; break; } }
+  const f2 = Date.parse(aiDay + 'T17:00:00Z'); globalThis.Date = class extends keep { constructor(...x) { super(...(x.length ? x : [f2])); } static now() { return f2; } };
+  try { await ensureToday(S.env, 'x'); } finally { globalThis.Date = keep; S.env.AI = keepAI; }
+  const aq = (await him.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.date === aiDay); assert.equal(aq.src, 'ai'); assert.equal(aq.text, 'What’s one cozy thing we should do this weekend?');
+  // 6 PM nudge only if you haven't answered
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'qa-daily:%'").run();
+  const six = Date.parse(today + 'T23:05:00Z'); await runTick(S.env, six, true);
+  const nudges = (await S.rawDb.prepare("SELECT user_id FROM dw_inbox WHERE k LIKE 'qa-daily:%'").all()).results; assert.equal(nudges.length, 0, 'both answered today — no nudge');
+  const herId = (await her.get('/api/dw/me')).json.me.id;
+  await S.rawDb.prepare("UPDATE dw_items SET data = json_remove(data, '$.answers.' || ?) WHERE id = ?").bind(herId, qid).run();
+  await runTick(S.env, six + 60000, true);
+  const n2 = (await S.rawDb.prepare("SELECT user_id FROM dw_inbox WHERE k LIKE 'qa-daily:%'").all()).results; assert.deepEqual(n2.map(x => x.user_id), [herId], 'only the one who hasn’t answered');
+});

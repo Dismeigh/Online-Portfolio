@@ -81,7 +81,7 @@ function openSheet(html) {
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
-  $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
+  NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
   if (lockY !== null) { Object.assign(document.body.style, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockY); lockY = null; }
 }
 // swipe the bar down to close
@@ -249,7 +249,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -356,7 +356,7 @@ function viewHome() {
   ${quickRow()}
   ${sel === today ? surpriseCard() + eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
   ${nowCard()}
-  ${sel === today ? radarCard() : ''}
+  ${sel === today ? qaCard() + radarCard() : ''}
   ${sel === today ? dayOffCard() : ''}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
   <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
@@ -1919,8 +1919,8 @@ ACT.statusClear = async () => { const s = D.status.find(x => x.owner === ME.id);
 // ---------- search ----------
 const RECENT_KEY = 'dw-recent-searches';
 const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
-const KIND_NAME = { surprise: 'Surprise', shift: 'Work', event: 'Calendar', meal: 'Meals', recipe: 'Recipes', idea: 'Meal ideas', gitem: 'Groceries', task: 'Chores', routine: 'Routines', inv: 'Pantry', note: 'Notes', pet: 'Pets', vehicle: 'Garage', dateidea: 'Date ideas', memory: 'Memories', album: 'Albums', bucket: 'Bucket list', wish: 'Wishlist', countdown: 'Countdowns', travel: 'Trips' };
-const OPEN_BY = { surprise: 'surpriseOpen', shift: 'dayOpen', event: 'eventOpen', meal: 'dayOpen', recipe: 'recipeOpen', idea: 'openMeals', gitem: 'openGroceries', task: 'taskOpen', routine: 'routineOpen', inv: 'invOpen', note: 'noteOpen', pet: 'petOpen', vehicle: 'vehOpen', dateidea: 'ideaOpen', memory: 'memoryOpen', album: 'albumOpen', bucket: 'bucketEdit', wish: 'wishEdit', countdown: 'countdownEdit', travel: 'tripOpen' };
+const KIND_NAME = { qa: 'Daily question', qpool: 'Question pool', surprise: 'Surprise', shift: 'Work', event: 'Calendar', meal: 'Meals', recipe: 'Recipes', idea: 'Meal ideas', gitem: 'Groceries', task: 'Chores', routine: 'Routines', inv: 'Pantry', note: 'Notes', pet: 'Pets', vehicle: 'Garage', dateidea: 'Date ideas', memory: 'Memories', album: 'Albums', bucket: 'Bucket list', wish: 'Wishlist', countdown: 'Countdowns', travel: 'Trips' };
+const OPEN_BY = { qa: 'openQA', qpool: 'qaPool', surprise: 'surpriseOpen', shift: 'dayOpen', event: 'eventOpen', meal: 'dayOpen', recipe: 'recipeOpen', idea: 'openMeals', gitem: 'openGroceries', task: 'taskOpen', routine: 'routineOpen', inv: 'invOpen', note: 'noteOpen', pet: 'petOpen', vehicle: 'vehOpen', dateidea: 'ideaOpen', memory: 'memoryOpen', album: 'albumOpen', bucket: 'bucketEdit', wish: 'wishEdit', countdown: 'countdownEdit', travel: 'tripOpen' };
 let SR = { q: '', results: null, t: 0 };
 function searchSheet() {
   const groups = {}; for (const r of SR.results || []) (groups[r.kind] = groups[r.kind] || []).push(r);
@@ -3078,8 +3078,92 @@ ACT.surpriseSave = async (el, e) => {
 };
 ACT.surpriseDelete = async el => { if (!confirm('Cancel this surprise? It disappears for both of you.')) return; if (await remove('surprise', el.dataset.arg)) { closeSheet(); toast('Cancelled'); refresh(); } };
 
+
+// ---------- Siri & Shortcuts ----------
+const HOOKS = [
+  { do: 'grocery', name: 'Add to DayWeave', say: 'Hey Siri, add to DayWeave', ask: 'What should I add?', field: 'text', eg: '“milk, eggs and bread”' },
+  { do: 'late', name: 'Running late', say: 'Hey Siri, running late', ask: 'How many minutes late?', field: 'minutes', number: true, eg: '“15”' },
+  { do: 'fed', name: 'Fed the pets', say: 'Hey Siri, fed the pets', ask: 'Which pet? (or “all”)', field: 'pet', eg: '“Pluto” — with one pet you can skip asking' },
+  { do: 'mood', name: 'My day', say: 'Hey Siri, my day', ask: 'How’s your day?', field: 'text', eg: '“great”, “okay”, “rough” or “really rough”' },
+  { do: 'home', name: 'Made it home', say: 'Hey Siri, made it home' },
+  { do: 'today', name: 'What’s today', say: 'Hey Siri, what’s today', eg: 'Siri reads your shifts, plans, dinner, groceries and pets' },
+];
+let NEWKEY = null;
+async function siriSheet() {
+  let keys = []; try { keys = (await api('hook-keys')).keys; } catch {}
+  const url = `${location.origin}/api/dw/hook`, k = NEWKEY;
+  const step = (n, t) => `<li style="margin:0 0 8px">${t}</li>`;
+  const recipe = h => `<details class="glass card" style="padding:10px 14px"><summary style="font-weight:600;cursor:pointer">“${esc(h.say.replace('Hey Siri, ', ''))}”<span class="dim tiny" style="display:block;font-weight:400">${esc(h.eg || 'No questions asked')}</span></summary><ol class="small" style="padding-left:20px;margin:10px 0 0">
+    ${step(1, `Open the <b>Shortcuts</b> app → <b>+</b>. Name it <b>${esc(h.name)}</b> (that’s what you’ll say to Siri).`)}
+    ${h.ask ? step(2, `Add <b>Ask for Input</b>: ${h.number ? 'Number' : 'Text'}, prompt “${esc(h.ask)}”.`) : ''}
+    ${step(3, `Add <b>Get Contents of URL</b>. URL: <code style="word-break:break-all">${esc(url)}</code><br>Tap ▸ : Method <b>POST</b>.<br>Headers: <b>Authorization</b> = <code>Bearer ${k ? esc(k) : 'your-key'}</code><br>Request Body <b>JSON</b>: <b>do</b> (Text) = <code>${h.do}</code>${h.ask ? `, <b>${h.field}</b> (${h.number ? 'Number' : 'Text'}) = <b>Provided Input</b>` : ''}`)}
+    ${step(4, 'Add <b>Get Dictionary Value</b>: key <code>say</code>, then <b>Speak Text</b> (or Show Result).')}
+    ${step(5, `Try it: “${esc(h.say)}”.`)}</ol></details>`;
+  return `<h2>🎙️ Siri & Shortcuts</h2><p class="dim small" style="margin:-6px 2px 12px">Do quick things hands-free — in the car, cooking, or with a cat on your lap. Each shortcut acts as you and can only do the six things below.</p>
+  ${k ? `<div class="glass card" style="border-color:var(--accent)"><b>Your new key</b><p class="dim tiny" style="margin:4px 0 8px">Shown only now. Copy it into your shortcuts — if you lose it, just make a new one.</p><code id="siriKey" style="display:block;word-break:break-all;padding:10px;border-radius:10px;background:var(--surface2)">${esc(k)}</code><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" data-act="siriCopy" data-arg="key">Copy key</button><button type="button" class="btn ghost" data-act="siriCopy" data-arg="header">Copy header</button></div></div>` : ''}
+  <div class="glass card list" style="padding:2px 14px">${keys.map(x => `<div class="li" style="gap:10px"><span class="grow"><b>${esc(x.name)}</b><span class="dim tiny" style="display:block">Made ${esc(new Date(x.created).toLocaleDateString())} · ${x.used ? `last used ${esc(new Date(x.used).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}` : 'not used yet'}</span></span><button type="button" class="tag" data-act="siriOff" data-arg="${esc(x.id)}">Turn off</button></div>`).join('') || '<p class="dim small" style="margin:10px 0">No keys yet.</p>'}</div>
+  ${keys.length < 5 ? `<form data-act="siriNew" class="row" style="gap:8px;margin-bottom:16px"><input id="siriN" maxlength="30" class="grow" placeholder="e.g. My iPhone" aria-label="Name for this key"><button class="btn" style="width:auto;padding:12px 16px">Make a key</button></form>` : ''}
+  <h3 style="font-size:17px;margin:4px 0 8px">Set up each shortcut</h3>${HOOKS.map(recipe).join('')}
+  <p class="dim tiny" style="margin-top:12px">Keys are stored only scrambled, work only for these six things, and stop the moment you turn them off. Siri’s answers come from DayWeave; no one else sees them.</p>`;
+}
+ACT.openSiri = async () => { SHEET_LIVE = null; openSheet('<h2>🎙️ Siri & Shortcuts</h2><p class="dim">Loading…</p>'); openSheet(await siriSheet()); };
+ACT.siriNew = async (el, e) => { e.preventDefault(); try { const r = await api('hook-key-new', { name: $('#siriN').value }); NEWKEY = r.key; openSheet(await siriSheet()); toast('Key made — copy it now'); } catch (x) { toast(x.message); } };
+ACT.siriOff = async el => { if (!confirm('Turn off this key? Shortcuts using it stop working.')) return; try { await api('hook-key-off', { id: el.dataset.arg }); NEWKEY = null; openSheet(await siriSheet()); toast('Turned off'); } catch (x) { toast(x.message); } };
+ACT.siriCopy = async el => { const t = el.dataset.arg === 'header' ? `Bearer ${NEWKEY}` : NEWKEY; try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Couldn’t copy — press and hold the key to copy it'); } };
+
+
+// ---------- Daily question ----------
+const QSTYLE = { sweet: '💗 Sweet', deep: '🌙 Deeper', pick: '⚖️ This or that', fun: '🎈 Just for fun', ai: '✨ Made for today', custom: '📝 From our pool' };
+let QA_ASKED = '';
+const qaToday = () => D.qa.find(q => q.date === todayIso());
+async function ensureQA() { if (!PARTNER || QA_ASKED === todayIso()) return; QA_ASKED = todayIso(); try { const r = await api('qa-today', {}); upsert('qa', r.item); saveSnap(); refresh(); } catch { QA_ASKED = ''; } }
+function qaAnswerBox(q, mine) {
+  const other = PARTNER ? PARTNER.name : 'They', theirs = q.both ? q.answers[PARTNER.id] : null, react = id => (q.reacts || {})[id];
+  if (q.both) return `<div style="display:grid;gap:8px;margin-top:10px">
+    <div class="glass" style="padding:10px 12px;border-radius:14px"><span class="dim tiny">You</span><p style="margin:2px 0 0;white-space:pre-wrap">${esc(mine.text)}</p>${react(PARTNER.id) ? `<span class="tiny" style="display:block;margin-top:4px">${esc(other)} reacted ${esc(react(PARTNER.id))}</span>` : ''}</div>
+    <div class="glass" style="padding:10px 12px;border-radius:14px;border-color:color-mix(in srgb,var(--accent) 45%,var(--line))"><span class="dim tiny">${esc(other)}</span><p style="margin:2px 0 0;white-space:pre-wrap">${esc(theirs.text)}</p><div class="row" style="gap:8px;margin-top:6px"><button type="button" class="tag" data-act="qaReactOpen" data-arg="${esc(q.id)}" aria-label="${react(ME.id) ? `Your reaction: ${esc(react(ME.id))}. Change it` : `React to ${esc(other)}’s answer`}">${react(ME.id) ? `${esc(react(ME.id))} Change` : '😊 React'}</button></div></div></div>`;
+  if (mine) return `<div class="glass" style="padding:10px 12px;border-radius:14px;margin-top:10px"><span class="dim tiny">Your answer</span><p style="margin:2px 0 0;white-space:pre-wrap">${esc(mine.text)}</p></div><p class="dim small" style="margin:8px 2px 0">${q.answered.includes(PARTNER.id) ? '' : `Waiting for ${esc(other)} — you’ll both see the answers once they answer.`}</p><button type="button" class="tag" style="margin-top:6px" data-act="qaEdit" data-arg="${esc(q.id)}">Edit my answer</button>`;
+  return `<form data-act="qaSend" data-arg="${esc(q.id)}" style="margin-top:10px">${ta('qaT' + q.id, '', 2).replace('<textarea', `<textarea aria-label="Your answer" maxlength="500" placeholder="Your answer…"`)}<button class="btn" style="margin-top:8px">Answer</button></form><p class="dim tiny" style="margin:6px 2px 0">${q.answered.includes(PARTNER.id) ? `${esc(other)} answered — answer to see theirs.` : `Hidden from ${esc(other)} until you’ve both answered.`}</p>`;
+}
+function qaCard() {
+  if (!PARTNER) return '';
+  const q = qaToday(); if (!q) { ensureQA(); return ''; }
+  const mine = (q.answers || {})[ME.id];
+  return `<section class="glass card" aria-labelledby="hQA"><div class="spread"><h3 id="hQA" style="margin:0">💬 Today’s question</h3><span class="dim tiny">${esc(QSTYLE[q.style] || '')}</span></div>
+    <p style="margin:10px 0 0;font-size:19px;font-weight:700;line-height:1.3">${esc(q.text)}</p>${q.src === 'custom' && q.addedBy ? `<p class="dim tiny" style="margin:4px 0 0">Added by ${esc(nameOf(q.addedBy) || 'you two')}</p>` : ''}
+    ${qaAnswerBox(q, mine)}
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${!q.answered.length && (q.swaps || 0) < 3 ? '<button type="button" class="tag" data-act="qaSwap">🔀 Different question</button>' : ''}<button type="button" class="tag" data-act="openQA">Things we said</button><button type="button" class="tag" data-act="qaPool">+ Add a question</button></div></section>`;
+}
+ACT.qaSend = async (el, e) => { e.preventDefault(); const t = $('#qaT' + el.dataset.arg).value.trim(); if (!t) return toast('Write your answer'); try { const r = await api('qa-answer', { id: el.dataset.arg, text: t }); upsert('qa', r.item); saveSnap(); toast(r.item.both ? 'Both answers are in 💬' : 'Answered — hidden until you’ve both answered'); if (SHEET_LIVE) SHEET_LIVE(); else refresh(); } catch (x) { toast(x.message); } };
+ACT.qaEdit = el => { const q = D.qa.find(x => x.id === el.dataset.arg), mine = q.answers[ME.id]; SHEET_LIVE = null; openSheet(`<h2>Edit my answer</h2><p class="small" style="font-weight:700">${esc(q.text)}</p><form data-act="qaSend" data-arg="${esc(q.id)}">${ta('qaT' + q.id, mine.text, 4).replace('<textarea', '<textarea aria-label="Your answer" maxlength="500"')}<button class="btn" style="margin-top:8px">Save</button></form>`); };
+ACT.qaSwap = async () => { try { const r = await api('qa-swap', {}); upsert('qa', r.item); saveSnap(); refresh(); } catch (x) { toast(x.message); } };
+ACT.qaReactOpen = el => { const q = D.qa.find(x => x.id === el.dataset.arg), cur = (q.reacts || {})[ME.id] || ''; SHEET_LIVE = null;
+  openSheet(`<h2>React to ${esc(PARTNER.name)}’s answer</h2><p class="dim small" style="margin:-6px 2px 12px">Tap the box, switch to your emoji keyboard (🌐 or 😀) and pick one.</p>
+  <form data-act="qaReact" data-arg="${esc(q.id)}"><input id="qaE" value="${esc(cur)}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your emoji reaction" style="font-size:44px;text-align:center;height:76px"><button class="btn" style="margin-top:10px">React</button></form>${cur ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="qaUnreact" data-arg="${esc(q.id)}">Remove my reaction</button>` : ''}`);
+  setTimeout(() => { const i = $('#qaE'); if (i) { i.focus(); i.select(); } }, 150); };
+const firstEmoji = s => { const g = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(String(s).trim())].map(x => x.segment).filter(x => /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(x)); return g.at(-1) || ''; };
+ACT.qaReact = async (el, e) => { e.preventDefault(); const em = firstEmoji($('#qaE').value); if (!em) return toast('Pick an emoji from your keyboard'); try { const r = await api('qa-react', { id: el.dataset.arg, emoji: em }); upsert('qa', r.item); saveSnap(); closeSheet(); refresh(); toast(`Reacted ${em}`); } catch (x) { toast(x.message); } };
+ACT.qaUnreact = async el => { try { const r = await api('qa-react', { id: el.dataset.arg, emoji: '' }); upsert('qa', r.item); saveSnap(); closeSheet(); refresh(); } catch (x) { toast(x.message); } };
+function qaBook() {
+  const days = D.qa.slice().sort((a, b) => b.date.localeCompare(a.date)), open = days.filter(q => !(q.answers || {})[ME.id] && q.date !== todayIso()).slice(0, 5);
+  const said = days.filter(q => q.both);
+  return `<h2>💬 Things we said</h2><p class="dim small" style="margin:-6px 2px 12px">Every question you’ve both answered. No streaks — skipped days can be answered any time.</p>
+  ${open.length ? `<h3 style="font-size:16px;margin:4px 2px 8px">Still open for you</h3>${open.map(q => `<div class="glass card"><span class="dim tiny">${esc(fmtDate(q.date, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(QSTYLE[q.style] || '')}</span><p style="margin:4px 0 0;font-weight:700">${esc(q.text)}</p>${qaAnswerBox(q, null)}</div>`).join('')}` : ''}
+  ${said.map(q => `<div class="glass card"><span class="dim tiny">${esc(fmtDate(q.date, { weekday: 'short', month: 'short', day: 'numeric' }))} · ${esc(QSTYLE[q.style] || '')}</span><p style="margin:4px 0 0;font-weight:700">${esc(q.text)}</p>${qaAnswerBox(q, q.answers[ME.id])}</div>`).join('') || '<div class="glass card dim small">Your answers will collect here.</div>'}`;
+}
+ACT.openQA = async () => { SHEET_LIVE = null; await loadData(['qa']).catch(() => {}); live(() => openSheet(qaBook())); };
+function qaPoolSheet() {
+  const l = D.qpool.slice().sort((a, b) => (!!a.used - !!b.used) || (b.added || 0) - (a.added || 0));
+  return `<h2>📝 Our question pool</h2><p class="dim small" style="margin:-6px 2px 12px">Add questions you want to ask each other. They come up on “From our pool” days, mixed in with the built-in and made-for-today ones. Each of you only sees your own until it comes up — so they stay a surprise.</p>
+  <form data-act="qaPoolAdd" style="margin-bottom:12px">${ta('qpT', '', 2).replace('<textarea', '<textarea aria-label="Your question" maxlength="160" placeholder="e.g. What’s a trip you want us to take before we’re 40?"')}<button class="btn" style="margin-top:8px">Add to the pool</button></form>
+  <div class="glass card list" style="padding:2px 14px">${l.map(p => `<div class="li" style="gap:10px"><span class="grow"><span style="${p.used ? 'opacity:.6' : ''}">${p.hidden ? '🔒 A question from ' + esc(nameOf(p.owner)) : esc(p.text)}</span><span class="dim tiny" style="display:block">${esc(p.owner === ME.id ? 'You' : nameOf(p.owner))}${p.used ? ` · asked ${esc(fmtDate(p.used))}` : ' · waiting its turn'}</span></span>${p.used || p.owner !== ME.id ? '' : `<button type="button" class="tag" data-act="qaPoolDel" data-arg="${esc(p.id)}" aria-label="Remove this question">Remove</button>`}</div>`).join('') || '<p class="dim small" style="margin:10px 0">No questions of your own yet.</p>'}</div>`;
+}
+ACT.qaPool = async () => { SHEET_LIVE = null; await loadData(['qpool']).catch(() => {}); live(() => openSheet(qaPoolSheet())); };
+ACT.qaPoolAdd = async (el, e) => { e.preventDefault(); const t = $('#qpT').value.trim(); if (!t) return toast('Write the question'); if (await save('qpool', { text: t })) { toast('Added to the pool'); openSheet(qaPoolSheet()); } };
+ACT.qaPoolDel = async el => { if (await remove('qpool', el.dataset.arg)) openSheet(qaPoolSheet()); };
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['planNew', '', 'heart', 'Loose plan (no set time)'], ['surpriseNew', '', 'gift', 'Plan a surprise 🎁'], ['openRadar', '', 'calendar', 'Time together (next 2 weeks)'], ['openActivities', '', 'sparkles', 'Activities'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['planNew', '', 'heart', 'Loose plan (no set time)'], ['surpriseNew', '', 'gift', 'Plan a surprise 🎁'], ['openQA', '', 'heart', 'Daily question: things we said'], ['qaPool', '', 'note', 'Add a question to our pool'], ['openRadar', '', 'calendar', 'Time together (next 2 weeks)'], ['openActivities', '', 'sparkles', 'Activities'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------
@@ -3089,7 +3173,7 @@ function viewUs() {
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeave”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -3115,7 +3199,7 @@ const SHEETS = {
     <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
     <p class="dim small">Notifications (coming later) only work from the Home Screen app on iPhone.</p>`,
 };
-ACT.sheet = el => { const x = { notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity', export: 'openExport' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
+ACT.sheet = el => { const x = { siri: 'openSiri', notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity', export: 'openExport' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
 ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };
 ACT.pfColorPick = el => { ME._c = el.value.toUpperCase(); setColorUI(ME._c); };
 ACT.pfColorHex = el => { if (/^#[0-9a-f]{6}$/i.test(el.value)) { ME._c = el.value.toUpperCase(); setColorUI(ME._c); } };
