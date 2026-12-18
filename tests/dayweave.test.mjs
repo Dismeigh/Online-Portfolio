@@ -1162,3 +1162,85 @@ test('Find places nearby + Free / Paid: phone results checked, free from OpenStr
   assert.equal((await him.post('/api/dw/spots-area', { kinds: ['parks'] })).json.center.lat, c.lat);
   assert.equal((await S.visitor(130).post('/api/dw/spots-area', { kinds: ['parks'] })).status, 401);
 });
+
+test('pet hub: profile, "Fed already?" for both of you, undo, and feeds only through Fed', async () => {
+  const { feedSlot } = await import('../lib/dayweave-pets.js');
+  assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 6 * 60), { key: '2026-12-18@07:00', time: '07:00' }, '2 hours early counts');
+  assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 3 * 60), { key: '2026-12-17@18:00', time: '18:00' }, 'overnight is last night’s dinner');
+  assert.deepEqual(feedSlot(['18:00', '07:00'], '2026-12-18', 20 * 60), { key: '2026-12-18@18:00', time: '18:00' });
+  assert.equal(feedSlot([], '2026-12-18', 600), null);
+  const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url)), ph = await upload(himCookie, '203.0.113.31', webp, webp); assert.equal(ph.status, 200, JSON.stringify(ph.json));
+  const mochi = (await him.post('/api/dw/save', { kind: 'pet', item: { name: 'Mochi', species: 'Dog', photo: ph.json.item.id, looks: 'Tan <b>with</b> a white chest', food: 'Kibble, one scoop', feedTimes: ['18:00', '07:00', 'bad', '07:00'], chipped: true, vetName: 'Owl Creek', vetPhone: '757-555-0199', fed: [{ at: Date.now(), by: 'x' }] } })).json.item;
+  assert.deepEqual(mochi.feedTimes, ['07:00', '18:00']); assert.equal(mochi.chipped, true); assert.deepEqual(mochi.fed, [], 'feeds can’t be written by a save');
+  const f1 = await him.post('/api/dw/pet-fed', { id: mochi.id }); assert.equal(f1.status, 200, f1.text); assert.equal(f1.json.item.fed.length, 1);
+  const f2 = await her.post('/api/dw/pet-fed', { id: mochi.id }); assert.equal(f2.status, 409, 'already fed for this meal'); assert.equal(f2.json.already.by, f1.json.item.fed[0].by);
+  assert.equal((await her.post('/api/dw/pet-fed', { id: mochi.id, force: true })).status, 200, 'feed again when you say so');
+  const both = (await him.get('/api/dw/data?kinds=pet')).json.pet.find(p => p.id === mochi.id); assert.equal(both.fed.length, 2);
+  assert.equal((await her.post('/api/dw/pet-unfed', { id: mochi.id, at: both.fed[0].at })).status, 400, 'only your own feed');
+  assert.equal((await her.post('/api/dw/pet-unfed', { id: mochi.id, at: both.fed[1].at })).status, 200);
+  // keeping the profile when edited
+  const cur = (await him.get('/api/dw/data?kinds=pet')).json.pet.find(p => p.id === mochi.id);
+  const ed2 = await her.post('/api/dw/save', { kind: 'pet', item: { ...cur, name: 'Mochi Bear' } }); assert.equal(ed2.status, 200, ed2.text); assert.equal(ed2.json.item.fed.length, 1, 'an edit keeps the feeds'); assert.equal(ed2.json.item.vetPhone, '757-555-0199');
+  assert.equal((await S.visitor(140).post('/api/dw/pet-fed', { id: mochi.id })).status, 401);
+});
+
+test('pet sitter upgrades: pet profiles and photo, Fed already? (with you), daily check-in', async () => {
+  const { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb), plus = n => new Date(Date.parse(today + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const pets = (await him.get('/api/dw/data?kinds=pet')).json.pet, mochi = pets.find(p => p.name === 'Mochi Bear'), other = pets.find(p => p.id !== mochi.id && !p.photo);
+  for (const l of (await him.get('/api/dw/data?kinds=sitter')).json.sitter) await him.post('/api/dw/sitter-link', { off: true, id: l.id });
+  const link = await him.post('/api/dw/sitter-link', { pets: [mochi.id], from: today, to: plus(2), note: 'Back Sunday' }); assert.equal(link.status, 200, link.text);
+  const t = link.json.url.split('#')[1], sit = S.visitor(141);
+  const v = (await sit.post('/api/dw/sitter-view', { t })).json, p = v.pets[0];
+  assert.equal(p.looks, mochi.looks); assert.equal(p.food, 'Kibble, one scoop'); assert.equal(p.vetPhone, '757-555-0199'); assert.equal(p.photo, true); assert.equal(p.meals.length, 2); assert.equal(v.checkin, null);
+  assert.ok(!JSON.stringify(v).includes(mochi.photo), 'no photo ids'); assert.ok(!('chipped' in p), 'only what a sitter needs');
+  const img = await fetch(S.url + '/api/dw/sitter-pet-photo', { method: 'POST', headers: { Origin: S.url, 'Content-Type': 'application/json', 'x-fake-ip': '203.0.113.141' }, body: JSON.stringify({ t, pet: mochi.id }) });
+  assert.equal(img.status, 200); assert.match(img.headers.get('content-type'), /^image\//);
+  if (other) assert.equal((await sit.post('/api/dw/sitter-pet-photo', { t, pet: other.id })).status, 404, 'only pets on the link');
+  assert.equal((await sit.post('/api/dw/sitter-pet-photo', { t: 'x'.repeat(32), pet: mochi.id })).status, 404);
+  // Fed already? the sitter sees you fed them; feeding anyway needs a yes
+  const now = new Date(), min = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hour12: false }).format(now)) % 24 * 60;
+  const ft = [`${String(Math.floor(min / 60)).padStart(2, '0')}:00`];
+  const cur = (await him.get('/api/dw/data?kinds=pet')).json.pet.find(x => x.id === mochi.id);
+  await him.post('/api/dw/save', { kind: 'pet', item: { ...cur, feedTimes: ft } });
+  assert.equal((await him.post('/api/dw/pet-fed', { id: mochi.id, force: true })).status, 200);
+  const dup = await sit.post('/api/dw/sitter-fed', { t, name: 'Jess', pet: mochi.id }); assert.equal(dup.status, 409); assert.match(dup.json.already.who, /Him/);
+  const again = await sit.post('/api/dw/sitter-fed', { t, name: 'Jess', pet: mochi.id, force: true }); assert.equal(again.status, 200, again.text);
+  assert.equal(again.json.pets[0].meals[0].fed.who, 'Jess');
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /Jess fed Mochi/.test(i.title)));
+  const mem = (await him.get('/api/dw/data?kinds=pet')).json.pet.find(x => x.id === mochi.id); assert.equal(mem.fed.at(-1).sitter, 'Jess', 'you see the sitter fed them');
+  if (other) assert.equal((await sit.post('/api/dw/sitter-fed', { t, name: 'Jess', pet: other.id })).status, 404);
+  // check-in: one a day, an update replaces it, both of you hear
+  const c1 = await sit.post('/api/dw/sitter-checkin', { t, name: 'Jess', note: 'Ate well <3' }); assert.equal(c1.status, 200); assert.equal(c1.json.checkin.note, 'Ate well 3');
+  assert.ok(!c1.json.checkin.note.includes('<'));
+  const c2 = await sit.post('/api/dw/sitter-checkin', { t, name: 'Jess', note: 'Long walk too' }); assert.equal(c2.json.checkin.note, 'Long walk too');
+  const sl = (await him.get('/api/dw/data?kinds=sitter')).json.sitter.find(x => x.id === link.json.id); assert.equal(sl.checkins.length, 1); assert.ok(sl.log.some(l => /checked in/.test(l.what)));
+  const inbox = (await him.get('/api/dw/inbox')).json.items; assert.ok(inbox.some(i => /Jess: all good today$/.test(i.title))); assert.ok(inbox.some(i => /all good today \(update\)/.test(i.title)));
+  assert.equal((await sit.post('/api/dw/sitter-checkin', { t, note: 'x' })).status, 400, 'needs a name');
+  await him.post('/api/dw/sitter-link', { off: true, id: link.json.id });
+  assert.equal((await sit.post('/api/dw/sitter-checkin', { t, name: 'Jess' })).status, 404, 'ends with the link');
+});
+
+test('surprise planner: they see only when, a countdown and the hints let out; nothing else leaks until the reveal', async () => {
+  const now = Date.now(), start = now + 3 * 864e5, reveal = start - 3600000;
+  const iso = new Date(start).toISOString().slice(0, 10);
+  const s = await him.post('/api/dw/save', { kind: 'surprise', item: { title: 'Aquarium and zebrafish dinner', date: iso, time: '19:00', startAt: start, revealAt: reveal, place: 'Virginia Aquarium', details: 'Tickets in my email', hints: [{ text: 'Wear comfy shoes', at: now - 1000 }, { text: 'Bring a jacket', at: now + 864e5 }, { text: 'Too late', at: start }] } });
+  assert.equal(s.status, 200, s.text); assert.equal(s.json.item.hints.length, 2, 'hints after the reveal are dropped');
+  assert.equal((await him.post('/api/dw/save', { kind: 'surprise', item: { title: 'x', date: iso, time: '19:00', startAt: start, revealAt: start + 1 } })).status, 400, 'reveal before it starts');
+  const hers = (await her.get('/api/dw/data?kinds=surprise')).json.surprise[0];
+  assert.equal(hers.locked, true); assert.equal(hers.date, iso); assert.equal(hers.hintsLeft, 1); assert.deepEqual(hers.hints.map(h => h.text), ['Wear comfy shoes']);
+  const raw = JSON.stringify(hers); for (const w of ['Aquarium', 'zebrafish', 'Tickets', 'Bring a jacket']) assert.ok(!raw.includes(w), `${w} stays hidden`);
+  assert.equal((await her.get('/api/dw/search?q=zebrafish')).json.results.length, 0);
+  assert.ok(!JSON.stringify((await her.get('/api/dw/activity')).json).includes('zebrafish') && !JSON.stringify((await him.get('/api/dw/activity')).json).includes('zebrafish'), 'no history');
+  const note = (await her.get('/api/dw/inbox')).json.items.find(i => /planning a surprise/.test(i.title)); assert.ok(note); assert.ok(!/Aquarium|zebrafish/.test(note.title + note.body));
+  assert.equal((await her.post('/api/dw/save', { kind: 'surprise', item: { ...hers, title: 'peek' } })).status, 403);
+  assert.equal((await her.post('/api/dw/remove', { kind: 'surprise', id: hers.id })).status, 403);
+  // the next hint and the reveal arrive by notification on time
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await runTick(S.env, now + 864e5 + 60000, true);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /new hint/.test(i.title) && i.body === 'Bring a jacket'));
+  await runTick(S.env, reveal + 60000, true);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /Surprise! Aquarium and zebrafish dinner/.test(i.title)));
+  await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.revealAt', ?) WHERE id = ?").bind(Date.now() - 1000, hers.id).run();
+  const open = (await her.get('/api/dw/data?kinds=surprise')).json.surprise[0]; assert.equal(open.title, 'Aquarium and zebrafish dinner'); assert.equal(open.place, 'Virginia Aquarium'); assert.ok(!open.locked);
+  assert.equal((await him.post('/api/dw/remove', { kind: 'surprise', id: hers.id })).status, 200);
+});
