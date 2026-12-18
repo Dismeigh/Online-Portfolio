@@ -89,3 +89,8 @@ Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Ho
 - Phone notifications: a proper white badge icon for Android's status bar (the full-color icon showed as a white square), setup steps on Add to Home Screen, how to unblock on each kind of phone, and an Android battery tip.
 - Notifications (bell): swipe a notification left or right to clear it, or Clear all. Snoozed ones aren't cleared by Clear all.
 - Siri & Shortcuts now opens with “Everything you can say”: all nine things the DayWeave shortcut does, what each one does, and example phrases (using your pets’ names). The list comes from the server, and a test checks that every example phrase really does that action. Fixed: a phrase starting with “okay” (like “okay day”) was mistaken for “OK Siri” and lost a word.
+- Cook-along (Recipe → 👩‍🍳 Cook along): full screen, one big step at a time with large Back / Next buttons, the ingredient checklist first, timers found in each step (“simmer 20–25 minutes” → ⏱ Start 20 min; up to 4 at once, with a beep, vibration on Android and a notification when done), the screen kept on while you cook, Read steps aloud, and Hands-free on phones whose browser can listen (say “next”, “back”, “repeat”, “timer”, “ingredients”). Timers run while the cook-along screen is open.
+- Siri: “tell her I'm proud of her” arrives on her phone as “💌 Alex: ‘I'm proud of you’” (said about them, read to them as “you”); “send her a hug / a kiss / some love” sends a pulse she can send back. Same limits as pulses.
+
+## Saved for later
+- Kitchen display mode: an old phone or tablet as an always-on screen (today's shifts, dinner, pets fed with a big Fed button, groceries, surprise countdown, photo slideshow; dims at night).

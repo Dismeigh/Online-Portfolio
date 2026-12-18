@@ -1431,3 +1431,24 @@ test('Siri & Shortcuts list: every example shown on the screen really does what 
   assert.equal(understand('okay day', []).do, 'mood', '“okay” at the start isn’t “OK Siri”');
   assert.deepEqual((await him.get('/api/dw/hook-keys')).json.can.map(c => c.do), CAN.map(c => c.do));
 });
+
+test('“tell her…” and “send a hug” by voice: a love note written to them, rate-limited like pulses', async () => {
+  const { understand, toYou } = await import('../lib/dayweave-hooks.js');
+  assert.equal(understand("tell her I'm proud of her", [], 'Sam').text, "I'm proud of you");
+  assert.equal(understand('tell Sam she looks beautiful today', [], 'Sam').text, 'you look beautiful today');
+  assert.equal(understand("tell her to call me when she's free", [], 'Sam').text, "call me when you're free");
+  assert.equal(understand('send him a kiss', []).what, 'kiss'); assert.equal(understand('send a big hug to her', []).what, 'hug');
+  assert.equal(toYou('her cat is cute'), 'your cat is cute');
+  for (const k of (await him.get('/api/dw/hook-keys')).json.keys) await him.post('/api/dw/hook-key-off', { id: k.id });
+  const key = (await him.post('/api/dw/hook-key-new', { name: 'love' })).json.key, herName = (await her.get('/api/dw/me')).json.me.name;
+  const hook = body => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, say: (await r.json()).say }));
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE cat = 'pulse'").run();
+  const t = await hook({ do: 'say', text: "tell her I'm proud of her" }); assert.equal(t.status, 200, t.say); assert.match(t.say, /Sent to .*: “I'm proud of you”/);
+  const box = (await her.get('/api/dw/inbox')).json.items.find(i => i.cat === 'pulse'); assert.match(box.title, /💌 .*: “I'm proud of you”/);
+  assert.equal((await hook({ do: 'say', text: 'send her a hug' })).status, 429, 'give it a moment, like pulses');
+  await S.rawDb.prepare("UPDATE dw_inbox SET at = at - 60000 WHERE cat = 'pulse'").run();
+  assert.match((await hook({ do: 'say', text: 'send her a hug' })).say, /Sent .* a hug/);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /🤗 .* sent you a hug/.test(i.title)));
+  assert.equal((await him.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse' && /proud/.test(i.title)).length, 0, 'only to her');
+  assert.ok(herName);
+});
