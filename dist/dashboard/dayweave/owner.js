@@ -1,4 +1,4 @@
-// Dashboard page for DayWeave members (/api/admin/dayweave). Invites and resets need re-verification (lib/admin.js).
+// Dashboard page for DayWeaver members (/api/admin/dayweave). Invites and resets need re-verification (lib/admin.js).
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,7 @@ async function load() {
   const d = await r.json();
   $('#members').innerHTML = d.members.length ? d.members.map(m => `<div class="li"><span class="grow"><span style="display:block;font-weight:600">${esc(m.name)}</span><span class="dim tiny">${esc(m.email)} · joined ${esc(new Date(m.created).toLocaleDateString())}</span></span><button type="button" class="tag" data-reset="${esc(m.id)}" data-name="${esc(m.name)}">Reset link</button></div>`).join('') : '<div class="li dim small">No one yet. Make an invite link for yourself first, then one for her.</div>';
   $('#invite').disabled = d.members.length >= d.max;
-  $('#invite').textContent = d.members.length >= d.max ? 'DayWeave is full (2 of 2)' : `Make an invite link (${d.members.length} of ${d.max} joined)`;
+  $('#invite').textContent = d.members.length >= d.max ? 'DayWeaver is full (2 of 2)' : `Make an invite link (${d.members.length} of ${d.max} joined)`;
   const u = d.usage; if (u) { const mb = b => b == null ? 'unknown' : b < 1e6 ? `${(b / 1e3).toFixed(0)} KB` : `${(b / 1e6).toFixed(1)} MB`, pct = (b, m) => b == null ? '' : ` (${(b / m * 100).toFixed(b / m < 0.01 ? 2 : 1)}% of the free ${m / 1e9} GB)`;
     $('#usage').innerHTML = `<p style="margin:4px 0">Database: ${mb(u.dbBytes)}${pct(u.dbBytes, u.limits.d1)} — whole site</p><p style="margin:4px 0">Photos: ${u.photos} · ${mb(u.photoBytes)}${pct(u.photoBytes, u.limits.r2)}</p><p style="margin:4px 0">Screenshot reads today: ${u.reads} of ${u.readsMax}</p><p style="margin:4px 0">Phones with notifications: ${u.devices} · notifications kept: ${u.inbox} · history entries: ${u.activity}</p><p style="margin:4px 0">Records: ${u.kinds.map(k => `${esc(k.kind)} ${k.n}`).join(' · ') || 'none yet'}</p>`; }
   $('#pending').textContent = d.pending.length ? `${d.pending.length} unused link${d.pending.length > 1 ? 's' : ''} still open.` : 'No unused links.';
@@ -45,7 +45,7 @@ $('#cancel').addEventListener('click', async () => { if (await act({ action: 'ca
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#link').value); $('#copy').textContent = 'Copied'; } catch { $('#link').select(); } });
 $('#members').addEventListener('click', async e => {
   const b = e.target.closest('[data-reset]'); if (!b) return;
-  if (!confirm(`Make a one-time reset link for ${b.dataset.name}? Using it signs them out everywhere, and DayWeave tells them a reset happened.`)) return;
+  if (!confirm(`Make a one-time reset link for ${b.dataset.name}? Using it signs them out everywhere, and DayWeaver tells them a reset happened.`)) return;
   const d = await act({ action: 'reset', user: b.dataset.reset }); if (d) showLink(d, `reset link for ${b.dataset.name}`);
 });
 load();

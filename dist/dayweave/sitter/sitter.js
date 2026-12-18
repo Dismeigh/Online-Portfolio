@@ -1,4 +1,4 @@
-// DayWeave pet sitter page: one link, no account. Shows only the pets it was made for, the owners' notes, the vet and
+// DayWeaver pet sitter page: one link, no account. Shows only the pets it was made for, the owners' notes, the vet and
 // how to reach them, and today's care tasks to tick off. Photos are shrunk and stripped of location data on this phone
 // before they're sent, and go straight to the owners.
 (() => {
@@ -34,7 +34,7 @@
       ${checkinCard()}
       <section class="glass card"><h2 style="font-size:17px;margin:0 0 8px">📸 Send a photo</h2>${V.pets.length > 1 ? `<select id="phP" aria-label="Which pet" style="margin-bottom:8px">${V.pets.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>` : ''}<label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">📷 Take or choose a photo<input id="phF" type="file" accept="image/*" class="sr"></label><p id="phMsg" class="dim tiny" style="margin:6px 2px 0" role="status">${V.photos ? `${V.photos} sent so far — thank you!` : 'They’ll love it.'}</p></section>
       ${V.vet || V.contact ? `<section class="glass card"><h2 style="font-size:17px;margin:0 0 6px">☎️ If something’s wrong</h2>${V.contact ? `<p class="small" style="margin:0 0 6px"><b>${esc(V.owners)}:</b> ${phoneLink(V.contact)}</p>` : ''}${V.vet ? `<p class="small" style="margin:0"><b>Vet:</b> ${phoneLink(V.vet)}</p>` : ''}${V.pets.filter(p => p.vetName || p.vetPhone).map(p => `<p class="small" style="margin:6px 0 0"><b>${esc(p.name)}’s vet:</b> ${esc(p.vetName)} ${phoneLink(p.vetPhone)}</p>`).join('')}</section>` : V.pets.some(p => p.vetName || p.vetPhone) ? `<section class="glass card"><h2 style="font-size:17px;margin:0 0 6px">☎️ If something’s wrong</h2>${V.pets.filter(p => p.vetName || p.vetPhone).map(p => `<p class="small" style="margin:6px 0 0"><b>${esc(p.name)}’s vet:</b> ${esc(p.vetName)} ${phoneLink(p.vetPhone)}</p>`).join('')}</section>` : ''}
-      <p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeave. This page only shows what ${esc(V.owners)} chose to share, and stops working after the trip.</p>`;
+      <p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeaver. This page only shows what ${esc(V.owners)} chose to share, and stops working after the trip.</p>`;
     root.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => done(b.dataset.done, b)));
     root.querySelectorAll('[data-fed]').forEach(b => b.addEventListener('click', () => fed(b.dataset.fed, b)));
     const ck = $('#ckF'); if (ck) ck.addEventListener('submit', e => { e.preventDefault(); checkin(); });
@@ -66,7 +66,7 @@
   }
   async function checkin() { if (busy) return; busy = true; try { V = await call('sitter-checkin', { note: ($('#ckN') || {}).value || '' }); draw(); toast('Sent — thank you! ✅'); } catch (x) { toast(x.message); } busy = false; }
   async function done(id, b) { if (busy) return; busy = true; b.disabled = true; b.textContent = '…'; try { V = await call('sitter-done', { task: id }); draw(); toast('Thanks! They’ve been told 🐾'); } catch (x) { toast(x.message); b.disabled = false; b.textContent = 'Done ✓'; } busy = false; }
-  // re-draw the photo on a canvas: that drops its location/camera data and shrinks it, like DayWeave's own photo button
+  // re-draw the photo on a canvas: that drops its location/camera data and shrinks it, like DayWeaver's own photo button
   async function shrink(file, max, q) { const bmp = await createImageBitmap(file), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), hh = Math.round(bmp.height * k), c = document.createElement('canvas'); c.width = w; c.height = hh; c.getContext('2d').drawImage(bmp, 0, 0, w, hh); return { blob: await new Promise(r => c.toBlob(r, 'image/jpeg', q)), w, h: hh }; }
   async function sendPhoto(input) {
     const file = input.files && input.files[0]; if (!file || busy) return; busy = true; const m = $('#phMsg'); m.textContent = 'Sending…';

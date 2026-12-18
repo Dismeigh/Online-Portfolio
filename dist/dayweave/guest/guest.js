@@ -1,5 +1,5 @@
-// DayWeave guest page: a friend joins one restaurant round from a link. No account. They see only that round's
-// place cards (never anything else in DayWeave), and nobody sees anyone else's answers — only the winner.
+// DayWeaver guest page: a friend joins one restaurant round from a link. No account. They see only that round's
+// place cards (never anything else in DayWeaver), and nobody sees anyone else's answers — only the winner.
 (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +28,7 @@
     clearTimeout(poll); const root = $('#root');
     if (!R) return;
     const win = R.match || R.best;
-    if (win) { root.innerHTML = `<div style="text-align:center;padding:20px 0 6px"><p style="font-size:56px;margin:0">${R.match ? '🎉' : '🏆'}</p><h1 style="margin:6px 0;font-size:22px">${R.match ? 'Everyone picked' : 'Most picked'}</h1><p class="head" style="font-size:30px;margin:4px 0">${esc(win.name)}</p>${win.addr ? `<p class="small">📍 ${esc(win.addr)}</p>` : ''}<p class="dim">${esc([win.cuisine, win.dist != null ? `${win.dist} mi` : '', R.best && !R.match ? `${R.best.yes} of ${R.best.of} said yes` : ''].filter(Boolean).join(' · '))}</p></div><a class="btn" href="${esc(mapUrl(win))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a><p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeave. This link stops working when the round ends.</p>`; return; }
+    if (win) { root.innerHTML = `<div style="text-align:center;padding:20px 0 6px"><p style="font-size:56px;margin:0">${R.match ? '🎉' : '🏆'}</p><h1 style="margin:6px 0;font-size:22px">${R.match ? 'Everyone picked' : 'Most picked'}</h1><p class="head" style="font-size:30px;margin:4px 0">${esc(win.name)}</p>${win.addr ? `<p class="small">📍 ${esc(win.addr)}</p>` : ''}<p class="dim">${esc([win.cuisine, win.dist != null ? `${win.dist} mi` : '', R.best && !R.match ? `${R.best.yes} of ${R.best.of} said yes` : ''].filter(Boolean).join(' · '))}</p></div><a class="btn" href="${esc(mapUrl(win))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a><p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeaver. This link stops working when the round ends.</p>`; return; }
     if (!R.joined) {
       root.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><p style="font-size:52px;margin:0">🍔</p><h1 style="margin:8px 0 4px;font-size:24px">${esc(R.by)} wants your vote</h1><p class="dim small" style="margin:0 0 18px">Swipe through ${R.deck.length} places within ${R.radius} miles. The first one everyone says yes to wins. Nobody sees your answers.</p></div>
       <form id="join" class="glass card"><label for="nm" class="small" style="font-weight:700">Your first name</label><input id="nm" maxlength="20" autocomplete="given-name" required style="margin:8px 0 12px"><button class="btn">Start swiping</button></form><p class="dim tiny" style="margin-top:10px">No account needed. Your name is shown to ${esc(R.by)} and anyone else in this round, and is deleted with the round within a week.</p>`;

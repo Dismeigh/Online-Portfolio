@@ -1,12 +1,12 @@
-// DayWeave's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
+// DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v55';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=15', '/dayweave/weave.js?v=49', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v56';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=15', '/dayweave/weave.js?v=50', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  // Android share menu → DayWeave: keep what was shared, then open the app at #share (it reads it from here and clears it)
+  // Android share menu → DayWeaver: keep what was shared, then open the app at #share (it reads it from here and clears it)
   if (req.method === 'POST' && url.origin === location.origin && url.pathname === '/dayweave/share-in') {
     e.respondWith((async () => { try { const f = await req.formData(), c = await caches.open('dw-share'), s = v => (typeof v === 'string' ? v : '').slice(0, 6000);
       await c.put('/dayweave/__share.json', new Response(JSON.stringify({ title: s(f.get('title')), text: s(f.get('text')), url: s(f.get('url')) }), { headers: { 'Content-Type': 'application/json' } }));
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
 // Phone notifications (encrypted end to end by the site; the push service can't read them)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
-  e.waitUntil(self.registration.showNotification(d.title || 'DayWeave', { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } }));
+  e.waitUntil(self.registration.showNotification(d.title || 'DayWeaver', { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

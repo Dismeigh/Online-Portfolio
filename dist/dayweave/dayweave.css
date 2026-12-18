@@ -1,4 +1,4 @@
-/* DayWeave — design tokens and components. Every color comes from these variables (docs/dayweave/DESIGN_SYSTEM.md). */
+/* DayWeaver — design tokens and components. Every color comes from these variables (docs/dayweave/DESIGN_SYSTEM.md). */
 :root{
   --font-head:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif;
   --font-body:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;

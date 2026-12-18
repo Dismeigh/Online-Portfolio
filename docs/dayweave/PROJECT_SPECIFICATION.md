@@ -1,4 +1,4 @@
-# DayWeave — project specification
+# DayWeaver — project specification
 
 > **Approved changes from the original spec (Dec 17, 2026):**
 > - Hosting: a private page inside the Dismeigh site (`/dayweave/`) instead of a separate repo and subdomain.
@@ -14,9 +14,9 @@ DAYWEAVE — MASTER APPLICATION DEVELOPMENT SPECIFICATION
 
 1. Project introduction
 
-I want to develop a complete, private couples’ lifestyle and household management application called DayWeave, developed under Denizen Technologies.
+I want to develop a complete, private couples’ lifestyle and household management application called DayWeaver, developed under Denizen Technologies.
 
-DayWeave is intended exclusively for me and my girlfriend. It will serve as a centralized application where we can organize our work schedules, meals, household responsibilities, personal plans, vacations, pets, vehicles, relationship memories and time together.
+DayWeaver is intended exclusively for me and my girlfriend. It will serve as a centralized application where we can organize our work schedules, meals, household responsibilities, personal plans, vacations, pets, vehicles, relationship memories and time together.
 
 The application should feel like a premium, professionally developed lifestyle platform rather than a generic productivity application, shared calendar or website template.
 
@@ -24,7 +24,7 @@ All modules should work together as part of one interconnected ecosystem.
 
 Project information
 
-* Application name: DayWeave
+* Application name: DayWeaver
 * Developer: Denizen Technologies
 * Primary tagline: Your days, connected.
 * Secondary tagline: Two lives, woven together.
@@ -35,15 +35,15 @@ Project information
 * Access: Private and invite-only
 * Default visual theme: Modern Slate
 * Target additional operating cost: $0 per month
-* Source control: Independent private GitHub repository named DayWeave
+* Source control: Independent private GitHub repository named DayWeaver
 
 ⸻
 
 2. Hosting and infrastructure
 
-DayWeave will be hosted as a subdomain of my existing Dismeigh website.
+DayWeaver will be hosted as a subdomain of my existing Dismeigh website.
 
-However, DayWeave must be developed as a completely independent application.
+However, DayWeaver must be developed as a completely independent application.
 
 It must not:
 
@@ -285,7 +285,7 @@ Allow users to pin frequently accessed pages and customize quick-access shortcut
 
 5. Authentication and household accounts
 
-DayWeave must be private and restricted to two authorized users.
+DayWeaver must be private and restricted to two authorized users.
 
 Each person will have their own account.
 
@@ -522,7 +522,7 @@ Provide optional Apple Calendar and Google Calendar integration where technicall
 
 Consider ICS import and export as an initial solution.
 
-External integration must not be required to use DayWeave.
+External integration must not be required to use DayWeaver.
 
 Imported work shifts must remain individual dated entries.
 
@@ -530,7 +530,7 @@ Imported work shifts must remain individual dated entries.
 
 8. Shared availability — Our Time
 
-DayWeave should calculate potential shared availability using:
+DayWeaver should calculate potential shared availability using:
 
 * Confirmed work schedules.
 * Confirmed days off.
@@ -563,7 +563,7 @@ Do not implement background GPS tracking or mandatory location sharing.
 
 Smart suggestions
 
-When both users have confirmed free time, DayWeave can suggest:
+When both users have confirmed free time, DayWeaver can suggest:
 
 * Date nights.
 * Saved activities.
@@ -606,7 +606,7 @@ This feature must not require GPS tracking.
 
 10. Meal planning — Our Table
 
-Meal planning is another primary feature of DayWeave.
+Meal planning is another primary feature of DayWeaver.
 
 Every calendar date must support:
 
@@ -695,7 +695,7 @@ Include a feature titled:
 
 What should we eat?
 
-Allow DayWeave to suggest meals from saved recipes and favorites.
+Allow DayWeaver to suggest meals from saved recipes and favorites.
 
 Filters should include:
 
@@ -1535,7 +1535,7 @@ Private activity must only be accessible to its authorized owner.
 
 Create an optional intelligent assistant called Weave Assist.
 
-Weave Assist should use authorized DayWeave information to help both users organize their lives.
+Weave Assist should use authorized DayWeaver information to help both users organize their lives.
 
 Examples of supported requests:
 
@@ -1572,7 +1572,7 @@ If external AI is added:
 
 33. Smart automation engine
 
-Create a modular automation engine connecting DayWeave’s different systems.
+Create a modular automation engine connecting DayWeaver’s different systems.
 
 Approved automations
 
@@ -1674,7 +1674,7 @@ Target WCAG 2.2 AA accessibility where practical.
 
 35. Progressive Web App requirements
 
-DayWeave must be installable on supported phones and behave as closely as possible to a native mobile application.
+DayWeaver must be installable on supported phones and behave as closely as possible to a native mobile application.
 
 Requirements
 
@@ -1942,7 +1942,7 @@ Additional requirements
 
 Do not treat an unlisted URL or search engine exclusion as a security measure.
 
-A visitor who discovers the DayWeave subdomain must not be able to retrieve private data.
+A visitor who discovers the DayWeaver subdomain must not be able to retrieve private data.
 
 Protect preview deployments as well as production deployments.
 
@@ -2049,7 +2049,7 @@ Do not implement a general-purpose document storage module.
 
 40. Required module interactions
 
-DayWeave must behave as one interconnected application.
+DayWeaver must behave as one interconnected application.
 
 At minimum, implement the following relationships:
 
@@ -2150,7 +2150,7 @@ Use a clean, scalable, modular codebase.
 
 A proposed structure is:
 
-DayWeave/
+DayWeaver/
 ├── public/
 │   ├── icons/
 │   ├── images/
@@ -2384,7 +2384,7 @@ Document any unsupported features, limitations or unresolved problems.
 
 45. Deployment requirements
 
-Prepare DayWeave for independent deployment through Cloudflare Pages.
+Prepare DayWeaver for independent deployment through Cloudflare Pages.
 
 The production domain will be:
 
@@ -2413,7 +2413,7 @@ Use separate development and production configurations where appropriate.
 
 Never expose production secrets or commit them to GitHub.
 
-Do not modify the existing Dismeigh website or its DNS records beyond the explicitly approved DayWeave subdomain configuration.
+Do not modify the existing Dismeigh website or its DNS records beyond the explicitly approved DayWeaver subdomain configuration.
 
 Do not deploy publicly or perform external account changes without authorization.
 
@@ -2443,13 +2443,13 @@ Provide alternatives if a service cannot satisfy the application requirements fo
 
 Never automatically purchase services, enable paid subscriptions or introduce usage-based billing.
 
-Core DayWeave functionality must not depend on a paid AI service.
+Core DayWeaver functionality must not depend on a paid AI service.
 
 ⸻
 
 47. Final implementation instructions
 
-I want DayWeave to be a complete, genuinely functional application.
+I want DayWeaver to be a complete, genuinely functional application.
 
 Do not merely generate a visual mockup.
 
@@ -2465,7 +2465,7 @@ Do not omit approved features simply to simplify development.
 
 Do not introduce excluded features.
 
-Do not change the approved branding or purpose of DayWeave without discussing the change with me.
+Do not change the approved branding or purpose of DayWeaver without discussing the change with me.
 
 When a technical limitation exists, explain it and recommend a realistic alternative.
 
@@ -2518,6 +2518,6 @@ Use sensible defaults for minor implementation details, document those decisions
 
 The goal is to create a premium, private, interconnected couples’ lifestyle platform that my girlfriend and I can genuinely use every day.
 
-DayWeave by Denizen Technologies.
+DayWeaver by Denizen Technologies.
 
 Your days, connected.

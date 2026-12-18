@@ -1,4 +1,4 @@
-# DayWeave — database (Phase 1)
+# DayWeaver — database (Phase 1)
 
 | Table | Holds | Notes |
 |---|---|---|

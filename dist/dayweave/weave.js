@@ -1,4 +1,4 @@
-// DayWeave — app shell (Phase 1): sign in, join by invite, onboarding, navigation, profile, appearance, household,
+// DayWeaver — app shell (Phase 1): sign in, join by invite, onboarding, navigation, profile, appearance, household,
 // security (password, Face ID passkeys, signed-in devices). No inline event handlers: every control carries
 // data-act="name" and is handled by the delegated listeners at the bottom (the page's CSP forbids inline handlers).
 'use strict';
@@ -99,9 +99,9 @@ function readLink() {
 }
 function showGate(which) {
   document.body.classList.add('gated'); $('#dock').hidden = true; closeSheet();
-  const head = `<img class="logo" src="/dayweave/icons/icon-192.png" alt=""><h1>DayWeave</h1><p class="tagline">Your days, connected.</p>`;
+  const head = `<img class="logo" src="/dayweave/icons/icon-192.png" alt=""><h1>DayWeaver</h1><p class="tagline">Your days, connected.</p>`;
   let html = '';
-  if (which === 'join') html = `${head}<form data-act="join" class="glass card"><h2 style="font-size:20px;margin-bottom:6px">Welcome in</h2><p class="dim small" style="margin:0 0 14px">You were invited to DayWeave. Make your account.</p>
+  if (which === 'join') html = `${head}<form data-act="join" class="glass card"><h2 style="font-size:20px;margin-bottom:6px">Welcome in</h2><p class="dim small" style="margin:0 0 14px">You were invited to DayWeaver. Make your account.</p>
     <div class="field"><label for="jn">Your name</label><input id="jn" autocomplete="given-name" maxlength="40" required></div>
     <div class="field"><label for="je">Email (to sign in)</label><input id="je" type="email" autocomplete="username" required></div>
     <div class="field"><label for="jp">Password (10+ characters)</label><input id="jp" type="password" autocomplete="new-password" minlength="10" required></div>
@@ -149,7 +149,7 @@ async function boot() {
     if (x.status === 401) return showGate('signin');
     const snap = x.offline && await loadSnap();
     if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
-    $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeave</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
+    $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeaver</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
   ME = d.me; PARTNER = d.partner; HH = d.household; applyLook();
   document.body.classList.remove('gated');
   if (!ME.prefs.onboarded) return onboarding(1);
@@ -172,8 +172,8 @@ function onboarding(step) {
   OB.step = step; document.body.classList.add('gated'); $('#dock').hidden = true;
   const dots = `<div class="row" style="justify-content:center;gap:6px;margin-bottom:18px">${[1, 2, 3, 4].map(i => `<span class="dot" style="background:${i <= step ? 'var(--accent)' : 'var(--surface2)'}"></span>`).join('')}</div>`;
   let body = '';
-  if (step === 1) body = `<h1 style="font-size:26px">Hi ${esc(ME.name)} 👋</h1><p class="dim">Let’s set up your side of DayWeave. It takes a minute.</p>
-    <div class="field"><label for="obN">What should DayWeave call you?</label><input id="obN" value="${esc(OB.name)}" maxlength="40"></div>
+  if (step === 1) body = `<h1 style="font-size:26px">Hi ${esc(ME.name)} 👋</h1><p class="dim">Let’s set up your side of DayWeaver. It takes a minute.</p>
+    <div class="field"><label for="obN">What should DayWeaver call you?</label><input id="obN" value="${esc(OB.name)}" maxlength="40"></div>
     <div class="field"><label>Your work schedule color</label><p class="dim tiny" style="margin:-2px 2px 4px">Your shifts will show in this color for both of you. Changing themes never changes it.</p>${swatches(OB.workColor, 'obColor')}</div>
     <button class="btn" data-act="obNext" data-arg="2">Next</button>`;
   else if (step === 2) body = `<h1 style="font-size:26px">Pick your look</h1><p class="dim">Just for you — your partner picks their own.</p>${themePicker(OB.theme, OB.mode, 'obTheme', 'obMode')}
@@ -186,7 +186,7 @@ function onboarding(step) {
   else body = `<h1 style="font-size:26px">Sign in faster</h1><p class="dim">Use Face ID instead of typing your password on this phone. You can do it later in Security.</p>
     ${window.PublicKeyCredential ? `<button class="btn" data-act="obPasskey">Use Face ID on this phone</button>` : `<p class="dim small">This browser doesn’t support passkeys.</p>`}
     <button class="btn ghost" style="margin-top:10px" data-act="obDone">${window.PublicKeyCredential ? 'Not now' : 'Finish'}</button>
-    <p class="dim tiny" style="margin-top:16px">Tip: add DayWeave to your Home Screen — in Safari tap Share → Add to Home Screen.</p>`;
+    <p class="dim tiny" style="margin-top:16px">Tip: add DayWeaver to your Home Screen — in Safari tap Share → Add to Home Screen.</p>`;
   $('#root').innerHTML = `<div class="gate fade">${dots}<div class="glass card">${body}</div></div>`;
 }
 function themePicker(theme, mode, actT, actM) {
@@ -332,7 +332,7 @@ function ourTime(iso) {
   return { kind: 'free', windows: real };
 }
 function ourTimeText(o) {
-  if (o.kind === 'solo') return ['Waiting for your partner', 'Once they join, DayWeave works out time you’re both free.'];
+  if (o.kind === 'solo') return ['Waiting for your partner', 'Once they join, DayWeaver works out time you’re both free.'];
   if (o.kind === 'unknown') return ['Unknown for now', `${o.missing.map(p => p.me ? 'Your' : `${p.name}’s`).join(' and ')} schedule isn’t confirmed for this day. Add a shift or mark it as a day off.`];
   if (o.kind === 'allday') return ['Both off all day', 'Based on confirmed schedules and events.'];
   if (o.kind === 'none') return ['No shared free time', 'Your confirmed schedules don’t overlap this day.'];
@@ -353,7 +353,7 @@ function viewHome() {
   const meals = mealsOn(sel), slot = s => meals.filter(m => m.slot === s);
   const left = D.gitem.filter(g => !g.done).length, evs = eventsOn(sel);
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
-  return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
+  return `${topBar('DayWeaver')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
   ${quickRow()}
   ${sel === today ? inboundCard() + clashCard() + surpriseCard() + eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
   ${nowCard()}
@@ -588,7 +588,7 @@ function randomSheet() {
   return `<h2>What should we eat?</h2>
   <div class="seg">${['breakfast', 'lunch', 'dinner'].map(s => `<button type="button" class="${RND.slot === s ? 'on' : ''}" data-act="rndSet" data-arg="slot|${s}" style="text-transform:capitalize">${s}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:12px"><button type="button" class="chip ${RND.max === 30 ? 'on' : ''}" data-act="rndSet" data-arg="max|30">Under 30 min</button><button type="button" class="chip ${RND.fav ? 'on' : ''}" data-act="rndSet" data-arg="fav">Favorites</button><button type="button" class="chip ${RND.fresh ? 'on' : ''}" data-act="rndSet" data-arg="fresh">Not eaten this week</button></div>
-  <div class="glass card" style="text-align:center;min-height:130px">${p ? `<p class="dim small" style="margin:0">How about…</p><p class="head" style="font-size:26px;margin:6px 0">${esc(p.name)}</p><p class="dim small" style="margin:0">${[p.cuisine, (p.prep || p.cook) ? `${(p.prep || 0) + (p.cook || 0)} min` : '', (p.favs || []).length ? '★ favorite' : ''].filter(Boolean).map(esc).join(' · ')}</p>` : `<p class="dim" style="margin-top:30px">${D.recipe.length ? (c.length ? 'Tap “Pick one”.' : 'No recipes match those filters.') : 'Save a few recipes first, then DayWeave can pick for you.'}</p>`}</div>
+  <div class="glass card" style="text-align:center;min-height:130px">${p ? `<p class="dim small" style="margin:0">How about…</p><p class="head" style="font-size:26px;margin:6px 0">${esc(p.name)}</p><p class="dim small" style="margin:0">${[p.cuisine, (p.prep || p.cook) ? `${(p.prep || 0) + (p.cook || 0)} min` : '', (p.favs || []).length ? '★ favorite' : ''].filter(Boolean).map(esc).join(' · ')}</p>` : `<p class="dim" style="margin-top:30px">${D.recipe.length ? (c.length ? 'Tap “Pick one”.' : 'No recipes match those filters.') : 'Save a few recipes first, then DayWeaver can pick for you.'}</p>`}</div>
   <div class="btns"><button type="button" class="btn ghost" data-act="rndRoll" ${c.length ? '' : 'disabled'}>${p ? 'Reroll' : 'Pick one'}</button>${p ? `<button type="button" class="btn" data-act="rndAdd" data-arg="${esc(p.id)}">Add to plan</button>` : ''}</div>
   ${p ? `<div class="field" style="margin-top:12px"><label for="rnD">For</label><input id="rnD" type="date" value="${esc(dayParts().iso)}"></div>` : ''}`;
 }
@@ -963,7 +963,7 @@ function petView(p) {
   <div class="glass card" style="padding:8px 14px"><h3>Weight</h3>${w.slice(-5).reverse().map(x => `<div class="row small" style="padding:4px 0"><span class="grow">${esc(whenLabel(x.date))}</span><b>${esc(x.lbs)} lb</b></div>`).join('') || '<p class="dim small">No weigh-ins yet.</p>'}
     <form data-act="petWeight" data-arg="${esc(p.id)}" class="row" style="gap:8px;margin-top:8px"><input id="pwL" inputmode="decimal" placeholder="lb" aria-label="Weight in pounds" style="width:90px"><button class="btn ghost" style="width:auto;padding:12px 16px">Log weight</button></form></div>
   <button type="button" class="btn ghost" data-act="openInv" data-arg="home">Pet supplies in Household →</button><button type="button" class="btn ghost" style="margin-top:8px" data-act="petPoster" data-arg="${esc(p.id)}">📣 Lost pet poster</button>
-  <p class="dim tiny" style="margin-top:10px">DayWeave keeps records and reminders. It doesn’t give medical advice or medicine doses — that’s for your vet.</p>`;
+  <p class="dim tiny" style="margin-top:10px">DayWeaver keeps records and reminders. It doesn’t give medical advice or medicine doses — that’s for your vet.</p>`;
 }
 ACT.petOpen = el => { const id = el.dataset.arg; live(() => { const p = D.pet.find(x => x.id === id); if (p) openSheet(petView(p)); }); };
 function petForm(p) {
@@ -1066,7 +1066,7 @@ ACT.feedSched = () => { SHEET_LIVE = null; const t = hhFeed();
   openSheet(`<h2>🕘 Feeding schedule</h2><p class="dim small" style="margin:-6px 2px 12px">The times you feed your pets. It applies to every pet (and new ones), drives “Fed already?”, and you’ll both get a note if a meal isn’t marked fed 30 minutes later. One pet on its own times? Change it in that pet’s Edit.</p>
   <form data-act="feedSchedSave"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${[0, 1, 2, 3].map(i => `<input class="fsT" type="time" value="${esc(t[i] || '')}" aria-label="Feeding time ${i + 1}">`).join('')}</div>
   <button class="btn" style="margin-top:12px">Save for all ${D.pet.length} pet${D.pet.length === 1 ? '' : 's'}</button></form>
-  <p class="dim tiny" style="margin-top:10px">Turn the reminder off in Notifications → Pet care. DayWeave doesn’t say how much to feed — that’s for the food label or your vet.</p>`); };
+  <p class="dim tiny" style="margin-top:10px">Turn the reminder off in Notifications → Pet care. DayWeaver doesn’t say how much to feed — that’s for the food label or your vet.</p>`); };
 ACT.feedSchedSave = async (el, e) => { e.preventDefault(); const times = [...document.querySelectorAll('.fsT')].map(i => i.value).filter(Boolean);
   try { const r = await api('pet-times', { times }); HH = { ...HH, feedTimes: JSON.stringify(r.times) }; await loadData(['pet']); toast(r.times.length ? `Feeding at ${r.times.map(x => tfmt(hm2m(x))).join(' and ')}` : 'Feeding schedule cleared'); ACT.openPets(); } catch (x) { toast(x.message); } };
 
@@ -1109,7 +1109,7 @@ function vehForm(v) {
   ${grid2(`<div class="field"><label for="vfT">Trim</label><input id="vfT" maxlength="30" value="${esc(x.trim)}"></div><div class="field"><label for="vfO">Whose</label><select id="vfO"><option value="">Shared</option>${people().map(p => `<option value="${esc(p.id)}" ${x.owner === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`)}
   <div class="field"><label for="vfR">Maintenance — one per line: name | miles | months</label>${ta('vfR', (x.rules || []).map(r => `${r.name} | ${r.miles || ''} | ${r.months || ''}`).join('\n'), 4)}<p class="dim tiny" style="margin:4px 2px 0">Example: Oil change | 5000 | 6. Log a service with “Counts as” to restart its countdown.</p></div>
   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div class="field"><label for="vfI">Inspection due</label><input id="vfI" type="date" value="${esc(x.inspection)}"></div><div class="field"><label for="vfG">Registration due</label><input id="vfG" type="date" value="${esc(x.registration)}"></div><div class="field"><label for="vfS">Insurance renews</label><input id="vfS" type="date" value="${esc(x.insurance)}"></div></div>
-  <div class="field"><label for="vfNo">Notes</label>${ta('vfNo', x.notes, 3)}</div><button class="btn">Save</button></form>${v ? `<div class="btns"><button type="button" class="btn bad" data-act="vehDelete" data-arg="${esc(v.id)}">Remove</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No costs here — DayWeave keeps money out on purpose.</p>`;
+  <div class="field"><label for="vfNo">Notes</label>${ta('vfNo', x.notes, 3)}</div><button class="btn">Save</button></form>${v ? `<div class="btns"><button type="button" class="btn bad" data-act="vehDelete" data-arg="${esc(v.id)}">Remove</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No costs here — DayWeaver keeps money out on purpose.</p>`;
 }
 ACT.vehNew = () => { SHEET_LIVE = null; openSheet(vehForm(null)); };
 ACT.vehEdit = el => { SHEET_LIVE = null; openSheet(vehForm(D.vehicle.find(x => x.id === el.dataset.arg))); };
@@ -1222,7 +1222,7 @@ function datesSheet() {
   return `${head}
   ${rainCard()}
   ${looseUpcoming()}
-  ${free.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('heart')}You’re both free</h3>${activities().length ? (() => { const a = activities()[Math.floor(Date.now() / 864e5) % activities().length]; return `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="planNew" data-arg='${esc(JSON.stringify({ date: free[0].iso, ideaId: a.id, part: free[0].all ? 'anytime' : 'evening' }))}'><span class="grow"><span class="dim tiny" style="display:block">Maybe ${esc(whenLabel(free[0].iso).toLowerCase())}?</span><span style="font-weight:600">${activityEmoji(a)} ${esc(a.title)}</span></span><span class="tag">Loose plan</span></button>`; })() : ''}${free.map(f => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="dateNew" data-arg="${f.iso}|${f.a}|${f.b}"><span class="grow"><span style="display:block;font-weight:600">${esc(whenLabel(f.iso))}</span><span class="dim tiny">${f.all ? 'Both off all day' : `Free ${tfmt(f.a)} – ${tfmt(f.b)}`}</span></span><span class="tag">Plan</span></button>`).join('')}<p class="dim tiny" style="margin:4px 0 0">From confirmed schedules only.</p></div>` : PARTNER ? `<div class="glass card"><p class="dim small" style="margin:0">No shared free evenings in the next two weeks yet. Add both work schedules and DayWeave will point them out.</p></div>` : ''}
+  ${free.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('heart')}You’re both free</h3>${activities().length ? (() => { const a = activities()[Math.floor(Date.now() / 864e5) % activities().length]; return `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="planNew" data-arg='${esc(JSON.stringify({ date: free[0].iso, ideaId: a.id, part: free[0].all ? 'anytime' : 'evening' }))}'><span class="grow"><span class="dim tiny" style="display:block">Maybe ${esc(whenLabel(free[0].iso).toLowerCase())}?</span><span style="font-weight:600">${activityEmoji(a)} ${esc(a.title)}</span></span><span class="tag">Loose plan</span></button>`; })() : ''}${free.map(f => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="dateNew" data-arg="${f.iso}|${f.a}|${f.b}"><span class="grow"><span style="display:block;font-weight:600">${esc(whenLabel(f.iso))}</span><span class="dim tiny">${f.all ? 'Both off all day' : `Free ${tfmt(f.a)} – ${tfmt(f.b)}`}</span></span><span class="tag">Plan</span></button>`).join('')}<p class="dim tiny" style="margin:4px 0 0">From confirmed schedules only.</p></div>` : PARTNER ? `<div class="glass card"><p class="dim small" style="margin:0">No shared free evenings in the next two weeks yet. Add both work schedules and DayWeaver will point them out.</p></div>` : ''}
   <div class="glass card" style="padding:8px 14px"><h3>${ico('calendar')}Coming up</h3>${up.map(e => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}"><span class="grow"><span style="display:block;font-weight:600">${esc(e.title)}</span><span class="dim tiny">${esc([whenLabel(e.date), e.allDay ? 'All day' : tfmt(tmin(e.start)), e.location].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<p class="dim small">Nothing planned yet.</p>'}</div>
   ${past.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('images')}Recent</h3>${past.map(e => `<div class="row" style="padding:8px 0"><span class="grow"><span style="display:block">${esc(e.title)}</span><span class="dim tiny">${esc(fmtDate(e.date, { month: 'long', day: 'numeric' }))}</span></span>${D.memory.some(m => m.eventId === e.id) ? '<span class="tag">Saved</span>' : `<button type="button" class="tag" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: e.title, date: e.date, location: e.location, category: 'date', eventId: e.id }))}'>Save as memory</button>`}</div>`).join('')}</div>` : ''}
   <p class="dim tiny" style="margin:6px 2px">Planning a surprise? Use Surprise Mode so it stays hidden.</p>`;
@@ -1252,7 +1252,7 @@ function ideaForm(i, pre = {}) {
   <div class="field"><label for="diL">Where (optional)</label><input id="diL" maxlength="80" value="${esc(x.location)}"></div>
   <fieldset class="field" style="border:0;margin:0 0 12px;padding:0"><legend style="font-weight:600;margin-bottom:6px">Free or paid?</legend><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${[['free', '🆓', 'Free'], ['paid', '💵', 'Paid'], ['', '🤷', 'Not sure']].map(([v, em, n]) => `<label class="costpick ${(x.cost || '') === v ? 'on' : ''}"><input type="radio" name="diCost" value="${v}" ${(x.cost || '') === v ? 'checked' : ''} class="sr" data-act="costPick"><span aria-hidden="true" style="font-size:20px">${em}</span><span>${n}</span></label>`).join('')}</div><p class="dim tiny" style="margin:6px 2px 0">Just free or not — no prices or budgets.</p></fieldset>
   <div class="field"><label for="diO">Indoors or outdoors?</label><select id="diO"><option value="">Either / not sure</option><option value="outdoor" ${x.setting === 'outdoor' ? 'selected' : ''}>Outdoors (weather matters)</option><option value="indoor" ${x.setting === 'indoor' ? 'selected' : ''}>Indoors</option></select></div>
-  <label class="row" style="margin-bottom:12px"><input id="diS" type="checkbox" ${x.spot || x.category === 'market' ? 'checked' : ''}><span class="small">It’s a real place we go to<span class="dim tiny" style="display:block">DayWeave looks up its address and website near home (restaurants always are)</span></span></label>
+  <label class="row" style="margin-bottom:12px"><input id="diS" type="checkbox" ${x.spot || x.category === 'market' ? 'checked' : ''}><span class="small">It’s a real place we go to<span class="dim tiny" style="display:block">DayWeaver looks up its address and website near home (restaurants always are)</span></span></label>
   <div class="field"><label for="diW">Website (optional)</label><input id="diW" type="url" inputmode="url" maxlength="300" value="${esc(x.website)}" placeholder="https://"></div>
   <div class="field"><label for="diN">Notes</label><input id="diN" maxlength="400" value="${esc(x.notes)}"></div>
   <button class="btn">Save</button></form>${i ? `<div class="btns"><button type="button" class="btn bad" data-act="ideaDelete" data-arg="${esc(i.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No budgets or prices — just the idea.</p>`;
@@ -1441,7 +1441,7 @@ function wishForm(w) {
   <div class="field"><label for="wsP">How much it’s wanted</label><select id="wsP">${[['high', 'Really want'], ['normal', 'Would like'], ['low', 'Nice to have']].map(([k, n]) => `<option value="${k}" ${x.priority === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div id="wsPh" style="margin-bottom:8px">${thumb(WISH_PHOTO, 80)}</div>${fileBtn('wsPhoto', WISH_PHOTO ? 'Change photo' : 'Add a photo')}
   ${w ? `<label class="row" style="margin:12px 0"><input id="wsA" type="checkbox" ${x.acquired ? 'checked' : ''} style="width:22px;height:22px"><span>Got it</span></label>` : ''}
-  <button class="btn" style="margin-top:10px">Save</button></form>${w ? `<div class="btns"><button type="button" class="btn bad" data-act="wishDelete" data-arg="${esc(w.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No prices — DayWeave keeps money out.</p>`;
+  <button class="btn" style="margin-top:10px">Save</button></form>${w ? `<div class="btns"><button type="button" class="btn bad" data-act="wishDelete" data-arg="${esc(w.id)}">Delete</button></div>` : ''}<p class="dim tiny" style="margin-top:10px">No prices — DayWeaver keeps money out.</p>`;
 }
 ACT.wsPhoto = async el => { const got = await uploadFiles([el.files[0]].filter(Boolean)); if (got[0]) { WISH_PHOTO = got[0]; $('#wsPh').innerHTML = thumb(WISH_PHOTO, 80); } };
 ACT.wishNew = () => { SHEET_LIVE = null; openSheet(wishForm(null)); };
@@ -1580,7 +1580,7 @@ const secType = k => SEC_TYPES.find(x => x[0] === k) || SEC_TYPES[3];
 async function surpriseSheet() {
   if (!SV.loaded) await loadVault();
   if (!SV.row) return `<h2>${ico('lock')} Surprise Mode</h2><p>A private space for gift ideas, surprise dates, birthday plans and private notes.</p>
-    <div class="glass card small"><p style="margin:0 0 6px"><b>Only you can ever read it.</b> Everything is encrypted on this phone with a Surprise passcode before it’s saved. ${PARTNER ? esc(PARTNER.name) : 'Your partner'} can’t see it anywhere — not on Home, the calendar, search, or the list of changes — and neither can the server.</p><p class="dim" style="margin:0">If you forget the passcode, the surprises can’t be recovered. Make it different from your DayWeave password.</p></div>
+    <div class="glass card small"><p style="margin:0 0 6px"><b>Only you can ever read it.</b> Everything is encrypted on this phone with a Surprise passcode before it’s saved. ${PARTNER ? esc(PARTNER.name) : 'Your partner'} can’t see it anywhere — not on Home, the calendar, search, or the list of changes — and neither can the server.</p><p class="dim" style="margin:0">If you forget the passcode, the surprises can’t be recovered. Make it different from your DayWeaver password.</p></div>
     <form data-act="svSetup"><div class="field"><label for="svP">Surprise passcode</label><input id="svP" type="password" minlength="6" autocomplete="new-password" required></div><div class="field"><label for="svP2">Again</label><input id="svP2" type="password" minlength="6" autocomplete="new-password" required></div><button class="btn">Set up Surprise Mode</button></form>`;
   if (!SV.key) return `<h2>${ico('lock')} Surprise Mode</h2><p class="dim">Locked. Enter your Surprise passcode.</p><form data-act="svUnlock"><div class="field"><label for="svU">Surprise passcode</label><input id="svU" type="password" autocomplete="current-password" required></div><label class="row" style="margin-bottom:12px"><input id="svR" type="checkbox" style="width:22px;height:22px"><span class="small">Keep unlocked on this phone (needed for automatic reveals)</span></label><button class="btn">Unlock</button></form><button type="button" class="btn ghost" style="margin-top:14px" data-act="svForgot">Forgot the passcode?</button>`;
   const t = todayIso(), legacy = D.note.filter(n => n.owner === ME.id && n.visibility !== 'shared' && !n.revealed);
@@ -1613,7 +1613,7 @@ ACT.svUnlock = async (el, e) => {
   await decryptAll(SV.raw || (await api('data?kinds=secret')).secret || []); SV.raw = null; await svRedraw(); await autoReveals();
 };
 ACT.svLock = async () => { SV.key = null; SV.items = []; SV.loaded = false; SV.remember = false; try { await idb('readwrite', st => st.delete(keyName())); } catch {} toast('Locked'); closeSheet(); };
-ACT.svForgot = () => openSheet(`<h2>Forgot the passcode?</h2><p>Nobody can open your surprises without it — not DayWeave, not the server. The only way forward is to start over, which <b>permanently deletes</b> everything in your Surprise Mode.</p><button type="button" class="btn bad" data-act="svReset">Delete my surprises and start over</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openSurprise">Back</button>`);
+ACT.svForgot = () => openSheet(`<h2>Forgot the passcode?</h2><p>Nobody can open your surprises without it — not DayWeaver, not the server. The only way forward is to start over, which <b>permanently deletes</b> everything in your Surprise Mode.</p><button type="button" class="btn bad" data-act="svReset">Delete my surprises and start over</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openSurprise">Back</button>`);
 ACT.svReset = async () => { if (!confirm('Delete everything in your Surprise Mode? This can’t be undone.')) return; try { const r = await api('data?kinds=secret,vault'); for (const it of [...(r.secret || []), ...(r.vault || [])]) await api('remove', { id: it.id }); } catch (x) { return toast(x.message); } SV.row = null; SV.key = null; SV.items = []; SV.loaded = false; try { await idb('readwrite', st => st.delete(keyName())); } catch {} ACT.openSurprise(); };
 // lock again after 10 minutes in the background unless "keep unlocked" is on
 let SV_HIDDEN = 0; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') SV_HIDDEN = Date.now(); else if (SV.key && !SV.remember && SV_HIDDEN && Date.now() - SV_HIDDEN > 600000) { SV.key = null; SV.items = []; SV.loaded = false; } });
@@ -1627,7 +1627,7 @@ function svForm(it, type) {
   ${ty === 'list' || ty === 'plan' || ty === 'date' ? `<div class="field"><label for="sfC">Checklist (one per line)</label>${ta('sfC', (p.checklist || []).map(c => c.t).join('\n'), 4)}</div>` : ''}
   ${ty === 'date' ? `<label class="row" style="margin-bottom:10px"><input id="sfX" type="checkbox" ${it ? (it.busy ? 'checked' : '') : 'checked'} style="width:22px;height:22px"><span class="small">Block that time on the shared calendar — ${esc(PARTNER ? PARTNER.name : 'your partner')} only sees you as “busy”</span></label>` : ''}
   ${grid2(`<div class="field"><label for="sfR">Reveal on (optional)</label><input id="sfR" type="date" value="${esc(it ? it.revealOn : '')}"></div><label class="row" style="margin-top:28px"><input id="sfA" type="checkbox" ${it && it.autoReveal ? 'checked' : ''} style="width:22px;height:22px"><span class="small">Reveal automatically</span></label>`)}
-  <p class="dim tiny" style="margin:-4px 2px 12px">Revealing is manual unless you turn on automatic. Automatic reveals happen the next time you open DayWeave with Surprise Mode unlocked on or after that day.</p>
+  <p class="dim tiny" style="margin:-4px 2px 12px">Revealing is manual unless you turn on automatic. Automatic reveals happen the next time you open DayWeaver with Surprise Mode unlocked on or after that day.</p>
   <button class="btn">Save secretly</button></form>`;
 }
 ACT.svNew = () => openSheet(svForm(null, 'gift'));
@@ -1674,7 +1674,7 @@ ACT.svMigrate = async () => {
   for (const x of legacy) { try { const p = { type: x.checklist.length && !x.body ? 'list' : 'note', title: x.title, body: x.body, checklist: x.checklist }; const r = await api('save', { kind: 'secret', item: { ...(await seal(p)), revealOn: x.visibility === 'surprise' ? x.revealOn : '', autoReveal: x.visibility === 'surprise' && x.autoReveal } }); SV.items.push({ ...r.item, p }); await api('remove', { id: x.id }); n++; } catch (e) { toast(e.message); break; } }
   await loadData(['note']); toast(`${n} note${n === 1 ? '' : 's'} moved and encrypted`); await svRedraw();
 };
-// When "keep unlocked" is on, due automatic reveals happen as soon as DayWeave opens
+// When "keep unlocked" is on, due automatic reveals happen as soon as DayWeaver opens
 async function startupReveals() { try { const k = await idb('readonly', st => st.get(keyName())); if (!k) return; SV.key = k; SV.remember = true; await loadVault(); await autoReveals(); } catch {} }
 
 // ---------- Us: Our Story ----------
@@ -1724,7 +1724,7 @@ async function shrinkShot(file) {
   return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
 }
 function importStart() {
-  return `<h2>${ico('images')} Add shifts from screenshots</h2><p class="dim small" style="margin:-4px 0 12px">Take screenshots of your work app’s schedule. DayWeave reads the days and times, then you check them before anything is added.</p>
+  return `<h2>${ico('images')} Add shifts from screenshots</h2><p class="dim small" style="margin:-4px 0 12px">Take screenshots of your work app’s schedule. DayWeaver reads the days and times, then you check them before anything is added.</p>
   <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Choose screenshots<input type="file" accept="image/*" multiple data-act="impFiles" class="sr"></label>
   <div id="impMsg" class="dim small" style="margin-top:12px" role="status"></div>
   <p class="dim tiny" style="margin-top:12px">The screenshot is read once by Cloudflare’s AI (the company that runs this site) and isn’t kept. Each day is added as its own shift — nothing repeats.</p>`;
@@ -1857,7 +1857,7 @@ async function openFromInbox(i) {
   const f = ACT[i.act]; if (f) { if (['eventOpen'].includes(i.act)) await loadData(['event']); f({ dataset: { arg: i.arg }, value: '' }); }
 }
 ACT.inboxOpen = el => { const i = INBOX.items.find(x => x.id === Number(el.dataset.arg)); if (i) openFromInbox(i); };
-// tapping a phone notification opens DayWeave at #n=<id>
+// tapping a phone notification opens DayWeaver at #n=<id>
 async function openNotifHash() { const m = location.hash.match(/^#n=(\d+)$/); if (!m) return; history.replaceState(null, '', location.pathname); try { await loadInbox(); const i = INBOX.items.find(x => x.id === Number(m[1])); if (i) openFromInbox(i); } catch {} }
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { location.hash = new URL(e.data.open, location.href).hash; openNotifHash(); } });
 window.addEventListener('hashchange', openNotifHash);
@@ -1871,9 +1871,9 @@ async function notifySheet() {
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
   return `<h2>Notifications</h2>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
-    ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeave to your Home Screen first (Us → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
-      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeave is closed.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeave icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
-      : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeave on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeave</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeave icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeave is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
+    ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
+      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeaver is closed.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
+      : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeaver on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeaver</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeaver icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeaver is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
   <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
   <div class="glass card"><h3>${ico('lock')}Quiet hours</h3><label class="row" style="gap:10px;margin-top:8px"><input type="checkbox" data-nset="quietOn" ${n.quiet.on ? 'checked' : ''} style="width:22px;height:22px"><span>Hold notifications from</span></label><div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px"><input type="time" id="nQf" value="${esc(n.quiet.from)}" aria-label="Quiet hours start"><span class="dim">to</span><input type="time" id="nQt" value="${esc(n.quiet.to)}" aria-label="Quiet hours end"></div><p class="dim tiny" style="margin:6px 0 0">They still land in the bell. Running-late alerts always come through.</p>
     <label class="row" style="padding:9px 0 0"><input type="checkbox" data-nset="private" ${n.preview === 'private' ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">Hide details on the lock screen<span class="dim tiny" style="display:block">Shows only “You have something new.”</span></span></label></div>
@@ -1900,7 +1900,7 @@ ACT.pushOn = async () => {
 };
 ACT.pushTest = async () => { const s = await deviceSub(); if (!s) return; try { await api('push', { sub: s.toJSON(), test: true }); toast('Sent — check your notifications'); } catch (x) { toast(x.message); } };
 ACT.pushOff = async () => { const s = await deviceSub(); if (s) { await api('push', { off: true, endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); } toast('Turned off on this phone'); openSheet(await notifySheet()); };
-ACT.autoLog = async () => { try { const r = await api('automations'); openSheet(`<h2>Automation history</h2><p class="dim small" style="margin:-6px 0 12px">Reminders and suggestions DayWeave sent you in the last 60 days.</p><div class="glass card list" style="padding:2px 12px">${r.log.map(l => `<div class="li small"><span class="grow">${esc(l.result)}<span class="dim tiny" style="display:block">${esc(l.rule)} · ${esc(new Date(l.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing yet.</div>'}</div><button type="button" class="btn ghost" data-act="openNotifySettings">Back</button>`); } catch (x) { toast(x.message); } };
+ACT.autoLog = async () => { try { const r = await api('automations'); openSheet(`<h2>Automation history</h2><p class="dim small" style="margin:-6px 0 12px">Reminders and suggestions DayWeaver sent you in the last 60 days.</p><div class="glass card list" style="padding:2px 12px">${r.log.map(l => `<div class="li small"><span class="grow">${esc(l.result)}<span class="dim tiny" style="display:block">${esc(l.rule)} · ${esc(new Date(l.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing yet.</div>'}</div><button type="button" class="btn ghost" data-act="openNotifySettings">Back</button>`); } catch (x) { toast(x.message); } };
 
 // ---------- calendar subscription ----------
 async function calSubSheet() {
@@ -2072,7 +2072,7 @@ function recapSheet() {
 }
 ACT.openRecap = () => live(() => openSheet(recapSheet()));
 
-// ---------- Weave Assist: answers from your own DayWeave data (no outside AI) ----------
+// ---------- Weave Assist: answers from your own DayWeaver data (no outside AI) ----------
 const ASK_CHIPS = ['What’s happening tomorrow?', 'When are we both off next week?', 'What’s for dinner tonight?', 'What can we make with what we have?', 'What groceries do we need?', 'What chores are left?', 'Suggest a date night', 'What pet care is due?', 'Any car maintenance coming up?', 'Help us get ready for our trip'];
 function answer(q) {
   const s = q.toLowerCase(), t = todayIso(), btn = (act, label, arg = '') => `<button type="button" class="btn ghost" style="margin-top:8px" data-act="${act}" data-arg="${esc(arg)}">${label}</button>`;
@@ -2104,7 +2104,7 @@ function answer(q) {
 }
 let ASK_LOG = [];
 function assistSheet() {
-  return `<h2>${ico('sparkles')} Weave Assist</h2><p class="dim tiny" style="margin:-6px 0 10px">Answers come from your own DayWeave — nothing is sent to an outside AI.</p>
+  return `<h2>${ico('sparkles')} Weave Assist</h2><p class="dim tiny" style="margin:-6px 0 10px">Answers come from your own DayWeaver — nothing is sent to an outside AI.</p>
   ${ASK_LOG.map(x => `<p class="small" style="text-align:right;margin:12px 0 6px"><span class="tag">${esc(x.q)}</span></p><div class="glass card" style="padding:10px 14px">${x.a}</div>`).join('')}
   <form data-act="askGo" class="row" style="gap:8px;margin-top:12px"><input id="askQ" placeholder="Ask about your plans…" maxlength="120" class="grow" autocomplete="off" aria-label="Ask Weave Assist"><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>
   <div class="chips" style="margin-top:10px">${ASK_CHIPS.map(c => `<button type="button" class="chip" data-act="askChip" data-arg="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
@@ -2115,7 +2115,7 @@ ACT.askGo = (el, e) => { e.preventDefault(); const q = $('#askQ').value.trim(); 
 ACT.askChip = el => ask(el.dataset.arg);
 
 // ---------- Phase 6: works offline ----------
-// The last copy of what you can see is kept on this phone (per person, removed when you sign out), so DayWeave opens
+// The last copy of what you can see is kept on this phone (per person, removed when you sign out), so DayWeaver opens
 // without a connection. Changes made offline wait in a queue and are sent in order when you're back online; each
 // carries an id so it's never applied twice. A change that clashes with one your partner made is never dropped or
 // forced through: you choose. Nothing in the queue is ever thrown away without you saying so.
@@ -2161,7 +2161,7 @@ window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(
 window.addEventListener('offline', () => { OFFLINE = true; drawSync(); });
 function syncSheet() {
   const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  return `<h2>Sync</h2><p class="small">${OFFLINE ? 'You’re offline. DayWeave shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
+  return `<h2>Sync</h2><p class="small">${OFFLINE ? 'You’re offline. DayWeaver shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
   ${ISSUES.length ? `<h3 style="font-size:16px;margin:14px 2px 6px">Needs you</h3>${ISSUES.map((x, i) => `<div class="glass card"><b>${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</b><p class="small" style="margin:4px 0">${esc(x.error)}</p><p class="dim tiny" style="margin:0 0 8px">Made ${esc(when(x.at))}</p>
     ${x.conflict && x.path === 'save' ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
   <h3 style="font-size:16px;margin:14px 2px 6px">Waiting to sync</h3><div class="glass card list" style="padding:2px 12px">${OUT.map(x => `<div class="li small"><span class="grow">${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</span><span class="dim tiny">${esc(when(x.at))}</span></div>`).join('') || '<div class="li dim small">Nothing — everything is saved.</div>'}</div>
@@ -2178,7 +2178,7 @@ ACT.issueDrop = async el => { if (!confirm('Discard this change for good?')) ret
 function csv(rows) { return rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n'); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function exportSheet() {
-  return `<h2>${ico('download')} Export</h2><p class="small">Download a copy of what you can see in DayWeave. ${PARTNER ? esc(PARTNER.name) + '’s' : 'Your partner’s'} private things and Surprise Mode are never included.</p>
+  return `<h2>${ico('download')} Export</h2><p class="small">Download a copy of what you can see in DayWeaver. ${PARTNER ? esc(PARTNER.name) + '’s' : 'Your partner’s'} private things and Surprise Mode are never included.</p>
   <div class="list glass card" style="padding:2px 12px"><a class="li" href="/api/dw/export" download>${ico('download')}<span class="grow">Everything (JSON)<span class="dim tiny" style="display:block">All your records in one file</span></span></a>
   <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="shift">${ico('briefcase')}<span class="grow">Work shifts (CSV)<span class="dim tiny" style="display:block">Opens in Excel or Google Sheets</span></span></button>
   <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="restaurants">${ico('utensils')}<span class="grow">Restaurants (CSV)</span></button>
@@ -2272,7 +2272,7 @@ function yearData(y) {
 }
 function yearSlides(d) {
   const S = [], big = (n, label) => `<div class="head" style="font-size:72px;line-height:1">${n}</div><p style="font-size:20px;margin:8px 0 0">${label}</p>`;
-  S.push(`<p class="small" style="letter-spacing:.2em;text-transform:uppercase;opacity:.8">DayWeave</p><h1 style="font-size:46px;margin:6px 0">${d.y}<br>Year in Weave</h1><p style="font-size:18px">${people().map(p => esc(p.name)).join(' & ')}</p><p class="small" style="opacity:.75;margin-top:30px">Tap to start →</p>`);
+  S.push(`<p class="small" style="letter-spacing:.2em;text-transform:uppercase;opacity:.8">DayWeaver</p><h1 style="font-size:46px;margin:6px 0">${d.y}<br>Year in Weave</h1><p style="font-size:18px">${people().map(p => esc(p.name)).join(' & ')}</p><p class="small" style="opacity:.75;margin-top:30px">Tap to start →</p>`);
   if (d.rest.length) S.push(`${big(d.rest.length, `new restaurant${d.rest.length === 1 ? '' : 's'} tried`)}<div class="chips" style="justify-content:center;margin-top:18px">${d.rest.slice(0, 9).map(i => `<span class="chip">🍽️ ${esc(i.title)}</span>`).join('')}</div>`);
   if (d.dates.length) S.push(`${big(d.dates.length, `date night${d.dates.length === 1 ? '' : 's'}`)}${d.favCat ? `<p style="margin-top:14px">Your favorite kind: <b>${esc(d.favCat.toLowerCase())}</b></p>` : ''}`);
   if (d.trips.length) S.push(`${big(d.trips.length, `trip${d.trips.length === 1 ? '' : 's'} together`)}<p style="margin-top:14px">${d.away} day${d.away === 1 ? '' : 's'} away</p><div class="chips" style="justify-content:center;margin-top:12px">${d.trips.map(t => `<span class="chip">✈️ ${esc(t.name)}</span>`).join('')}</div>`);
@@ -2373,7 +2373,7 @@ ACT.recStart = async () => {
     REC.mr.onstop = () => { REC.blob = new Blob(REC.chunks, { type: REC.mr.mimeType || type || 'audio/webm' }); REC.url = URL.createObjectURL(REC.blob); REC.secs = Math.round((Date.now() - REC.started) / 1000); REC.stream.getTracks().forEach(t => t.stop()); REC.mr = null; clearInterval(REC.t); redrawRec(); };
     REC.started = Date.now(); REC.mr.start(); redrawRec();
     REC.t = setInterval(() => { const s = Math.round((Date.now() - REC.started) / 1000), el = $('#recTime'); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= 120) ACT.recStop(); }, 250);
-  } catch { toast('DayWeave needs microphone access to record. You can allow it in your phone’s settings.'); }
+  } catch { toast('DayWeaver needs microphone access to record. You can allow it in your phone’s settings.'); }
 };
 ACT.recStop = () => { if (REC.mr && REC.mr.state !== 'inactive') REC.mr.stop(); };
 ACT.recClear = () => { if (REC.url) URL.revokeObjectURL(REC.url); Object.assign(REC, { blob: null, url: '', secs: 0 }); redrawRec(); };
@@ -2393,7 +2393,7 @@ const openRain = () => D.raincheck.filter(r => r.status === 'open').sort((a, b) 
 function rainCard() {
   const list = openRain(); if (!list.length) return '';
   const free = PARTNER ? freeEvenings(14) : [];
-  return `<div class="glass card" style="padding:8px 14px"><h3>☔ Rain checks</h3><p class="dim tiny" style="margin:2px 0 6px">Plans that fell through. DayWeave brings them back when you’re both free.</p>${list.map(r => `<div class="row" style="padding:8px 0"><span class="grow"><b>${esc(r.title)}</b><span class="dim tiny" style="display:block">${esc([r.from ? `Was ${fmtDate(r.from, { weekday: 'short', month: 'short', day: 'numeric' })}` : '', r.location].filter(Boolean).join(' · '))}</span></span><button type="button" class="tag" data-act="rainPlan" data-arg="${esc(r.id)}${free[0] ? `|${free[0].iso}|${free[0].a}|${free[0].b}` : ''}">${free[0] ? `Plan ${esc(whenLabel(free[0].iso).toLowerCase())}` : 'Plan it'}</button><button type="button" class="tag" data-act="rainDrop" data-arg="${esc(r.id)}" aria-label="Let “${esc(r.title)}” go">✕</button></div>`).join('')}</div>`;
+  return `<div class="glass card" style="padding:8px 14px"><h3>☔ Rain checks</h3><p class="dim tiny" style="margin:2px 0 6px">Plans that fell through. DayWeaver brings them back when you’re both free.</p>${list.map(r => `<div class="row" style="padding:8px 0"><span class="grow"><b>${esc(r.title)}</b><span class="dim tiny" style="display:block">${esc([r.from ? `Was ${fmtDate(r.from, { weekday: 'short', month: 'short', day: 'numeric' })}` : '', r.location].filter(Boolean).join(' · '))}</span></span><button type="button" class="tag" data-act="rainPlan" data-arg="${esc(r.id)}${free[0] ? `|${free[0].iso}|${free[0].a}|${free[0].b}` : ''}">${free[0] ? `Plan ${esc(whenLabel(free[0].iso).toLowerCase())}` : 'Plan it'}</button><button type="button" class="tag" data-act="rainDrop" data-arg="${esc(r.id)}" aria-label="Let “${esc(r.title)}” go">✕</button></div>`).join('')}</div>`;
 }
 ACT.rainCheck = async el => {
   const ev = D.event.find(x => x.id === el.dataset.arg); if (!ev) return;
@@ -2414,7 +2414,7 @@ function heartsBurst() {
 async function sendPulse(back) { try { await api('pulse', back ? { back: true } : {}); heartsBurst(); buzz(); toast(back ? 'Sent one back 💜' : `${PARTNER ? PARTNER.name : 'They'}’ll feel that 💜`); } catch (x) { toast(x.message); } }
 ACT.pulse = () => sendPulse(false);
 ACT.pulseBack = () => sendPulse(true);
-// a pulse arriving while DayWeave is open
+// a pulse arriving while DayWeaver is open
 async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
 
 // ---------- Mood weather ----------
@@ -2487,7 +2487,7 @@ function eatStartSheet() {
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
   <button type="button" class="btn" data-act="eatGo">Start swiping</button>
-  <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap: your phone asks their free servers directly, sending only the search area (like visiting any website, they see your phone’s internet address). Never your name or anything else in DayWeave.${duel ? ' Recipes and pantry stay in DayWeave.' : ''}</p>`;
+  <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap: your phone asks their free servers directly, sending only the search area (like visiting any website, they see your phone’s internet address). Never your name or anything else in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
 }
 ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
 ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
@@ -2502,7 +2502,7 @@ ACT.eatWhere = el => { EAT.where = el.value; $('#eatElse').hidden = EAT.where !=
 ACT.eatHomeEdit = e => { $('#eatHomeBox').hidden = false; $('#eatHq').focus(); };
 ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#eatHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(eatStartSheet()); } catch (x) { toast(x.message); } };
 const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
-// OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeave's server runs), so the
+// OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeaver's server runs), so the
 // phone asks them itself: the main server first, a backup if it's slow or says no, and whichever answers first wins.
 function osmFromPhone(query, servers, { stagger = 3000, deadline = 30000 } = {}) {
   return new Promise((resolve, reject) => {
@@ -2652,11 +2652,11 @@ function eatHomeCard() {
 
 // ---------- Recipe snap: a link or a screenshot -> recipe form, filled in ----------
 function snapSheet(msg = '') {
-  return `<h2>📸 Recipe snap</h2><p class="dim small" style="margin:-4px 0 12px">Paste a recipe link (any recipe site, TikTok or Instagram), or use a screenshot or photo of a recipe. DayWeave fills in the recipe for you to check before saving.</p>
+  return `<h2>📸 Recipe snap</h2><p class="dim small" style="margin:-4px 0 12px">Paste a recipe link (any recipe site, TikTok or Instagram), or use a screenshot or photo of a recipe. DayWeaver fills in the recipe for you to check before saving.</p>
   <form data-act="recipeLink" class="glass card"><label for="snU" class="small" style="font-weight:700">Recipe link</label><input id="snU" type="url" inputmode="url" placeholder="https://" style="margin:8px 0 10px" required><button class="btn">Read the link</button></form>
   <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Use a screenshot or photo<input type="file" accept="image/*" data-act="recipeShot" class="sr"></label>
   <div id="snMsg" class="small" style="margin-top:12px;min-height:20px" role="status">${esc(msg)}</div>
-  <p class="dim tiny" style="margin-top:8px">Links are opened by DayWeave’s server; most recipe sites publish the recipe in a standard format that’s read directly. Otherwise, and for pictures, Cloudflare’s AI reads it once and nothing is kept.</p>`;
+  <p class="dim tiny" style="margin-top:8px">Links are opened by DayWeaver’s server; most recipe sites publish the recipe in a standard format that’s read directly. Otherwise, and for pictures, Cloudflare’s AI reads it once and nothing is kept.</p>`;
 }
 ACT.recipeSnap = () => { SHEET_LIVE = null; openSheet(snapSheet()); };
 const draftToForm = (d, via) => ({ name: d.name, description: d.description || '', servings: d.servings, prep: d.prep, cook: d.cook, cuisine: d.cuisine || '', tags: [], slots: [], ingredients: (d.ingredients || []).map(parseIng), steps: d.steps || [], sourceUrl: d.sourceUrl || '', notes: '', _via: via });
@@ -2714,7 +2714,7 @@ let SCAN = { mode: 'shelf', items: [], added: 0 };
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').map(w => w.length > 3 ? w.replace(/(es|s)$/, '') : w).join(' ');
 const scanMatch = name => { const n = normName(name); return D.inv.find(i => i.area === 'pantry' && normName(i.name) === n); };
 function scanStart(msg = '') {
-  return `<h2>📸 Fridge scan</h2><p class="dim small" style="margin:-4px 0 12px">Take a photo and DayWeave adds what it sees to the pantry — you check everything before it’s saved.</p>
+  return `<h2>📸 Fridge scan</h2><p class="dim small" style="margin:-4px 0 12px">Take a photo and DayWeaver adds what it sees to the pantry — you check everything before it’s saved.</p>
   <div style="display:grid;gap:10px">
   <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🧊</span><span class="grow"><b>A whole shelf</b><span class="dim tiny" style="display:block">Fridge, freezer or pantry — finds everything it can see</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="shelf" class="sr"></label>
   <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🔎</span><span class="grow"><b>One item at a time</b><span class="dim tiny" style="display:block">Reads the label, size and expiration date — great after a grocery run</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="one" class="sr"></label></div>
@@ -2843,7 +2843,7 @@ ACT.planDid = async el => {
   SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:16px 0"><p style="font-size:48px;margin:0">${planEmoji(p)}</p><h2>Nice — ${esc(p.title)} ✓</h2><p class="dim small">Want to save it as a memory? Add a photo or a few words.</p></div><div style="display:grid;gap:10px"><button type="button" class="btn" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: p.title, date: p.date, location: (i && (i.location || (i.place && i.place.addr))) || '', category: 'date' }))}'>📸 Save a memory</button><button type="button" class="btn ghost" data-act="closeSheet">Not now</button></div>`);
 };
 ACT.closeSheet = () => closeSheet();
-// weather for loose plans (from DayWeave's server, which asks Open-Meteo about the rounded home area; cached)
+// weather for loose plans (from DayWeaver's server, which asks Open-Meteo about the rounded home area; cached)
 let WXD = null, WXAT = 0;
 async function loadWx() { if (Date.now() - WXAT < 20 * 60000) return; WXAT = Date.now(); try { const r = await api('weather'); WXD = r.none ? null : r; if (SHEET_LIVE) SHEET_LIVE(); } catch { WXAT = 0; } }
 const WX_HOURS = { morning: [8, 11], afternoon: [12, 16], evening: [17, 20], tonight: [19, 22], anytime: [10, 20] };
@@ -2869,7 +2869,7 @@ function tonightCardEmoji(c) { return c.kind === 'activity' ? activityEmoji({ ti
 function tonightView() {
   const r = tonightRound(), o = wxOutlook(todayIso(), 'tonight');
   const wx = o && o.code != null ? `<p class="dim small" style="margin:10px 2px 0">${wxIcon(o.code)} Tonight: ${o.temp}°F · ${o.rain}% rain${o.sunset ? ` · 🌅 ${tfmt(tmin(o.sunset))}` : ''}${o.rain >= 50 ? ' — outdoor ideas left out' : ''}</p>` : '';
-  if (!r) return `${wx}<div class="glass card" style="text-align:center;padding:24px 16px;margin-top:12px"><p style="font-size:44px;margin:0">🎲</p><h3 style="justify-content:center">Free tonight?</h3><p class="dim small">DayWeave deals one evening from your activities, restaurants, places you’ve looked at nearby and any leftovers: <b>something to do, somewhere to eat, something sweet</b>. You each swipe — the ones you both keep become tonight’s loose plans.</p></div><label class="row" style="gap:10px;margin:12px 2px"><input id="tnFree" type="checkbox" ${TN_FREE ? 'checked' : ''} data-act="tnFree"><span class="small">Free night<span class="dim tiny" style="display:block">Only activities marked Free, and leftovers for dinner</span></span></label><button type="button" class="btn" data-act="rollStart">🎲 Deal tonight</button>`;
+  if (!r) return `${wx}<div class="glass card" style="text-align:center;padding:24px 16px;margin-top:12px"><p style="font-size:44px;margin:0">🎲</p><h3 style="justify-content:center">Free tonight?</h3><p class="dim small">DayWeaver deals one evening from your activities, restaurants, places you’ve looked at nearby and any leftovers: <b>something to do, somewhere to eat, something sweet</b>. You each swipe — the ones you both keep become tonight’s loose plans.</p></div><label class="row" style="gap:10px;margin:12px 2px"><input id="tnFree" type="checkbox" ${TN_FREE ? 'checked' : ''} data-act="tnFree"><span class="small">Free night<span class="dim tiny" style="display:block">Only activities marked Free, and leftovers for dinner</span></span></label><button type="button" class="btn" data-act="rollStart">🎲 Deal tonight</button>`;
   const mine = (r.swipes || {})[ME.id] || {}, picks = r.picks || {}, theirs = PARTNER ? ((r.others || {})[PARTNER.id] || 0) : 0;
   const slotsRow = `<div style="display:grid;gap:6px;margin:12px 0">${r.slots.map(k => { const pc = picks[k] && r.deck.find(c => c.id === picks[k]); return `<div class="row" style="gap:10px;padding:8px 12px;border-radius:12px;border:1.5px ${pc ? 'solid var(--accent)' : 'dashed var(--line)'}"><span style="font-size:20px">${pc ? tonightCardEmoji(pc) : SLOTS[k][0]}</span><span class="grow small"><span class="dim tiny" style="display:block">${SLOTS[k][1]}</span><b>${pc ? esc(pc.kind === 'leftover' ? `Leftover ${pc.name}` : pc.name) : '…'}</b></span>${pc ? '<span class="tag">✓ Tonight</span>' : ''}</div>`; }).join('')}</div>`;
   const next = r.deck.find(c => !mine[c.id] && !picks[c.slot]);
@@ -3121,7 +3121,7 @@ ACT.surpriseDelete = async el => { if (!confirm('Cancel this surprise? It disapp
 
 // ---------- Siri & Shortcuts ----------
 const HOOKS = [
-  { do: 'grocery', name: 'Add to DayWeave', say: 'Hey Siri, add to DayWeave', ask: 'What should I add?', field: 'text', eg: '“milk, eggs and bread”' },
+  { do: 'grocery', name: 'Add to DayWeaver', say: 'Hey Siri, add to DayWeaver', ask: 'What should I add?', field: 'text', eg: '“milk, eggs and bread”' },
   { do: 'late', name: 'Running late', say: 'Hey Siri, running late', ask: 'How many minutes late?', field: 'minutes', number: true, eg: '“15”' },
   { do: 'ontime', name: 'Back on time', say: 'Hey Siri, back on time', eg: 'Cancels your running-late alert' },
   { do: 'fed', name: 'Fed the pets', say: 'Hey Siri, fed the pets', ask: 'Which pet? (or “all”)', field: 'pet', eg: '“Pluto” — with one pet you can skip asking' },
@@ -3140,15 +3140,15 @@ async function siriSheet() {
     ${step(3, `Add <b>Get Contents of URL</b>. URL: <code style="word-break:break-all">${esc(url)}</code><br>Tap ▸ : Method <b>POST</b>.<br>Headers: <b>Authorization</b> = <code>Bearer ${k ? esc(k) : 'your-key'}</code><br>Request Body <b>JSON</b>: <b>do</b> (Text) = <code>${h.do}</code>${h.ask ? `, <b>${h.field}</b> (${h.number ? 'Number' : 'Text'}) = <b>Provided Input</b>` : ''}`)}
     ${step(4, 'Add <b>Get Dictionary Value</b>: key <code>say</code>, then <b>Speak Text</b> (or Show Result).')}
     ${step(5, `Try it: “${esc(h.say)}”.`)}</ol></details>`;
-  const one = `<div class="glass card" style="border-color:color-mix(in srgb,var(--accent) 55%,var(--line))"><h3 style="margin:0 0 4px">One shortcut for everything</h3><p class="dim small" style="margin:0 0 10px">Say “Hey Siri, DayWeave”, then just talk: “add milk and eggs”, “running 15 minutes late”, “back on time”, “fed the pets”, “rough day”, “made it home” or “what’s today”.</p>
+  const one = `<div class="glass card" style="border-color:color-mix(in srgb,var(--accent) 55%,var(--line))"><h3 style="margin:0 0 4px">One shortcut for everything</h3><p class="dim small" style="margin:0 0 10px">Say “Hey Siri, DayWeaver”, then just talk: “add milk and eggs”, “running 15 minutes late”, “back on time”, “fed the pets”, “rough day”, “made it home” or “what’s today”.</p>
     <ol class="small" style="padding-left:20px;margin:0">
       <li style="margin-bottom:8px">${k ? 'Your key is ready (below). ' : 'Make a key below first. '}Then tap <b>Copy setup text</b>${k ? '' : ' (it appears once you have a new key)'}.</li>
       <li style="margin-bottom:8px">Open <b>Shortcuts</b> → <b>+</b>. Where it asks <b>“Describe a shortcut”</b>, paste and send.</li>
       <li style="margin-bottom:8px">Tap <b>Edit</b> to check it has: <b>Dictate Text</b> → <b>Get Contents of URL</b> (POST, the Authorization header, JSON with <code>do</code> = <code>say</code> and <code>text</code> = Dictated Text) → <b>Get Dictionary Value</b> (<code>say</code>) → <b>Speak Text</b>.</li>
-      <li>Tap the name at the top and call it <b>DayWeave</b>. Try: “Hey Siri, DayWeave” … “add bananas”.</li></ol>
+      <li>Tap the name at the top and call it <b>DayWeaver</b>. Try: “Hey Siri, DayWeaver” … “add bananas”.</li></ol>
     ${k ? '<button type="button" class="btn" style="margin-top:10px" data-act="siriCopy" data-arg="setup">Copy setup text</button>' : ''}</div>`;
   const pets = D.pet.map(p => p.name), ex = t => pets.length ? t.replace(/\bPluto\b/, pets[0]) : t;
-  const list = can.length ? `<details class="glass card" style="padding:12px 14px" open><summary style="font-weight:700;cursor:pointer">Everything you can say</summary><p class="dim tiny" style="margin:6px 0 4px">Say “Hey Siri, DayWeave”, wait for it to listen, then say any of these — your own words work too.</p>
+  const list = can.length ? `<details class="glass card" style="padding:12px 14px" open><summary style="font-weight:700;cursor:pointer">Everything you can say</summary><p class="dim tiny" style="margin:6px 0 4px">Say “Hey Siri, DayWeaver”, wait for it to listen, then say any of these — your own words work too.</p>
     <div class="list">${can.map(c => `<div class="li" style="align-items:flex-start;gap:10px"><span style="font-size:22px" aria-hidden="true">${c.icon}</span><span class="grow"><b>${esc(c.title)}</b><span class="dim tiny" style="display:block">${esc(c.what)}</span><span class="small" style="display:block;margin-top:4px">${c.say.map(x => `“${esc(ex(x))}”`).join(' · ')}</span></span></div>`).join('')}</div></details>` : '';
   return `<h2>🎙️ Siri & Shortcuts</h2><p class="dim small" style="margin:-6px 2px 12px">Do quick things hands-free — in the car, cooking, or with a cat on your lap. A shortcut acts as you and can only do what’s listed here.</p>${list}${one}
   ${k ? `<div class="glass card" style="border-color:var(--accent)"><b>Your new key</b><p class="dim tiny" style="margin:4px 0 8px">Shown only now. Copy it into your shortcuts — if you lose it, just make a new one.</p><code id="siriKey" style="display:block;word-break:break-all;padding:10px;border-radius:10px;background:var(--surface2)">${esc(k)}</code><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" data-act="siriCopy" data-arg="key">Copy key</button><button type="button" class="btn ghost" data-act="siriCopy" data-arg="header">Copy header</button></div></div>` : ''}
@@ -3157,16 +3157,16 @@ async function siriSheet() {
   <h3 style="font-size:17px;margin:18px 2px 6px">Automations</h3><p class="dim small" style="margin:0 2px 10px">These run by themselves. For each: ${k ? 'tap its <b>Copy setup text</b>' : 'make a key, then tap its <b>Copy setup text</b>'}, paste it into Shortcuts’ <b>“Describe a shortcut”</b> and give it the name shown. Then in Shortcuts open the <b>Automation</b> tab → <b>+</b>, pick the trigger, choose <b>Run Immediately</b>, and pick that shortcut.</p>
   ${AUTOS.map(a => `<div class="glass card" style="padding:12px 14px"><b>${a.icon} ${esc(a.title)}</b><p class="small" style="margin:4px 0 0">${a.what}</p><p class="dim tiny" style="margin:6px 0 0">Name it <b>${esc(a.name)}</b> · Trigger: ${a.trigger}</p>${k ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="siriCopy" data-arg="auto:${a.id}">Copy setup text</button>` : ''}</div>`).join('')}
   <details style="margin-top:6px"><summary class="small" style="font-weight:600;cursor:pointer;padding:6px 2px">Or separate shortcuts, one per action</summary>${HOOKS.map(recipe).join('')}</details>
-  <p class="dim tiny" style="margin-top:12px">Keys are stored only scrambled, work only for these things, and stop the moment you turn them off. Siri’s answers come from DayWeave; no one else sees them.</p>`;
+  <p class="dim tiny" style="margin-top:12px">Keys are stored only scrambled, work only for these things, and stop the moment you turn them off. Siri’s answers come from DayWeaver; no one else sees them.</p>`;
 }
 const AUTOS = [
-  { id: 'omw', icon: '🚗', title: 'On my way, with your drive time', name: 'DayWeave On My Way', trigger: '<b>CarPlay → Connects</b>, or <b>Leave</b> → your workplace', what: 'Your partner gets “on the way home, home in about 22 min”. Only the minutes are sent — never where you are. If you’re leaving 20+ minutes after your shift ended, it says you left late.',
+  { id: 'omw', icon: '🚗', title: 'On my way, with your drive time', name: 'DayWeaver On My Way', trigger: '<b>CarPlay → Connects</b>, or <b>Leave</b> → your workplace', what: 'Your partner gets “on the way home, home in about 22 min”. Only the minutes are sent — never where you are. If you’re leaving 20+ minutes after your shift ended, it says you left late.',
     body: 'Get the driving travel time from my current location to my Home address. Then', json: '"do" set to "omw", "minutes" set to the travel time in minutes, and "fromWork" set to true', end: 'show the value as a notification' },
-  { id: 'home', icon: '🏠', title: 'Made it home, automatically', name: 'DayWeave Home', trigger: '<b>Wi-Fi</b> → your home network', what: 'When your phone joins your home Wi-Fi after a shift, your partner gets “made it home”. It does nothing on days you didn’t work, and only sends once.',
+  { id: 'home', icon: '🏠', title: 'Made it home, automatically', name: 'DayWeaver Home', trigger: '<b>Wi-Fi</b> → your home network', what: 'When your phone joins your home Wi-Fi after a shift, your partner gets “made it home”. It does nothing on days you didn’t work, and only sends once.',
     body: '', json: '"do" set to "home" and "auto" set to true', end: 'show the value as a notification' },
-  { id: 'share', icon: '📥', title: 'Share to DayWeave (iPhone share sheet)', name: 'Share to DayWeave', trigger: 'none — after building it, open its details (ⓘ) and turn on <b>Show in Share Sheet</b>', what: 'Share a text, screenshot, email or link from any app → Share to DayWeave. It’s read on your phone and in DayWeave, and waits as “To review” until you open the app.',
+  { id: 'share', icon: '📥', title: 'Share to DayWeaver (iPhone share sheet)', name: 'Share to DayWeaver', trigger: 'none — after building it, open its details (ⓘ) and turn on <b>Show in Share Sheet</b>', what: 'Share a text, screenshot, email or link from any app → Share to DayWeaver. It’s read on your phone and in DayWeaver, and waits as “To review” until you open the app.',
     body: 'Receive text, URLs and images from the Share Sheet. If the input is an image, extract text from the image. Then', json: '"do" set to "share" and "text" set to the shared text, link or extracted text', end: 'show the value as a notification' },
-  { id: 'tomorrow', icon: '🌙', title: 'Bedtime briefing', name: 'DayWeave Tomorrow', trigger: '<b>Time of Day</b> (e.g. 10 PM), or <b>Sleep → Wind Down starts</b>', what: 'Siri reads tomorrow: both of your shifts, plans and calendar, dinner, leftovers to eat, chores due, feeding times and the weather. You can also just say “Hey Siri, DayWeave… what’s tomorrow”.',
+  { id: 'tomorrow', icon: '🌙', title: 'Bedtime briefing', name: 'DayWeaver Tomorrow', trigger: '<b>Time of Day</b> (e.g. 10 PM), or <b>Sleep → Wind Down starts</b>', what: 'Siri reads tomorrow: both of your shifts, plans and calendar, dinner, leftovers to eat, chores due, feeding times and the weather. You can also just say “Hey Siri, DayWeaver… what’s tomorrow”.',
     body: '', json: '"do" set to "tomorrow"', end: 'speak it' },
 ];
 const autoSetupText = (id, key) => { const a = AUTOS.find(x => x.id === id); return `${a.body ? a.body + ' get' : 'Get'} the contents of URL ${location.origin}/api/dw/hook with method POST, a header named Authorization with the value "Bearer ${key}", and a JSON request body with ${a.json}. Then get the value for the key "say" from the result and ${a.end}.`; };
@@ -3247,7 +3247,7 @@ function cookHtml() {
   <div class="row" style="gap:6px;justify-content:center;margin:8px 0" aria-hidden="true">${r.steps.map((_, k) => `<span style="width:${k === i ? 18 : 7}px;height:7px;border-radius:4px;background:${k <= i ? 'var(--accent)' : 'color-mix(in srgb,var(--text) 20%,transparent)'}"></span>`).join('')}</div>
   <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px"><button type="button" class="btn ghost" style="min-height:64px;font-size:18px;${i === 0 ? 'visibility:hidden' : ''}" data-act="cookPrev" ${i === 0 ? 'tabindex="-1" aria-hidden="true"' : ''}>Back</button><button type="button" class="btn" style="min-height:64px;font-size:20px" data-act="cookNext">${i === n - 1 ? 'Done 🎉' : 'Next step'}</button></div>
   <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">${COOK.canHear ? `<button type="button" class="tag" data-act="cookHear" aria-pressed="${COOK.hear}">${COOK.hear ? '🎙️ Listening — say “next”, “back”, “repeat” or “timer”' : '🎙️ Hands-free'}</button>` : ''}${'speechSynthesis' in window ? `<button type="button" class="tag" data-act="cookRead" aria-pressed="${COOK.read}">${COOK.read ? '🔊 Reading steps aloud' : '🔈 Read steps aloud'}</button>` : ''}</div>
-  <p class="dim tiny" style="text-align:center;margin:8px 0 0">${COOK.awake ? 'Screen stays on while you cook.' : 'Keep DayWeave open — timers run while this screen is up.'}</p>`;
+  <p class="dim tiny" style="text-align:center;margin:8px 0 0">${COOK.awake ? 'Screen stays on while you cook.' : 'Keep DayWeaver open — timers run while this screen is up.'}</p>`;
 }
 function cookDraw() { const el = $('#cook'); if (el && COOK) el.innerHTML = cookHtml(); }
 function cookSay(t) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.rate = 1; speechSynthesis.speak(u); } catch {} }
@@ -3327,7 +3327,7 @@ ACT.clashMove = async el => {
 };
 
 
-// ---------- Share to DayWeave: anything in → suggestions you save one by one ----------
+// ---------- Share to DayWeaver: anything in → suggestions you save one by one ----------
 const SHARE_ICON = { event: '📅', plan: '💞', groceries: '🛒', activity: '✨', restaurant: '🍽️', task: '✅', recipe: '🍳', note: '📝' };
 const SHARE_NAME = { event: 'Calendar event', plan: 'Loose plan', groceries: 'Groceries', activity: 'Activity', restaurant: 'Restaurant to try', task: 'Task', recipe: 'Recipe', note: 'Note' };
 let SHARE = { list: [], from: '', inbound: '' };
@@ -3362,10 +3362,10 @@ ACT.shareSkip = async el => { const s = SHARE.list[Number(el.dataset.arg)]; if (
 ACT.shareEdit = el => { const s = SHARE.list[Number(el.dataset.arg)]; s.done = 'saved'; shareFinish(); SHEET_LIVE = null; openSheet(eventForm({ ...s.item, id: '' }, s.item.date).replace('Edit event', 'New event')); };
 ACT.shareDone = () => { closeSheet(); refresh(); };
 function shareSheet(pre = {}) {
-  return `<h2>📥 Share or paste anything</h2><p class="dim small" style="margin:-6px 2px 12px">A text message, an email, a flyer, a link, a list — DayWeave turns it into events, plans, groceries, activities, restaurants, tasks or recipes. You check each one before it’s saved.</p>
+  return `<h2>📥 Share or paste anything</h2><p class="dim small" style="margin:-6px 2px 12px">A text message, an email, a flyer, a link, a list — DayWeaver turns it into events, plans, groceries, activities, restaurants, tasks or recipes. You check each one before it’s saved.</p>
   <form data-act="shareGo"><textarea id="shT" rows="5" maxlength="6000" aria-label="Text or a link" placeholder="Paste a message, a list or a link…" style="width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--text);font:inherit">${esc(pre.text || '')}</textarea>
   <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${fileBtn('shareShot', pre.img ? '✓ Screenshot added' : '📷 Add a screenshot or photo', '')}<button class="btn" style="width:auto;flex:1;padding:12px 16px">Read it</button></div></form>
-  <p class="dim tiny" style="margin-top:10px">${/Android/.test(navigator.userAgent) ? 'Tip: in any app, tap Share → DayWeave.' : 'Tip: on iPhone you can add DayWeave to the share sheet — see Siri & Shortcuts.'} What you share is read by AI to make the suggestions; nothing is saved until you tap Save.</p><div id="shBusy" class="dim small" aria-live="polite"></div>`;
+  <p class="dim tiny" style="margin-top:10px">${/Android/.test(navigator.userAgent) ? 'Tip: in any app, tap Share → DayWeaver.' : 'Tip: on iPhone you can add DayWeaver to the share sheet — see Siri & Shortcuts.'} What you share is read by AI to make the suggestions; nothing is saved until you tap Save.</p><div id="shBusy" class="dim small" aria-live="polite"></div>`;
 }
 let SHARE_IMG = null;
 async function shareRun(text, file) {
@@ -3405,7 +3405,7 @@ function viewUs() {
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeave”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeaver”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeaver in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeaver'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeaver like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -3427,9 +3427,9 @@ const SHEETS = {
     <button class="btn ghost" data-act="endAll">Sign out all other devices</button>
     <h3 style="font-size:17px;margin:20px 0 10px">Change password</h3><form data-act="pwSave"><div class="field"><label for="pwC">Current password</label><input id="pwC" type="password" autocomplete="current-password" required></div>
     <div class="field"><label for="pwN">New password (10+ characters)</label><input id="pwN" type="password" autocomplete="new-password" minlength="10" required></div><p class="msg" id="pwMsg" role="alert"></p><button class="btn">Change password</button></form>`,
-  install: () => `<h2>Add to Home Screen</h2><div class="glass card"><p style="margin:0 0 8px"><b>iPhone</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Safari.</li><li>Tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
-    <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
-    <div class="glass card"><p style="margin:0 0 8px"><b>Then turn on notifications</b></p><p class="small" style="margin:0">Open DayWeave from the new Home Screen icon → <b>Us</b> → <b>Notifications</b> → <b>Turn on notifications</b> → <b>Allow</b>. Do this on each phone, then tap <b>Send a test</b>. On iPhone, notifications only work from the Home Screen app, not a Safari tab.</p></div>`,
+  install: () => `<h2>Add to Home Screen</h2><div class="glass card"><p style="margin:0 0 8px"><b>iPhone</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeaver in Safari.</li><li>Tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
+    <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeaver in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
+    <div class="glass card"><p style="margin:0 0 8px"><b>Then turn on notifications</b></p><p class="small" style="margin:0">Open DayWeaver from the new Home Screen icon → <b>Us</b> → <b>Notifications</b> → <b>Turn on notifications</b> → <b>Allow</b>. Do this on each phone, then tap <b>Send a test</b>. On iPhone, notifications only work from the Home Screen app, not a Safari tab.</p></div>`,
 };
 ACT.sheet = el => { const x = { siri: 'openSiri', notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity', export: 'openExport' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
 ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };

@@ -1,4 +1,4 @@
-# DayWeave — design system
+# DayWeaver — design system
 
 All colors are CSS variables set per theme and mode in `dist/dayweave/dayweave.css` (`html[data-theme][data-mode]`). Components never hardcode colors.
 
