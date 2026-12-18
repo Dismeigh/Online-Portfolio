@@ -166,3 +166,52 @@ input[type=range]{height:32px;min-height:32px}
 [data-mode="dark"] .costtag.free{color:#8FE0B5;background:#17352B}[data-mode="dark"] .costtag.paid{color:#F4C987;background:#3A2E19}
 .costpick{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:12px 6px;cursor:pointer;font-weight:600;font-size:14px;min-height:44px}
 .costpick.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.dw-sky{isolation:isolate;display:block;width:100%;text-align:left;min-height:182px;color:white;overflow-wrap:anywhere;padding:20px;background:#374571}
+.dw-sky>svg,.veil,.mist{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.veil{background:linear-gradient(95deg,#0b142fe8, #0f1d4180 46%,transparent 75%);z-index:-1}
+.dw-sky h1{font-size:26px;letter-spacing:-.8px;text-shadow:0 1px 7px #121731;margin:10px 0}
+.dw-sky small{font-size:12px;letter-spacing:1.5px;font-weight:700}.dw-sky b{font-size:13px;font-weight:500}
+.skychange{position:absolute;bottom:13px;right:13px;border:1px solid #fff3;background:#101b36b0;border-radius:20px;padding:6px 10px;font-size:12px}
+@keyframes sail{to{transform:translateX(28px)}}@keyframes fall{to{transform:translate(-12px,200px)}}@keyframes glow{to{opacity:.35}}@keyframes rise{from{opacity:.45}}
+.cloud{animation:sail 19s ease-in-out infinite alternate}.drip{animation:fall 3s linear infinite}.star{animation:glow 4s infinite alternate}.dw-sky>svg{animation:rise .65s}.mist{background:linear-gradient(transparent,#dde6f1a1 70%,transparent)}
+#rail{scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}#rail>*{scroll-snap-align:start}
+#pager{display:flex;justify-content:center;gap:5px;margin-top:6px}#pager i{width:5px;height:5px;background:#70839d;border-radius:5px}#pager .lit{width:17px;background:#cdb3f5}
+.cal button{padding:0;min-height:48px;gap:3px}.cal button.today{outline:1px solid #d6b7ff;background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.dw-mark{display:flex;width:78%;height:5px;gap:2px;border-radius:5px;overflow:hidden}.dw-mark i{flex:1}.cal button>.row{width:100%;flex-direction:column}.dw-marks{height:5px;display:flex;gap:4px}.dw-marks i{width:5px;height:5px;border-radius:50%}
+.dw-legend{display:flex;flex-wrap:wrap;gap:5px 12px;justify-content:center;margin:15px 0 0;color:var(--dim);font-size:13px}
+#dwEditor .dw-line{padding:12px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+#dwEditor button{min-height:36px}#dwEditor .dw-line button{background:var(--surface2);border-radius:10px;font-size:13px;padding:7px 10px}
+#dwEditor .dw-line .chosen,#dwEditor .chosen{background:#c7b1e9;color:#18172c}
+#dwEditor .dw-line b{flex:1;font-size:15px}#dwEditor .dw-line .grip{touch-action:none;cursor:grab;font-size:21px;background:none;padding:4px}
+#dwEditor .dw-line.over{border-top:2px solid var(--accent)}.editfoot{position:sticky;bottom:0;background:var(--bg2);padding:10px 0;z-index:2}
+.dw-sky b{display:block;max-width:70%}.dw-sky h1{max-width:82%}
+.dw-sky .veil{background:linear-gradient(95deg,rgba(10,19,43,.94),rgba(14,24,54,.61) 53%,transparent 86%)}
+.dw-sky .skychange{color:white}
+#pager[hidden]{display:none}
+.dw-marks i{box-shadow:0 0 0 1px #24304444}
+.dw-legend b{text-shadow:0 0 1px #132039}
+.dw-card.compact .card{padding:11px 14px;margin-bottom:9px}
+.dw-card.compact .card .row{padding-block:3px!important}
+.dw-card.compact .card .h3,.dw-card.compact .card h3{font-size:16px}
+.dw-card.compact .tile{min-height:0;padding:10px}
+.dw-card.pinned .card,.dw-card.pinned .tile{border-inline-start:3px solid var(--accent)}
+.editfoot{bottom:calc(-28px - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+#dwEditor .dw-line b{overflow-wrap:anywhere}
+#dwEditor .chip{font-size:13px;padding:7px 11px}
+#dwEditor{padding-bottom:8px}
+.dw-preview{overflow:hidden}.dw-preview .top{display:none}
+@media(max-width:390px){
+ .top .brand{font-size:18px;gap:5px}.top .brand svg{width:24px}.top .iconbtn{width:36px;height:36px}
+ #dwEditor .dw-line{gap:4px}#dwEditor .dw-line button{padding-inline:6px}#dwEditor .dw-line b{font-size:13px}
+ .dw-sky h1{font-size:23px}.cal{gap:3px}
+}
+html.calm .dw-sky *,html.calm #rail{animation:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){.dw-sky *{animation:none!important}#rail{scroll-behavior:auto!important}}
+@keyframes dw-depth{to{transform:translateX(-3px) scaleX(1.015)}}
+.dw-sky svg>path[fill="#504e85"]{animation:dw-depth 32s ease-in-out infinite alternate}
+html.calm .dw-sky svg>path{animation:none!important}
+@media(prefers-reduced-motion:reduce){.dw-sky svg>path{animation:none!important}}
+.dw-sky .veil{pointer-events:none}
+.dw-sky small{letter-spacing:1px}
+.dw-card.compact .glass{padding-block:10px}
+@media(max-width:430px){.seg+.chips .chip{font-size:13px;padding-inline:10px}}

@@ -98,6 +98,7 @@ function readLink() {
   if (m) { LINK = { kind: m[1], token: m[2] }; history.replaceState(null, '', location.pathname); }  // keep the token out of history
 }
 function showGate(which) {
+  stopDashboard();
   document.body.classList.add('gated'); $('#dock').hidden = true; closeSheet();
   const head = `<img class="logo" src="/dayweave/icons/icon-192.png" alt=""><h1>DayWeaver</h1><p class="tagline">Your days, connected.</p>`;
   let html = '';
@@ -225,7 +226,7 @@ function drawDock() {
     : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${ico(i, '')}<span>${n}</span></button>`).join('');
 }
 ACT.go = el => { show(el.dataset.arg); scrollTo(0, 0); };
-function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; }  // cards are level-2 headings on a page (level 3 inside sheets)
+function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
@@ -353,27 +354,29 @@ function viewHome() {
   const meals = mealsOn(sel), slot = s => meals.filter(m => m.slot === s);
   const left = D.gitem.filter(g => !g.done).length, evs = eventsOn(sel);
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
-  return `${topBar('DayWeaver')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
-  ${quickRow()}
-  ${sel === today ? inboundCard() + clashCard() + surpriseCard() + eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
-  ${nowCard()}
-  ${sel === today ? qaCard() + radarCard() : ''}
-  ${sel === today ? dayOffCard() : ''}
-  <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
-  <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
-    ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>
-  <section class="glass card" aria-labelledby="hOur"><h3 id="hOur">${ico('heart')}Our time</h3><p class="head" style="font-size:22px;margin:8px 0 4px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></section>
-  ${loosePlansCard(sel)}${sel === today ? staleCard() : ''}
-  <section class="glass card" aria-labelledby="hMeal"><div class="spread"><h3 id="hMeal">${ico('utensils')}Meal plan</h3><button type="button" class="tag" data-act="openMeals" data-arg="${sel}">Week</button></div>
-    ${mealRow('breakfast', 'utensils', 'Breakfast')}${mealRow('lunch', 'utensils', 'Lunch')}${mealRow('dinner', 'utensils', 'Dinner')}</section>
-  ${evs.length ? `<section class="glass card"><h3>${ico('calendar')}On the calendar</h3>${evs.map(eventRow).join('')}</section>` : ''}
-  ${sel === today ? homeUs() : ''}
-  ${homeHousehold(sel)}
-  ${a ? `<section class="glass card" aria-labelledby="hAnn"><h3 id="hAnn">${ico('timer')}Anniversary</h3><div class="spread" style="margin-top:8px"><div><p class="head" style="font-size:24px;margin:0">${a.days === 0 ? 'Today! 🎉' : `${a.days} day${a.days === 1 ? '' : 's'}`}</p><p class="dim small" style="margin:2px 0 0">${a.days === 0 ? `Happy ${ord(a.nth)} anniversary` : `until ${esc(longDate(a.next))}`}</p></div><div style="text-align:right"><p class="dim tiny" style="margin:0">Together</p><p class="small" style="margin:2px 0 0;font-weight:700">${esc(a.together)}</p></div></div></section>` : ''}
-  <div class="tiles"><button type="button" class="tile glass" data-act="openGroceries">${ico('cart')}<div><div class="t">Groceries</div><div class="s">${left ? `${left} item${left === 1 ? '' : 's'} to get` : 'All set'}</div></div></button>
+  const current = sel === today;
+  const cards = {
+    surprises: current && surpriseCard(), dining: current && eatHomeCard(), leftovers: current && leftHomeCard(),
+    year: current && yearBanner(), notes: current && handoffCard(), now: nowCard(), question: current && qaCard(),
+    radar: current && radarCard(), dayOff: current && dayOffCard(),
+    work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
+    ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>`,
+    time: `<section class="glass card" aria-labelledby="hOur"><h3 id="hOur">${ico('heart')}Our time</h3><p class="head" style="font-size:22px;margin:8px 0 4px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></section>`,
+    plans: loosePlansCard(sel), reminders: current && staleCard(),
+    meals: `<section class="glass card" aria-labelledby="hMeal"><div class="spread"><h3 id="hMeal">${ico('utensils')}Meal plan</h3><button type="button" class="tag" data-act="openMeals" data-arg="${sel}">Week</button></div>
+    ${mealRow('breakfast', 'utensils', 'Breakfast')}${mealRow('lunch', 'utensils', 'Lunch')}${mealRow('dinner', 'utensils', 'Dinner')}</section>`,
+    events: `${evs.length ? `<section class="glass card"><h3>${ico('calendar')}On the calendar</h3>${evs.map(eventRow).join('')}</section>` : ''}`,
+    ...current && homeUs(), ...homeHousehold(sel),
+    anniversary: `${a ? `<section class="glass card" aria-labelledby="hAnn"><h3 id="hAnn">${ico('timer')}Anniversary</h3><div class="spread" style="margin-top:8px"><div><p class="head" style="font-size:24px;margin:0">${a.days === 0 ? 'Today! 🎉' : `${a.days} day${a.days === 1 ? '' : 's'}`}</p><p class="dim small" style="margin:2px 0 0">${a.days === 0 ? `Happy ${ord(a.nth)} anniversary` : `until ${esc(longDate(a.next))}`}</p></div><div style="text-align:right"><p class="dim tiny" style="margin:0">Together</p><p class="small" style="margin:2px 0 0;font-weight:700">${esc(a.together)}</p></div></div></section>` : ''}`,
+    shortcuts: `<div class="tiles"><button type="button" class="tile glass" data-act="openGroceries">${ico('cart')}<div><div class="t">Groceries</div><div class="s">${left ? `${left} item${left === 1 ? '' : 's'} to get` : 'All set'}</div></div></button>
   <button type="button" class="tile glass" data-act="openRecipes">${ico('note')}<div><div class="t">Recipes</div><div class="s">${D.recipe.length} saved</div></div></button>
   <button type="button" class="tile glass" data-act="openNotes">${ico('note')}<div><div class="t">Notes</div><div class="s">${D.note.filter(n => !n.archived).length} notes</div></div></button>
-  <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`;
+  <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
+  };
+  const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
+  return `${topBar('DayWeaver')}${dashboardSky()}${quickRow()}
+    ${current ? inboundCard() + clashCard() : ''}
+    ${renderDashboard(cards, picker)}`;
 }
 ACT.day = el => { DAY = Number(el.dataset.arg); show('home'); };
 function eventRow(e) {
@@ -384,16 +387,7 @@ function eventRow(e) {
 
 // ---------- Calendar ----------
 let CALM_M = null, CALV = 'month', CALF = { me: true, partner: true, events: true, meals: true };
-function dayDots(iso) {
-  const out = [];
-  if (CALF.me && D.shift.some(s => s.owner === ME.id && s.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:${esc(colorOf(ME.id))}"></span>`);
-  if (PARTNER && CALF.partner && D.shift.some(s => s.owner === PARTNER.id && s.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:${esc(colorOf(PARTNER.id))}"></span>`);
-  if (CALF.events && tripsOn(iso).length) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--accent)"></span>`);
-  if (CALF.events && plansOn(iso).length) out.push(`<span class="dot" style="width:7px;height:7px;background:transparent;border:1.5px dashed var(--accent)"></span>`);
-  if (CALF.events && D.event.some(e => e.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--text);opacity:.6"></span>`);
-  if (CALF.meals && D.meal.some(m => m.date === iso)) out.push(`<span class="dot" style="width:7px;height:7px;background:var(--dim);opacity:.6;border-radius:2px"></span>`);
-  return out.join('');
-}
+
 function viewCalendar() {
   const today = dayParts().iso; CALM_M = CALM_M || today.slice(0, 7);
   const seg = `<div class="seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
@@ -403,10 +397,10 @@ function viewCalendar() {
   if (CALV === 'month') {
     const [y, m] = CALM_M.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), lead = first.getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const cells = []; for (let i = 0; i < lead; i++) cells.push('<span aria-hidden="true"></span>');
-    for (let d = 1; d <= n; d++) { const iso = `${CALM_M}-${String(d).padStart(2, '0')}`; cells.push(`<button type="button" class="${iso === today ? 'today' : ''}" data-act="dayOpen" data-arg="${iso}" aria-label="${esc(longDate(iso))}${iso === today ? ', today' : ''}"><span>${d}</span><span class="row" style="gap:3px;min-height:7px">${dayDots(iso)}</span></button>`); }
+    for (let d = 1; d <= n; d++) { const iso = `${CALM_M}-${String(d).padStart(2, '0')}`; cells.push(`<button type="button" class="${iso === today ? 'today' : ''}" data-act="dayOpen" data-arg="${iso}" aria-label="${esc(longDate(iso))}${iso === today ? ', today' : ''}"><span>${d}</span>${calendarMarks(iso)}</button>`); }
     const label = first.toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' });
     body = `<section class="glass card"><div class="spread"><button type="button" class="iconbtn" data-act="calMove" data-arg="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 style="font-size:19px">${esc(label)}</h2><button type="button" class="iconbtn" data-act="calMove" data-arg="1" aria-label="Next month">${ico('chev', '')}</button></div>
-      <div class="cal" style="margin-top:12px">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>
+      <div class="cal" style="margin-top:12px">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>${calendarKey()}
       ${CALM_M !== today.slice(0, 7) ? `<button type="button" class="btn ghost" style="margin-top:12px" data-act="calToday">Today</button>` : ''}</section>`;
   } else {
     const start = CALV === 'week' ? isoAdd(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) + WEEK * 7) : today, n = CALV === 'week' ? 7 : 21;
@@ -1135,11 +1129,11 @@ function homeHousehold(sel) {
   const exp = D.inv.filter(i => i.expires && daysTo(i.expires) <= 3), low = D.inv.filter(isLow);
   const veh = D.vehicle.flatMap(v => vehDue(v).filter(x => x.st !== 'ok').map(x => ({ ...x, v })));
   const routines = D.routine.filter(appliesToday).filter(r => doneToday(r).length < r.steps.length);
-  let out = '';
-  out += `<section class="glass card"><div class="spread"><h3>${ico('check')}Responsibilities</h3><button type="button" class="tag" data-act="openChores">All</button></div>${chores.map(taskRow).join('') || `<p class="dim small" style="margin:6px 0 0">${D.task.length ? 'Nothing due. 🎉' : 'Add chores and they’ll show up here on the day.'}</p>`}
+  const out = {};
+  out.chores = `<section class="glass card"><div class="spread"><h3>${ico('check')}Responsibilities</h3><button type="button" class="tag" data-act="openChores">All</button></div>${chores.map(taskRow).join('') || `<p class="dim small" style="margin:6px 0 0">${D.task.length ? 'Nothing due. 🎉' : 'Add chores and they’ll show up here on the day.'}</p>`}
     ${sel === t && routines.length ? routines.map(r => `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="routineOpen" data-arg="${esc(r.id)}">${ico('sparkles')}<span class="grow">${esc(r.name)}</span><span class="dim small">${doneToday(r).length}/${r.steps.length}</span></button>`).join('') : ''}</section>`;
-  if (D.pet.length) out += `<section class="glass card"><div class="spread"><h3>${ico('paw')}Pet care</h3><button type="button" class="tag" data-act="openPets">Pets</button></div>${pets.map(taskRow).join('') || '<p class="dim small" style="margin:6px 0 0">All caught up.</p>'}</section>`;
-  if (sel === t && (veh.length || exp.length || low.length)) out += `<section class="glass card"><h3>${ico('timer')}Heads up</h3>
+  if (D.pet.length) out.pets = `<section class="glass card"><div class="spread"><h3>${ico('paw')}Pet care</h3><button type="button" class="tag" data-act="openPets">Pets</button></div>${pets.map(taskRow).join('') || '<p class="dim small" style="margin:6px 0 0">All caught up.</p>'}</section>`;
+  if (sel === t && (veh.length || exp.length || low.length)) out.alerts = `<section class="glass card"><h3>${ico('timer')}Heads up</h3>
     ${veh.map(x => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="vehOpen" data-arg="${esc(x.v.id)}">${ico('car')}<span class="grow">${esc(vName(x.v))}: ${esc(x.name)}<span class="dim tiny" style="display:block">${esc(dueText(x))}</span></span></button>`).join('')}
     ${exp.length ? `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="openInv">${ico('box')}<span class="grow">${exp.length} item${exp.length === 1 ? '' : 's'} expiring soon<span class="dim tiny" style="display:block">${esc(exp.slice(0, 3).map(i => i.name).join(', '))}</span></span></button>` : ''}
     ${low.length ? `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="openInv">${ico('cart')}<span class="grow">${low.length} running low<span class="dim tiny" style="display:block">${esc(low.slice(0, 3).map(i => i.name).join(', '))}</span></span></button>` : ''}</section>`;
@@ -1708,11 +1702,11 @@ function usTiles() {
 function homeUs() {
   const t = todayIso(), dates = dateEvents().filter(e => e.date > t && e.date <= isoAdd(t, 14)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
   const cds = allCountdowns().filter(c => c.home && c.cat !== 'anniversary').slice(0, 4), otd = onThisDay();
-  let out = '';
-  if (dates.length || cds.length) out += `<section class="glass card"><div class="spread"><h3>${ico('timer')}Coming up together</h3><button type="button" class="tag" data-act="openCountdowns">All</button></div>
+  const out = {};
+  if (dates.length || cds.length) out.together = `<section class="glass card"><div class="spread"><h3>${ico('timer')}Coming up together</h3><button type="button" class="tag" data-act="openCountdowns">All</button></div>
     ${dates.map(e => `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}">${ico('heart')}<span class="grow">${esc(e.title)}<span class="dim tiny" style="display:block">Date night · ${esc(whenLabel(e.date))}${e.start ? ` · ${esc(tfmt(tmin(e.start)))}` : ''}</span></span></button>`).join('')}
     ${cds.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${cds.map(cdTile).join('')}</div>` : ''}</section>`;
-  if (otd.length) out += `<section class="glass card"><button type="button" class="row" style="width:100%;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${(otd[0].photos || []).filter(havePhoto)[0] ? `<img src="${photoSrc(otd[0].photos.filter(havePhoto)[0], true)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">` : ico('sparkles')}<span class="grow"><span class="dim tiny" style="display:block">On this day · ${new Date().getFullYear() - yearOf(otd[0].date)} yr ago</span><b>${esc(otd[0].title)}</b></span></button></section>`;
+  if (otd.length) out.memories = `<section class="glass card"><button type="button" class="row" style="width:100%;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${(otd[0].photos || []).filter(havePhoto)[0] ? `<img src="${photoSrc(otd[0].photos.filter(havePhoto)[0], true)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">` : ico('sparkles')}<span class="grow"><span class="dim tiny" style="display:block">On this day · ${new Date().getFullYear() - yearOf(otd[0].date)} yr ago</span><b>${esc(otd[0].title)}</b></span></button></section>`;
   return out;
 }
 
@@ -1811,7 +1805,7 @@ ACT.rUnvisit = async el => { const i = D.dateidea.find(x => x.id === el.dataset.
 let UNREAD = 0, INBOX = null;
 const setBadge = n => { UNREAD = n; const b = $('#bellN'); if (b) { b.textContent = n > 9 ? '9+' : String(n); b.hidden = !n; } try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch {} };
 const bell = () => `<button type="button" class="iconbtn" style="position:relative" data-act="openInbox" aria-label="Notifications">${ico('bell')}<span id="bellN" class="badge" ${UNREAD ? '' : 'hidden'}>${UNREAD > 9 ? '9+' : UNREAD}</span></button>`;
-const topTools = () => `<span class="row" style="gap:6px"><button type="button" class="iconbtn" data-act="openSearch" aria-label="Search">${ico('search')}</button>${bell()}</span>`;
+const topTools = () => `<span class="row" style="gap:6px"><button type="button" class="iconbtn" data-act="openSearch" aria-label="Search">${ico('search')}</button>${bell()}${VIEW === 'home' ? '<button class="iconbtn" data-act="editDashboard" aria-label="Edit dashboard" title="Edit dashboard">' + ico('palette') + '</button>' : ''}</span>`;
 const CAT_ICO = { schedule: 'briefcase', events: 'calendar', meals: 'utensils', chores: 'check', pantry: 'box', together: 'heart', occasions: 'gift', pets: 'paw', vehicles: 'car', travel: 'plane', late: 'timer', digest: 'sparkles', weekly: 'calendar', ideas: 'sparkles' };
 let INF = '';
 async function loadInbox() { INBOX = await api('inbox'); setBadge(INBOX.unread); return INBOX; }
@@ -1999,7 +1993,7 @@ ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dat
 // ---------- quick access ----------
 const QUICK = { openSpots: ['sparkles', 'Places nearby'], openTonight: ['heart', 'Tonight 🎲'], planNew: ['heart', 'Loose plan'], openActivities: ['sparkles', 'Activities'], openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openLeftovers: ['box', 'Leftovers'], openScan: ['images', 'Fridge scan'], recipeSnap: ['images', 'Recipe snap'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
-const quickRow = () => `<section aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
+const quickRow = () => `<section id="quickStrip" aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
 ACT.quickSave = async () => { const quick = [...document.querySelectorAll('[data-quick]')].filter(c => c.checked).map(c => c.dataset.quick).slice(0, 8); try { const r = await api('profile', { quick }); ME.prefs = r.prefs; closeSheet(); show('home'); } catch (x) { toast(x.message); } };
 
@@ -2463,13 +2457,13 @@ const eatRound = (m = EM) => D.eatround.find(r => modeOf(r) === m);
 const EAT_TITLE = { eat: '🍔 What should we eat?', duel: '🥘 Dinner duel' };
 function homeAreaBox() {
   const n = homeNear();
-  return `<h3 style="font-size:17px;margin:22px 0 6px">Home area</h3><p class="dim small" style="margin:0 2px 10px">Where “Home” means when you look for restaurants or places nearby. A rough area (about half a mile), never your address.</p>
+  return `<h3 style="font-size:17px;margin:22px 0 6px">Home area</h3><p class="dim small" style="margin:0 2px 10px">Used for your dashboard forecast, restaurants and nearby places. A rough area (about half a mile), never your address.</p>
   <div class="glass card" style="margin-bottom:10px"><span class="dim tiny" style="display:block">Now</span><b id="haNow">${n ? esc(String(n.label || '').replace(/^[,\s]+/, '')) : 'Not set yet'}</b></div>
   <form data-act="homeAreaSave" class="row" style="gap:8px"><input id="haQ" maxlength="80" class="grow" placeholder="Town or ZIP (e.g. 23453)" aria-label="Home town or ZIP" autocomplete="postal-code"><button class="btn" style="width:auto;padding:12px 16px">${n ? 'Change' : 'Save'}</button></form>
   ${n ? '<button type="button" class="btn ghost" style="margin-top:10px" data-act="homeAreaClear">Remove home area</button>' : ''}`;
 }
-ACT.homeAreaSave = async (el, e) => { e.preventDefault(); const q = $('#haQ').value.trim(); if (!q) return toast('Type a town or ZIP'); try { const r = await api('eat-home', { q }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
-ACT.homeAreaClear = async () => { if (!confirm('Remove your home area? “Home” searches will ask for it again.')) return; try { await api('eat-home', { clear: true }); HH = { ...HH, near: null }; toast('Home area removed'); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
+ACT.homeAreaSave = async (el, e) => { e.preventDefault(); const q = $('#haQ').value.trim(); if (!q) return toast('Type a town or ZIP'); try { const r = await api('eat-home', { q }); HH = { ...HH, near: JSON.stringify(r.near) }; syncSky(); toast(`Home area: ${r.near.label}`); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
+ACT.homeAreaClear = async () => { if (!confirm('Remove your home area? “Home” searches will ask for it again.')) return; try { await api('eat-home', { clear: true }); HH = { ...HH, near: null }; syncSky(); toast('Home area removed'); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
 const homeNear = () => { try { return HH && HH.near ? JSON.parse(HH.near) : null; } catch { return null; } };
 const placeUrl = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null ? `${p.name} ${p.lat},${p.lon}` : p.name)}`;
 const eatOthers = r => [PARTNER, ...(r.guests || []).map(g => ({ name: g.name }))].filter(Boolean);
@@ -2500,7 +2494,7 @@ ACT.eatKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k
 ACT.eatRadius = el => { EAT.radius = Number(el.value); $('#eatRv').textContent = EAT.radius; el.setAttribute('aria-valuetext', `${EAT.radius} miles`); el.closest('.field').querySelector('label').lastChild.textContent = ` mile${EAT.radius === 1 ? '' : 's'}`; };
 ACT.eatWhere = el => { EAT.where = el.value; $('#eatElse').hidden = EAT.where !== 'else'; $('#eatHomeBox').hidden = !(EAT.where === 'home' && !homeNear()); if (EAT.where === 'else') $('#eatElse').focus(); };
 ACT.eatHomeEdit = e => { $('#eatHomeBox').hidden = false; $('#eatHq').focus(); };
-ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#eatHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(eatStartSheet()); } catch (x) { toast(x.message); } };
+ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#eatHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; syncSky(); toast(`Home area: ${r.near.label}`); openSheet(eatStartSheet()); } catch (x) { toast(x.message); } };
 const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
 // OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeaver's server runs), so the
 // phone asks them itself: the main server first, a backup if it's slow or says no, and whichever answers first wins.
@@ -2845,7 +2839,7 @@ ACT.planDid = async el => {
 ACT.closeSheet = () => closeSheet();
 // weather for loose plans (from DayWeaver's server, which asks Open-Meteo about the rounded home area; cached)
 let WXD = null, WXAT = 0;
-async function loadWx() { if (Date.now() - WXAT < 20 * 60000) return; WXAT = Date.now(); try { const r = await api('weather'); WXD = r.none ? null : r; if (SHEET_LIVE) SHEET_LIVE(); } catch { WXAT = 0; } }
+async function loadWx() { if (Date.now() - WXAT < 20 * 60000) return; WXAT = Date.now(); const area = HH?.near; try { const r = await api('weather'); if (area !== HH?.near) return; WXD = r.none ? null : r; updateSky(); if (SHEET_LIVE) SHEET_LIVE(); } catch { WXAT = 0; } }
 const WX_HOURS = { morning: [8, 11], afternoon: [12, 16], evening: [17, 20], tonight: [19, 22], anytime: [10, 20] };
 const wxIcon = c => c >= 95 ? '⛈️' : c >= 71 && c <= 86 ? '🌨️' : c >= 51 ? '🌧️' : c >= 45 ? '🌫️' : c >= 2 ? '⛅' : '☀️';
 function wxOutlook(date, part) {
@@ -2975,7 +2969,7 @@ function spWhereBox() {
 }
 ACT.spPick = () => { SP.pick = !SP.pick; openSheet(spotsSheet()); };
 ACT.spWhere = el => { SP.where = el.value; SP.places = null; openSheet(spotsSheet()); if (SP.where === 'else') $('#spElse')?.focus(); };
-ACT.spHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#spHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(spotsSheet()); } catch (x) { toast(x.message); } };
+ACT.spHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#spHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; syncSky(); toast(`Home area: ${r.near.label}`); openSheet(spotsSheet()); } catch (x) { toast(x.message); } };
 ACT.openSpots = () => { SHEET_LIVE = null; openSheet(spotsSheet()); };
 ACT.spKind = el => { const k = el.dataset.arg; SP.kinds = SP.kinds.includes(k) ? SP.kinds.filter(x => x !== k) : [...SP.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', SP.kinds.includes(k)); };
 ACT.spRadius = el => { SP.radius = Number(el.value); $('#spRv').textContent = SP.radius; el.setAttribute('aria-valuetext', `${SP.radius} miles`); };
@@ -3483,4 +3477,5 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
+installDashboard();
 boot();
