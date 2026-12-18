@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="slate" data-mode="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0F1B2D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DayWeave">
+<meta name="description" content="DayWeave — your days, connected. Private and invite-only.">
+<title>DayWeave</title>
+<link rel="manifest" href="/dayweave/manifest.webmanifest">
+<link rel="icon" href="/dayweave/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/dayweave/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/dayweave/dayweave.css?v=1">
+</head>
+<body class="gated">
+<main id="root" aria-live="polite"><div class="gate"><div class="skel" style="height:86px;width:86px;margin:0 auto 18px;border-radius:24px"></div><div class="skel" style="height:40px"></div></div></main>
+<nav class="dock glass" id="dock" hidden aria-label="Main"></nav>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="bar" id="sheetBar"><i></i><button type="button" class="x" id="sheetX" aria-label="Close">✕</button></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px">DayWeave needs JavaScript.</p></noscript>
+<script src="/dayweave/weave.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# DayWeave — security (Phase 1)
+
+- Invite-only: links come only from the dashboard, need a fresh Face ID / authenticator code, expire in 72 hours, work once, and are stored hashed. No public sign-up.
+- Two members max, enforced by the database insert (a leftover invite can't add a third person).
+- Passwords: 10+ characters, PBKDF2-SHA256 (100k rounds, per-user salt). Wrong email and wrong password give the same answer and take the same time. 5 wrong tries per 15 minutes per visitor.
+- Sessions: random 256-bit token, HttpOnly + Secure + SameSite=Strict, path `/api/dw`, stored hashed, 30 days rolling; list and sign out devices in Settings → Security. Changing the password signs out every other device.
+- Every state change needs a same-site request (Origin check) on top of SameSite cookies.
+- Passkeys (Face ID): WebAuthn with user verification required, one-time challenges, copied-key detection.
+- Recovery: the dashboard owner can make a one-time reset link (24 hours, needs Face ID / code). Using it signs that person out everywhere and their Security screen says a reset happened. This means the owner *can* reset the other account; it's visible when it happens.
+- Page: `noindex`, `no-referrer`, `no-store`, not framable, strict CSP, not in the sitemap. The URL being unlisted is not treated as protection: all data needs a session.
+- Partner view: `me` returns only the partner's name and colors — never their email or anything else.
+- Planned: Surprise Mode and private notes end-to-end encrypted (Phase 4); private calendar events only expose a busy block.

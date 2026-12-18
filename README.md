@@ -36,6 +36,9 @@ Redeploy once after adding the variable. Every push to `main` deploys automatica
 
 `www.denizen-dismeigh.com` and `denizen-dismeigh.com` are connected as custom domains on the Pages project (project name `online-portfolio`). The site moved off GitHub Pages in November 2026.
 
+### DayWeave (/dayweave/)
+A private planner for Dismeigh and his girlfriend with its own invite-only accounts (two at most), separate from the dashboard sign-in. Invite and reset links come from Dashboard → DayWeave. Code: `dist/dayweave/`, `lib/dayweave.js`, `functions/api/dw/`. Docs: `docs/dayweave/`.
+
 ### Stash (/dashboard/stash/)
 
 Dismeigh's private budget app (spending, bills, goals, shifts and paydays, sleep, side hustles and more), behind the

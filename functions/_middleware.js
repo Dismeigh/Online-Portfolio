@@ -29,7 +29,7 @@ export async function cspFor(html, path) {
   return [
     "default-src 'self'", `script-src 'self' ${SCRIPTS.join(' ')} ${[...new Set(hashes)].join(' ')}`.trim(), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https:",
     "media-src 'self' blob:", "font-src 'self'", `connect-src 'self' ${[...CONNECT, ...(/^\/(checkup|dashboard)(\/|$)/.test(path) ? CHECKUP_CONNECT : []), ...(/^\/(index\.html)?$|^\/(overlay|dashboard\/remote)(\/|$)/.test(path) ? OVERLAY_CONNECT : [])].join(' ')}`, `frame-src ${FRAMES.join(' ')}`, "worker-src 'self'", "manifest-src 'self'",
-    "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/dashboard(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
+    "object-src 'none'", "base-uri 'self'", "form-action 'self'", `frame-ancestors ${/^\/(dashboard|dayweave)(\/|$)/.test(path) ? "'none'" : "'self'"}`, 'upgrade-insecure-requests',
     'report-uri /api/csp', 'report-to csp',
   ].join('; ');
 }
@@ -44,7 +44,7 @@ async function withCSP(res, path) {
     out.headers.set('X-Content-Type-Options', 'nosniff');
     out.headers.set('Permissions-Policy', `camera=(), microphone=${/^\/dashboard\/nexus\//.test(path) ? '(self)' : '()'}, geolocation=(), payment=(), usb=()`);  // NEXUS push-to-talk needs the mic
     // Private-link pages (client status, invoice, agreement, sponsor report): never indexed, cached or leaked in a Referer
-    if (/^\/(status|invoice|agree|sponsor|proposal)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
+    if (/^\/(status|invoice|agree|sponsor|proposal|dayweave)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
     if (!out.headers.has('Referrer-Policy')) out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
     return out;
   } catch { return res; }

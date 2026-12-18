@@ -1,0 +1,18 @@
+// Dashboard: DayWeave members and invite links (lib/dayweave.js). GET -> { members, max, pending }.
+// POST { action: 'invite' } -> { path } (single-use, 72 hours) | { action: 'reset', user } -> { path } (24 hours) | { action: 'cancel' }.
+// Invites and resets need a fresh Face ID / code (lib/admin.js stepUpFor): a reset link lets someone into that account.
+import { adminOnly, noStore } from '../../../lib/admin.js';
+import { ownerView, makeInvite, cancelInvites } from '../../../lib/dayweave.js';
+import { logAdmin } from '../../../lib/stats.js';
+export const onRequestGet = adminOnly(async ({ env }) => noStore(await ownerView(env)));
+export const onRequestPost = adminOnly(async ({ env, request }) => {
+  const b = await request.json().catch(() => ({}));
+  let r;
+  if (b.action === 'invite') r = await makeInvite(env, 'join');
+  else if (b.action === 'reset') r = await makeInvite(env, 'reset', String(b.user || ''));
+  else if (b.action === 'cancel') r = await cancelInvites(env);
+  else return noStore({ error: 'Unknown action.' }, 400);
+  if (r.error) return noStore({ error: r.error }, 400);
+  if (b.action !== 'cancel') await logAdmin(env.ARCADE, request, b.action === 'invite' ? 'DayWeave invite link made' : 'DayWeave reset link made');
+  return noStore(r);
+});
