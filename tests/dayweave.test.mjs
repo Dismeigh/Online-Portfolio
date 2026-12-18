@@ -1356,6 +1356,11 @@ test('one Siri shortcut for everything: says it in plain words, DayWeave works o
   assert.match((await hook({ do: 'say', text: 'Add dragon fruit and passion fruit to the shopping list' })).say, /Added dragon fruit and passion fruit/);
   assert.match((await hook({ do: 'say', text: 'running 10 minutes late' })).say, /10 minutes late/);
   assert.match((await hook({ do: 'say', text: 'running late' })).say, /How many minutes/);
+  // back on time: cancels it (Siri used to read "cancel running late" as a new one)
+  assert.equal(understand('cancel running late', P).do, 'ontime'); assert.equal(understand("I'm back on time", P).do, 'ontime');
+  const on = await hook({ do: 'say', text: 'cancel running late' }); assert.equal(on.status, 200, on.say); assert.match(on.say, /back on time/);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /back on time/.test(i.title)), 'he hears she’s on time');
+  assert.match((await hook({ do: 'say', text: 'back on time' })).say, /not marked as running late/);
   assert.match((await hook({ do: 'say', text: 'what’s today' })).say, /grocery list/);
   // anything else goes to the AI, which can only pick one of the six
   const keep = S.env.AI;
