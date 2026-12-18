@@ -854,3 +854,36 @@ test('places search: a slow or broken OpenStreetMap server falls back to the nex
     await assert.rejects(askOverpass('q', { stagger: 10, deadline: 100 }), e => e.slow === true, 'gives up with a clear reason');
   } finally { globalThis.fetch = keep; }
 });
+
+test('food rounds from the phone: the server gives the area and search, the phone’s results are checked and cleaned', async () => {
+  const keep = globalThis.fetch, outside = [];
+  globalThis.fetch = async (u, o) => { if (/overpass/.test(String(u))) outside.push(String(u)); return keep(u, o); };
+  try {
+    const a = await him.post('/api/dw/eat-area', { kinds: ['fast', 'sit'], radius: 5 }); assert.equal(a.status, 200, a.text);
+    assert.equal(a.json.center.lat, 36.85); assert.match(a.json.query, /\[bbox:36\.7775,/); assert.match(a.json.query, /fast_food\|restaurant/); assert.ok(a.json.servers.length >= 2);
+    assert.equal((await him.post('/api/dw/eat-area', { kinds: [] })).status, 400);
+    const rows = [
+      ['node', '31', 36.851, -75.981, 'Cook Out', 'fast_food', '', '', 'burger', '24/7'],
+      ['way', '32', 36.86, -75.97, 'Pho 79', 'restaurant', '', '', 'vietnamese', ''],
+      ['node', '33', 36.86, -75.97, 'Some Bar', 'bar', '', '', '', ''],                 // not a kind they picked
+      ['node', '34', 38.9, -77.0, 'Far Away Diner', 'restaurant', '', '', '', ''],      // way outside 5 miles
+      ['node', 'x; DROP', 36.85, -75.98, 'Bad id', 'restaurant', '', '', '', ''],
+      ['node', '35', 999, 0, 'Bad spot', 'restaurant', '', '', '', ''],
+      ['node', '36', 36.85, -75.98, '<img src=x onerror=alert(1)>Taco', 'restaurant', '', '', '', ''],
+      'junk',
+    ];
+    const s = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit'], radius: 5, openNow: false, center: { ...a.json.center, label: 'Virginia Beach, Virginia' }, places: rows, from: 'overpass-api.de', ms: 900 });
+    assert.equal(s.status, 200, s.text); assert.equal(outside.length, 0, 'the server didn’t search OpenStreetMap itself');
+    const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel'), names = round.deck.filter(d => !d.mine).map(d => d.name).sort();
+    assert.ok(names.includes('Cook Out') && names.includes('Pho 79')); assert.ok(!names.some(n => /Bar|Far Away|Bad/.test(n)), names.join(','));
+    assert.ok(!JSON.stringify(round.deck).includes('<img'), 'cleaned'); assert.equal(round.center.label, 'Virginia Beach, Virginia');
+    assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'], center: { lat: 'x' }, places: [] })).status, 400, 'needs a real search point');
+    await him.post('/api/dw/eat-note', { why: 'overpass-api.de 429: Too many requests <script>' });
+    const st = JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatstep'").first()).value); assert.equal(st.stage, 'phone failed'); assert.ok(!st.why.includes('<'));
+    assert.equal((await S.visitor(90).post('/api/dw/eat-area', { kinds: ['fast'] })).status, 401, 'members only');
+  } finally { globalThis.fetch = keep; }
+  // only the DayWeave app page may talk to OpenStreetMap's servers
+  const csp = async p => (await fetch(S.url + p)).headers.get('content-security-policy') || '';
+  assert.match(await csp('/dayweave/'), /connect-src[^;]*https:\/\/overpass-api\.de/);
+  assert.doesNotMatch(await csp('/dayweave/guest/'), /overpass/); assert.doesNotMatch(await csp('/'), /overpass/);
+});

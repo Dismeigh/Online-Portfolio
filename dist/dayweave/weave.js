@@ -2329,7 +2329,7 @@ function eatStartSheet() {
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
   <button type="button" class="btn" data-act="eatGo">Start swiping</button>
-  <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap. Only the search area is sent, never your name or anything else in DayWeave.${duel ? ' Recipes and pantry stay in DayWeave.' : ''}</p>`;
+  <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap: your phone asks their free servers directly, sending only the search area (like visiting any website, they see your phone’s internet address). Never your name or anything else in DayWeave.${duel ? ' Recipes and pantry stay in DayWeave.' : ''}</p>`;
 }
 ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
 ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
@@ -2340,17 +2340,45 @@ ACT.eatWhere = el => { EAT.where = el.value; $('#eatElse').hidden = EAT.where !=
 ACT.eatHomeEdit = e => { $('#eatHomeBox').hidden = false; $('#eatHq').focus(); };
 ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#eatHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(eatStartSheet()); } catch (x) { toast(x.message); } };
 const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
+// OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeave's server runs), so the
+// phone asks them itself: the main server first, a backup if it's slow or says no, and whichever answers first wins.
+function osmFromPhone(query, servers, { stagger = 5000, deadline = 30000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const ctls = [], errs = [], started = new Set(), timers = []; let done = false;
+    const finish = (ok, v) => { if (done) return; done = true; timers.forEach(clearTimeout); ctls.forEach(c => c.abort()); ok ? resolve(v) : reject(v); };
+    const go = i => {
+      if (done || i >= servers.length || started.has(i)) return; started.add(i);
+      const c = new AbortController(), host = new URL(servers[i]).host, t0 = Date.now(); ctls.push(c);
+      fetch(servers[i], { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(query), credentials: 'omit', referrerPolicy: 'no-referrer' })
+        .then(async r => { const text = await r.text(); if (!r.ok || /^\s*</.test(text)) throw new Error(`${host} ${r.status}: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)}`); finish(true, { text, host, ms: Date.now() - t0 }); })
+        .catch(e => { if (done) return; errs.push(e && e.name === 'AbortError' ? `${host} stopped` : String(e && e.message || e)); go(i + 1); if (errs.length >= servers.length) finish(false, Object.assign(new Error('OpenStreetMap’s places search isn’t answering right now. Try again in a few minutes.'), { why: errs.join(' | ') })); });
+    };
+    go(0); for (let i = 1; i < servers.length; i++) timers.push(setTimeout(() => go(i), stagger * i));
+    timers.push(setTimeout(() => finish(false, Object.assign(new Error('OpenStreetMap’s places search is very busy right now. Try a smaller distance, or try again in a few minutes.'), { why: `no answer in ${deadline / 1000}s ${errs.join(' | ')}` })), deadline));
+  });
+}
+const milesApart = (a, b) => { const r = x => x * Math.PI / 180, dA = r(b.lat - a.lat), dO = r(b.lon - a.lon); const h = Math.sin(dA / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dO / 2) ** 2; return 7917.6 * Math.asin(Math.sqrt(h)); };
+// tab-separated rows -> [type, id, lat, lon, name, amenity, shop, craft, cuisine, hours], the nearest 300 inside the distance
+function osmRows(text, center, radius) {
+  const rows = [];
+  for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 10 || !/^(node|way|relation)$/.test(c[0]) || !c[2] || !c[3] || !c[4]) continue; const lat = Number(c[2]), lon = Number(c[3]); const d = milesApart(center, { lat, lon }); if (d > radius * 1.05) continue; rows.push([d, [c[0], c[1], lat, lon, ...c.slice(4, 10).map(x => x.slice(0, 80))]]); }
+  return rows.sort((a, b) => a[0] - b[0]).slice(0, 250).map(r => r[1]);
+}
 ACT.eatGo = async el => {
   EAT.open = $('#eatO').checked; if (!EAT.kinds.length) return toast('Pick at least one kind of place');
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
-  const body = { mode: EM, kinds: EAT.kinds, radius: EAT.radius, openNow: EAT.open };
+  const body = { mode: EM, kinds: EAT.kinds, radius: EAT.radius, openNow: EAT.open }, where = {};
+  const label = t => { el.textContent = t; };
   try {
-    if (EAT.where === 'here') Object.assign(body, await here());
-    else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); body.where = w; }
+    if (EAT.where === 'here') Object.assign(where, await here());
+    else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); where.where = w; }
     else if (!homeNear()) { $('#eatHomeBox').hidden = false; return toast('Set your home area first'); }
-    el.disabled = true; el.textContent = 'Finding places…';
-    let late; const slow = new Promise((_, rej) => { late = setTimeout(() => rej(new Error('The places search is taking too long. Try a smaller distance, or try again in a few minutes.')), 45000); });
-    try { await Promise.race([api('eat-start', body), slow]); } finally { clearTimeout(late); }
+    el.disabled = true; label('Finding the area…');
+    const area = await api('eat-area', { ...where, kinds: EAT.kinds, radius: EAT.radius });
+    label('Asking OpenStreetMap…');
+    const osm = await osmFromPhone(area.query, area.servers).catch(e => { api('eat-note', { why: e.why || e.message }).catch(() => {}); throw e; });
+    label('Shuffling the deck…');
+    await api('eat-start', { ...body, center: area.center, places: osmRows(osm.text, area.center, EAT.radius), from: osm.host, ms: osm.ms });
     await loadData(['eatround']); showEat();
   } catch (x) { toast(x.message); el.disabled = false; el.textContent = 'Start swiping'; }
 };
