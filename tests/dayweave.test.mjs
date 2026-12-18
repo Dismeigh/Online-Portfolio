@@ -998,7 +998,7 @@ test('loose plans: a day with no set time, partner told, clash warning, done/let
   await her.post('/api/dw/save', { kind: 'shift', item: { date: '2027-04-12', start: '16:00', end: '22:00' } });
   const { runTick } = await import('../lib/dayweave-notify.js');
   await runTick(S.env, Date.parse('2027-04-10T14:00:00Z'), true);
-  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /Walk the boardwalk.*clashes with Her’s shift/.test(i.title)), 'clash warning');
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /“Walk the boardwalk” clashes with work/.test(i.title) && /works 4 PM–10 PM/.test(i.body)), 'clash warning');
   // "sometime" never clashes
   const any = await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Coppermill Mercantile', date: '2027-04-12', part: 'anytime' } });
   await runTick(S.env, Date.parse('2027-04-10T14:10:00Z'), true);
@@ -1451,4 +1451,34 @@ test('“tell her…” and “send a hug” by voice: a love note written to th
   assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /🤗 .* sent you a hug/.test(i.title)));
   assert.equal((await him.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse' && /proud/.test(i.title)).length, 0, 'only to her');
   assert.ok(herName);
+});
+
+test('schedule-clash fixer: plans, events, surprises (planner only) and feeding, with free days to move to', async () => {
+  const { clashesFor } = await import('../lib/dayweave-clash.js');
+  const A = 'a', B = 'b', users = [{ id: A, name: 'Alex' }, { id: B, name: 'Sam' }], today = '2027-06-01';
+  const sh = (owner, date, start, end, extra = {}) => ({ id: 's' + date + owner + start, owner, date, start, end, status: 'scheduled', overnight: end <= start, ...extra });
+  const D = { shift: [sh(A, '2027-06-02', '16:00', '23:00'), sh(B, '2027-06-02', '09:00', '22:00'), sh(A, '2027-06-03', '18:00', '22:00'), sh(B, '2027-06-04', '22:00', '06:00')],
+    plan: [{ id: 'p1', version: 1, owner: A, date: '2027-06-02', title: 'Boardwalk walk', part: 'tonight', status: 'open' }, { id: 'p2', version: 1, owner: A, date: '2027-06-02', title: 'Sometime thing', part: 'anytime', status: 'open' }],
+    event: [{ id: 'e1', version: 1, owner: B, date: '2027-06-02', start: '12:00', end: '13:00', title: 'Dentist', visibility: 'private' }, { id: 'e2', version: 1, owner: A, date: '2027-06-03', start: '19:00', end: '20:00', title: 'Game night', visibility: 'shared' }],
+    surprise: [{ id: 'u1', version: 1, owner: A, to: B, date: '2027-06-02', time: '19:00', title: 'Aquarium' }],
+    pet: [{ id: 'pt', name: 'Pluto', feedTimes: ['21:00'] }], sitter: [] };
+  const ctx = { D, users, keep: new Set() }, a = clashesFor(ctx, A, today), b = clashesFor(ctx, B, today);
+  const plan = a.find(c => c.kind === 'plan'); assert.ok(plan && plan.title === 'Boardwalk walk'); assert.match(plan.why, /you work 4 PM–11 PM and Sam works 9 AM–10 PM/);
+  assert.equal(plan.moves[0], '2027-06-05', 'the 3rd he works evening, the 4th her overnight starts at 10 PM — the 5th is the first free night');
+  assert.ok(!a.some(c => c.title === 'Sometime thing'), '“sometime” never clashes');
+  assert.ok(b.some(c => c.kind === 'event' && c.title === 'Dentist') && !a.some(c => c.title === 'Dentist'), 'her private event only to her');
+  assert.ok(a.some(c => c.kind === 'event' && c.title === 'Game night' && c.moves.length));
+  assert.ok(a.some(c => c.kind === 'surprise') && !b.some(c => c.kind === 'surprise'), 'surprise clash only to the planner');
+  assert.ok(a.some(c => c.kind === 'feed' && c.date === '2027-06-02' && /Pluto’s 9 PM feeding/.test(c.title)), 'both at work at 9 PM');
+  assert.ok(!a.some(c => c.kind === 'feed' && c.date === '2027-06-03'), 'she’s home on the 3rd');
+  D.sitter.push({ from: '2027-06-02', to: '2027-06-02' }); assert.ok(!clashesFor(ctx, A, today).some(c => c.kind === 'feed'), 'a sitter link covers it');
+  ctx.keep.add(plan.key); assert.ok(!clashesFor(ctx, A, today).some(c => c.kind === 'plan'), 'kept');
+  // end to end: a shift lands → told right away; Keep it hides it; the list endpoint
+  const { hhToday } = await import('../lib/dayweave-data.js'), t = await hhToday(S.rawDb), day = new Date(Date.parse(t + 'T12:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
+  const p = (await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Sunset at the pier', date: day, part: 'tonight' } })).json.item;
+  await her.post('/api/dw/save', { kind: 'shift', item: { date: day, start: '15:00', end: '23:00' } });
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /“Sunset at the pier” clashes with work/.test(i.title)), 'told right away');
+  const list = (await him.get('/api/dw/clashes')).json.clashes, c = list.find(x => x.id === p.id); assert.ok(c && c.moves.length);
+  assert.equal((await him.post('/api/dw/clash-keep', { key: c.key })).status, 200); assert.ok(!(await him.get('/api/dw/clashes')).json.clashes.some(x => x.id === p.id));
+  assert.equal((await him.post('/api/dw/clash-keep', { key: "'; drop" })).status, 400);
 });

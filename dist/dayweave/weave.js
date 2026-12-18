@@ -254,6 +254,7 @@ let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
 async function loadData(kinds = ALL_KINDS, around) {
+  if (kinds.some(k => ['shift', 'event', 'plan', 'surprise', 'pet', 'sitter'].includes(k)) && typeof CLASH !== 'undefined') CLASH.at = 0;  // re-check schedule clashes
   if (around || !RANGE) RANGE = wantRange(around);
   let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
   for (const k of kinds) if (r[k]) D[k] = r[k];
@@ -354,7 +355,7 @@ function viewHome() {
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
   return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
   ${quickRow()}
-  ${sel === today ? surpriseCard() + eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
+  ${sel === today ? clashCard() + surpriseCard() + eatHomeCard() + leftHomeCard() + yearBanner() + handoffCard() : ''}
   ${nowCard()}
   ${sel === today ? qaCard() + radarCard() : ''}
   ${sel === today ? dayOffCard() : ''}
@@ -3291,6 +3292,37 @@ ACT.cookTimerOff = el => { COOK.timers = COOK.timers.filter(t => t.id !== Number
 ACT.cookRead = () => { COOK.read = !COOK.read; cookDraw(); if (COOK.read) cookSay(COOK.r.steps[COOK.i]); else try { speechSynthesis.cancel(); } catch {} };
 ACT.cookHear = () => { COOK.hear = !COOK.hear; cookDraw(); if (COOK.hear) cookListen(); else try { COOK.rec && COOK.rec.stop(); } catch {} };
 document.addEventListener('visibilitychange', () => { if (COOK && document.visibilityState === 'visible') { cookWake(); cookTick(); } });
+
+
+// ---------- Schedule clashes: work vs plans, events, surprises and feeding — with one-tap fixes ----------
+var CLASH = { at: 0, list: [] };  // var: loadData may run before this line
+async function loadClashes(force) { if (!force && Date.now() - CLASH.at < 60000) return; CLASH.at = Date.now(); try { CLASH.list = (await api('clashes')).clashes || []; } catch { CLASH.at = 0; } }
+const CLASH_ICON = { plan: '💞', event: '📅', surprise: '🎁', feed: '🍽️' };
+function clashCard() {
+  if (Date.now() - CLASH.at > 60000) loadClashes().then(() => { if (CLASH.list.length && !document.querySelector('#hClash')) refresh(); });
+  const l = CLASH.list; if (!l.length) return '';
+  const c = l[0];
+  return `<button type="button" class="glass card" style="width:100%;text-align:left;border-color:color-mix(in srgb,var(--warn) 55%,var(--line))" data-act="openClashes"><div class="spread"><h3 id="hClash" style="margin:0">🔀 ${l.length === 1 ? 'A schedule clash' : `${l.length} schedule clashes`}</h3>${ico('chev')}</div>
+  <p style="margin:8px 0 2px;font-weight:700">${CLASH_ICON[c.kind]} ${esc(c.title)}</p><p class="dim small" style="margin:0">${esc(c.when)} — ${esc(c.why)}${c.moves.length ? ` · <b>${esc(c.moves[0].label)}</b> works` : ''}</p></button>`;
+}
+function clashSheet() {
+  const l = CLASH.list;
+  const row = c => `<div class="glass card" style="padding:12px 14px"><span class="dim tiny">${esc(c.when)}</span><p style="margin:2px 0 0;font-weight:700">${CLASH_ICON[c.kind]} ${esc(c.title)}</p><p class="dim small" style="margin:2px 0 8px">${esc(c.what)} — ${esc(c.why)}</p>
+    <div class="row" style="gap:8px;flex-wrap:wrap">${c.moves.map(m => `<button type="button" class="tag" style="font-weight:800" data-act="clashMove" data-arg="${esc(c.kind)}|${esc(c.id)}|${esc(m.date)}">Move to ${esc(m.label)}</button>`).join('')}
+    ${c.kind === 'feed' ? '<button type="button" class="tag" data-act="openSitter">🐾 Pet sitter link</button>' : ''}${c.kind === 'event' && !c.mine ? '' : c.kind !== 'feed' ? `<button type="button" class="tag" data-act="clashOpen" data-arg="${esc(c.kind)}|${esc(c.id)}">Open</button>` : ''}<button type="button" class="tag" data-act="clashKeep" data-arg="${esc(c.key)}">Keep it</button></div>
+    ${!c.moves.length && c.kind !== 'feed' ? '<p class="dim tiny" style="margin:8px 0 0">No free day in the next two weeks — open it to pick another time.</p>' : ''}</div>`;
+  return `<h2>🔀 Schedule clashes</h2><p class="dim small" style="margin:-6px 2px 12px">Work that runs into your plans, events, surprises or pet feeding over the next three weeks. “Move to …” picks the soonest day that works.</p>${l.map(row).join('') || '<div class="glass card dim">No clashes — you’re all set. ✨</div>'}`;
+}
+ACT.openClashes = async () => { SHEET_LIVE = null; await loadClashes(true); openSheet(clashSheet()); };
+ACT.clashKeep = async el => { try { await api('clash-keep', { key: el.dataset.arg }); await loadClashes(true); openSheet(clashSheet()); refresh(); } catch (x) { toast(x.message); } };
+ACT.clashOpen = el => { const [k, id] = el.dataset.arg.split('|'); closeSheet(); ({ plan: ACT.planOpen, event: ACT.eventOpen, surprise: ACT.surpriseOpen })[k]({ dataset: { arg: id } }); };
+ACT.clashMove = async el => {
+  const [k, id, date] = el.dataset.arg.split('|'), it = (D[k] || []).find(x => x.id === id); if (!it) { await loadData([k]); }
+  const x = (D[k] || []).find(y => y.id === id); if (!x) return toast('That’s not here anymore.');
+  let item = { ...x, date };
+  if (k === 'surprise') { const d = atOf(date, x.time) - x.startAt; item = { ...item, startAt: x.startAt + d, revealAt: x.revealAt + d, hints: (x.hints || []).map(h => ({ ...h, at: h.at + d })) }; }
+  if (await save(k, item)) { toast(`Moved to ${fmtDate(date, { weekday: 'long', month: 'short', day: 'numeric' })}`); await loadClashes(true); openSheet(clashSheet()); refresh(); }
+};
 
 // ---------- Create (+) ----------
 ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['planNew', '', 'heart', 'Loose plan (no set time)'], ['surpriseNew', '', 'gift', 'Plan a surprise 🎁'], ['openQA', '', 'heart', 'Daily question: things we said'], ['qaPool', '', 'note', 'Add a question to our pool'], ['openRadar', '', 'calendar', 'Time together (next 2 weeks)'], ['openActivities', '', 'sparkles', 'Activities'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
