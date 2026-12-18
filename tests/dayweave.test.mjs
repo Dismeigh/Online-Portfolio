@@ -825,3 +825,17 @@ test('Leftovers clock: good-until date, 5 PM nudge the day before, first in Dinn
     assert.equal(duel.deck[0].kind, 'leftover'); assert.equal(duel.deck[0].name, 'Pot roast'); assert.ok(!duel.deck.some(c => c.name === 'Chili'), 'eaten ones aren’t offered');
   } finally { globalThis.fetch = keep; }
 });
+
+test('food rounds read OpenStreetMap’s light tab-separated answer, and a crash comes back as a real message', async () => {
+  const keep = globalThis.fetch, sent = [];
+  globalThis.fetch = async (u, o) => { if (String(u).includes('overpass-api.de')) { sent.push(decodeURIComponent(String(o.body))); return new Response('node\t21\t36.85\t-75.98\tWaffle House\tfast_food\t\t\tbreakfast\t24/7\nway\t22\t36.86\t-75.97\tCommune\trestaurant\t\t\tamerican\t\nnode\t23\t36.86\t-75.97\t\tcafe\t\t\t\t\n', { headers: { 'content-type': 'text/csv' } }); } return keep(u, o); };
+  try {
+    const r = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit', 'sweet', 'bar'], radius: 5 }); assert.equal(r.status, 200, r.text);
+    assert.match(sent[0], /^data=\[out:csv\(/, 'asks for only the fields it uses');
+    const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel');
+    assert.deepEqual(round.deck.filter(d => !d.mine).map(d => d.name).sort(), ['Commune', 'Waffle House']);
+    globalThis.fetch = async (u, o) => { if (String(u).includes('overpass-api.de')) return { ok: true, headers: { get: () => 'application/json' }, json: async () => ({ elements: [{ type: 'node', id: 1, lat: 36.85, lon: -75.98, get tags() { throw new Error('boom'); } }] }) }; return keep(u, o); };
+    const c = await him.post('/api/dw/eat-start', { kinds: ['fast'] }); assert.equal(c.status, 500); assert.match(c.json.error, /Couldn’t finish/);
+    assert.match((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eaterr'").first()).value, /boom/, 'the cause is noted for fixing');
+  } finally { globalThis.fetch = keep; }
+});
