@@ -249,7 +249,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -267,7 +267,7 @@ async function pollSync() {
       if (OUT.length) await flushOut();
       const s = await api(`sync?since=${SEQ}`);
       if (s.kinds && s.kinds.length) { await loadData(s.kinds.filter(k => ALL_KINDS.includes(k))); refresh(); }
-      if (typeof s.unread === 'number' && s.unread !== UNREAD) setBadge(s.unread);
+      if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) checkPulse(); }
       SEQ = Math.max(SEQ, s.seq || 0);
     } catch {}
   }
@@ -495,7 +495,7 @@ function eventForm(ev, iso) {
   <div class="field"><label for="evD">Date</label><input id="evD" type="date" value="${esc(ev ? ev.date : iso)}" required></div>
   <label class="row" style="margin-bottom:12px"><input id="evAll" type="checkbox" style="width:22px;height:22px" ${ev && ev.allDay ? 'checked' : ''}><span>All day</span></label>
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="field"><label for="evA">Starts</label><input id="evA" type="time" value="${esc(ev && ev.start || '18:00')}"></div><div class="field"><label for="evB">Ends</label><input id="evB" type="time" value="${esc(ev && ev.end || '19:00')}"></div></div>
-  <div class="field"><label for="evC">Type</label><select id="evC">${[['personal', 'Personal'], ['shared', 'Together'], ['appointment', 'Appointment'], ['birthday', 'Birthday'], ['anniversary', 'Anniversary'], ['custom', 'Other']].map(([k, n]) => `<option value="${k}" ${ev && ev.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="field"><label for="evC">Type</label><select id="evC">${[['personal', 'Personal'], ['shared', 'Together'], ['date', 'Date night'], ['appointment', 'Appointment'], ['birthday', 'Birthday'], ['anniversary', 'Anniversary'], ['custom', 'Other']].map(([k, n]) => `<option value="${k}" ${ev && ev.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label for="evL">Location (optional)</label><input id="evL" maxlength="80" value="${esc(ev ? ev.location : '')}"></div>
   <div class="field"><label for="evN">Notes (optional)</label><input id="evN" maxlength="300" value="${esc(ev ? ev.notes : '')}"></div>
   <div class="field"><label for="evV">Who can see it</label><select id="evV"><option value="shared">Both of us</option><option value="private" ${ev && ev.visibility === 'private' ? 'selected' : ''}>Just me (shows as “busy”)</option></select></div>
@@ -503,10 +503,10 @@ function eventForm(ev, iso) {
   <button class="btn">${ev ? 'Save' : 'Add event'}</button></form>${ev ? `<div class="btns"><button type="button" class="btn bad" data-act="eventDelete" data-arg="${esc(ev.id)}">Delete</button></div>` : ''}`;
 }
 ACT.eventNew = el => openSheet(eventForm(null, el.dataset.arg));
-ACT.eventOpen = el => { const ev = D.event.find(x => x.id === el.dataset.arg); if (!ev || ev.busy) return; if (ev.owner !== ME.id) { openSheet(`<h2>${esc(ev.title)}</h2><p>${esc(longDate(ev.date))} · ${ev.allDay ? 'All day' : `${esc(tfmt(tmin(ev.start)))} – ${esc(tfmt(tmin(ev.end)))}`}</p>${ev.location ? `<p class="dim">${esc(ev.location)}</p>` : ''}${ev.notes ? `<p>${esc(ev.notes)}</p>` : ''}<p class="dim small">Added by ${esc(nameOf(ev.owner))}. Only they can change it.</p>`); return; } openSheet(eventForm(ev)); };
+ACT.eventOpen = el => { const ev = D.event.find(x => x.id === el.dataset.arg); if (!ev || ev.busy) return; if (ev.owner !== ME.id) { openSheet(`<h2>${esc(ev.title)}</h2><p>${esc(longDate(ev.date))} · ${ev.allDay ? 'All day' : `${esc(tfmt(tmin(ev.start)))} – ${esc(tfmt(tmin(ev.end)))}`}</p>${ev.location ? `<p class="dim">${esc(ev.location)}</p>` : ''}${ev.notes ? `<p>${esc(ev.notes)}</p>` : ''}<p class="dim small">Added by ${esc(nameOf(ev.owner))}. Only they can change it${ev.category === 'date' ? ' or rain-check it' : ''}.</p>`); return; } openSheet(eventForm(ev) + (ev.category === 'date' ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="rainCheck" data-arg="${esc(ev.id)}">☔ Can’t make it — save as a rain check</button>` : '')); };
 ACT.eventSave = async (el, e) => {
   e.preventDefault(); const id = el.dataset.arg, old = id && D.event.find(x => x.id === id);
-  const item = { title: $('#evT').value, date: $('#evD').value, allDay: $('#evAll').checked, start: $('#evA').value, end: $('#evB').value, category: $('#evC').value, location: $('#evL').value, notes: $('#evN').value, visibility: $('#evV').value, blocks: $('#evBlk').checked };
+  const item = { title: $('#evT').value, date: $('#evD').value, allDay: $('#evAll').checked, start: $('#evA').value, end: $('#evB').value, category: $('#evC').value, location: $('#evL').value, notes: $('#evN').value, visibility: $('#evV').value, blocks: $('#evBlk').checked, ideaId: old ? old.ideaId || '' : '' };
   if (old) Object.assign(item, { id, version: old.version });
   if (await save('event', item)) { closeSheet(); refresh(); toast('Saved'); }
 };
@@ -1118,6 +1118,7 @@ function datesSheet() {
   }
   const free = PARTNER ? freeEvenings() : [];
   return `${head}
+  ${rainCard()}
   ${free.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('heart')}You’re both free</h3>${free.map(f => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="dateNew" data-arg="${f.iso}|${f.a}|${f.b}"><span class="grow"><span style="display:block;font-weight:600">${esc(whenLabel(f.iso))}</span><span class="dim tiny">${f.all ? 'Both off all day' : `Free ${tfmt(f.a)} – ${tfmt(f.b)}`}</span></span><span class="tag">Plan</span></button>`).join('')}<p class="dim tiny" style="margin:4px 0 0">From confirmed schedules only.</p></div>` : PARTNER ? `<div class="glass card"><p class="dim small" style="margin:0">No shared free evenings in the next two weeks yet. Add both work schedules and DayWeave will point them out.</p></div>` : ''}
   <div class="glass card" style="padding:8px 14px"><h3>${ico('calendar')}Coming up</h3>${up.map(e => `<button type="button" class="row" style="width:100%;padding:8px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}"><span class="grow"><span style="display:block;font-weight:600">${esc(e.title)}</span><span class="dim tiny">${esc([whenLabel(e.date), e.allDay ? 'All day' : tfmt(tmin(e.start)), e.location].filter(Boolean).join(' · '))}</span></span></button>`).join('') || '<p class="dim small">Nothing planned yet.</p>'}</div>
   ${past.length ? `<div class="glass card" style="padding:8px 14px"><h3>${ico('images')}Recent</h3>${past.map(e => `<div class="row" style="padding:8px 0"><span class="grow"><span style="display:block">${esc(e.title)}</span><span class="dim tiny">${esc(fmtDate(e.date, { month: 'long', day: 'numeric' }))}</span></span>${D.memory.some(m => m.eventId === e.id) ? '<span class="tag">Saved</span>' : `<button type="button" class="tag" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: e.title, date: e.date, location: e.location, category: 'date', eventId: e.id }))}'>Save as memory</button>`}</div>`).join('')}</div>` : ''}
@@ -1159,18 +1160,18 @@ function planForm(pre) {
   const hm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   return `<h2>Plan a date</h2><form data-act="dateSave">
   <div class="field"><label for="dpI">From your ideas (optional)</label><select id="dpI" data-act="dpIdea"><option value="">—</option>${D.dateidea.map(i => `<option value="${esc(i.id)}" ${idea && idea.id === i.id ? 'selected' : ''}>${esc(i.title)}</option>`).join('')}</select></div>
-  <div class="field"><label for="dpT">What</label><input id="dpT" maxlength="80" value="${esc(idea ? idea.title : '')}" required placeholder="Date night"></div>
+  <div class="field"><label for="dpT">What</label><input id="dpT" maxlength="80" value="${esc(idea ? idea.title : pre.title || '')}" required placeholder="Date night"></div>
   <div class="field"><label for="dpD">Day</label><input id="dpD" type="date" value="${esc(pre.iso || todayIso())}" data-act="dpDay"></div>
   <p id="dpFree" class="dim tiny" style="margin:-6px 2px 10px">${esc(ourTimeText(ourTime(pre.iso || todayIso()))[0])}</p>
   ${grid2(`<div class="field"><label for="dpS">Starts</label><input id="dpS" type="time" value="${hm(st)}"></div><div class="field"><label for="dpE">Ends</label><input id="dpE" type="time" value="${hm(Math.min(en, 1439))}"></div>`)}
-  <div class="field"><label for="dpL">Where (optional)</label><input id="dpL" maxlength="80" value="${esc(idea ? idea.location : '')}"></div>
+  <div class="field"><label for="dpL">Where (optional)</label><input id="dpL" maxlength="80" value="${esc(idea ? idea.location : pre.location || '')}"></div>
   <div class="field"><label for="dpN">Notes (optional)</label><input id="dpN" maxlength="300"></div>
   <button class="btn">Add to our calendar</button></form><p class="dim tiny" style="margin-top:10px">It shows up on the shared calendar and Home for both of you.</p>`;
 }
-ACT.dateNew = el => { const a = el && el.dataset.arg || ''; let pre = {}; if (a.startsWith('idea:')) pre = { ideaId: a.slice(5) }; else if (a) { const [iso, x, y] = a.split('|'); pre = { iso, a: Number(x), b: Number(y) }; } SHEET_LIVE = null; openSheet(planForm(pre)); };
+ACT.dateNew = el => { RAIN_PENDING = ''; const a = el && el.dataset.arg || ''; let pre = {}; if (a.startsWith('idea:')) pre = { ideaId: a.slice(5) }; else if (a) { const [iso, x, y] = a.split('|'); pre = { iso, a: Number(x), b: Number(y) }; } SHEET_LIVE = null; openSheet(planForm(pre)); };
 ACT.dpIdea = el => { const i = D.dateidea.find(x => x.id === el.value); if (i) { $('#dpT').value = i.title; $('#dpL').value = i.location || ''; } };
 ACT.dpDay = el => { if (el.value) $('#dpFree').textContent = ourTimeText(ourTime(el.value))[0]; };
-ACT.dateSave = async (el, e) => { e.preventDefault(); const r = await save('event', { date: $('#dpD').value, start: $('#dpS').value, end: $('#dpE').value, title: $('#dpT').value, location: $('#dpL').value, notes: $('#dpN').value, category: 'date', visibility: 'shared', ideaId: $('#dpI').value }); if (r) { toast('Date night added 💜'); DNV = 'plans'; live(() => openSheet(datesSheet())); refresh(); } };
+ACT.dateSave = async (el, e) => { e.preventDefault(); const r = await save('event', { date: $('#dpD').value, start: $('#dpS').value, end: $('#dpE').value, title: $('#dpT').value, location: $('#dpL').value, notes: $('#dpN').value, category: 'date', visibility: 'shared', ideaId: $('#dpI').value }); if (r) { if (RAIN_PENDING) { const rc = D.raincheck.find(x => x.id === RAIN_PENDING); RAIN_PENDING = ''; if (rc) await save('raincheck', strip(rc, { status: 'done' })); } toast('Date night added 💜'); DNV = 'plans'; live(() => openSheet(datesSheet())); refresh(); } };
 
 // ---------- memories and timeline ----------
 const MEM_CATS = [['date', 'Date'], ['trip', 'Trip'], ['milestone', 'Milestone'], ['holiday', 'Holiday'], ['everyday', 'Everyday'], ['custom', 'Other']];
@@ -1792,6 +1793,7 @@ function nowCard() {
     return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${st ? `${st[0]} ${esc(s.text || st[1])}` : '<span class="dim">—</span>'}</span></div>`; };
   return `<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}
   ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? '<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">🏠 I made it home</button>' : ''}
+  ${PARTNER ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="pulse" aria-label="Send ${esc(PARTNER.name)} a pulse: thinking of you">💜 Pulse — thinking of you</button>` : ''}
   <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
 }
 function lateSheet() {
@@ -1864,7 +1866,7 @@ ACT.actUndo = async el => { try { const r = await api('undo', { id: Number(el.da
 ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dataset.arg }); await loadData([r.kind]); refresh(); toast('Restored'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
 
 // ---------- quick access ----------
-const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], openMap: ['map', 'Our map'], handoffNew: ['note', 'Note for later'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
+const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], openMap: ['map', 'Our map'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
 const quickRow = () => `<section aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
@@ -2311,8 +2313,38 @@ async function uploadVoice(sealUntil = 0) {
 }
 const voicePlayer = id => id && D.audio.some(a => a.id === id) ? `<div class="glass card row" style="gap:10px">🎙️<audio controls preload="metadata" src="/api/dw/audio?id=${encodeURIComponent(id)}" style="flex:1;min-width:0;height:40px" aria-label="Voice note"></audio></div>` : '';
 
+// ---------- Rain checks ----------
+let RAIN_PENDING = '';
+const openRain = () => D.raincheck.filter(r => r.status === 'open').sort((a, b) => (a.from || '').localeCompare(b.from || ''));
+function rainCard() {
+  const list = openRain(); if (!list.length) return '';
+  const free = PARTNER ? freeEvenings(14) : [];
+  return `<div class="glass card" style="padding:8px 14px"><h3>☔ Rain checks</h3><p class="dim tiny" style="margin:2px 0 6px">Plans that fell through. DayWeave brings them back when you’re both free.</p>${list.map(r => `<div class="row" style="padding:8px 0"><span class="grow"><b>${esc(r.title)}</b><span class="dim tiny" style="display:block">${esc([r.from ? `Was ${fmtDate(r.from, { weekday: 'short', month: 'short', day: 'numeric' })}` : '', r.location].filter(Boolean).join(' · '))}</span></span><button type="button" class="tag" data-act="rainPlan" data-arg="${esc(r.id)}${free[0] ? `|${free[0].iso}|${free[0].a}|${free[0].b}` : ''}">${free[0] ? `Plan ${esc(whenLabel(free[0].iso).toLowerCase())}` : 'Plan it'}</button><button type="button" class="tag" data-act="rainDrop" data-arg="${esc(r.id)}" aria-label="Let “${esc(r.title)}” go">✕</button></div>`).join('')}</div>`;
+}
+ACT.rainCheck = async el => {
+  const ev = D.event.find(x => x.id === el.dataset.arg); if (!ev) return;
+  const r = await save('raincheck', { title: ev.title, location: ev.location, notes: ev.notes, ideaId: ev.ideaId || '', from: ev.date, start: ev.allDay ? '' : ev.start }); if (!r) return;
+  if (await remove('event', ev.id)) { closeSheet(); refresh(); toast('Saved as a rain check ☔ — it’ll come back when you’re both free'); }
+};
+ACT.rainPlan = el => { const [id, iso, a, b] = el.dataset.arg.split('|'), r = D.raincheck.find(x => x.id === id); if (!r) return toast('That rain check is gone.'); RAIN_PENDING = id; SHEET_LIVE = null; openSheet(planForm({ ideaId: r.ideaId, title: r.title, location: r.location, iso: iso || '', a: a ? Number(a) : undefined, b: b ? Number(b) : undefined, rain: true })); };
+ACT.rainDrop = async el => { const r = D.raincheck.find(x => x.id === el.dataset.arg); if (!confirm(`Let “${r.title}” go?`)) return; if (await remove('raincheck', r.id)) { if (SHEET_LIVE) SHEET_LIVE(); refresh(); } };
+
+// ---------- Pulse ----------
+const buzz = () => { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate([30, 60, 30]); } catch {} };
+function heartsBurst() {
+  if (document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'hearts'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: 14 }, (_, i) => `<i style="left:${10 + (i * 53) % 80}%;animation-delay:${(i % 7) * 0.08}s;font-size:${18 + (i * 7) % 18}px">💜</i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2200);
+}
+async function sendPulse(back) { try { await api('pulse', back ? { back: true } : {}); heartsBurst(); buzz(); toast(back ? 'Sent one back 💜' : `${PARTNER ? PARTNER.name : 'They'}’ll feel that 💜`); } catch (x) { toast(x.message); } }
+ACT.pulse = () => sendPulse(false);
+ACT.pulseBack = () => sendPulse(true);
+// a pulse arriving while DayWeave is open
+async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------

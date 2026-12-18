@@ -598,3 +598,31 @@ test('voice notes: real recordings only, private storage, sealed with a shift-en
   assert.equal((await him.post('/api/dw/remove', { id: a.json.item.id })).status, 200);
   assert.equal((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(a.json.item.id).first()).data, '{}');
 });
+
+test('rain checks: a date that clashes with a new shift gets flagged; open rain checks come back when you’re both free', async () => {
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  const e = await him.post('/api/dw/save', { kind: 'event', item: { date: '2027-07-10', start: '18:00', end: '21:00', title: 'Sakatomo dinner', category: 'date' } });
+  await her.post('/api/dw/save', { kind: 'shift', item: { date: '2027-07-10', start: '12:00', end: '19:00' } });
+  await runTick(S.env, Date.parse('2027-07-05T14:00:00Z'), true);
+  const clash = (await him.get('/api/dw/inbox')).json.items.find(i => i.act === 'eventOpen' && i.arg === e.json.item.id);
+  assert.ok(clash && /clashes with/.test(clash.title), JSON.stringify(clash));
+  const r = await him.post('/api/dw/save', { kind: 'raincheck', item: { title: 'Sakatomo dinner', from: '2027-07-10' } }); assert.equal(r.status, 200);
+  assert.equal((await her.post('/api/dw/save', { kind: 'raincheck', item: { ...r.json.item, notes: 'next Friday?' } })).status, 200, 'rain checks are shared');
+  for (const [p, d, a, z] of [[him, '2027-07-17', '09:00', '17:00'], [her, '2027-07-17', '06:30', '14:30']]) await p.post('/api/dw/save', { kind: 'shift', item: { date: d, start: a, end: z } });
+  await runTick(S.env, Date.parse('2027-07-12T14:05:00Z'), true);  // Mon 10:05 AM
+  const back = (await her.get('/api/dw/inbox')).json.items.find(i => i.act === 'rainPlan');
+  assert.ok(back && /Sakatomo/.test(back.body) && back.arg.startsWith(r.json.item.id + '|2027-07-17'), JSON.stringify(back));
+});
+
+test('pulse: reaches the partner, can be sent back, not spammable', async () => {
+  const p = await him.post('/api/dw/pulse', {}); assert.equal(p.status, 200);
+  const got = (await her.get('/api/dw/inbox')).json.items.find(i => i.cat === 'pulse'); assert.ok(got && /thinking of you/.test(got.title) && got.act === 'pulseBack');
+  assert.equal((await him.post('/api/dw/pulse', {})).status, 429, 'not twice in a few seconds');
+  assert.equal((await her.post('/api/dw/pulse', { back: true })).status, 200);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /sent one back/.test(i.title)));
+  await her.post('/api/dw/profile', { notify: { cats: { pulse: false } } });
+  await S.rawDb.prepare("UPDATE dw_inbox SET at = at - 60000 WHERE cat = 'pulse'").run();
+  const n = (await her.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse').length;
+  await him.post('/api/dw/pulse', {}); assert.equal((await her.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse').length, n, 'she turned pulses off');
+  await her.post('/api/dw/profile', { notify: { cats: { pulse: true } } });
+});
