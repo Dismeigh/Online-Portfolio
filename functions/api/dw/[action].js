@@ -14,6 +14,7 @@ import { petFed, petUnfed, petTimes } from '../../../lib/dayweave-pets.js';
 import { hook, hookKeys, hookKeyNew, hookKeyOff } from '../../../lib/dayweave-hooks.js';
 import { qaToday, qaAnswer, qaReact, qaSwap } from '../../../lib/dayweave-questions.js';
 import { clashList, clashKeep } from '../../../lib/dayweave-clash.js';
+import { shareRead } from '../../../lib/dayweave-share.js';
 import { readPantry } from '../../../lib/dayweave-pantry.js';
 import { setHome, eatArea, eatNote, endRound, enrichIdeas, startRound, swipeRound, guestLink, guestOpen, guestJoin, guestSwipe } from '../../../lib/dayweave-eat.js';
 import { sameOrigin } from '../../../lib/arcade.js';
@@ -53,6 +54,7 @@ export async function onRequestPost(ctx) {
   if (a === 'photo') return membersOnly(c => uploadPhoto(c.env, c.me, c.request))(ctx);
   if (a === 'audio') return membersOnly(c => uploadAudio(c.env, c.me, c.request))(ctx);
   if (a === 'pantry-read') return membersOnly(async c => readPantry(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
+  if (a === 'share-read') return membersOnly(c => shareRead(c.env, c.me, c.request))(ctx);
   if (a === 'recipe-read') return membersOnly(async c => readRecipe(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   if (a === 'schedule-read') return membersOnly(async c => readSchedule(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);

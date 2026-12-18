@@ -1,11 +1,19 @@
 // DayWeave's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v54';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=15', '/dayweave/weave.js?v=48', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v55';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=15', '/dayweave/weave.js?v=49', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
+  // Android share menu → DayWeave: keep what was shared, then open the app at #share (it reads it from here and clears it)
+  if (req.method === 'POST' && url.origin === location.origin && url.pathname === '/dayweave/share-in') {
+    e.respondWith((async () => { try { const f = await req.formData(), c = await caches.open('dw-share'), s = v => (typeof v === 'string' ? v : '').slice(0, 6000);
+      await c.put('/dayweave/__share.json', new Response(JSON.stringify({ title: s(f.get('title')), text: s(f.get('text')), url: s(f.get('url')) }), { headers: { 'Content-Type': 'application/json' } }));
+      const img = f.get('image'); if (img && img.size && img.size <= 15 * 1024 * 1024 && /^image\//.test(img.type)) await c.put('/dayweave/__share.img', new Response(img, { headers: { 'Content-Type': img.type } })); else await c.delete('/dayweave/__share.img');
+    } catch {} return Response.redirect('/dayweave/#share', 303); })());
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (/^\/dayweave\/(guest|sitter)\//.test(url.pathname)) return;  // the friends' guest page is never cached or used as the app
   if (req.mode === 'navigate' && url.pathname.startsWith('/dayweave/')) {

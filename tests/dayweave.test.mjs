@@ -1453,7 +1453,7 @@ test('“tell her…” and “send a hug” by voice: a love note written to th
   assert.ok(herName);
 });
 
-test('schedule-clash fixer: plans, events, surprises (planner only) and feeding, with free days to move to', async () => {
+test('schedule-clash fixer: plans, events and surprises (planner only), with free days to move to', async () => {
   const { clashesFor } = await import('../lib/dayweave-clash.js');
   const A = 'a', B = 'b', users = [{ id: A, name: 'Alex' }, { id: B, name: 'Sam' }], today = '2027-06-01';
   const sh = (owner, date, start, end, extra = {}) => ({ id: 's' + date + owner + start, owner, date, start, end, status: 'scheduled', overnight: end <= start, ...extra });
@@ -1469,9 +1469,7 @@ test('schedule-clash fixer: plans, events, surprises (planner only) and feeding,
   assert.ok(b.some(c => c.kind === 'event' && c.title === 'Dentist') && !a.some(c => c.title === 'Dentist'), 'her private event only to her');
   assert.ok(a.some(c => c.kind === 'event' && c.title === 'Game night' && c.moves.length));
   assert.ok(a.some(c => c.kind === 'surprise') && !b.some(c => c.kind === 'surprise'), 'surprise clash only to the planner');
-  assert.ok(a.some(c => c.kind === 'feed' && c.date === '2027-06-02' && /Pluto’s 9 PM feeding/.test(c.title)), 'both at work at 9 PM');
-  assert.ok(!a.some(c => c.kind === 'feed' && c.date === '2027-06-03'), 'she’s home on the 3rd');
-  D.sitter.push({ from: '2027-06-02', to: '2027-06-02' }); assert.ok(!clashesFor(ctx, A, today).some(c => c.kind === 'feed'), 'a sitter link covers it');
+  assert.ok(!a.some(c => c.kind === 'feed'), 'pet feeding isn’t a schedule clash');
   ctx.keep.add(plan.key); assert.ok(!clashesFor(ctx, A, today).some(c => c.kind === 'plan'), 'kept');
   // end to end: a shift lands → told right away; Keep it hides it; the list endpoint
   const { hhToday } = await import('../lib/dayweave-data.js'), t = await hhToday(S.rawDb), day = new Date(Date.parse(t + 'T12:00:00Z') + 3 * 864e5).toISOString().slice(0, 10);
@@ -1481,4 +1479,41 @@ test('schedule-clash fixer: plans, events, surprises (planner only) and feeding,
   const list = (await him.get('/api/dw/clashes')).json.clashes, c = list.find(x => x.id === p.id); assert.ok(c && c.moves.length);
   assert.equal((await him.post('/api/dw/clash-keep', { key: c.key })).status, 200); assert.ok(!(await him.get('/api/dw/clashes')).json.clashes.some(x => x.id === p.id));
   assert.equal((await him.post('/api/dw/clash-keep', { key: "'; drop" })).status, 400);
+});
+
+test('Share to DayWeave: anything in → suggestions, saved only when you tap Save; iPhone shares wait privately as “To review”', async () => {
+  const { toSuggestions } = await import('../lib/dayweave-share.js');
+  const s = toSuggestions({ items: [
+    { type: 'event', title: 'Dinner at Mom’s <b>', date: '2027-01-09', start: '6 pm', location: '12 Oak St' },
+    { type: 'groceries', items: ['milk', 'eggs', 'milk', ''] },
+    { type: 'restaurant', title: 'Sakura Ramen', location: 'Hilltop', cuisine: 'Ramen' },
+    { type: 'plan', title: 'Boardwalk', date: '2027-01-10', part: 'sunrise' },
+    { type: 'event', title: 'Way off', date: '2031-01-01', start: '10:00' }, { type: 'nope', title: 'x' }, { type: 'event', title: 'No date' },
+  ] }, '2027-01-05', 'https://example-restaurant.com/menu');
+  assert.deepEqual(s.map(x => x.type), ['event', 'groceries', 'restaurant', 'plan'], 'bad dates, unknown types and missing details dropped');
+  assert.equal(s[0].item.start, '18:00'); assert.equal(s[0].item.end, '19:00', 'an hour when no end is given'); assert.ok(!s[0].item.title.includes('<'));
+  assert.deepEqual(s[1].item.names, ['milk', 'eggs']); assert.equal(s[2].item.category, 'restaurant'); assert.equal(s[3].item.part, 'anytime');
+  // in the app: text in → suggestions out, nothing saved
+  const keep = S.env.AI; S.env.AI = { run: async () => ({ response: JSON.stringify({ items: [{ type: 'event', title: 'Vet checkup', date: new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), start: '10:30' }, { type: 'groceries', items: ['cat litter'] }] }) }) };
+  try {
+    const before = (await him.get('/api/dw/data?kinds=event')).json.event.length;
+    const fd = new FormData(); fd.append('text', 'Hey! Vet checkup next week at 10:30, and grab cat litter');
+    const r = await fetch(S.url + '/api/dw/share-read', { method: 'POST', headers: { Cookie: himCookie, Origin: S.url, 'x-fake-ip': '203.0.113.160' }, body: fd }).then(async x => ({ status: x.status, json: await x.json() }));
+    assert.equal(r.status, 200, JSON.stringify(r.json)); assert.deepEqual(r.json.suggestions.map(x => x.type), ['event', 'groceries']);
+    assert.equal((await him.get('/api/dw/data?kinds=event')).json.event.length, before, 'nothing saved yet');
+    assert.equal((await S.visitor(161).post('/api/dw/share-read', { text: 'x' })).status, 401);
+    // from the iPhone share sheet (Siri key): waits as To review, only for him
+    for (const k of (await him.get('/api/dw/hook-keys')).json.keys) await him.post('/api/dw/hook-key-off', { id: k.id });
+    const key = (await him.post('/api/dw/hook-key-new', { name: 'share' })).json.key;
+    const h = await fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ do: 'share', text: 'Vet checkup next week 10:30. '.repeat(100) }) }).then(async x => ({ status: x.status, say: (await x.json()).say }));
+    assert.equal(h.status, 200, h.say); assert.match(h.say, /2 things ready to review/);
+    const mine = (await him.get('/api/dw/data?kinds=inbound')).json.inbound; assert.equal(mine.length, 1); assert.equal(mine[0].suggestions.length, 2);
+    assert.equal((await her.get('/api/dw/data?kinds=inbound')).json.inbound.length, 0, 'private to whoever shared it');
+    assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /📥 2 things to review/.test(i.title) && i.act === 'openInbound'));
+    assert.equal((await her.post('/api/dw/remove', { kind: 'inbound', id: mine[0].id })).status, 403);
+    assert.equal((await him.post('/api/dw/save', { kind: 'inbound', item: { suggestions: [] } })).status, 400, 'only made by a share');
+    assert.equal((await him.post('/api/dw/remove', { kind: 'inbound', id: mine[0].id })).status, 200);
+    assert.equal((await fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ do: 'grocery', text: 'x'.repeat(5000) }) })).status, 413, 'only a share may be long');
+  } finally { S.env.AI = keep; }
+  assert.ok(!JSON.stringify((await her.get('/api/dw/activity')).json).includes('Vet checkup'));
 });
