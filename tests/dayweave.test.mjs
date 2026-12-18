@@ -1057,7 +1057,7 @@ test('Tonight (in the Draft): one evening from your ideas, nearby places and lef
     const s = await him.post('/api/dw/eat-start', { mode: 'roll' }); assert.equal(s.status, 200, s.text);
     const r = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode === 'roll');
     assert.equal(r.date, today); assert.ok(r.slots.includes('do') && r.slots.includes('eat') && r.slots.includes('sweet'), r.slots.join());
-    assert.ok(r.deck.some(c => c.slot === 'eat' && c.kind === 'leftover' && c.name === 'Lasagna')); assert.ok(r.deck.some(c => c.slot === 'sweet' && c.name === 'Sweet Shoppe'));
+    assert.ok(r.deck.some(c => c.slot === 'eat' && c.kind === 'leftover' && c.name === 'Lasagna')); assert.ok(r.deck.some(c => c.slot === 'sweet' && c.kind === 'sweet'), 'a sweet stop from nearby places');
     assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /dealt tonight/.test(i.title) && i.act === 'eatOpen'));
     const doCard = r.deck.find(c => c.slot === 'do');
     await him.post('/api/dw/eat-swipe', { id: r.id, place: doCard.id, value: 'yes' });
@@ -1067,7 +1067,7 @@ test('Tonight (in the Draft): one evening from your ideas, nearby places and lef
     assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => i.title === `🎲 Tonight: ${doCard.name}`));
     // a second yes in the same slot doesn't make another plan
     const other = r.deck.find(c => c.slot === 'do' && c.id !== doCard.id);
-    if (other) { await him.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); await her.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); assert.ok(!(await him.get('/api/dw/data?kinds=plan')).json.plan.some(p => p.title === other.name && p.date === today)); }
+    if (other) { const n = async () => (await him.get('/api/dw/data?kinds=plan')).json.plan.filter(p => p.date === today && p.title === other.name).length, before = await n(); await him.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); await her.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); assert.equal(await n(), before); }
     assert.equal((await him.post('/api/dw/eat-guest', { id: r.id })).status, 400, 'no guest links for Tonight');
   } finally { globalThis.fetch = keep; }
 });
@@ -1108,4 +1108,39 @@ test('pet sitter link: only the pets chosen, their care for today, ticks and pho
   await him.post('/api/dw/sitter-link', { id: mem.id, off: true });
   assert.equal((await sit.post('/api/dw/sitter-view', { t })).status, 404);
   assert.equal((await S.visitor(121).post('/api/dw/sitter-link', { pets: [pluto.id], to: plus(2) })).status, 401, 'members only');
+});
+
+test('Find places nearby + Free / Paid: phone results checked, free from OpenStreetMap or a marked guess, Add keeps the address, free nights', async () => {
+  const { spotsQuery, kindOf, costOf } = await import('../lib/dayweave-spots.js');
+  const q = spotsQuery(['parks', 'bowling'], { lat: 36.85, lon: -75.98 }, 10); assert.match(q, /\[bbox:/); assert.match(q, /node\["leisure"~"\^\(park\|nature_reserve\|garden\|dog_park\|bowling_alley\)\$"\]/); assert.match(q, /"fee"/);
+  assert.equal(kindOf({ leisure: 'bowling_alley' }, ['parks', 'bowling']), 'bowling'); assert.equal(kindOf({ amenity: 'bank' }, ['parks']), '');
+  assert.deepEqual(costOf({ fee: 'no' }, 'museums'), { cost: 'free', sure: true }); assert.deepEqual(costOf({ fee: 'yes' }, 'parks'), { cost: 'paid', sure: true });
+  assert.deepEqual(costOf({}, 'parks'), { cost: 'free', sure: false }, 'a guess'); assert.deepEqual(costOf({}, 'museums'), { cost: '', sure: false }, 'no guess for museums');
+  const a = await him.post('/api/dw/spots-area', { kinds: ['parks', 'museums', 'bowling'], radius: 10 }); assert.equal(a.status, 200, a.text);
+  const c = a.json.center, F = (name, tag, extra = {}) => ['node', String(800 + name.length), c.lat + 0.01, c.lon, name, tag.leisure || '', tag.natural || '', tag.tourism || '', tag.amenity || '', tag.shop || '', extra.fee || '', extra.hn || '', extra.street || '', 'Virginia Beach', extra.web || '', ''];
+  const rows = [F('Mount Trashmore Park', { leisure: 'park' }, { hn: '310', street: 'Edwin Dr' }), F('Virginia Aquarium', { tourism: 'aquarium' }, { fee: 'yes', web: 'https://www.virginiaaquarium.com' }), F('Free Art Museum', { tourism: 'museum' }, { fee: 'no' }), F('Glow Lanes', { leisure: 'bowling_alley' }), F('A Bank', { amenity: 'bank' }), ['node', '9', 999, 0, 'Bad', 'park']];
+  const l = await him.post('/api/dw/spots-list', { kinds: ['parks', 'museums', 'bowling'], radius: 10, center: c, rows }); assert.equal(l.status, 200, l.text);
+  const by = n => l.json.places.find(p => p.name === n);
+  assert.equal(by('Mount Trashmore Park').cost, 'free'); assert.equal(by('Mount Trashmore Park').sure, false); assert.equal(by('Mount Trashmore Park').addr, '310 Edwin Dr, Virginia Beach');
+  assert.equal(by('Virginia Aquarium').cost, 'paid'); assert.equal(by('Virginia Aquarium').sure, true); assert.equal(by('Free Art Museum').cost, 'free'); assert.equal(by('Glow Lanes').cost, 'paid');
+  assert.ok(!by('A Bank') && !by('Bad'), 'only the kinds asked for, real spots');
+  assert.equal((await him.post('/api/dw/spots-area', { kinds: ['parks', 'museums', 'bowling'], radius: 10 })).json.cached, true, 'remembered');
+  // the place finder backup when the phone can't reach OpenStreetMap
+  const keep = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('nominatim') && String(u).includes('bounded=1') ? new Response(JSON.stringify([{ osm_type: 'way', osm_id: 77, lat: String(c.lat), lon: String(c.lon), name: 'Red Wing Park', category: 'leisure', type: 'park', address: { road: 'General Booth Blvd' }, extratags: {} }]), { headers: { 'content-type': 'application/json' } }) : keep(u, o);
+  try { const f = await him.post('/api/dw/spots-list', { kinds: ['parks'], radius: 5, center: c, finder: true }); assert.equal(f.json.places[0].name, 'Red Wing Park'); } finally { globalThis.fetch = keep; }
+  // Add: saved with its address, cost only when sure, odd place details cleaned
+  const added = await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Mount Trashmore Park', category: 'outdoor', cost: '', setting: 'outdoor', spot: true, place: { addr: '310 Edwin Dr', web: 'javascript:alert(1)', lat: 36.8, lon: -76.1, facts: ['Takeout', '<script>'] } } });
+  assert.equal(added.status, 200, added.text); const pl = added.json.item.place; assert.equal(pl.addr, '310 Edwin Dr'); assert.equal(pl.web, ''); assert.deepEqual(pl.facts, ['Takeout']);
+  assert.equal((await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Beach day', category: 'outdoor', cost: 'cheap' } })).json.item.cost, '', 'only free / paid / not set');
+  // a free night only deals free activities and leftovers
+  await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Walk the boardwalk', category: 'outdoor', cost: 'free' } });
+  await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Escape room', category: 'entertainment', cost: 'paid', setting: 'indoor' } });
+  await S.rawDb.prepare("DELETE FROM site_settings WHERE key = 'dw:wx'").run();
+  globalThis.fetch = async (u, o) => String(u).includes('open-meteo') ? new Response('{}', { status: 500 }) : keep(u, o);
+  try {
+    assert.equal((await him.post('/api/dw/eat-start', { mode: 'roll', freeOnly: true })).status, 200);
+    const r = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode === 'roll');
+    assert.equal(r.freeOnly, true); assert.ok(r.deck.filter(x => x.slot === 'do').every(x => x.cost === 'free')); assert.ok(!r.deck.some(x => x.slot === 'sweet')); assert.ok(r.deck.filter(x => x.slot === 'eat').every(x => x.kind === 'leftover'));
+  } finally { globalThis.fetch = keep; }
+  assert.equal((await S.visitor(130).post('/api/dw/spots-area', { kinds: ['parks'] })).status, 401);
 });

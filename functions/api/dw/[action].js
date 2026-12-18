@@ -8,6 +8,7 @@ import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed,
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
 import { readRecipe } from '../../../lib/dayweave-recipe.js';
 import { weatherView } from '../../../lib/dayweave-weather.js';
+import { spotsArea, spotsList } from '../../../lib/dayweave-spots.js';
 import { sitterLink, sitterView, sitterDone, sitterPhoto } from '../../../lib/dayweave-sitter.js';
 import { readPantry } from '../../../lib/dayweave-pantry.js';
 import { setHome, eatArea, eatNote, endRound, enrichIdeas, startRound, swipeRound, guestLink, guestOpen, guestJoin, guestSwipe } from '../../../lib/dayweave-eat.js';
@@ -25,7 +26,7 @@ const POSTS = {
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
   vote: (c, b) => vote(c.env, c.me, b), fav: (c, b) => favorite(c.env, c.me, b), tick: (c, b) => checkItem(c.env, c.me, b),
   'task-done': (c, b) => taskDone(c.env, c.me, b), 'task-undo': (c, b) => taskUndo(c.env, c.me, b), 'subtask': (c, b) => subtaskTick(c.env, c.me, b), 'routine-step': (c, b) => routineStep(c.env, c.me, b),
-  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'eat-home': (c, b) => setHome(c.env, c.me, b), 'eat-area': (c, b) => eatArea(c.env, c.me, b), 'eat-note': (c, b) => eatNote(c.env, c.me, b), 'eat-end': (c, b) => endRound(c.env, c.me, b, bumpKind), 'idea-enrich': (c, b) => enrichIdeas(c.env, c.me, b), 'sitter-link': (c, b) => sitterLink(c.env, c.me, b), 'eat-start': (c, b) => startRound(c.env, c.me, b, bumpKind), 'eat-swipe': (c, b) => swipeRound(c.env, c.me, b, bumpKind), 'eat-guest': (c, b) => guestLink(c.env, c.me, b, bumpKind), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
+  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'eat-home': (c, b) => setHome(c.env, c.me, b), 'eat-area': (c, b) => eatArea(c.env, c.me, b), 'eat-note': (c, b) => eatNote(c.env, c.me, b), 'eat-end': (c, b) => endRound(c.env, c.me, b, bumpKind), 'idea-enrich': (c, b) => enrichIdeas(c.env, c.me, b), 'sitter-link': (c, b) => sitterLink(c.env, c.me, b), 'spots-area': (c, b) => spotsArea(c.env, c.me, b), 'spots-list': (c, b) => spotsList(c.env, c.me, b), 'eat-start': (c, b) => startRound(c.env, c.me, b, bumpKind), 'eat-swipe': (c, b) => swipeRound(c.env, c.me, b, bumpKind), 'eat-guest': (c, b) => guestLink(c.env, c.me, b, bumpKind), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
   'end-session': (c, b) => endSession(c.env, c.me, b), 'passkey-new': c => passkeyOptions(c.env, c.request, c.me), 'passkey-add': (c, b) => passkeyAdd(c.env, c.request, c.me, b), 'passkey-remove': (c, b) => passkeyRemove(c.env, c.me, b),
 };
 
@@ -50,7 +51,7 @@ export async function onRequestPost(ctx) {
   if (a === 'schedule-read') return membersOnly(async c => readSchedule(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(async c => {
-    const b = await body(c.request, a === 'eat-start' ? 120000 : 60000); if (!b) return json({ error: 'Bad request.' }, 400);
+    const b = await body(c.request, ['eat-start', 'spots-list'].includes(a) ? 120000 : 60000); if (!b) return json({ error: 'Bad request.' }, 400);
     const op = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.op || '')) ? b.op : '';
     if (op && await opSeen(c.env.ARCADE, c.me.id, op)) return json({ ok: true, replay: true });
     const r = await f(c, b);
