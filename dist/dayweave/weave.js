@@ -2345,6 +2345,15 @@ const setMode = m => { EM = m === 'duel' ? 'duel' : 'eat'; EAT = EATS[EM]; };
 const modeOf = r => r && ['duel', 'roll'].includes(r.mode) ? r.mode : 'eat';
 const eatRound = (m = EM) => D.eatround.find(r => modeOf(r) === m);
 const EAT_TITLE = { eat: '🍔 What should we eat?', duel: '🥘 Dinner duel' };
+function homeAreaBox() {
+  const n = homeNear();
+  return `<h3 style="font-size:17px;margin:22px 0 6px">Home area</h3><p class="dim small" style="margin:0 2px 10px">Where “Home” means when you look for restaurants or places nearby. A rough area (about half a mile), never your address.</p>
+  <div class="glass card" style="margin-bottom:10px"><span class="dim tiny" style="display:block">Now</span><b id="haNow">${n ? esc(String(n.label || '').replace(/^[,\s]+/, '')) : 'Not set yet'}</b></div>
+  <form data-act="homeAreaSave" class="row" style="gap:8px"><input id="haQ" maxlength="80" class="grow" placeholder="Town or ZIP (e.g. 23453)" aria-label="Home town or ZIP" autocomplete="postal-code"><button class="btn" style="width:auto;padding:12px 16px">${n ? 'Change' : 'Save'}</button></form>
+  ${n ? '<button type="button" class="btn ghost" style="margin-top:10px" data-act="homeAreaClear">Remove home area</button>' : ''}`;
+}
+ACT.homeAreaSave = async (el, e) => { e.preventDefault(); const q = $('#haQ').value.trim(); if (!q) return toast('Type a town or ZIP'); try { const r = await api('eat-home', { q }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
+ACT.homeAreaClear = async () => { if (!confirm('Remove your home area? “Home” searches will ask for it again.')) return; try { await api('eat-home', { clear: true }); HH = { ...HH, near: null }; toast('Home area removed'); openSheet(SHEETS.household()); } catch (x) { toast(x.message); } };
 const homeNear = () => { try { return HH && HH.near ? JSON.parse(HH.near) : null; } catch { return null; } };
 const placeUrl = p => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.lat != null ? `${p.name} ${p.lat},${p.lon}` : p.name)}`;
 const eatOthers = r => [PARTNER, ...(r.guests || []).map(g => ({ name: g.name }))].filter(Boolean);
@@ -2823,13 +2832,14 @@ ACT.actFilter = el => { ACTF = el.dataset.arg; live(() => openSheet(activitiesSh
 
 // ---------- Find places nearby (for Activities) ----------
 const SPOT_KINDS = { parks: ['🌳', 'Parks & trails'], beaches: ['🏖️', 'Beaches'], museums: ['🖼️', 'Museums'], markets: ['🛍️', 'Markets & antiques'], bowling: ['🎳', 'Bowling'], arcades: ['🕹️', 'Arcades'], minigolf: ['⛳', 'Mini golf'], movies: ['🎬', 'Movies'] };
-let SP = { kinds: ['parks', 'markets'], radius: 10, cost: 'any', places: null, busy: false, msg: '' };
+let SP = { kinds: ['parks', 'markets'], radius: 10, cost: 'any', places: null, busy: false, msg: '', where: 'home', other: '', pick: false };
 const spotAdded = p => D.dateidea.some(i => i.title.toLowerCase() === p.name.toLowerCase());
 function spotsSheet() {
   const shown = (SP.places || []).filter(p => SP.cost === 'any' || p.cost === SP.cost);
   const ctag = p => p.cost === 'free' ? `<span class="costtag free">${p.sure ? 'Free' : 'Free?'}</span>` : p.cost === 'paid' ? `<span class="costtag paid">${p.sure ? 'Paid' : 'Paid?'}</span>` : '';
   return `<div class="row" style="gap:10px"><button type="button" class="iconbtn" data-act="openActivities" aria-label="Back to Activities"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 style="margin:0">Find places nearby</h2></div>
-  <p class="dim small" style="margin:8px 2px 10px">${homeNear() ? `Around ${esc(String(homeNear().label || "").replace(/^[,\s]+/, ""))}` : "Around you"} · within <b id="spRv">${SP.radius}</b> miles</p>
+  <p class="dim small row" style="margin:8px 2px 10px;gap:8px;flex-wrap:wrap"><span>${spWhereText()} · within <b id="spRv">${SP.radius}</b> miles</span><button type="button" class="tag" data-act="spPick" aria-expanded="${SP.pick}">Change</button></p>
+  ${SP.pick ? spWhereBox() : ''}
   <div class="chips" style="flex-wrap:wrap;overflow:visible;margin-bottom:10px">${Object.entries(SPOT_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${SP.kinds.includes(k) ? 'on' : ''}" data-act="spKind" data-arg="${k}" aria-pressed="${SP.kinds.includes(k)}">${em} ${n}</button>`).join('')}</div>
   <input type="range" min="1" max="25" step="1" value="${SP.radius}" data-act="spRadius" aria-label="Distance in miles" aria-valuetext="${SP.radius} miles" style="width:100%;padding:0;accent-color:var(--accent);margin-bottom:10px">
   <div class="seg" role="tablist" aria-label="Cost">${[['any', 'Any'], ['free', 'Free only'], ['paid', 'Paid']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${SP.cost === k}" class="${SP.cost === k ? 'on' : ''}" data-act="spCost" data-arg="${k}">${n}</button>`).join('')}</div>
@@ -2837,6 +2847,19 @@ function spotsSheet() {
   ${SP.places ? (shown.length ? `<div style="display:grid;gap:10px;margin-top:12px">${shown.map(p => { const added = spotAdded(p); return `<div class="glass card row" style="gap:12px;margin:0;align-items:center"><span style="width:52px;height:52px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:26px;background:color-mix(in srgb,var(--accent) 14%,transparent)" aria-hidden="true">${p.icon}</span><span class="grow" style="min-width:0"><b style="display:block">${esc(p.name)}</b><span class="dim tiny" style="display:block">${esc(p.label)} · ${p.dist} mi</span>${p.addr ? `<span class="tiny" style="display:block">📍 ${esc(p.addr)}</span>` : ''}${ctag(p) ? `<span style="display:block;margin-top:4px">${ctag(p)}</span>` : ''}</span><button type="button" class="${added ? 'btn' : 'tag'}" style="${added ? 'width:auto;padding:10px 12px' : ''}" data-act="spAdd" data-arg="${esc(p.id)}" ${added ? 'disabled' : ''} aria-label="${added ? 'Added' : 'Add'} ${esc(p.name)}">${added ? '✓ Added' : '+ Add'}</button></div>`; }).join('')}</div>` : `<p class="dim small" style="margin-top:12px">${(SP.places || []).length ? 'Nothing matches that cost filter.' : 'Nothing found — try a bigger distance or other kinds.'}</p>`) : ''}
   <p class="dim tiny" style="margin-top:12px">Places come from OpenStreetMap. “Free?” and “Paid?” are a guess from the kind of place; you can change it after adding. Never prices.</p>`;
 }
+function spWhereText() {
+  const n = homeNear(), lab = n ? String(n.label || '').replace(/^[,\s]+/, '') : '';
+  return SP.where === 'here' ? 'Around where you are now' : SP.where === 'else' ? `Around ${esc(SP.other || 'another town')}` : n ? `Around home · ${esc(lab)}` : 'Home area not set';
+}
+function spWhereBox() {
+  const n = homeNear(), r = (v, t, d) => `<label class="li" style="gap:10px"><input type="radio" name="spW" value="${v}" ${SP.where === v ? 'checked' : ''} data-act="spWhere"><span class="grow">${t}<span class="dim tiny" style="display:block">${d}</span></span></label>`;
+  return `<div class="glass card list" style="padding:2px 12px;margin-bottom:10px">${r('home', `Home${n ? ` · ${esc(String(n.label || '').replace(/^[,\s]+/, ''))}` : ''}`, n ? 'Your home area — change it in Us → Household' : 'Not set yet')}${r('here', 'Where I am now', 'Asks for your location this once, rounded to about half a mile, not saved')}${r('else', 'Somewhere else', 'Another town or ZIP — great for trips')}</div>
+  ${SP.where === 'home' && !n ? `<form data-act="spHomeSave" class="row" style="gap:8px;margin-bottom:10px"><input id="spHq" maxlength="80" class="grow" placeholder="Your home town or ZIP" aria-label="Home town or ZIP"><button class="btn" style="width:auto;padding:12px 16px">Save</button></form>` : ''}
+  <input id="spElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" value="${esc(SP.other)}" style="margin-bottom:10px" ${SP.where === 'else' ? '' : 'hidden'}>`;
+}
+ACT.spPick = () => { SP.pick = !SP.pick; openSheet(spotsSheet()); };
+ACT.spWhere = el => { SP.where = el.value; SP.places = null; openSheet(spotsSheet()); if (SP.where === 'else') $('#spElse')?.focus(); };
+ACT.spHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#spHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; toast(`Home area: ${r.near.label}`); openSheet(spotsSheet()); } catch (x) { toast(x.message); } };
 ACT.openSpots = () => { SHEET_LIVE = null; openSheet(spotsSheet()); };
 ACT.spKind = el => { const k = el.dataset.arg; SP.kinds = SP.kinds.includes(k) ? SP.kinds.filter(x => x !== k) : [...SP.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', SP.kinds.includes(k)); };
 ACT.spRadius = el => { SP.radius = Number(el.value); $('#spRv').textContent = SP.radius; el.setAttribute('aria-valuetext', `${SP.radius} miles`); };
@@ -2852,8 +2875,13 @@ ACT.spGo = async () => {
   if (!SP.kinds.length) return toast('Pick at least one kind of place');
   const step = m => { SP.busy = true; SP.msg = m; openSheet(spotsSheet()); };
   try {
+    const where = {};
+    if (SP.where === 'here') { step('Getting your location…'); Object.assign(where, await here()); }
+    else if (SP.where === 'else') { const w = ($('#spElse')?.value || SP.other).trim(); if (!w) { SP.pick = true; openSheet(spotsSheet()); return toast('Type a town or ZIP'); } SP.other = w; where.where = w; }
+    else if (!homeNear()) { SP.pick = true; openSheet(spotsSheet()); return toast('Set your home area first'); }
     step('Finding the area…');
-    const body = { kinds: SP.kinds, radius: SP.radius }, area = await api('spots-area', body);
+    const body = { kinds: SP.kinds, radius: SP.radius }, area = await api('spots-area', { ...body, ...where });
+    if (SP.where === 'else' && area.center?.label) SP.other = area.center.label;
     let res;
     if (area.cached) res = await api('spots-list', { ...body, center: area.center });
     else {
@@ -2889,7 +2917,7 @@ function viewUs() {
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -2902,7 +2930,8 @@ const SHEETS = {
     <label class="row glass" style="padding:14px;border-radius:16px"><span class="grow"><span style="display:block;font-weight:600">Reduce motion</span><span class="dim small">Turns off animations</span></span><input type="checkbox" style="width:24px;height:24px" ${ME.prefs.reduceMotion ? 'checked' : ''} data-act="apCalm"></label>`,
   household: () => `<h2>Household</h2><p class="dim small" style="margin:-8px 0 14px">Shared by both of you.</p><div class="field"><label for="hhN">Household name</label><input id="hhN" value="${esc(HH.name)}" maxlength="60" placeholder="e.g. Our place"></div>
     <div class="field"><label for="hhA">Anniversary</label><input id="hhA" type="date" value="${esc(HH.anniversary)}" max="${dayParts().iso}"></div>
-    <div class="field"><label for="hhZ">Time zone</label>${tzSelect(HH.timezone)}</div><button class="btn" data-act="hhSave">Save</button>`,
+    <div class="field"><label for="hhZ">Time zone</label>${tzSelect(HH.timezone)}</div><button class="btn" data-act="hhSave">Save</button>
+    ${homeAreaBox()}`,
   security: () => `<h2>Security</h2>${ME.resetNote ? `<div class="glass card" style="border-color:var(--warn)"><p style="margin:0"><b>Your password was reset</b> with a reset link on ${esc(new Date(ME.resetNote).toLocaleString())}. If that wasn’t you, change your password now.</p><button class="btn ghost" style="margin-top:10px" data-act="ackReset">Got it</button></div>` : ''}
     <h3 style="font-size:17px;margin:4px 0 10px">Face ID</h3><div id="pkList" class="glass card list" style="padding:4px 14px"><div class="li dim">Loading…</div></div>
     ${window.PublicKeyCredential ? `<button class="btn ghost" data-act="pkAdd">Add Face ID on this device</button>` : ''}

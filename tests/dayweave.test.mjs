@@ -1149,5 +1149,16 @@ test('Find places nearby + Free / Paid: phone results checked, free from OpenStr
     const r = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode === 'roll');
     assert.equal(r.freeOnly, true); assert.ok(r.deck.filter(x => x.slot === 'do').every(x => x.cost === 'free')); assert.ok(!r.deck.some(x => x.slot === 'sweet')); assert.ok(r.deck.filter(x => x.slot === 'eat').every(x => x.kind === 'leftover'));
   } finally { globalThis.fetch = keep; }
+  // Change: somewhere else or where you are now, instead of home
+  const keep2 = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('nominatim') ? new Response(JSON.stringify([{ lat: '36.8508', lon: '-76.2859', display_name: 'Norfolk, Virginia, United States', address: { city: 'Norfolk', state: 'Virginia' } }]), { headers: { 'content-type': 'application/json' } }) : keep2(u, o);
+  let away; try { away = await him.post('/api/dw/spots-area', { kinds: ['parks'], radius: 5, where: 'Norfolk, VA' }); } finally { globalThis.fetch = keep2; } assert.equal(away.status, 200, away.text); assert.notDeepEqual([away.json.center.lat, away.json.center.lon], [c.lat, c.lon]);
+  const nowHere = await him.post('/api/dw/spots-area', { kinds: ['parks'], radius: 5, lat: 36.8512, lon: -75.9784 }); assert.deepEqual([nowHere.json.center.lat, nowHere.json.center.lon], [36.85, -75.98], 'rounded');
+  // no home area: Home asks for it; the Settings home area is the same one the restaurant picker uses
+  const homeRow = await S.rawDb.prepare("SELECT v FROM dw_household WHERE k = 'near'").first();
+  assert.equal((await him.post('/api/dw/eat-home', { clear: true })).status, 200);
+  const none = await him.post('/api/dw/spots-area', { kinds: ['parks'] }); assert.equal(none.status, 400); assert.equal(none.json.needHome, true);
+  assert.equal((await her.post('/api/dw/eat-area', { kinds: ['fast'] })).status, 400, 'the restaurant picker asks too');
+  await S.rawDb.prepare("INSERT INTO dw_household (k, v) VALUES ('near', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(homeRow.v).run();
+  assert.equal((await him.post('/api/dw/spots-area', { kinds: ['parks'] })).json.center.lat, c.lat);
   assert.equal((await S.visitor(130).post('/api/dw/spots-area', { kinds: ['parks'] })).status, 401);
 });
