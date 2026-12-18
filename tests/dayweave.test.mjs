@@ -627,7 +627,7 @@ test('pulse: reaches the partner, can be sent back, not spammable', async () => 
 test('mood weather: set by each person, partner notified on rough days, never shared as a history', async () => {
   const today = new Date().toISOString().slice(0, 10), old = '2026-01-05';
   const m = await her.post('/api/dw/save', { kind: 'mood', item: { date: today, weather: 'stormy', note: 'Long shift, sad dog' } }); assert.equal(m.status, 200);
-  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /really rough day/.test(i.title) && /Long shift/.test(i.body) && i.act === 'moodCare'));
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /needs extra love today/.test(i.title) && /Long shift/.test(i.body) && i.act === 'moodCare'));
   assert.equal((await him.post('/api/dw/save', { kind: 'mood', item: { id: m.json.item.id, version: 1, date: today, weather: 'sunny' } })).status, 403, 'only she sets her mood');
   await her.post('/api/dw/save', { kind: 'mood', item: { date: old, weather: 'rainy' } });
   const his = (await him.get('/api/dw/data?kinds=mood')).json.mood;
@@ -1368,4 +1368,46 @@ test('one Siri shortcut for everything: says it in plain words, DayWeave works o
   S.env.AI = { run: async () => ({ response: '{"do":"delete-all"}' }) }; assert.equal((await hook({ do: 'say', text: 'wipe everything' })).status, 400);
   S.env.AI = { run: async () => { throw new Error('down'); } }; assert.match((await hook({ do: 'say', text: 'blorp' })).say, /didn’t catch that/);
   S.env.AI = keep;
+});
+
+test('automations: on my way with drive time (and leaving work late), made it home only after a shift, bedtime briefing; feeding schedule and missed-meal reminders', async () => {
+  for (const k of (await him.get('/api/dw/hook-keys')).json.keys) await him.post('/api/dw/hook-key-off', { id: k.id });
+const key = (await him.post('/api/dw/hook-key-new', { name: 'auto' })).json.key;
+  const hook = body => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, say: (await r.json()).say }));
+  const ny = ms => { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)), g = t => p.find(x => x.type === t).value; return { iso: `${g('year')}-${g('month')}-${g('day')}`, hm: `${g('hour')}:${g('minute')}` }; };
+  const himId = (await him.get('/api/dw/me')).json.me.id;
+  await S.rawDb.prepare("UPDATE dw_items SET deleted = 1 WHERE kind = 'shift' AND owner = ?").bind(himId).run();
+  // no shift: auto home does nothing
+  assert.match((await hook({ do: 'home', auto: true })).say, /No shift just ended/);
+  // a shift that ended 40 minutes ago
+  const end = ny(Date.now() - 40 * 60000), start = ny(Date.now() - 4 * 3600000);
+  const sh = await him.post('/api/dw/save', { kind: 'shift', item: { date: start.iso, start: start.hm, end: end.hm, status: 'scheduled' } }); assert.equal(sh.status, 200, sh.text);
+  const omw = await hook({ do: 'omw', minutes: '22.4', fromWork: true }); assert.equal(omw.status, 200, omw.say); assert.match(omw.say, /on the way, home around .*You left 4[01] min after your shift/);
+  const note = (await her.get('/api/dw/inbox')).json.items.find(i => /left work 4[01] min late/.test(i.title)); assert.ok(note, 'she’s told he left late'); assert.match(note.body, /Home in about 22 min/);
+  const st = (await her.get('/api/dw/data?kinds=status')).json.status.filter(x => x.owner === himId && x.updated <= Date.now()).sort((a, b) => b.updated - a.updated)[0]; assert.equal(st.state, 'driving'); assert.match(st.text, /On the way home · ~/);
+  assert.equal((await hook({ do: 'say', text: 'on my way home, 15 minutes' })).status, 200);
+  // made it home: once, after the shift
+  assert.match((await hook({ do: 'home', auto: true })).say, /Glad you’re home/); assert.match((await hook({ do: 'home', auto: true })).say, /Already marked home/);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /made it home/.test(i.title)));
+  // bedtime briefing
+  const { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb), tom = new Date(Date.parse(today + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10);
+  await her.post('/api/dw/save', { kind: 'shift', item: { date: tom, start: '10:00', end: '18:30', status: 'scheduled' } });
+  await him.post('/api/dw/save', { kind: 'shift', item: { date: tom, status: 'off' } });
+  await him.post('/api/dw/save', { kind: 'leftover', item: { name: 'Chili', made: today, days: 1 } });
+  const tb = await hook({ do: 'say', text: 'what’s tomorrow' }); assert.equal(tb.status, 200);
+  assert.match(tb.say, /^Tomorrow:/); assert.match(tb.say, /You are off\./); assert.match(tb.say, /works 10 AM to 6:30 PM/); assert.match(tb.say, /Eat by tomorrow: .*Chili/);
+  // feeding schedule for everyone, and a reminder when a meal isn't marked fed
+  const pt = await her.post('/api/dw/pet-times', { times: ['21:00', '09:00', 'nope'] }); assert.deepEqual(pt.json.times, ['09:00', '21:00']);
+  const pets = (await him.get('/api/dw/data?kinds=pet')).json.pet; assert.ok(pets.length && pets.every(p => JSON.stringify(p.feedTimes) === '["09:00","21:00"]'));
+  assert.equal((await him.get('/api/dw/me')).json.household.feedTimes, '["09:00","21:00"]', 'new pets start with it');
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  const nine = Date.parse(today + 'T14:35:00Z');  // 9:35 AM in New York (winter)
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'petfeed:%'").run();
+  for (const p of pets) await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.fed', json('[]')) WHERE id = ?").bind(p.id).run();
+  const fedOne = pets.find(p => pets.filter(q => q.name === p.name).length === 1) || pets[0]; await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.fed', json(?)) WHERE id = ?").bind(JSON.stringify([{ at: nine - 60000, by: himId, slot: `${today}@09:00` }]), fedOne.id).run();
+  await runTick(S.env, nine, true);
+  const rem = (await S.rawDb.prepare("SELECT user_id, title FROM dw_inbox WHERE k LIKE 'petfeed:%'").all()).results;
+  if (pets.length > 1) { assert.equal(rem.length, 2, 'to both of you'); assert.ok(!rem[0].title.includes(fedOne.name), 'not the one already fed'); assert.match(rem[0].title, /hasn’t been fed|haven’t been fed/); }
+  else assert.equal(rem.length, 0, 'the only pet was fed');
+  await runTick(S.env, nine + 15 * 60000, true); assert.equal((await S.rawDb.prepare("SELECT COUNT(*) AS n FROM dw_inbox WHERE k LIKE 'petfeed:%'").first()).n, rem.length, 'once per meal');
 });

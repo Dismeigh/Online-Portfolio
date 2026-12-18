@@ -946,6 +946,7 @@ function petsSheet() {
   const act = activeSitter();
   return `<div class="spread"><h2 style="margin:0">Pets</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="petNew">+ Add</button></div>
   ${D.pet.length ? `<button type="button" class="glass card row" style="width:100%;text-align:left;margin:12px 0 0" data-act="openSitter">🧳<span class="grow"><b>Pet sitter link</b><span class="dim tiny" style="display:block">${act ? `On until ${esc(fmtDate(act.to, { weekday: 'short', month: 'short', day: 'numeric' }))}${(act.log || []).length ? ` · ${act.log.length} update${act.log.length === 1 ? '' : 's'}` : ''}` : 'Going away? Send a sitter just what they need'}</span></span>${ico('chev')}</button>` : ''}
+  ${D.pet.length ? feedScheduleCard() : ''}
   <div style="margin-top:12px">${D.pet.map(p => { const due = openTasks(t => t.petId === p.id && t.due && t.due <= todayIso()).length; return `<div class="glass card" style="padding:12px 14px"><button type="button" class="row" style="width:100%;text-align:left;gap:12px" data-act="petOpen" data-arg="${esc(p.id)}">${petAvatar(p, 52)}<span class="grow" style="min-width:0"><span class="spread"><b style="font-size:18px">${esc(p.name)}</b>${due ? `<span class="tag" style="color:var(--warn)">${due} due</span>` : ''}</span><span class="dim small" style="display:block">${esc([p.species, p.breed, ageText(p.birthday)].filter(Boolean).join(' · '))}</span></span></button>${fedStrip(p)}</div>`; }).join('') || '<div class="glass card"><p class="dim" style="margin:0">Add your pets to share feeding, litter, grooming and vet reminders.</p></div>'}</div>`;
 }
 ACT.openPets = () => live(() => openSheet(petsSheet()));
@@ -964,7 +965,7 @@ function petView(p) {
 }
 ACT.petOpen = el => { const id = el.dataset.arg; live(() => { const p = D.pet.find(x => x.id === id); if (p) openSheet(petView(p)); }); };
 function petForm(p) {
-  const x = p || { name: '', species: '', breed: '', birthday: '', notes: '' };
+  const x = p || { name: '', species: '', breed: '', birthday: '', notes: '', feedTimes: hhFeed() };
   return `<h2>${p ? 'Edit pet' : 'Add a pet'}</h2><form data-act="petSave" data-arg="${p ? esc(p.id) : ''}"><div class="field"><label for="ptN">Name</label><input id="ptN" maxlength="40" value="${esc(x.name)}" required></div>
   ${grid2(`<div class="field"><label for="ptS">Species</label><input id="ptS" maxlength="30" value="${esc(x.species)}" placeholder="Cat"></div><div class="field"><label for="ptB">Breed</label><input id="ptB" maxlength="40" value="${esc(x.breed)}"></div>`)}
   <div class="field"><label for="ptD">Birthday or adoption day</label><input id="ptD" type="date" value="${esc(x.birthday)}"></div>
@@ -1051,6 +1052,21 @@ ACT.posterMake = async (el, e) => { e.preventDefault(); const p = D.pet.find(x =
   } catch { toast('The poster couldn’t be made on this phone.'); } };
 let POSTER = null;
 ACT.posterShare = async () => { try { await navigator.share({ files: [POSTER], title: 'Lost pet' }); } catch {} };
+
+
+// household feeding schedule: one set of times for every pet (new pets start with it)
+const hhFeed = () => { try { const v = JSON.parse((HH && HH.feedTimes) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+function feedScheduleCard() {
+  const t = hhFeed();
+  return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px;margin:12px 0 0" data-act="feedSched"><span style="font-size:24px" aria-hidden="true">🕘</span><span class="grow"><b>Feeding schedule</b><span class="dim tiny" style="display:block">${t.length ? `Everyone at ${esc(t.map(x => tfmt(hm2m(x))).join(' and '))} · a reminder if no one’s tapped Fed 30 min later` : 'Set when you feed everyone — reminders if a meal gets missed'}</span></span>${ico('chev')}</button>`;
+}
+ACT.feedSched = () => { SHEET_LIVE = null; const t = hhFeed();
+  openSheet(`<h2>🕘 Feeding schedule</h2><p class="dim small" style="margin:-6px 2px 12px">The times you feed your pets. It applies to every pet (and new ones), drives “Fed already?”, and you’ll both get a note if a meal isn’t marked fed 30 minutes later. One pet on its own times? Change it in that pet’s Edit.</p>
+  <form data-act="feedSchedSave"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${[0, 1, 2, 3].map(i => `<input class="fsT" type="time" value="${esc(t[i] || '')}" aria-label="Feeding time ${i + 1}">`).join('')}</div>
+  <button class="btn" style="margin-top:12px">Save for all ${D.pet.length} pet${D.pet.length === 1 ? '' : 's'}</button></form>
+  <p class="dim tiny" style="margin-top:10px">Turn the reminder off in Notifications → Pet care. DayWeave doesn’t say how much to feed — that’s for the food label or your vet.</p>`); };
+ACT.feedSchedSave = async (el, e) => { e.preventDefault(); const times = [...document.querySelectorAll('.fsT')].map(i => i.value).filter(Boolean);
+  try { const r = await api('pet-times', { times }); HH = { ...HH, feedTimes: JSON.stringify(r.times) }; await loadData(['pet']); toast(r.times.length ? `Feeding at ${r.times.map(x => tfmt(hm2m(x))).join(' and ')}` : 'Feeding schedule cleared'); ACT.openPets(); } catch (x) { toast(x.message); } };
 
 // ---------- garage ----------
 function vehDue(v) {
@@ -1832,8 +1848,8 @@ async function notifySheet() {
   return `<h2>Notifications</h2>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
     ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeave to your Home Screen first (Us → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
-      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeave is closed.</p><div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
-      : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? 'Notifications are blocked for DayWeave in this phone’s settings.' : 'Get reminders on this phone even when DayWeave is closed.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
+      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeave is closed.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeave icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
+      : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeave on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeave</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeave icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeave is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
   <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
   <div class="glass card"><h3>${ico('lock')}Quiet hours</h3><label class="row" style="gap:10px;margin-top:8px"><input type="checkbox" data-nset="quietOn" ${n.quiet.on ? 'checked' : ''} style="width:22px;height:22px"><span>Hold notifications from</span></label><div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px"><input type="time" id="nQf" value="${esc(n.quiet.from)}" aria-label="Quiet hours start"><span class="dim">to</span><input type="time" id="nQt" value="${esc(n.quiet.to)}" aria-label="Quiet hours end"></div><p class="dim tiny" style="margin:6px 0 0">They still land in the bell. Running-late alerts always come through.</p>
     <label class="row" style="padding:9px 0 0"><input type="checkbox" data-nset="private" ${n.preview === 'private' ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">Hide details on the lock screen<span class="dim tiny" style="display:block">Shows only “You have something new.”</span></span></label></div>
@@ -2378,7 +2394,7 @@ ACT.pulseBack = () => sendPulse(true);
 async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
 
 // ---------- Mood weather ----------
-const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Please be gentle'] };
+const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Need extra love'] };
 const moodOf = uid => D.mood.filter(m => m.owner === uid && m.date === todayIso()).sort((a, b) => b.updated - a.updated)[0];
 function moodPicker() {
   const m = moodOf(ME.id);
@@ -3111,14 +3127,25 @@ async function siriSheet() {
   ${k ? `<div class="glass card" style="border-color:var(--accent)"><b>Your new key</b><p class="dim tiny" style="margin:4px 0 8px">Shown only now. Copy it into your shortcuts — if you lose it, just make a new one.</p><code id="siriKey" style="display:block;word-break:break-all;padding:10px;border-radius:10px;background:var(--surface2)">${esc(k)}</code><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" data-act="siriCopy" data-arg="key">Copy key</button><button type="button" class="btn ghost" data-act="siriCopy" data-arg="header">Copy header</button></div></div>` : ''}
   <div class="glass card list" style="padding:2px 14px">${keys.map(x => `<div class="li" style="gap:10px"><span class="grow"><b>${esc(x.name)}</b><span class="dim tiny" style="display:block">Made ${esc(new Date(x.created).toLocaleDateString())} · ${x.used ? `last used ${esc(new Date(x.used).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}` : 'not used yet'}</span></span><button type="button" class="tag" data-act="siriOff" data-arg="${esc(x.id)}">Turn off</button></div>`).join('') || '<p class="dim small" style="margin:10px 0">No keys yet.</p>'}</div>
   ${keys.length < 5 ? `<form data-act="siriNew" class="row" style="gap:8px;margin-bottom:16px"><input id="siriN" maxlength="30" class="grow" placeholder="e.g. My iPhone" aria-label="Name for this key"><button class="btn" style="width:auto;padding:12px 16px">Make a key</button></form>` : ''}
+  <h3 style="font-size:17px;margin:18px 2px 6px">Automations</h3><p class="dim small" style="margin:0 2px 10px">These run by themselves. For each: ${k ? 'tap its <b>Copy setup text</b>' : 'make a key, then tap its <b>Copy setup text</b>'}, paste it into Shortcuts’ <b>“Describe a shortcut”</b> and give it the name shown. Then in Shortcuts open the <b>Automation</b> tab → <b>+</b>, pick the trigger, choose <b>Run Immediately</b>, and pick that shortcut.</p>
+  ${AUTOS.map(a => `<div class="glass card" style="padding:12px 14px"><b>${a.icon} ${esc(a.title)}</b><p class="small" style="margin:4px 0 0">${a.what}</p><p class="dim tiny" style="margin:6px 0 0">Name it <b>${esc(a.name)}</b> · Trigger: ${a.trigger}</p>${k ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="siriCopy" data-arg="auto:${a.id}">Copy setup text</button>` : ''}</div>`).join('')}
   <details style="margin-top:6px"><summary class="small" style="font-weight:600;cursor:pointer;padding:6px 2px">Or separate shortcuts, one per action</summary>${HOOKS.map(recipe).join('')}</details>
   <p class="dim tiny" style="margin-top:12px">Keys are stored only scrambled, work only for these things, and stop the moment you turn them off. Siri’s answers come from DayWeave; no one else sees them.</p>`;
 }
+const AUTOS = [
+  { id: 'omw', icon: '🚗', title: 'On my way, with your drive time', name: 'DayWeave On My Way', trigger: '<b>CarPlay → Connects</b>, or <b>Leave</b> → your workplace', what: 'Your partner gets “on the way home, home in about 22 min”. Only the minutes are sent — never where you are. If you’re leaving 20+ minutes after your shift ended, it says you left late.',
+    body: 'Get the driving travel time from my current location to my Home address. Then', json: '"do" set to "omw", "minutes" set to the travel time in minutes, and "fromWork" set to true', end: 'show the value as a notification' },
+  { id: 'home', icon: '🏠', title: 'Made it home, automatically', name: 'DayWeave Home', trigger: '<b>Wi-Fi</b> → your home network', what: 'When your phone joins your home Wi-Fi after a shift, your partner gets “made it home”. It does nothing on days you didn’t work, and only sends once.',
+    body: '', json: '"do" set to "home" and "auto" set to true', end: 'show the value as a notification' },
+  { id: 'tomorrow', icon: '🌙', title: 'Bedtime briefing', name: 'DayWeave Tomorrow', trigger: '<b>Time of Day</b> (e.g. 10 PM), or <b>Sleep → Wind Down starts</b>', what: 'Siri reads tomorrow: both of your shifts, plans and calendar, dinner, leftovers to eat, chores due, feeding times and the weather. You can also just say “Hey Siri, DayWeave… what’s tomorrow”.',
+    body: '', json: '"do" set to "tomorrow"', end: 'speak it' },
+];
+const autoSetupText = (id, key) => { const a = AUTOS.find(x => x.id === id); return `${a.body ? a.body + ' get' : 'Get'} the contents of URL ${location.origin}/api/dw/hook with method POST, a header named Authorization with the value "Bearer ${key}", and a JSON request body with ${a.json}. Then get the value for the key "say" from the result and ${a.end}.`; };
 const siriSetupText = key => `Dictate text. Then get the contents of URL ${location.origin}/api/dw/hook with method POST, a header named Authorization with the value "Bearer ${key}", and a JSON request body with "do" set to "say" and "text" set to the dictated text. Then get the value for the key "say" from the result and speak it.`;
 ACT.openSiri = async () => { SHEET_LIVE = null; openSheet('<h2>🎙️ Siri & Shortcuts</h2><p class="dim">Loading…</p>'); openSheet(await siriSheet()); };
 ACT.siriNew = async (el, e) => { e.preventDefault(); try { const r = await api('hook-key-new', { name: $('#siriN').value }); NEWKEY = r.key; openSheet(await siriSheet()); toast('Key made — copy it now'); } catch (x) { toast(x.message); } };
 ACT.siriOff = async el => { if (!confirm('Turn off this key? Shortcuts using it stop working.')) return; try { await api('hook-key-off', { id: el.dataset.arg }); NEWKEY = null; openSheet(await siriSheet()); toast('Turned off'); } catch (x) { toast(x.message); } };
-ACT.siriCopy = async el => { const t = el.dataset.arg === 'setup' ? siriSetupText(NEWKEY) : el.dataset.arg === 'header' ? `Bearer ${NEWKEY}` : NEWKEY; try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Couldn’t copy — press and hold the key to copy it'); } };
+ACT.siriCopy = async el => { const t = el.dataset.arg.startsWith('auto:') ? autoSetupText(el.dataset.arg.slice(5), NEWKEY) : el.dataset.arg === 'setup' ? siriSetupText(NEWKEY) : el.dataset.arg === 'header' ? `Bearer ${NEWKEY}` : NEWKEY; try { await navigator.clipboard.writeText(t); toast('Copied'); } catch { toast('Couldn’t copy — press and hold the key to copy it'); } };
 
 
 // ---------- Daily question ----------
@@ -3205,7 +3232,7 @@ const SHEETS = {
     <div class="field"><label for="pwN">New password (10+ characters)</label><input id="pwN" type="password" autocomplete="new-password" minlength="10" required></div><p class="msg" id="pwMsg" role="alert"></p><button class="btn">Change password</button></form>`,
   install: () => `<h2>Add to Home Screen</h2><div class="glass card"><p style="margin:0 0 8px"><b>iPhone</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Safari.</li><li>Tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol></div>
     <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
-    <p class="dim small">Notifications (coming later) only work from the Home Screen app on iPhone.</p>`,
+    <div class="glass card"><p style="margin:0 0 8px"><b>Then turn on notifications</b></p><p class="small" style="margin:0">Open DayWeave from the new Home Screen icon → <b>Us</b> → <b>Notifications</b> → <b>Turn on notifications</b> → <b>Allow</b>. Do this on each phone, then tap <b>Send a test</b>. On iPhone, notifications only work from the Home Screen app, not a Safari tab.</p></div>`,
 };
 ACT.sheet = el => { const x = { siri: 'openSiri', notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity', export: 'openExport' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
 ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };
