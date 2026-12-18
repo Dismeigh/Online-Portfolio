@@ -686,3 +686,72 @@ test('food rounds: real places nearby, hidden swipes, first mutual yes wins', as
     assert.ok(!(await him.get('/api/dw/activity')).text.includes('Chick-fil-A'), 'rounds stay out of history');
   } finally { globalThis.fetch = keep; }
 });
+
+const fakePlaces = keep => async (u, o) => {
+  const url = String(u);
+  if (url.includes('overpass-api.de')) return new Response(JSON.stringify({ elements: [
+    { type: 'node', id: 11, lat: 36.85, lon: -75.98, tags: { amenity: 'fast_food', name: 'Cook Out', opening_hours: '24/7' } },
+    { type: 'node', id: 12, lat: 36.86, lon: -75.97, tags: { amenity: 'restaurant', name: 'Pho 79', cuisine: 'vietnamese' } },
+    { type: 'node', id: 13, lat: 36.84, lon: -75.99, tags: { amenity: 'restaurant', name: 'Taco Spot' } } ] }), { headers: { 'content-type': 'application/json' } });
+  return keep(u, o);
+};
+test('Dinner duel: recipes ranked by the pantry against places nearby; its own round next to the food round', async () => {
+  const keep = globalThis.fetch; globalThis.fetch = fakePlaces(keep);
+  try {
+    const rc = await him.post('/api/dw/save', { kind: 'recipe', item: { name: 'Garlic Butter Pasta', prep: 5, cook: 15, ingredients: [{ name: 'Spaghetti' }, { name: 'Garlic' }, { name: 'Butter' }, { name: 'Parsley' }, { name: 'Salt' }] } }); assert.equal(rc.status, 200, rc.text);
+    for (const name of ['spaghetti', 'Garlic cloves', 'butter']) await him.post('/api/dw/save', { kind: 'inv', item: { name, qty: 1 } });
+    const eat = await him.post('/api/dw/eat-start', { kinds: ['fast'] }); assert.equal(eat.status, 200, eat.text);
+    const d = await her.post('/api/dw/eat-start', { mode: 'duel', kinds: ['sit'], radius: 3 }); assert.equal(d.status, 200, d.text);
+    const rounds = (await him.get('/api/dw/data?kinds=eatround')).json.eatround;
+    assert.equal(rounds.length, 2, 'a Dinner duel doesn’t close the food round');
+    const duel = rounds.find(r => r.mode === 'duel'), cook = duel.deck.find(x => x.kind === 'cook' && x.name === 'Garlic Butter Pasta');
+    assert.equal(cook.name, 'Garlic Butter Pasta'); assert.equal(cook.need, 4, 'salt is a staple'); assert.equal(cook.have, 3); assert.deepEqual(cook.missing, ['Parsley']); assert.equal(cook.mins, 20);
+    assert.ok(duel.deck.some(x => x.name === 'Pho 79'), 'places too');
+    assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /started a Dinner duel/.test(i.title) && i.arg === 'duel'));
+    await him.post('/api/dw/eat-swipe', { id: duel.id, place: cook.id, value: 'yes' });
+    const m = await her.post('/api/dw/eat-swipe', { id: duel.id, place: cook.id, value: 'yes' }); assert.equal(m.json.match.name, 'Garlic Butter Pasta');
+    assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /picked cooking Garlic Butter Pasta/.test(i.title)));
+    assert.equal((await him.post('/api/dw/eat-guest', { id: duel.id })).status, 400, 'no guests in a Dinner duel');
+  } finally { globalThis.fetch = keep; }
+});
+
+test('guest links: friends join one restaurant round, see only its places, everyone has to agree', async () => {
+  const keep = globalThis.fetch; globalThis.fetch = fakePlaces(keep);
+  try {
+    await him.post('/api/dw/bulk-ideas', { items: [{ title: 'Secret Spot We Want', category: 'restaurant' }] });
+    await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit'] });
+    const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(r => r.mode !== 'duel');
+    assert.equal((await S.visitor(70).post('/api/dw/eat-guest', { id: round.id })).status, 401, 'members only');
+    const link = await him.post('/api/dw/eat-guest', { id: round.id }); assert.equal(link.status, 200, link.text);
+    const t = link.json.url.split('#')[1]; assert.match(link.json.url, /^\/dayweave\/guest\/#[A-Za-z0-9_-]{32}$/);
+    const raw = await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(round.id).first(); assert.ok(!raw.data.includes(t), 'only a hash of the link is stored');
+    const g1 = S.visitor(71), g2 = S.visitor(72), k1 = 'a'.repeat(40), k2 = 'b'.repeat(40);
+    assert.equal((await g1.post('/api/dw/guest-round', { t: 'x'.repeat(32), k: k1 })).status, 404, 'a made-up link finds nothing');
+    const view = await g1.post('/api/dw/guest-round', { t, k: k1 }); assert.equal(view.status, 200, view.text);
+    assert.equal(view.json.joined, false); assert.ok(view.json.by && !view.json.by.includes('<'));
+    assert.ok(!view.text.includes('Secret Spot'), 'their own saved list stays private'); assert.ok(!/center|swipes":\{"|guestTok|"email"/.test(view.text.replace('"swipes":{}', '')));
+    assert.equal((await g1.post('/api/dw/guest-swipe', { t, k: k1, place: view.json.deck[0].id, value: 'yes' })).status, 404, 'must join first');
+    const j1 = (await g1.post('/api/dw/guest-join', { t, k: k1, name: '<b>Scoop</b>' })).json.name; assert.ok(j1.includes('Scoop') && !/[<>/]/.test(j1), 'cleaned');
+    await g2.post('/api/dw/guest-join', { t, k: k2, name: 'Ember' });
+    const mine = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(r => r.id === round.id);
+    assert.deepEqual(mine.guests.map(g => g.name), [j1, 'Ember']); assert.ok(!JSON.stringify(mine).includes(k1) && !('gsw' in mine) && !('guestTok' in mine), 'keys and the link never sent');
+    assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /Ember joined your food round/.test(i.title)));
+    const cook = view.json.deck.find(p => p.name === 'Cook Out'), pho = view.json.deck.find(p => p.name === 'Pho 79');
+    // both of you say yes, but a friend hasn't: no match yet
+    await him.post('/api/dw/eat-swipe', { id: round.id, place: cook.id, value: 'yes' });
+    assert.equal((await her.post('/api/dw/eat-swipe', { id: round.id, place: cook.id, value: 'yes' })).json.match, null, 'everyone has to agree');
+    await g1.post('/api/dw/guest-swipe', { t, k: k1, place: cook.id, value: 'yes' });
+    const hidden = await g2.post('/api/dw/guest-round', { t, k: k2 }); assert.deepEqual(hidden.json.swipes, {}, 'nobody sees anyone else’s answers');
+    // a new link kills the old one, but friends who joined keep going with the round id
+    await him.post('/api/dw/eat-guest', { id: round.id });
+    assert.equal((await S.visitor(73).post('/api/dw/guest-round', { t, k: 'c'.repeat(40) })).status, 404, 'old link is dead');
+    const fin = await g2.post('/api/dw/guest-swipe', { r: round.id, k: k2, place: cook.id, value: 'yes' }); assert.equal(fin.status, 200, fin.text);
+    assert.equal(fin.json.match.name, 'Cook Out');
+    assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /You all picked Cook Out/.test(i.title)));
+    assert.equal((await S.visitor(74).post('/api/dw/guest-join', { r: round.id, k: 'd'.repeat(40), name: 'Nope' })).status, 404, 'the round id alone gets nobody in');
+    // a page on another site can't post for a guest
+    const cross = await fetch(S.url + '/api/dw/guest-round', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' }, body: JSON.stringify({ r: round.id, k: k2 }) }); assert.equal(cross.status, 403);
+    await him.post('/api/dw/eat-guest', { id: round.id, off: true });
+    assert.equal((await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(r => r.id === round.id).guestLink, false);
+  } finally { globalThis.fetch = keep; }
+});
