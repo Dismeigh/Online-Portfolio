@@ -153,7 +153,7 @@ export const PUBLIC_BODY_MAX = 128 * 1024;
 export function tooBig(request, path) {
   if (!/^\/api\//.test(path) || /^\/api\/(admin|jobfile)(\/|$)/.test(path) || /^(GET|HEAD|OPTIONS)$/.test(request.method)) return null;
   const len = Number(request.headers.get('Content-Length') || 0);
-  return len > (/^\/api\/dw\/photo$/.test(path) ? 3 * 1024 * 1024 : PUBLIC_BODY_MAX) ? Response.json({ error: 'That request is too big.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) : null;
+  return len > (/^\/api\/dw\/(photo|schedule-read)$/.test(path) ? 3 * 1024 * 1024 : PUBLIC_BODY_MAX) ? Response.json({ error: 'That request is too big.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) : null;
 }
 // ---------- Edge cache ----------
 // Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's

@@ -334,7 +334,7 @@ function viewHome() {
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
   return `${topBar('DayWeave')}${scene(`${greeting()}, ${ME.name}.`, HH.name ? HH.name : 'Your days, connected.')}
   <div class="chips" style="margin-bottom:8px">${days}</div><p class="dim small" style="margin:0 2px 12px">${esc(longDate(sel))}</p>
-  <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></div>${people().map(p => personDay(p, sel)).join('')}
+  <section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>
   <section class="glass card" aria-labelledby="hOur"><h3 id="hOur">${ico('heart')}Our time</h3><p class="head" style="font-size:22px;margin:8px 0 4px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></section>
   <section class="glass card" aria-labelledby="hMeal"><div class="spread"><h3 id="hMeal">${ico('utensils')}Meal plan</h3><button type="button" class="tag" data-act="openMeals" data-arg="${sel}">Week</button></div>
@@ -448,7 +448,7 @@ ACT.shiftDelete = async el => { if (await remove('shift', el.dataset.arg)) { clo
 let BW = 0;
 function bulkSheet() {
   const today = dayParts().iso, mon = isoAdd(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) + BW * 7), pr = presets();
-  return `<h2>Bulk add shifts</h2><div class="spread" style="margin-bottom:10px"><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>Week of ${esc(new Date(mon + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' }))}</b><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="1" aria-label="Next week">${ico('chev', '')}</button></div>
+  return `<h2>Bulk add shifts</h2><button type="button" class="btn ghost" style="margin-bottom:12px" data-act="importShots">📷 Or add them from screenshots</button><div class="spread" style="margin-bottom:10px"><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>Week of ${esc(new Date(mon + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' }))}</b><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="1" aria-label="Next week">${ico('chev', '')}</button></div>
   ${pr.length ? `<p class="dim tiny" style="margin:0 2px 6px">Fill every day set to “Work” with:</p><div class="chips" style="margin-bottom:10px">${pr.map(p => `<button type="button" class="chip" data-act="bulkPreset" data-arg="${esc(p.start)}|${esc(p.end)}|${esc(p.workplace)}">${esc(p.workplace || 'Shift')} ${esc(tfmt(tmin(p.start)))}–${esc(tfmt(tmin(p.end)))}</button>`).join('')}</div>` : ''}
   <form data-act="bulkSave">${[0, 1, 2, 3, 4, 5, 6].map(i => { const iso = isoAdd(mon, i), has = shiftsOn(iso, ME.id); return `<div class="glass" style="padding:10px 12px;border-radius:14px;margin-bottom:8px" data-day="${iso}"><div class="spread"><b class="small">${esc(new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }))}</b>${has.length ? `<span class="tag">Has ${has.length}</span>` : ''}</div>
     <select aria-label="Status" data-k="st" style="margin-top:6px"><option value="">— Not set</option><option value="scheduled">Work</option><option value="off">Day off</option><option value="pto">PTO</option><option value="sick">Sick</option><option value="vacation">Vacation</option></select><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px"><input type="time" aria-label="Starts" data-k="a" value="08:00"><input type="time" aria-label="Ends" data-k="b" value="16:00"></div><input data-k="w" aria-label="Workplace" placeholder="Workplace (optional)" maxlength="40" style="margin-top:6px"></div>`; }).join('')}
@@ -1083,6 +1083,7 @@ let DNV = 'plans', DNC = '';
 function datesSheet() {
   const t = todayIso(), up = dateEvents().filter(e => e.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), past = dateEvents().filter(e => e.date < t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const head = `<div class="spread"><h2 style="margin:0">Date nights</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="${DNV === 'ideas' ? 'ideaNew' : 'dateNew'}">+ ${DNV === 'ideas' ? 'Idea' : 'Plan'}</button></div>
+  <button type="button" class="glass card row" style="width:100%;text-align:left;margin:12px 0 0" data-act="openRestaurants">${ico('utensils')}<span class="grow"><b>Restaurants</b><span class="dim tiny" style="display:block">${restaurants().filter(i => !i.visited).length} to try · ${restaurants().filter(i => i.visited).length} been there</span></span>${ico('chev')}</button>
   <div class="seg" style="margin-top:12px"><button type="button" class="${DNV === 'plans' ? 'on' : ''}" data-act="dnView" data-arg="plans">Plans</button><button type="button" class="${DNV === 'ideas' ? 'on' : ''}" data-act="dnView" data-arg="ideas">Ideas (${D.dateidea.length})</button></div>`;
   if (DNV === 'ideas') {
     const list = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)).sort((a, b) => ((b.favs || []).length - (a.favs || []).length) || a.title.localeCompare(b.title));
@@ -1105,9 +1106,10 @@ ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'f
 function ideaView(i) {
   return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>
   ${havePhoto(i.photo) ? `<img src="${photoSrc(i.photo)}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px">` : ''}${i.description ? `<p style="white-space:pre-wrap">${esc(i.description)}</p>` : ''}${i.notes ? `<p class="dim small" style="white-space:pre-wrap">${esc(i.notes)}</p>` : ''}
-  ${i.website ? `<a class="btn ghost" style="margin-bottom:10px" href="${esc(i.website)}" target="_blank" rel="noopener noreferrer">Open website ↗</a>` : ''}
-  <button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(i.id)}">Plan this date</button>
-  <div class="btns"><button type="button" class="btn ghost" data-act="ideaRandom">Pick another</button><button type="button" class="btn ghost" data-act="openDates">All dates</button></div>`;
+  <div class="btns" style="margin-bottom:10px">${i.website ? `<a class="btn ghost" href="${esc(i.website)}" target="_blank" rel="noopener noreferrer">Website ↗</a>` : ''}<a class="btn ghost" style="text-decoration:none" href="${esc(mapsUrl(i))}" target="_blank" rel="noopener noreferrer">📍 Map</a></div>
+  ${i.category === 'restaurant' ? (i.visited ? `<div class="glass card"><p class="small" style="margin:0 0 6px">Been there${i.visitedOn ? ` · ${esc(fmtDate(i.visitedOn, { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}</p><p class="small" style="margin:0">${people().map(p => `${esc(p.name)}: ${(i.ratings || {})[p.id] ? esc(RATE[i.ratings[p.id]].join(' ')) : '—'}`).join(' · ')}</p><div class="btns"><button type="button" class="btn ghost" data-act="rRateOpen" data-arg="${esc(i.id)}">Would you go back?</button><button type="button" class="btn ghost" data-act="rUnvisit" data-arg="${esc(i.id)}">Not been yet</button></div></div>` : `<button type="button" class="btn ghost" style="margin-bottom:10px" data-act="rWent" data-arg="${esc(i.id)}">🍽️ We went!</button>`) : ''}
+  <button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(i.id)}">Plan ${i.visited ? 'another visit' : 'this date'}</button>
+  <div class="btns"><button type="button" class="btn ghost" data-act="${i.category === 'restaurant' ? 'openRestaurants' : 'ideaRandom'}">${i.category === 'restaurant' ? 'All restaurants' : 'Pick another'}</button><button type="button" class="btn ghost" data-act="openDates">Date nights</button></div>`;
 }
 ACT.ideaOpen = el => { const id = el.dataset.arg; live(() => { const i = D.dateidea.find(x => x.id === id); if (i) openSheet(ideaView(i)); else closeSheet(); }); };
 function ideaForm(i) {
@@ -1547,6 +1549,7 @@ function usTiles() {
   const t = todayIso(), nextDate = dateEvents().filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0], nextTrip = D.travel.filter(x => x.end >= t).sort((a, b) => a.start.localeCompare(b.start))[0];
   return `<div class="tiles">${[
     ['openDates', 'heart', 'Date nights', nextDate ? `Next: ${whenLabel(nextDate.date)}` : `${D.dateidea.length} ideas saved`],
+    ['openRestaurants', 'utensils', 'Restaurants', `${restaurants().filter(i => !i.visited).length} to try`],
     ['openMemories', 'images', 'Memories', `${D.memory.length} moments · ${D.photo.length} photos`],
     ['openBucket', 'check', 'Bucket list', `${D.bucket.filter(b => b.done).length} of ${D.bucket.length} done`],
     ['openWish', 'gift', 'Wishlist', (n => `${n} wish${n === 1 ? '' : 'es'}`)(D.wish.filter(w => !w.acquired).length)],
@@ -1567,8 +1570,98 @@ function homeUs() {
   return out;
 }
 
+// ---------- work schedule from screenshots ----------
+let IMP = [];
+async function shrinkShot(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+  return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+}
+function importStart() {
+  return `<h2>${ico('images')} Add shifts from screenshots</h2><p class="dim small" style="margin:-4px 0 12px">Take screenshots of your work app’s schedule. DayWeave reads the days and times, then you check them before anything is added.</p>
+  <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Choose screenshots<input type="file" accept="image/*" multiple data-act="impFiles" class="sr"></label>
+  <div id="impMsg" class="dim small" style="margin-top:12px" role="status"></div>
+  <p class="dim tiny" style="margin-top:12px">The screenshot is read once by Cloudflare’s AI (the company that runs this site) and isn’t kept. Each day is added as its own shift — nothing repeats.</p>`;
+}
+ACT.importShots = () => { SHEET_LIVE = null; IMP = []; openSheet(importStart()); };
+ACT.impFiles = async el => {
+  const files = [...el.files].slice(0, 6), msg = t => { const m = $('#impMsg'); if (m) m.textContent = t; }; const errs = [];
+  for (let i = 0; i < files.length; i++) {
+    msg(`Reading screenshot ${i + 1} of ${files.length}…`);
+    try {
+      const fd = new FormData(); fd.append('image', await shrinkShot(files[i]), 'schedule.jpg');
+      const r = await fetch('/api/dw/schedule-read', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
+      if (!r.ok) { errs.push(j.error || 'One screenshot couldn’t be read.'); continue; }
+      for (const d of j.days) if (!IMP.some(x => x.date === d.date && x.start === d.start && x.status === d.status)) IMP.push(d);
+    } catch { errs.push('One screenshot couldn’t be read.'); }
+  }
+  if (!IMP.length) return msg(errs[0] || 'No work days found.');
+  IMP.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  await ensureRange(IMP[0].date); await ensureRange(IMP[IMP.length - 1].date);
+  openSheet(importReview(errs));
+};
+function importReview(errs = []) {
+  const mine = iso => shiftsOn(iso, ME.id);
+  return `<h2>Check your days</h2><p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
+  ${errs.length ? `<p class="small" style="color:var(--warn)">${esc(errs[0])}</p>` : ''}
+  <div class="glass card" style="padding:4px 12px">${IMP.map((d, i) => { const have = mine(d.date), same = have.some(s => s.status === d.status && s.start === d.start && s.end === d.end), clash = have.length && !same; return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
+    <label class="row"><input type="checkbox" data-imp="${i}" ${have.length ? '' : 'checked'} ${same ? 'disabled' : ''} style="width:24px;height:24px"><b class="grow">${esc(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }))}</b><select data-ist="${i}" data-act="impStatus" aria-label="Work or day off" style="width:auto"><option value="scheduled" ${d.status !== 'off' ? 'selected' : ''}>Work</option><option value="off" ${d.status === 'off' ? 'selected' : ''}>Day off</option></select></label>
+    <div id="imt${i}" ${d.status === 'off' ? 'hidden' : ''}><div class="row" style="gap:6px;margin-top:8px"><input type="time" data-isa="${i}" value="${esc(d.start)}" aria-label="Start" style="flex:1"><span class="dim">–</span><input type="time" data-isb="${i}" value="${esc(d.end)}" aria-label="End" style="flex:1"></div><input data-isw="${i}" value="${esc(d.workplace)}" maxlength="40" placeholder="Where" aria-label="Where" style="margin-top:6px"></div>
+    ${same ? '<p class="dim tiny" style="margin:6px 0 0">Already on your calendar.</p>' : clash ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">You already have ${esc(have.map(shiftText).join(', '))} that day — check it to add this too.</p>` : ''}</div>`; }).join('')}</div>
+  <button type="button" class="btn" data-act="impSave">Add checked days</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="importShots">Start over</button>`;
+}
+ACT.impSave = async () => {
+  const pick = [];
+  document.querySelectorAll('[data-imp]').forEach(c => { if (!c.checked || c.disabled) return; const i = c.dataset.imp, st = document.querySelector(`[data-ist="${i}"]`).value, d = IMP[i];
+    if (st === 'off') pick.push({ date: d.date, status: 'off' });
+    else { const a = document.querySelector(`[data-isa="${i}"]`), b = document.querySelector(`[data-isb="${i}"]`), w = document.querySelector(`[data-isw="${i}"]`); pick.push({ date: d.date, status: 'scheduled', start: a ? a.value : d.start, end: b ? b.value : d.end, workplace: w ? w.value : '' }); } });
+  if (!pick.length) return toast('Nothing checked');
+  if (pick.some(p => p.status !== 'off' && (!p.start || !p.end))) return toast('Add start and end times for each work day');
+  try { const r = await api('bulk-shifts', { shifts: pick }); await loadData(['shift']); closeSheet(); refresh(); toast(`Added ${r.added} day${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already there)` : ''}`); } catch (x) { toast(x.message); }
+};
+// re-open the review after a day's status changes (to show or hide its times)
+ACT.impStatus = el => { $('#imt' + el.dataset.ist).hidden = el.value === 'off'; };
+
+// ---------- restaurants (date ideas in the Restaurants group) ----------
+const mapsUrl = i => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([i.title, i.location].filter(Boolean).join(' '))}`;
+const RATE = { yes: ['👍', 'Definitely'], maybe: ['🤷', 'Maybe'], no: ['👎', 'Probably not'] };
+let RV = 'try';
+const restaurants = () => D.dateidea.filter(i => i.category === 'restaurant');
+function restaurantsSheet() {
+  const all = restaurants(), list = all.filter(i => RV === 'been' ? i.visited : !i.visited).sort((a, b) => RV === 'been' ? (b.visitedOn || '').localeCompare(a.visitedOn || '') : ((b.favs || []).length - (a.favs || []).length) || a.title.localeCompare(b.title));
+  const ratings = i => people().map(p => (i.ratings || {})[p.id] ? `<span class="tag" title="${esc(p.name)}: ${esc(RATE[i.ratings[p.id]][1])}">${esc(p.name.slice(0, 1))} ${RATE[i.ratings[p.id]][0]}</span>` : '').join(' ');
+  return `<div class="spread"><h2 style="margin:0">Restaurants</h2><button type="button" class="btn ghost" style="width:auto;padding:10px 14px" data-act="openDates">Date nights</button></div>
+  <div class="seg" style="margin-top:12px"><button type="button" class="${RV === 'try' ? 'on' : ''}" data-act="rView" data-arg="try">Want to try (${all.filter(i => !i.visited).length})</button><button type="button" class="${RV === 'been' ? 'on' : ''}" data-act="rView" data-arg="been">Been there (${all.filter(i => i.visited).length})</button></div>
+  ${RV === 'try' && list.length ? `<button type="button" class="btn" style="margin-bottom:12px" data-act="rPick">${ico('sparkles')} Pick one for us</button>` : ''}
+  <div class="glass card" style="padding:4px 14px">${list.map(i => `<div class="row" style="padding:8px 0;min-height:52px"><button type="button" class="grow" style="text-align:left" data-act="ideaOpen" data-arg="${esc(i.id)}"><span style="display:block;font-weight:600">${esc(i.title)}</span><span class="dim tiny">${esc(RV === 'been' ? [i.visitedOn ? `Went ${fmtDate(i.visitedOn, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Been there', i.location].filter(Boolean).join(' · ') : i.location || '')}</span>${RV === 'been' ? `<span style="display:block;margin-top:4px">${ratings(i)}</span>` : ''}</button>
+    ${RV === 'try' ? `<button type="button" class="iconbtn" style="width:38px;height:38px" data-act="ideaFav" data-arg="${esc(i.id)}" aria-pressed="${(i.favs || []).includes(ME.id)}" aria-label="Favorite ${esc(i.title)}">${(i.favs || []).includes(ME.id) ? '♥' : '♡'}</button>` : ''}<a class="iconbtn" style="width:38px;height:38px;display:grid;place-items:center" href="${esc(mapsUrl(i))}" target="_blank" rel="noopener noreferrer" aria-label="Find ${esc(i.title)} on a map">📍</a></div>`).join('') || `<p class="dim small" style="margin:8px 0">${RV === 'been' ? 'Tap a restaurant and “We went!” after you go.' : 'Add the places you want to try.'}</p>`}</div>
+  <form data-act="rAdd" class="glass card"><div class="row" style="gap:8px"><input id="rN" maxlength="80" placeholder="Add a restaurant" aria-label="Restaurant name" class="grow" autocomplete="off"><button class="btn" style="width:auto;padding:12px 16px">Add</button></div>
+  <details style="margin-top:10px"><summary class="small dim">Add several at once</summary><p class="dim tiny" style="margin:6px 0">One per line — paste a list from your notes. Lines starting with ✓, [x] or ~ go in as “been there”.</p>${ta('rMany', '', 6)}<button type="button" class="btn ghost" style="margin-top:8px" data-act="rAddMany">Add the list</button></details></form>`;
+}
+ACT.openRestaurants = () => { RV = 'try'; live(() => openSheet(restaurantsSheet())); };
+ACT.rView = el => { RV = el.dataset.arg; live(() => openSheet(restaurantsSheet())); };
+ACT.rPick = () => { const pool = restaurants().filter(i => !i.visited), fav = pool.filter(i => (i.favs || []).length), from = fav.length && Math.random() < 0.6 ? fav : pool; const i = from[Math.floor(Math.random() * from.length)]; ACT.ideaOpen({ dataset: { arg: i.id } }); };
+ACT.rAdd = async (el, e) => { e.preventDefault(); const n = $('#rN').value.trim(); if (!n) return; if (restaurants().some(i => i.title.toLowerCase() === n.toLowerCase())) return toast('That one’s already on the list'); if (await save('dateidea', { title: n, category: 'restaurant' })) { toast('Added'); if (SHEET_LIVE) SHEET_LIVE(); const i = $('#rN'); if (i) i.focus(); } };
+ACT.rAddMany = async () => {
+  const items = $('#rMany').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const been = /^(✓|✔|☑|\[x\]|~)/i.test(l); return { title: l.replace(/^(✓|✔|☑|☐|\[[ x]?\]|[-*•~]|\d+[.)])\s*/i, '').trim(), category: 'restaurant', visited: been }; }).filter(x => x.title);
+  if (!items.length) return toast('Paste one restaurant per line');
+  try { const r = await api('bulk-ideas', { items: items.slice(0, 100) }); await loadData(['dateidea']); toast(`${r.added} added${r.skipped ? `, ${r.skipped} already there` : ''}`); if (SHEET_LIVE) SHEET_LIVE(); } catch (x) { toast(x.message); }
+};
+ACT.rWent = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg); const r = await save('dateidea', strip(i, { visited: true, visitedOn: todayIso() })); if (!r) return; SHEET_LIVE = null; openSheet(rateSheet(r, true)); };
+function rateSheet(i, fresh) {
+  const mine = (i.ratings || {})[ME.id];
+  return `<div style="text-align:center">${fresh ? '<p style="font-size:40px;margin:6px 0">🍽️</p>' : ''}<h2>${esc(i.title)}</h2><p class="dim">Would you go back?</p></div>
+  <div class="btns">${Object.entries(RATE).map(([k, [em, nm]]) => `<button type="button" class="btn ${mine === k ? '' : 'ghost'}" data-act="rRate" data-arg="${esc(i.id)}|${k}">${em} ${nm}</button>`).join('')}</div>
+  ${PARTNER ? `<p class="dim small" style="text-align:center">${esc(PARTNER.name)}: ${(i.ratings || {})[PARTNER.id] ? esc(RATE[i.ratings[PARTNER.id]].join(' ')) : 'hasn’t said yet'}</p>` : ''}
+  <button type="button" class="btn ghost" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: i.title, date: i.visitedOn || todayIso(), location: i.location, category: 'date' }))}'>${ico('images')} Save it as a memory</button>
+  <button type="button" class="btn ghost" style="margin-top:10px" data-act="openRestaurants">Done</button>`;
+}
+ACT.rRate = async el => { const [id, v] = el.dataset.arg.split('|'); try { await api('idea-rate', { id, value: v }); await loadData(['dateidea']); openSheet(rateSheet(D.dateidea.find(x => x.id === id))); } catch (x) { toast(x.message); } };
+ACT.rRateOpen = el => { SHEET_LIVE = null; openSheet(rateSheet(D.dateidea.find(x => x.id === el.dataset.arg))); };
+ACT.rUnvisit = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg); if (await save('dateidea', strip(i, { visited: false }))) { toast('Moved back to “want to try”'); if (SHEET_LIVE) SHEET_LIVE(); } };
+
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------

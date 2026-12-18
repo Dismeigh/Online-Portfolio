@@ -20,3 +20,4 @@
 - Votes and recipe favorites can only be set for yourself; saving a suggestion can't rewrite votes.
 - Every edit carries the version it was based on; a stale edit gets a 409 with the current record.
 - Recipe links must be https; all text is length-limited and stripped of control characters; up to 6,000 records per kind.
+- Schedule screenshots: members only, real image type checked, read by Workers AI and never stored; the model's answer is strictly validated (dates, times, short place text) and only shown for review — nothing is saved until the person approves it. Text in the picture is treated as data (prompt says so, and the output can only become date/time/place fields).

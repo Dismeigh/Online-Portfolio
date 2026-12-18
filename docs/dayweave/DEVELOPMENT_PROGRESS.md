@@ -22,6 +22,10 @@ Surprise Mode is end-to-end encrypted: a key made on the phone, locked with a se
 
 Not yet: countdown and departure reminders (Phase 5 notifications), photos inside Surprise Mode items.
 
+## Added before Phase 5 (Dec 18, 2026)
+- Work shifts from screenshots: choose one or more screenshots of a work-schedule app; Cloudflare Workers AI (Llama 4 Scout, falling back to Llama 3.2 Vision) reads the days, times and workplace; the year is worked out from the weekday; "No shift scheduled" days become days off. Everything is shown for review and editing first — nothing is saved until approved, each day is its own shift (never repeating), and days already on the calendar are skipped. The image is read once and not stored; 60 reads a day for the household.
+- Restaurants: date ideas in the Restaurants group get "Want to try / Been there", "We went!", a personal "would you go back?" for each of you, a map link, "Pick one for us" (leans toward favorites), and adding a whole pasted list at once (lines starting with ✓ go in as been there).
+
 ## Later phases
 5 notifications, Running Late, Weekly Weave, search, automations, schedule screenshot import · 6 offline editing, conflict handling, full security and device testing.
 

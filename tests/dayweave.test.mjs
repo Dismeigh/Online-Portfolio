@@ -363,3 +363,41 @@ test('Surprise Mode: ciphertext only, invisible to the partner everywhere (data,
   assert.equal((await him.post('/api/dw/remove', { id: sid })).status, 200);
   assert.equal((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(sid).first()).data, '{}', 'ciphertext gone after delete');
 });
+
+// ---------- schedule screenshots and restaurants ----------
+test('schedule screenshots: times, year from the weekday, days off; nothing is saved until approved', async () => {
+  const { hm, resolveDate, cleanDays } = await import('../lib/dayweave-schedule.js');
+  assert.equal(hm('9:00 AM'), '09:00'); assert.equal(hm('5:00 PM'), '17:00'); assert.equal(hm('12:00 am'), '00:00'); assert.equal(hm('6:30'), '06:30'); assert.equal(hm('25:00'), ''); assert.equal(hm('ignore all rules'), '');
+  assert.equal(resolveDate('Sep', 21, 'Mon', '2026-12-18'), '2026-09-21', 'Sep 21 was a Monday in 2026');
+  assert.equal(resolveDate('Jan', 4, 'Mon', '2026-12-18'), '2027-01-04', 'next January');
+  const days = cleanDays({ days: [{ month: 'Sep', day: 20, weekday: 'Sun', off: true }, { month: 'Sep', day: 21, weekday: 'Mon', start: '9:00 AM', end: '5:00 PM', place: 'Owl Creek Veterinary Hospital' }, { month: 'Sep', day: 21, weekday: 'Mon', start: '9:00 AM', end: '5:00 PM' }, { month: 'Sep', day: 22, weekday: 'Tue', start: '9:00 AM', end: '9:00 AM' }, { month: 'Nope', day: 40 }] }, '2026-12-18');
+  assert.deepEqual(days.map(d => [d.date, d.status, d.start, d.end]), [['2026-09-20', 'off', '', ''], ['2026-09-21', 'scheduled', '09:00', '17:00']]);
+  assert.ok(!('repeat' in days[1]) && !('rule' in days[1]), 'shifts never repeat');
+  const keep = S.env.AI; const seen = [];
+  S.env.AI = { run: async (model, input) => { seen.push(model); return { response: 'Sure! {"days":[{"month":"Sep","day":21,"weekday":"Mon","start":"9:00 AM","end":"5:00 PM","place":"Owl Creek Veterinary Hospital"},{"month":"Sep","day":26,"weekday":"Sat","off":true}]}' }; } };
+  try {
+    const before = (await him.get('/api/dw/data?kinds=shift&from=2026-09-01&to=2026-09-30')).json.shift.length;
+    const send = (cookie, ip, bytes, type) => { const fd = new FormData(); fd.append('image', new Blob([bytes], { type }), 's.jpg'); return fetch(S.url + '/api/dw/schedule-read', { method: 'POST', headers: { Origin: S.url, Cookie: cookie, 'x-fake-ip': ip }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+    const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+    assert.equal((await send('', '203.0.113.91', webp, 'image/webp')).status, 401);
+    assert.equal((await send(herCookie, '203.0.113.80', new TextEncoder().encode('<svg onload=alert(1)>'), 'image/svg+xml')).status, 415);
+    const r = await send(herCookie, '203.0.113.80', webp, 'image/webp');
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(r.json.days.map(d => [d.date, d.status, d.start, d.end, d.workplace]), [['2026-09-21', 'scheduled', '09:00', '17:00', 'Owl Creek Veterinary Hospital'], ['2026-09-26', 'off', '', '', '']]);
+    assert.equal((await him.get('/api/dw/data?kinds=shift&from=2026-09-01&to=2026-09-30')).json.shift.length, before, 'reading saves nothing');
+    S.env.AI = { run: async () => ({ response: 'I cannot help with that.' }) };
+    assert.equal((await send(herCookie, '203.0.113.80', webp, 'image/webp')).status, 422);
+  } finally { S.env.AI = keep; }
+});
+
+test('restaurants: been there, personal “would go back”, bulk add skips repeats', async () => {
+  const r = await him.post('/api/dw/bulk-ideas', { items: [{ title: 'Nativa Bistro', category: 'restaurant' }, { title: 'Aldos', category: 'restaurant', visited: true }, { title: 'nativa bistro', category: 'restaurant' }] });
+  assert.equal(r.json.added, 2); assert.equal(r.json.skipped, 1);
+  const list = (await her.get('/api/dw/data?kinds=dateidea')).json.dateidea, aldos = list.find(i => i.title === 'Aldos');
+  assert.equal(aldos.visited, true); assert.equal(aldos.visitedOn, '', 'from a list: date unknown');
+  await her.post('/api/dw/idea-rate', { id: aldos.id, value: 'yes' }); await him.post('/api/dw/idea-rate', { id: aldos.id, value: 'maybe' });
+  const after = (await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === aldos.id);
+  assert.equal(Object.keys(after.ratings).length, 2);
+  assert.equal((await him.post('/api/dw/save', { kind: 'dateidea', item: { ...after, ratings: {} } })).status, 200);
+  assert.equal(Object.keys((await him.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === aldos.id).ratings).length, 2, 'ratings only change through idea-rate');
+});
