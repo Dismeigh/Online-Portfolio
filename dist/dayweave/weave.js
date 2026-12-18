@@ -2376,9 +2376,15 @@ ACT.eatGo = async el => {
     el.disabled = true; label('Finding the area…');
     const area = await api('eat-area', { ...where, kinds: EAT.kinds, radius: EAT.radius });
     label('Asking OpenStreetMap…');
-    const osm = await osmFromPhone(area.query, area.servers).catch(e => { api('eat-note', { why: e.why || e.message }).catch(() => {}); throw e; });
-    label('Shuffling the deck…');
-    await api('eat-start', { ...body, center: area.center, places: osmRows(osm.text, area.center, EAT.radius), from: osm.host, ms: osm.ms });
+    let osm = null, why = '';
+    try { osm = await osmFromPhone(area.query, area.servers); }
+    catch (e) {
+      why = e.why || e.message;
+      // their servers say to retry when they're full: one more go at the first two after a short wait
+      if (!/no answer in/.test(why)) { label('OpenStreetMap is busy, retrying…'); await new Promise(r => setTimeout(r, 3000)); try { osm = await osmFromPhone(area.query, area.servers.slice(0, 2), { stagger: 2000, deadline: 15000 }); } catch (e2) { why += ' || retry: ' + (e2.why || e2.message); } }
+    }
+    if (osm) { label('Shuffling the deck…'); await api('eat-start', { ...body, center: area.center, places: osmRows(osm.text, area.center, EAT.radius), from: osm.host, ms: osm.ms }); }
+    else { label('Using the backup place finder…'); await api('eat-start', { ...body, center: area.center, finder: true, why: why.slice(0, 600) }); }
     await loadData(['eatround']); showEat();
   } catch (x) { toast(x.message); el.disabled = false; el.textContent = 'Start swiping'; }
 };

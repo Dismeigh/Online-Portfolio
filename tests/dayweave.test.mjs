@@ -887,3 +887,23 @@ test('food rounds from the phone: the server gives the area and search, the phon
   assert.match(await csp('/dayweave/'), /connect-src[^;]*https:\/\/overpass-api\.de/);
   assert.doesNotMatch(await csp('/dayweave/guest/'), /overpass/); assert.doesNotMatch(await csp('/'), /overpass/);
 });
+
+test('when every OpenStreetMap search server is full or broken, the place finder fills the deck', async () => {
+  const keep = globalThis.fetch, asked = [];
+  globalThis.fetch = async (u, o) => { const url = String(u);
+    if (url.includes('nominatim') && url.includes('bounded=1')) { asked.push(decodeURIComponent(url.split('&q=')[1])); const term = decodeURIComponent(url.split('&q=')[1]);
+      const rows = { 'fast food': [{ osm_type: 'node', osm_id: 41, lat: '36.851', lon: '-75.981', name: 'Cook Out', category: 'amenity', type: 'fast_food', extratags: { opening_hours: '24/7', cuisine: 'burger' } }], restaurant: [{ osm_type: 'way', osm_id: 42, lat: '36.86', lon: '-75.97', name: 'Pho 79', category: 'amenity', type: 'restaurant', extratags: null }, { osm_type: 'node', osm_id: 43, lat: '36.86', lon: '-75.97', name: 'Not food', category: 'shop', type: 'hardware' }] }[term] || [];
+      return new Response(JSON.stringify(rows), { headers: { 'content-type': 'application/json' } }); }
+    if (/overpass/.test(url)) throw new Error('the server must not try Overpass here');
+    return keep(u, o); };
+  try {
+    const { finderPlaces } = await import('../lib/dayweave-eat.js');
+    const quick = await finderPlaces(['fast', 'sit'], { lat: 36.85, lon: -75.98 }, 5, { gap: 1 }); assert.equal(quick.length, 3);
+    asked.length = 0;
+    const r = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit'], radius: 5, openNow: false, center: { lat: 36.85, lon: -75.98, label: 'Virginia Beach, Virginia' }, finder: true, why: 'overpass-api.de 502: at capacity' });
+    assert.equal(r.status, 200, r.text); assert.deepEqual(asked, ['fast food', 'restaurant'], 'one search per kind');
+    const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode !== 'duel'), names = round.deck.filter(d => !d.mine).map(d => d.name).sort();
+    assert.deepEqual(names, ['Cook Out', 'Pho 79'], 'only real food places of the kinds picked');
+    const st = JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatstep'").first()).value); assert.ok(['place finder', 'sorted', 'saved'].includes(st.stage));
+  } finally { globalThis.fetch = keep; }
+});

@@ -19,7 +19,7 @@ const hidden = { gear: { at: 0, on: false, test: /^\/gear(\/|\/index\.html)?$/, 
 const FRAMES = ['https://player.twitch.tv', 'https://clips.twitch.tv', 'https://www.youtube-nocookie.com', 'https://www.tiktok.com', 'https://open.spotify.com', 'https://w.soundcloud.com', 'https://ko-fi.com', 'https://challenges.cloudflare.com'];
 const CONNECT = ['https://decapi.me', 'https://discord.com', 'https://cloudflareinsights.com'];
 const CHECKUP_CONNECT = ['https://www.googleapis.com'];  // only on /checkup/ and the dashboard: Google's free PageSpeed test (check-ups, case-study results)
-const DAYWEAVE_CONNECT = ['https://overpass-api.de', 'https://overpass.kumi.systems', 'https://overpass.private.coffee'];  // only on the DayWeave app page: the phone searches OpenStreetMap for food rounds (their servers refuse Cloudflare's network)
+const DAYWEAVE_CONNECT = ['https://overpass-api.de', 'https://z.overpass-api.de', 'https://lz4.overpass-api.de', 'https://overpass.private.coffee', 'https://overpass.kumi.systems'];  // only on the DayWeave app page: the phone searches OpenStreetMap for food rounds (their servers refuse Cloudflare's network)
 const OVERLAY_CONNECT = ['wss://irc-ws.chat.twitch.tv'];  // only on /overlay/, the ghost logger and the homepage (chat steers Pluto while live): public chat, read-only and anonymous
 const SCRIPTS = ['https://static.cloudflareinsights.com', 'https://challenges.cloudflare.com'];  // Cloudflare's visitor counter (if on) and Turnstile's human check (lib/turnstile.js)
 const INLINE = /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/gi;
