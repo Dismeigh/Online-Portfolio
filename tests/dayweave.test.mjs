@@ -1343,3 +1343,24 @@ test('daily question: one a day for both, answers hidden until you both answer, 
   await runTick(S.env, six + 60000, true);
   const n2 = (await S.rawDb.prepare("SELECT user_id FROM dw_inbox WHERE k LIKE 'qa-daily:%'").all()).results; assert.deepEqual(n2.map(x => x.user_id), [herId], 'only the one who hasn’t answered');
 });
+
+test('one Siri shortcut for everything: says it in plain words, DayWeave works out which of the six it is', async () => {
+  const { understand } = await import('../lib/dayweave-hooks.js'), P = ['Pluto', 'Mochi Bear'];
+  const cases = { 'add milk and eggs': { do: 'grocery', text: 'milk and eggs' }, 'Add oat milk to the grocery list': { do: 'grocery', text: 'oat milk' }, 'we need paper towels': { do: 'grocery', text: 'paper towels' },
+    'I’m running 15 minutes late': { do: 'late', minutes: 15 }, 'running about twenty minutes late': { do: 'late', minutes: 20 }, 'made it home': { do: 'home' }, 'what’s today': { do: 'today' } };
+  for (const [t, want] of Object.entries(cases)) { const got = understand(t.replace(/’/g, "'"), P); for (const k of Object.keys(want)) assert.equal(got[k], want[k], `${t} → ${k}`); }
+  assert.equal(understand('fed the pets', P).pet, 'Pluto Mochi Bear'); assert.equal(understand('fed pluto again', P).again, true);
+  assert.ok(understand('running late', P).ask); assert.equal(understand('late night snack ideas', P), null); assert.equal(understand('rough day', P).do, 'mood');
+  const key = (await her.post('/api/dw/hook-key-new', { name: 'Her iPhone' })).json.key;
+  const hook = body => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, say: (await r.json()).say }));
+  assert.match((await hook({ do: 'say', text: 'Add dragon fruit and passion fruit to the shopping list' })).say, /Added dragon fruit and passion fruit/);
+  assert.match((await hook({ do: 'say', text: 'running 10 minutes late' })).say, /10 minutes late/);
+  assert.match((await hook({ do: 'say', text: 'running late' })).say, /How many minutes/);
+  assert.match((await hook({ do: 'say', text: 'what’s today' })).say, /grocery list/);
+  // anything else goes to the AI, which can only pick one of the six
+  const keep = S.env.AI;
+  S.env.AI = { run: async () => ({ response: '{"do":"grocery","text":"star anise"}' }) }; assert.match((await hook({ do: 'say', text: 'remind us we are low on star anise' })).say, /Added star anise/);
+  S.env.AI = { run: async () => ({ response: '{"do":"delete-all"}' }) }; assert.equal((await hook({ do: 'say', text: 'wipe everything' })).status, 400);
+  S.env.AI = { run: async () => { throw new Error('down'); } }; assert.match((await hook({ do: 'say', text: 'blorp' })).say, /didn’t catch that/);
+  S.env.AI = keep;
+});
