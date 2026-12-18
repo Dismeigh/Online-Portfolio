@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v57';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=16', '/dayweave/dashboard.js?v=1', '/dayweave/weave.js?v=51', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v58';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=17', '/dayweave/dashboard.js?v=2', '/dayweave/weave.js?v=52', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -28,12 +28,16 @@ self.addEventListener('fetch', e => {
 // Phone notifications (encrypted end to end by the site; the push service can't read them)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
-  e.waitUntil(self.registration.showNotification(d.title || 'DayWeaver', { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } }));
+  const options = { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } };
+  const actions=(Array.isArray(d.actions)?d.actions:[]).slice(0,self.Notification?.maxActions ?? 2);
+  const display=opts=>self.registration.showNotification(d.title || 'DayWeaver',opts);
+  e.waitUntil(actions.length ? display({...options,actions}).catch(()=>display(options)) : display(options));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || '/dayweave/', self.location.origin);
   if (url.origin !== self.location.origin || !url.pathname.startsWith('/dayweave/')) return;
+  if (e.action && /^#n=\d+$/.test(url.hash)) url.hash+='&choice='+encodeURIComponent(e.action);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const c = list.find(w => new URL(w.url).pathname.startsWith('/dayweave/'));
     if (c) { c.postMessage({ open: url.href }); return c.focus(); }
