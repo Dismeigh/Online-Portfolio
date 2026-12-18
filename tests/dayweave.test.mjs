@@ -985,3 +985,35 @@ test('Date Night Draft: restaurant ideas get looked up once (address, facts, web
     assert.equal((await S.visitor(97).post('/api/dw/idea-enrich', { ids: [og.id] })).status, 401);
   } finally { globalThis.fetch = keep; }
 });
+
+test('loose plans: a day with no set time, partner told, clash warning, done/let go; activities that are real places get looked up', async () => {
+  assert.equal((await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Walk the boardwalk' } })).status, 400, 'needs a day');
+  const p = await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Walk the boardwalk', date: '2027-04-12', part: 'tonight' } }); assert.equal(p.status, 200, p.text);
+  const mine = (await her.get('/api/dw/data?kinds=plan&from=2027-04-01&to=2027-04-30')).json.plan.find(x => x.id === p.json.item.id);
+  assert.equal(mine.part, 'tonight'); assert.equal(mine.status, 'open'); assert.ok(!('start' in mine), 'no time');
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /added a loose plan/.test(i.title) && i.act === 'planOpen'), 'partner told');
+  assert.equal((await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Odd part', date: '2027-04-13', part: 'midnight-ish' } })).json.item.part, 'anytime', 'unknown part becomes sometime');
+  // a shift that night: whoever added it hears about the clash
+  await her.post('/api/dw/save', { kind: 'shift', item: { date: '2027-04-12', start: '16:00', end: '22:00' } });
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await runTick(S.env, Date.parse('2027-04-10T14:00:00Z'), true);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /Walk the boardwalk.*clashes with Her’s shift/.test(i.title)), 'clash warning');
+  // "sometime" never clashes
+  const any = await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Coppermill Mercantile', date: '2027-04-12', part: 'anytime' } });
+  await runTick(S.env, Date.parse('2027-04-10T14:10:00Z'), true);
+  assert.ok(!(await him.get('/api/dw/inbox')).json.items.some(i => /Coppermill Mercantile.*clashes/.test(i.title)));
+  // either of you can mark it done or let it go
+  const done = await her.post('/api/dw/save', { kind: 'plan', item: { ...mine, status: 'done' } }); assert.equal(done.status, 200, done.text);
+  assert.equal((await him.get('/api/dw/data?kinds=plan&from=2027-04-01&to=2027-04-30')).json.plan.find(x => x.id === p.json.item.id).doneOn, '2027-04-12');
+  // an activity marked as a real place gets looked up; a walk with no flag doesn't
+  const keep = globalThis.fetch, asked = [];
+  globalThis.fetch = async (u, o) => { const url = String(u); if (url.includes('nominatim') && url.includes('limit=1&bounded=1')) { asked.push(decodeURIComponent(url.split('&q=')[1])); return new Response(JSON.stringify([{ lat: '36.85', lon: '-76.1', address: { house_number: '1300', road: 'Diamond Springs Rd', city: 'Virginia Beach' }, extratags: { website: 'https://coppermillmercantile.com' } }]), { headers: { 'content-type': 'application/json' } }); } return keep(u, o); };
+  try {
+    const m = await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Coppermill Mercantile', category: 'market', spot: true } }); assert.equal(m.status, 200, m.text);
+    const w = await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Walk the boardwalk', category: 'outdoor' } });
+    await him.post('/api/dw/idea-enrich', { ids: [m.json.item.id, w.json.item.id] });
+    assert.deepEqual(asked, ['Coppermill Mercantile'], 'only the real place');
+    const cm = (await her.get('/api/dw/data?kinds=dateidea')).json.dateidea.find(i => i.id === m.json.item.id); assert.equal(cm.category, 'market'); assert.equal(cm.spot, true); assert.equal(cm.place.addr, '1300 Diamond Springs Rd, Virginia Beach');
+  } finally { globalThis.fetch = keep; }
+  assert.equal(any.status, 200);
+});
