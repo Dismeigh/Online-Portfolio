@@ -532,10 +532,7 @@ test('Date Night Draft: you can’t see their swipe until you’ve swiped; both 
   const r = await her.post('/api/dw/draft-reset', {}); assert.ok(r.json.cleared >= 1);
 });
 
-test('map pins are checked; shift-end notes stay sealed until they unlock', async () => {
-  const bad = await him.post('/api/dw/save', { kind: 'memory', item: { title: 'Pier', date: '2026-07-04', geo: { lat: 999, lon: 5 } } }); assert.equal(bad.json.item.geo, null);
-  const ok = await him.post('/api/dw/save', { kind: 'memory', item: { title: 'Pier', date: '2026-07-04', geo: { lat: 36.85293, lon: -75.97799, label: '<b>Boardwalk</b>' } } });
-  assert.equal(ok.json.item.geo.lat, 36.85293); assert.ok(!ok.json.item.geo.label.includes('<'));
+test('shift-end notes stay sealed until they unlock', async () => {
   const soon = Date.now() + 3600000;
   const h = await him.post('/api/dw/save', { kind: 'handoff', item: { body: 'Proud of you. Dinner’s on me.', unlockAt: soon, label: 'when you get off at 5 PM' } });
   assert.equal(h.status, 200);
@@ -551,7 +548,7 @@ test('map pins are checked; shift-end notes stay sealed until they unlock', asyn
   assert.equal((await her.get('/api/dw/data?kinds=handoff')).json.handoff.find(x => x.id === h.json.item.id).body, 'Proud of you. Dinner’s on me.');
   const { runTick } = await import('../lib/dayweave-notify.js'); await runTick(S.env, Date.now(), true);
   assert.ok((await her.get('/api/dw/inbox')).json.items.some(n => /A note from/.test(n.title)), 'unlock notification');
-  assert.equal((await her.get('/api/dw/geocode?q=ab')).json.results.length, 0, 'too short to search');
+  assert.equal((await her.get('/api/dw/geocode?q=pier')).status, 404, 'the map is gone');
 });
 
 test('daily digest counts down to the next confirmed day off', async () => {
@@ -625,4 +622,18 @@ test('pulse: reaches the partner, can be sent back, not spammable', async () => 
   const n = (await her.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse').length;
   await him.post('/api/dw/pulse', {}); assert.equal((await her.get('/api/dw/inbox')).json.items.filter(i => i.cat === 'pulse').length, n, 'she turned pulses off');
   await her.post('/api/dw/profile', { notify: { cats: { pulse: true } } });
+});
+
+test('mood weather: set by each person, partner notified on rough days, never shared as a history', async () => {
+  const today = new Date().toISOString().slice(0, 10), old = '2026-01-05';
+  const m = await her.post('/api/dw/save', { kind: 'mood', item: { date: today, weather: 'stormy', note: 'Long shift, sad dog' } }); assert.equal(m.status, 200);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /really rough day/.test(i.title) && /Long shift/.test(i.body) && i.act === 'moodCare'));
+  assert.equal((await him.post('/api/dw/save', { kind: 'mood', item: { id: m.json.item.id, version: 1, date: today, weather: 'sunny' } })).status, 403, 'only she sets her mood');
+  await her.post('/api/dw/save', { kind: 'mood', item: { date: old, weather: 'rainy' } });
+  const his = (await him.get('/api/dw/data?kinds=mood')).json.mood;
+  assert.ok(his.some(x => x.date === today) && !his.some(x => x.date === old), 'old moods stay hers');
+  assert.equal((await her.get('/api/dw/data?kinds=mood')).json.mood.filter(x => x.date === old).length, 1);
+  assert.ok(!(await him.get('/api/dw/activity')).text.includes('sad dog') && !(await him.get('/api/dw/search?q=sad dog')).text.includes('sad dog'));
+  const sunny = await him.post('/api/dw/save', { kind: 'mood', item: { date: today, weather: 'sunny' } }); assert.equal(sunny.status, 200);
+  assert.ok(!(await her.get('/api/dw/inbox')).json.items.some(i => /sunny|great day/i.test(i.title)), 'good days don’t ping');
 });

@@ -249,7 +249,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -1107,7 +1107,7 @@ let DNV = 'plans', DNC = '';
 function datesSheet() {
   const t = todayIso(), up = dateEvents().filter(e => e.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), past = dateEvents().filter(e => e.date < t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const head = `<div class="spread"><h2 style="margin:0">Date nights</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="${DNV === 'ideas' ? 'ideaNew' : 'dateNew'}">+ ${DNV === 'ideas' ? 'Idea' : 'Plan'}</button></div>
-  <div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="openDraft">💜 Date Night Draft</button><button type="button" class="btn ghost" data-act="openMap">🗺️ Our map</button></div>
+  <button type="button" class="btn" style="margin-top:12px" data-act="openDraft">💜 Date Night Draft</button>
   <button type="button" class="glass card row" style="width:100%;text-align:left;margin:12px 0 0" data-act="openRestaurants">${ico('utensils')}<span class="grow"><b>Restaurants</b><span class="dim tiny" style="display:block">${restaurants().filter(i => !i.visited).length} to try · ${restaurants().filter(i => i.visited).length} been there</span></span>${ico('chev')}</button>
   <div class="seg" style="margin-top:12px"><button type="button" class="${DNV === 'plans' ? 'on' : ''}" data-act="dnView" data-arg="plans">Plans</button><button type="button" class="${DNV === 'ideas' ? 'on' : ''}" data-act="dnView" data-arg="ideas">Ideas (${D.dateidea.length})</button></div>`;
   if (DNV === 'ideas') {
@@ -1133,7 +1133,6 @@ function ideaView(i) {
   return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>
   ${havePhoto(i.photo) ? `<img src="${photoSrc(i.photo)}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px">` : ''}${i.description ? `<p style="white-space:pre-wrap">${esc(i.description)}</p>` : ''}${i.notes ? `<p class="dim small" style="white-space:pre-wrap">${esc(i.notes)}</p>` : ''}
   <div class="btns" style="margin-bottom:10px">${i.website ? `<a class="btn ghost" href="${esc(i.website)}" target="_blank" rel="noopener noreferrer">Website ↗</a>` : ''}<a class="btn ghost" style="text-decoration:none" href="${esc(mapsUrl(i))}" target="_blank" rel="noopener noreferrer">📍 Map</a></div>
-  ${pinBtn('dateidea', i)}
   ${i.category === 'restaurant' ? (i.visited ? `<div class="glass card"><p class="small" style="margin:0 0 6px">Been there${i.visitedOn ? ` · ${esc(fmtDate(i.visitedOn, { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}</p><p class="small" style="margin:0">${people().map(p => `${esc(p.name)}: ${(i.ratings || {})[p.id] ? esc(RATE[i.ratings[p.id]].join(' ')) : '—'}`).join(' · ')}</p><div class="btns"><button type="button" class="btn ghost" data-act="rRateOpen" data-arg="${esc(i.id)}">Would you go back?</button><button type="button" class="btn ghost" data-act="rUnvisit" data-arg="${esc(i.id)}">Not been yet</button></div></div>` : `<button type="button" class="btn ghost" style="margin-bottom:10px" data-act="rWent" data-arg="${esc(i.id)}">🍽️ We went!</button>`) : ''}
   <button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(i.id)}">Plan ${i.visited ? 'another visit' : 'this date'}</button>
   <div class="btns"><button type="button" class="btn ghost" data-act="${i.category === 'restaurant' ? 'openRestaurants' : 'ideaRandom'}">${i.category === 'restaurant' ? 'All restaurants' : 'Pick another'}</button><button type="button" class="btn ghost" data-act="openDates">Date nights</button></div>`;
@@ -1207,7 +1206,6 @@ function memoryView(m) {
   ${m.description ? `<p style="white-space:pre-wrap">${esc(m.description)}</p>` : ''}
   ${ph.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0">${ph.map(id => `<button type="button" data-act="photoOpen" data-arg="${esc(id)}" style="aspect-ratio:1;border-radius:12px;overflow:hidden" aria-label="Open photo"><img src="${photoSrc(id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}
   ${trip ? `<button type="button" class="row glass card" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(trip.id)}">${ico('plane')}<span class="grow">${esc(trip.name)}</span>${ico('chev')}</button>` : ''}
-  ${m.location || m.geo ? pinBtn('memory', m) : ''}
   ${fileBtn('memAddPhotos', 'Add photos', m.id)}
   <div class="btns"><button type="button" class="btn ghost" data-act="memoryEdit" data-arg="${esc(m.id)}">Edit</button><button type="button" class="btn bad" data-act="memoryDelete" data-arg="${esc(m.id)}">Delete</button></div>`;
 }
@@ -1411,7 +1409,7 @@ function tripView(t) {
   if (TV === 'prep') body = `<div class="glass card" style="padding:6px 14px">${(t.prep || []).map(p => `<label class="row" style="padding:8px 0"><input type="checkbox" data-act="tripTick" data-arg="prep|${esc(p.id)}" ${p.done ? 'checked' : ''} style="width:24px;height:24px"><span class="grow" style="${p.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(p.t)}</span><button type="button" class="iconbtn" style="width:30px;height:30px" data-act="tripDel" data-arg="prep|${esc(p.id)}" aria-label="Remove ${esc(p.t)}">✕</button></label>`).join('') || '<p class="dim small" style="margin:8px 0">Things to handle before you leave.</p>'}</div>
     <form data-act="tripAddPrep" class="glass card row" style="gap:8px"><input id="tqI" maxlength="80" placeholder="e.g. Ask someone to feed Pluto" aria-label="To do before the trip" class="grow" required><button class="btn" style="width:auto;padding:12px 14px">Add</button></form>${(t.prep || []).length ? '' : `<button type="button" class="btn ghost" data-act="tripBasics" data-arg="prep">Start with the usual</button>`}`;
   return `<div class="spread"><h2 style="margin:0">${esc(t.name)}</h2><button type="button" class="tag" data-act="tripEdit" data-arg="${esc(t.id)}">Edit</button></div>
-  ${pinBtn('travel', t)}<p class="dim small" style="margin:4px 0 10px">${esc([t.destination, tripWhen(t), s === 'soon' ? (n === 1 ? 'tomorrow' : `in ${n} days`) : s === 'now' ? 'happening now' : ''].filter(Boolean).join(' · '))}</p>${t.description ? `<p class="small">${esc(t.description)}</p>` : ''}
+  <p class="dim small" style="margin:4px 0 10px">${esc([t.destination, tripWhen(t), s === 'soon' ? (n === 1 ? 'tomorrow' : `in ${n} days`) : s === 'now' ? 'happening now' : ''].filter(Boolean).join(' · '))}</p>${t.description ? `<p class="small">${esc(t.description)}</p>` : ''}
   <div class="chips" style="margin-bottom:12px">${tabs.map(([k, nm]) => `<button type="button" class="chip ${TV === k ? 'on' : ''}" data-act="tripTab" data-arg="${k}">${esc(nm)}</button>`).join('')}</div>${body}
   ${t.notes ? `<div class="glass card"><h3>${ico('note')}Notes</h3><p class="small" style="white-space:pre-wrap;margin:6px 0 0">${esc(t.notes)}</p></div>` : ''}
   <div class="btns"><button type="button" class="btn ghost" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: t.name, date: s === 'soon' ? t.start : (s === 'now' ? todayIso() : t.end), location: t.destination, category: 'trip', tripId: t.id }))}'>${ico('images')} Add a memory</button><button type="button" class="btn ghost" data-act="openTrips">All trips</button></div>
@@ -1583,7 +1581,6 @@ function usTiles() {
   return `<div class="tiles">${[
     ['openDates', 'heart', 'Date nights', nextDate ? `Next: ${whenLabel(nextDate.date)}` : `${D.dateidea.length} ideas saved`],
     ['openDraft', 'heart', 'Date Night Draft', `${D.dateidea.filter(isMatch).length} matches`],
-    ['openMap', 'map', 'Our map', `${pins().length} places pinned`],
     ['handoffNew', 'note', 'Note for later', PARTNER ? `For when ${PARTNER.name} gets off` : 'Unlocks at a time you pick'],
     ['openYear', 'sparkles', 'Year in Weave', `${new Date().getMonth() === 0 && new Date().getDate() <= 15 ? new Date().getFullYear() - 1 : new Date().getFullYear()} recap`],
     ['openRestaurants', 'utensils', 'Restaurants', `${restaurants().filter(i => !i.visited).length} to try`],
@@ -1669,7 +1666,7 @@ function restaurantsSheet() {
   const ratings = i => people().map(p => (i.ratings || {})[p.id] ? `<span class="tag" title="${esc(p.name)}: ${esc(RATE[i.ratings[p.id]][1])}">${esc(p.name.slice(0, 1))} ${RATE[i.ratings[p.id]][0]}</span>` : '').join(' ');
   return `<div class="spread"><h2 style="margin:0">Restaurants</h2><button type="button" class="btn ghost" style="width:auto;padding:10px 14px" data-act="openDates">Date nights</button></div>
   <div class="seg" style="margin-top:12px"><button type="button" class="${RV === 'try' ? 'on' : ''}" data-act="rView" data-arg="try">Want to try (${all.filter(i => !i.visited).length})</button><button type="button" class="${RV === 'been' ? 'on' : ''}" data-act="rView" data-arg="been">Been there (${all.filter(i => i.visited).length})</button><button type="button" class="${RV === 'pass' ? 'on' : ''}" data-act="rView" data-arg="pass">Passport</button></div>
-  ${RV === 'pass' ? passport() + '<button type="button" class="btn ghost" style="margin-top:12px" data-act="openMap">🗺️ See them on our map</button>' : `
+  ${RV === 'pass' ? passport() : `
   ${RV === 'try' && list.length ? `<button type="button" class="btn" style="margin-bottom:12px" data-act="rPick">${ico('sparkles')} Pick one for us</button>` : ''}
   <div class="glass card" style="padding:4px 14px">${list.map(i => `<div class="row" style="padding:8px 0;min-height:52px"><button type="button" class="grow" style="text-align:left" data-act="ideaOpen" data-arg="${esc(i.id)}"><span style="display:block;font-weight:600">${esc(i.title)}</span><span class="dim tiny">${esc(RV === 'been' ? [i.visitedOn ? `Went ${fmtDate(i.visitedOn, { month: 'short', day: 'numeric', year: 'numeric' })}` : 'Been there', i.location].filter(Boolean).join(' · ') : i.location || '')}</span>${RV === 'been' ? `<span style="display:block;margin-top:4px">${ratings(i)}</span>` : ''}</button>
     ${RV === 'try' ? `<button type="button" class="iconbtn" style="width:38px;height:38px" data-act="ideaFav" data-arg="${esc(i.id)}" aria-pressed="${(i.favs || []).includes(ME.id)}" aria-label="Favorite ${esc(i.title)}">${(i.favs || []).includes(ME.id) ? '♥' : '♡'}</button>` : ''}<a class="iconbtn" style="width:38px;height:38px;display:grid;place-items:center" href="${esc(mapsUrl(i))}" target="_blank" rel="noopener noreferrer" aria-label="Find ${esc(i.title)} on a map">📍</a></div>`).join('') || `<p class="dim small" style="margin:8px 0">${RV === 'been' ? 'Tap a restaurant and “We went!” after you go.' : 'Add the places you want to try.'}</p>`}</div>
@@ -1789,9 +1786,9 @@ const STATES = { free: ['🟢', 'Free'], busy: ['🔴', 'Busy'], work: ['💼', 
 const activeLate = uid => D.late.filter(l => l.owner === uid && !l.cancelled && l.until > Date.now()).sort((a, b) => b.updated - a.updated)[0];
 const activeStatus = uid => D.status.filter(s => s.owner === uid && (!s.until || s.until > Date.now())).sort((a, b) => b.updated - a.updated)[0];
 function nowCard() {
-  const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state];
-    return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${st ? `${st[0]} ${esc(s.text || st[1])}` : '<span class="dim">—</span>'}</span></div>`; };
-  return `<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}
+  const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state], md = moodOf(p.id);
+    return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${md ? `<span title="${esc(MOODS[md.weather][1])}" aria-label="Today: ${esc(MOODS[md.weather][1])}">${MOODS[md.weather][0]}</span> ` : ''}${st ? `${st[0]} ${esc(s.text || st[1])}` : (md ? '' : '<span class="dim">—</span>')}</span></div>`; };
+  return `${moodCareCard()}<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}${moodPicker()}
   ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? '<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">🏠 I made it home</button>' : ''}
   ${PARTNER ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="pulse" aria-label="Send ${esc(PARTNER.name)} a pulse: thinking of you">💜 Pulse — thinking of you</button>` : ''}
   <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
@@ -1866,7 +1863,7 @@ ACT.actUndo = async el => { try { const r = await api('undo', { id: Number(el.da
 ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dataset.arg }); await loadData([r.kind]); refresh(); toast('Restored'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
 
 // ---------- quick access ----------
-const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], openMap: ['map', 'Our map'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
+const QUICK = { openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
 const quickRow = () => `<section aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
@@ -2102,81 +2099,6 @@ ACT.drSwipe = el => { const [id, v] = el.dataset.arg.split('|'); doSwipe(id, v);
 ACT.drPick = () => { const m = D.dateidea.filter(isMatch); ACT.ideaOpen({ dataset: { arg: m[Math.floor(Math.random() * m.length)].id } }); };
 ACT.drReset = async () => { if (!confirm('Clear all your swipes and start over? Matches go away until you both say yes again.')) return; try { await api('draft-reset', {}); await loadData(['dateidea']); ACT.openDraft(); } catch (x) { toast(x.message); } };
 
-// ---------- Our Map (a small map of our own: OpenStreetMap data and map tiles; no account or key) ----------
-const PIN_KINDS = { food: ['🍽️', 'Restaurants'], date: ['💜', 'Dates and ideas'], memory: ['📸', 'Memories'], trip: ['✈️', 'Trips'] };
-const pins = () => [
-  ...D.dateidea.filter(i => i.geo).map(i => ({ t: i.category === 'restaurant' ? 'food' : 'date', id: i.id, act: 'ideaOpen', title: i.title, sub: i.category === 'restaurant' ? (i.visited ? `Been there${i.visitedOn ? ' · ' + fmtDate(i.visitedOn, { month: 'short', year: 'numeric' }) : ''}` : 'Want to try') : catName(DATE_CATS, i.category), done: i.category !== 'restaurant' || i.visited, geo: i.geo })),
-  ...D.memory.filter(m => m.geo).map(m => ({ t: 'memory', id: m.id, act: 'memoryOpen', title: m.title, sub: fmtDate(m.date, { month: 'short', day: 'numeric', year: 'numeric' }), done: true, geo: m.geo })),
-  ...D.travel.filter(t => t.geo).map(t => ({ t: 'trip', id: t.id, act: 'tripOpen', title: t.name, sub: tripWhen(t), done: tripState(t) === 'past', geo: t.geo })),
-];
-const unpinned = () => [...D.dateidea.filter(i => !i.geo).map(i => ['dateidea', i.id, i.title, [i.title, i.location].filter(Boolean).join(' ')]), ...D.memory.filter(m => !m.geo && m.location).map(m => ['memory', m.id, m.title, m.location]), ...D.travel.filter(t => !t.geo && t.destination).map(t => ['travel', t.id, t.name, t.destination])];
-let MAPF = '', MAP = null;
-const lon2x = (lon, z) => (lon + 180) / 360 * 256 * 2 ** z, lat2y = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 256 * 2 ** z; };
-const x2lon = (x, z) => x / (256 * 2 ** z) * 360 - 180, y2lat = (y, z) => { const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z); return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n))); };
-function mapSheet() {
-  const list = pins().filter(p => !MAPF || p.t === MAPF), un = unpinned();
-  return `<div class="spread"><h2 style="margin:0">Our Map</h2><span class="dim small">${list.length} place${list.length === 1 ? '' : 's'}</span></div>
-  <div class="chips" style="margin:10px 0"><button type="button" class="chip ${!MAPF ? 'on' : ''}" data-act="mapF" data-arg="">All</button>${Object.entries(PIN_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${MAPF === k ? 'on' : ''}" data-act="mapF" data-arg="${k}">${em} ${n}</button>`).join('')}</div>
-  <div id="map" style="position:relative;height:56vh;border-radius:20px;overflow:hidden;background:var(--surface2);touch-action:none" role="application" aria-label="Map of our places"><div id="mapTiles" style="position:absolute;inset:0"></div><div id="mapPins" style="position:absolute;inset:0"></div>
-    <div style="position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:3"><button type="button" class="iconbtn" data-act="mapZoom" data-arg="1" aria-label="Zoom in">+</button><button type="button" class="iconbtn" data-act="mapZoom" data-arg="-1" aria-label="Zoom out">−</button><button type="button" class="iconbtn" data-act="mapFit" aria-label="Show all places">⤢</button></div>
-    <div id="mapCard" style="position:absolute;left:10px;right:10px;bottom:26px;z-index:3" hidden></div>
-    <div class="tiny" style="position:absolute;right:6px;bottom:4px;z-index:3;background:rgba(0,0,0,.45);color:#fff;padding:1px 6px;border-radius:6px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:#fff">© OpenStreetMap contributors</a></div></div>
-  ${list.length ? '' : '<p class="dim small" style="margin:8px 2px">Nothing pinned yet. Open a restaurant, memory or trip and tap “Put on our map”, or find them all below.</p>'}
-  ${un.length ? `<div class="glass card" style="margin-top:12px"><h3>${ico('search')}Not on the map yet (${un.length})</h3><p class="dim small" style="margin:4px 0 8px">DayWeave can look them up and show you its best guess for each before anything is pinned.</p><button type="button" class="btn ghost" data-act="mapFindAll">Find them on the map</button></div>` : ''}
-  <p class="dim tiny" style="margin-top:8px">Looking places up sends only their names to OpenStreetMap’s search.</p>`;
-}
-function drawMap() {
-  const el = $('#map'); if (!el || !MAP) return; const W = el.clientWidth, H = el.clientHeight, z = MAP.z;
-  const cx = lon2x(MAP.lon, z), cy = lat2y(MAP.lat, z), x0 = cx - W / 2, y0 = cy - H / 2, n = 2 ** z;
-  const dark = document.documentElement.dataset.mode !== 'light';
-  let tiles = ''; for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++) { if (ty < 0 || ty >= n) continue; const wx = ((tx % n) + n) % n; tiles += `<img src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" alt="" referrerpolicy="strict-origin-when-cross-origin" draggable="false" style="position:absolute;left:${Math.round(tx * 256 - x0)}px;top:${Math.round(ty * 256 - y0)}px;width:256px;height:256px">`; }
-  $('#mapTiles').innerHTML = tiles; $('#mapTiles').style.filter = dark ? 'invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)' : '';  // a dark map for dark mode
-  $('#mapPins').innerHTML = pins().filter(p => !MAPF || p.t === MAPF).map((p, i) => { const x = lon2x(p.geo.lon, z) - x0, y = lat2y(p.geo.lat, z) - y0; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return ''; return `<button type="button" data-act="mapPin" data-arg="${i}" aria-label="${esc(p.title)}" style="position:absolute;left:${x - 17}px;top:${y - 34}px;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${p.done ? 'var(--accent)' : 'var(--surface)'};border:2px solid var(--accent);display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35);color:${p.done ? 'var(--accent-ink)' : 'var(--text)'}"><span aria-hidden="true" style="transform:rotate(45deg);font-size:15px">${PIN_KINDS[p.t][0]}</span></button>`; }).join('');
-}
-function fitMap() {
-  const el = $('#map'), list = pins().filter(p => !MAPF || p.t === MAPF); if (!el) return;
-  if (!list.length) { MAP = { lat: 36.85, lon: -76.15, z: 9 }; return drawMap(); }
-  const lats = list.map(p => p.geo.lat), lons = list.map(p => p.geo.lon); let z = 16;
-  for (; z > 2; z--) { const w = lon2x(Math.max(...lons), z) - lon2x(Math.min(...lons), z), h = lat2y(Math.min(...lats), z) - lat2y(Math.max(...lats), z); if (w < el.clientWidth - 80 && h < el.clientHeight - 100) break; }
-  MAP = { lat: (Math.max(...lats) + Math.min(...lats)) / 2, lon: (Math.max(...lons) + Math.min(...lons)) / 2, z: Math.min(z, 15) }; drawMap();
-}
-function bindMap() {
-  const el = $('#map'); if (!el) return; const pts = new Map(); let last = null, pinch = null;
-  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
-  el.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d / pinch > 1.4 && MAP.z < 18) { zoomBy(1); pinch = d; } else if (d / pinch < 0.7 && MAP.z > 2) { zoomBy(-1); pinch = d; } return; }
-    const dx = e.clientX - last[0], dy = e.clientY - last[1]; last = [e.clientX, e.clientY];
-    MAP.lon = x2lon(lon2x(MAP.lon, MAP.z) - dx, MAP.z); MAP.lat = Math.max(-85, Math.min(85, y2lat(lat2y(MAP.lat, MAP.z) - dy, MAP.z))); drawMap();
-  });
-  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('dblclick', () => zoomBy(1));
-}
-const zoomBy = d => { MAP.z = Math.max(2, Math.min(18, MAP.z + d)); drawMap(); };
-ACT.openMap = () => { SHEET_LIVE = null; MAPF = ''; openSheet(mapSheet()); requestAnimationFrame(() => { fitMap(); bindMap(); }); };
-ACT.mapF = el => { MAPF = el.dataset.arg; openSheet(mapSheet()); requestAnimationFrame(() => { fitMap(); bindMap(); }); };
-ACT.mapZoom = el => zoomBy(Number(el.dataset.arg));
-ACT.mapFit = () => fitMap();
-ACT.mapPin = el => { const p = pins().filter(x => !MAPF || x.t === MAPF)[Number(el.dataset.arg)]; const c = $('#mapCard'); c.hidden = false; c.innerHTML = `<div class="glass card row" style="margin:0;gap:10px"><span style="font-size:22px">${PIN_KINDS[p.t][0]}</span><span class="grow"><b>${esc(p.title)}</b><span class="dim tiny" style="display:block">${esc(p.sub)}</span></span><button type="button" class="btn" style="width:auto;padding:10px 14px" data-act="${p.act}" data-arg="${esc(p.id)}">Open</button></div>`; };
-// pin one thing: search, then pick the right result
-let PIN = null;
-ACT.pinFind = el => { const [kind, id] = el.dataset.arg.split('|'), it = D[kind].find(x => x.id === id); PIN = { kind, id }; const q = kind === 'travel' ? it.destination || it.name : [it.title, it.location].filter(Boolean).join(' '); SHEET_LIVE = null;
-  openSheet(`<h2>📍 Put it on our map</h2><form data-act="pinSearch" class="row" style="gap:8px"><input id="pnQ" value="${esc(q)}" maxlength="120" class="grow" aria-label="Search for the place"><button class="btn" style="width:auto;padding:12px 16px">Search</button></form><p class="dim tiny" style="margin:6px 2px">Add a city if it finds the wrong one (like “Norfolk VA”).</p><div id="pnR" style="margin-top:10px"></div>${it.geo ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="pinRemove">Take it off the map</button>` : ''}`); ACT.pinSearch(null, { preventDefault() {} }); };
-let PIN_RES = [];
-ACT.pinSearch = async (el, e) => { e.preventDefault(); const box = $('#pnR'); box.innerHTML = '<p class="dim small">Searching…</p>'; try { PIN_RES = (await api('geocode?q=' + encodeURIComponent($('#pnQ').value))).results; box.innerHTML = PIN_RES.length ? `<div class="glass card list" style="padding:2px 12px">${PIN_RES.map((r, i) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="pinPick" data-arg="${i}">📍<span class="grow small">${esc(r.label)}</span></button>`).join('')}</div>` : '<p class="dim small">Nothing found. Try adding the city.</p>'; } catch (x) { box.innerHTML = `<p class="small">${esc(x.message)}</p>`; } };
-const pinBack = (kind, id) => kind === 'dateidea' ? ACT.ideaOpen({ dataset: { arg: id } }) : kind === 'memory' ? ACT.memoryOpen({ dataset: { arg: id } }) : ACT.tripOpen({ dataset: { arg: id } });
-ACT.pinPick = async el => { const r = PIN_RES[Number(el.dataset.arg)], it = D[PIN.kind].find(x => x.id === PIN.id); if (await save(PIN.kind, strip(it, { geo: r }))) { toast('On the map 📍'); pinBack(PIN.kind, PIN.id); } };
-ACT.pinRemove = async () => { const it = D[PIN.kind].find(x => x.id === PIN.id); if (await save(PIN.kind, strip(it, { geo: null }))) { toast('Taken off the map'); pinBack(PIN.kind, PIN.id); } };
-const pinBtn = (kind, it) => `<button type="button" class="btn ghost" style="margin-bottom:10px" data-act="pinFind" data-arg="${kind}|${esc(it.id)}">${it.geo ? '📍 On our map — move it' : '📍 Put on our map'}</button>`;
-// find everything: best guess for each, reviewed before saving
-let FIND = [];
-ACT.mapFindAll = async () => {
-  const un = unpinned().slice(0, 40); FIND = []; SHEET_LIVE = null;
-  openSheet(`<h2>Finding your places…</h2><p class="dim small" id="fdMsg">0 of ${un.length}</p>`);
-  for (let i = 0; i < un.length; i++) { const [kind, id, title, q] = un[i]; try { const r = (await api('geocode?q=' + encodeURIComponent(q))).results; FIND.push({ kind, id, title, q, r: r[0] || null }); } catch { FIND.push({ kind, id, title, q, r: null }); } const m = $('#fdMsg'); if (m) m.textContent = `${i + 1} of ${un.length}`; await new Promise(z => setTimeout(z, 1100)); }
-  openSheet(`<h2>Check the matches</h2><p class="dim small" style="margin:-6px 0 12px">Uncheck any that look wrong — you can pin those one at a time with a better search.</p><div class="glass card" style="padding:4px 12px">${FIND.map((f, i) => `<label class="row" style="padding:8px 0;align-items:flex-start"><input type="checkbox" data-find="${i}" ${f.r ? 'checked' : 'disabled'}><span class="grow"><b class="small">${esc(f.title)}</b><span class="dim tiny" style="display:block">${f.r ? esc(f.r.label) : 'Not found'}</span></span></label>`).join('')}</div><button type="button" class="btn" data-act="mapFindSave">Pin the checked ones</button>`);
-};
-ACT.mapFindSave = async () => { let n = 0; for (const c of document.querySelectorAll('[data-find]')) { if (!c.checked) continue; const f = FIND[Number(c.dataset.find)], it = D[f.kind].find(x => x.id === f.id); if (it && await save(f.kind, strip(it, { geo: f.r }))) n++; } toast(`${n} pinned`); ACT.openMap(); };
 // restaurant passport
 function passport() {
   const all = restaurants().sort((a, b) => (b.visited - a.visited) || (a.visitedOn || '').localeCompare(b.visitedOn || '') || a.title.localeCompare(b.title)), got = all.filter(i => i.visited).length;
@@ -2342,6 +2264,42 @@ ACT.pulse = () => sendPulse(false);
 ACT.pulseBack = () => sendPulse(true);
 // a pulse arriving while DayWeave is open
 async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
+
+// ---------- Mood weather ----------
+const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Please be gentle'] };
+const moodOf = uid => D.mood.filter(m => m.owner === uid && m.date === todayIso()).sort((a, b) => b.updated - a.updated)[0];
+function moodPicker() {
+  const m = moodOf(ME.id);
+  return `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small dim" style="width:100%">${m ? 'Your day:' : 'How’s your day?'}</span>${Object.entries(MOODS).map(([k, [em, n]]) => `<button type="button" class="chip ${m && m.weather === k ? 'on' : ''}" data-act="moodSet" data-arg="${k}" aria-label="${n}" aria-pressed="${!!(m && m.weather === k)}">${em} <span class="small">${n}</span></button>`).join('')}</div>`;
+}
+async function saveMood(weather, note) {
+  const m = moodOf(ME.id), item = { date: todayIso(), weather, note: note ?? (m ? m.note : '') }; if (m) Object.assign(item, { id: m.id, version: m.version });
+  const r = await save('mood', item); if (r) { refresh(); toast(['rainy', 'stormy'].includes(weather) && PARTNER ? `${PARTNER.name} will know to go easy 💜` : 'Got it'); } return r;
+}
+ACT.moodSet = el => {
+  const w = el.dataset.arg;
+  if (!['rainy', 'stormy'].includes(w)) return saveMood(w, '');
+  SHEET_LIVE = null;
+  openSheet(`<h2>${MOODS[w][0]} ${MOODS[w][1]}</h2><p class="dim small" style="margin:-6px 0 12px">${PARTNER ? `${esc(PARTNER.name)} gets a gentle heads-up.` : ''} Add a few words if you want — or don’t.</p><form data-act="moodNote" data-arg="${w}"><input id="mdN" maxlength="80" placeholder="e.g. Long shift, need quiet" aria-label="A few words (optional)"><button class="btn" style="margin-top:10px">Share</button></form>`);
+};
+ACT.moodNote = async (el, e) => { e.preventDefault(); if (await saveMood(el.dataset.arg, $('#mdN').value)) closeSheet(); };
+function careIdeas(p) {
+  const t = todayIso(), out = [], late = shiftsOn(t, p.id).filter(s => WORKS.includes(s.status) && s.end && tmin(s.end) > new Date().getHours() * 60 + new Date().getMinutes());
+  out.push(`<button type="button" class="btn ghost" data-act="pulse">💜 Send a Pulse</button>`);
+  if (late.length) out.push(`<button type="button" class="btn ghost" data-act="handoffNew">💌 A note for when ${esc(p.name)} gets off at ${esc(tfmt(tmin(late[0].end)))}</button>`);
+  const chores = openTasks(x => x.due && x.due <= t && ((x.assign === 'person' || x.assign === 'rotate') && x.who === p.id));
+  for (const c of chores.slice(0, 3)) out.push(`<button type="button" class="btn ghost" data-act="moodTake" data-arg="${esc(c.id)}">🧹 I’ll do “${esc(c.title)}” today</button>`);
+  const fav = restaurants().filter(i => (i.ratings || {})[p.id] === 'yes'), dinner = mealsOn(t).some(m => m.slot === 'dinner');
+  if (fav.length) { const f = fav[Math.floor(Date.now() / 864e5) % fav.length]; out.push(`<button type="button" class="btn ghost" data-act="ideaOpen" data-arg="${esc(f.id)}">🍽️ Bring home ${esc(f.title)} (${esc(p.name)} loved it)</button>`); }
+  else if (!dinner) out.push(`<button type="button" class="btn ghost" data-act="mealSlot" data-arg="${t}|dinner">🍽️ Take care of dinner tonight</button>`);
+  return out.join('');
+}
+function moodCareCard() {
+  if (!PARTNER) return ''; const m = moodOf(PARTNER.id); if (!m || !['rainy', 'stormy'].includes(m.weather)) return '';
+  return `<section class="glass card" aria-labelledby="hCare" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line))"><h3 id="hCare">${MOODS[m.weather][0]} ${esc(PARTNER.name)}${m.weather === 'stormy' ? ' could use some gentleness today' : '’s having a rough day'}</h3>${m.note ? `<p class="small" style="margin:6px 0 0">“${esc(m.note)}”</p>` : ''}<div style="display:grid;gap:8px;margin-top:10px">${careIdeas(PARTNER)}</div></section>`;
+}
+ACT.moodCare = async () => { await loadData(['mood', 'task']).catch(() => {}); SHEET_LIVE = null; const c = moodCareCard(); openSheet(c ? c.replace('<section class="glass card"', '<section') : `<h2>All good</h2><p class="dim">${PARTNER ? esc(PARTNER.name) + '’s' : 'Their'} day looks better now.</p>`); };
+ACT.moodTake = async el => { const t = D.task.find(x => x.id === el.dataset.arg); if (!t) return; if (await save('task', strip(t, { assign: 'me', who: ME.id }))) { toast(`You’ve got “${t.title}” 💪`); if ($('#sheet') && $('#sheet').classList.contains('open')) ACT.moodCare(); refresh(); } };
 
 // ---------- Create (+) ----------
 ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
