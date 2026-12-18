@@ -28,4 +28,6 @@
 - Retried changes: operation ids are per person (one person can't replay or block the other's), kept 14 days (tested).
 - Date Night Draft swipes: the other person's swipe on an idea is withheld by the server until you've swiped on it (tested); swipes only change through idea-swipe.
 - Shift-end notes: the body is withheld by the server until the unlock time; a total surprise isn't listed at all; search, export and history never expose a sealed note (tested).
-- Map: coordinates are validated and rounded; place lookups go from the server to OpenStreetMap's Nominatim with only the typed text, rate-limited; map tiles load from CARTO (no cookies; Referrer-Policy strict-origin on tiles).
+- Map: coordinates are validated and rounded; place lookups go from the server to OpenStreetMap's Nominatim with only the typed text, rate-limited; map tiles load from OpenStreetMap (tile.openstreetmap.org; only the site's address is sent as the referrer, as OpenStreetMap's tile policy asks).
+- Voice notes: members only; real audio type checked (WebM, MP4/M4A, Ogg); random private R2 keys never sent to the browser; a voice note on a sealed shift-end note isn't listed or playable for the recipient until it unlocks (tested); deleted files are removed from R2. The microphone is allowed by Permissions-Policy only on /dayweave/ (and NEXUS), and only used when the person taps record.
+- Safe home: check-ins are a status the person sets by tapping; reminders only use the confirmed shift end time; no location is collected.

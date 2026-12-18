@@ -42,7 +42,7 @@ async function withCSP(res, path) {
     out.headers.set('Content-Security-Policy', await cspFor(html, path));
     out.headers.set('Reporting-Endpoints', 'csp="/api/csp"');  // where browsers send blocked-script reports
     out.headers.set('X-Content-Type-Options', 'nosniff');
-    out.headers.set('Permissions-Policy', `camera=(), microphone=${/^\/dashboard\/nexus\//.test(path) ? '(self)' : '()'}, geolocation=(), payment=(), usb=()`);  // NEXUS push-to-talk needs the mic
+    out.headers.set('Permissions-Policy', `camera=(), microphone=${/^\/(dashboard\/nexus|dayweave)\//.test(path) ? '(self)' : '()'}, geolocation=(), payment=(), usb=()`);  // NEXUS push-to-talk and DayWeave voice notes need the mic (only when the person taps record)
     // Private-link pages (client status, invoice, agreement, sponsor report): never indexed, cached or leaked in a Referer
     if (/^\/(status|invoice|agree|sponsor|proposal|dayweave)\//.test(path)) { out.headers.set('Referrer-Policy', 'no-referrer'); out.headers.set('X-Robots-Tag', 'noindex, nofollow'); out.headers.set('Cache-Control', 'no-store'); }
     if (!out.headers.has('Referrer-Policy')) out.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -153,7 +153,7 @@ export const PUBLIC_BODY_MAX = 128 * 1024;
 export function tooBig(request, path) {
   if (!/^\/api\//.test(path) || /^\/api\/(admin|jobfile)(\/|$)/.test(path) || /^(GET|HEAD|OPTIONS)$/.test(request.method)) return null;
   const len = Number(request.headers.get('Content-Length') || 0);
-  return len > (/^\/api\/dw\/(photo|schedule-read)$/.test(path) ? 3 * 1024 * 1024 : PUBLIC_BODY_MAX) ? Response.json({ error: 'That request is too big.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) : null;
+  return len > (/^\/api\/dw\/(photo|schedule-read|audio)$/.test(path) ? 3 * 1024 * 1024 : PUBLIC_BODY_MAX) ? Response.json({ error: 'That request is too big.' }, { status: 413, headers: { 'Cache-Control': 'no-store' } }) : null;
 }
 // ---------- Edge cache ----------
 // Finished public pages (after the checks above, the Ship map notices and the CSP fingerprints) are kept in Cloudflare's

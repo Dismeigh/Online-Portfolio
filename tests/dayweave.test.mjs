@@ -561,3 +561,40 @@ test('daily digest counts down to the next confirmed day off', async () => {
   const d = (await him.get('/api/dw/inbox')).json.items.find(i => i.cat === 'digest' && /Jun 7/.test(i.title));
   assert.ok(d && /Next day off: Thursday \(3 days\)/.test(d.body), d && d.body);
 });
+
+test('safe home: asks after a shift ends, tells the partner when you’re home, stays quiet once you’ve checked in', async () => {
+  const { runTick } = await import('../lib/dayweave-notify.js');
+  await him.post('/api/dw/bulk-shifts', { shifts: [{ date: '2027-06-14', status: 'scheduled', start: '09:00', end: '17:00' }, { date: '2027-06-15', status: 'scheduled', start: '09:00', end: '17:00' }] });
+  await runTick(S.env, Date.parse('2027-06-14T21:50:00Z'), true);  // 5:50 PM in New York, 50 min after
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /Did you get home okay/.test(i.title) && i.act === 'homeSafe'));
+  const hid = (await him.get('/api/dw/me')).json.me.id, st = (await him.get('/api/dw/data?kinds=status')).json.status.find(x => x.owner === hid);
+  const r = await him.post('/api/dw/save', { kind: 'status', item: { ...(st && st.owner ? { id: st.id, version: st.version } : {}), state: 'home', text: '' } });
+  assert.equal(r.status, 200, r.text);
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /made it home/.test(i.title)), 'she hears he’s home');
+  // the next day he checks in early: no question
+  await runTick(S.env, Date.parse('2027-06-15T21:00:00Z'), true);
+  const r2 = await him.post('/api/dw/save', { kind: 'status', item: { id: r.json.item.id, version: r.json.item.version, state: 'home' } });
+  await S.rawDb.prepare('UPDATE dw_items SET updated = ? WHERE id = ?').bind(Date.parse('2027-06-15T21:05:00Z'), r2.json.item.id).run();  // checked in at 5:05 PM that day
+  const before = (await him.get('/api/dw/inbox')).json.items.filter(i => /Did you get home/.test(i.title)).length;
+  await runTick(S.env, Date.parse('2027-06-15T21:55:00Z'), true);
+  assert.equal((await him.get('/api/dw/inbox')).json.items.filter(i => /Did you get home/.test(i.title)).length, before, 'already home');
+});
+
+test('voice notes: real recordings only, private storage, sealed with a shift-end note, range requests for iPhone', async () => {
+  const webm = new Uint8Array(400); webm.set([0x1a, 0x45, 0xdf, 0xa3]); for (let i = 4; i < 400; i++) webm[i] = i % 251;
+  const send = (cookie, ip, bytes, extra = {}) => { const fd = new FormData(); fd.append('audio', new Blob([bytes], { type: 'audio/webm' }), 'v.webm'); for (const [k, v] of Object.entries(extra)) fd.append(k, v); return fetch(S.url + '/api/dw/audio', { method: 'POST', headers: { Origin: S.url, Cookie: cookie, 'x-fake-ip': ip }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+  assert.equal((await send('', '203.0.113.92', webm)).status, 401);
+  assert.equal((await send(himCookie, '203.0.113.31', new TextEncoder().encode('<html>'.repeat(30)))).status, 415);
+  const unlock = Date.now() + 3600000;
+  const a = await send(himCookie, '203.0.113.31', webm, { secs: '4', sealUntil: String(unlock) }); assert.equal(a.status, 200, JSON.stringify(a.json)); assert.equal(a.json.item.rkey, undefined);
+  const h = await him.post('/api/dw/save', { kind: 'handoff', item: { body: '', voice: a.json.item.id, unlockAt: unlock } }); assert.equal(h.status, 200, h.text);
+  assert.ok(!(await her.get('/api/dw/data?kinds=audio')).json.audio.some(x => x.id === a.json.item.id), 'sealed');
+  assert.equal((await fetch(S.url + `/api/dw/audio?id=${a.json.item.id}`, { headers: { Cookie: herCookie, 'x-fake-ip': '203.0.113.80' } })).status, 404, 'can’t play early');
+  const mine = await fetch(S.url + `/api/dw/audio?id=${a.json.item.id}`, { headers: { Cookie: himCookie, 'x-fake-ip': '203.0.113.31', Range: 'bytes=0-99' } });
+  assert.ok([200, 206].includes(mine.status)); if (mine.status === 206) { assert.equal(mine.headers.get('content-range'), 'bytes 0-99/400'); assert.equal((await mine.arrayBuffer()).byteLength, 100); }
+  await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.sealUntil', ?) WHERE id = ?").bind(Date.now() - 1000, a.json.item.id).run();
+  assert.equal((await fetch(S.url + `/api/dw/audio?id=${a.json.item.id}`, { headers: { Cookie: herCookie, 'x-fake-ip': '203.0.113.80' } })).status, 200, 'plays after unlock');
+  assert.equal((await her.post('/api/dw/remove', { id: a.json.item.id })).status, 403, 'only the person who recorded it deletes it');
+  assert.equal((await him.post('/api/dw/remove', { id: a.json.item.id })).status, 200);
+  assert.equal((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(a.json.item.id).first()).data, '{}');
+});

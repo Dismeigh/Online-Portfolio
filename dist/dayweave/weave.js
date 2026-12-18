@@ -249,7 +249,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [] };
+const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -1202,6 +1202,7 @@ function memoryView(m) {
   const ph = (m.photos || []).filter(havePhoto), trip = m.tripId && D.travel.find(t => t.id === m.tripId);
   return `<div class="spread"><h2 style="margin:0">${esc(m.title)}</h2><button type="button" class="iconbtn" data-act="memStar" data-arg="${esc(m.id)}" aria-pressed="${m.fav}" aria-label="Favorite">${m.fav ? '★' : '☆'}</button></div>
   <p class="dim small">${esc([fmtDate(m.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }), m.location, catName(MEM_CATS, m.category)].filter(Boolean).join(' · '))}${m.milestone ? ' · 🏁 Milestone' : ''}</p>
+  ${voicePlayer(m.voice)}
   ${m.description ? `<p style="white-space:pre-wrap">${esc(m.description)}</p>` : ''}
   ${ph.length ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0">${ph.map(id => `<button type="button" data-act="photoOpen" data-arg="${esc(id)}" style="aspect-ratio:1;border-radius:12px;overflow:hidden" aria-label="Open photo"><img src="${photoSrc(id, true)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover"></button>`).join('')}</div>` : ''}
   ${trip ? `<button type="button" class="row glass card" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(trip.id)}">${ico('plane')}<span class="grow">${esc(trip.name)}</span>${ico('chev')}</button>` : ''}
@@ -1223,6 +1224,7 @@ function memoryForm(m, pre = {}) {
   <div class="field"><label for="mfB">What happened</label>${ta('mfB', x.description, 5)}</div>
   <label class="row" style="margin-bottom:8px"><input id="mfM" type="checkbox" ${x.milestone ? 'checked' : ''} style="width:22px;height:22px"><span>Relationship milestone</span></label>
   <label class="row" style="margin-bottom:12px"><input id="mfF" type="checkbox" ${x.fav ? 'checked' : ''} style="width:22px;height:22px"><span>Favorite</span></label>
+  ${m && m.voice ? `<p class="dim tiny" style="margin:0 2px 6px">🎙️ This memory has a voice note. Record a new one to replace it.</p>` : ''}${recorderHtml()}
   <div id="mfP" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${MEM_DRAFT.map(id => thumb(id, 64, 'mfDrop')).join('')}</div>
   ${fileBtn('mfPhotos')}
   <button class="btn" style="margin-top:10px">Save memory</button></form><p class="dim tiny" style="margin-top:10px">Photos are shrunk on your phone and their location data is removed before they’re saved.</p>`;
@@ -1230,16 +1232,17 @@ function memoryForm(m, pre = {}) {
 const redrawDraft = () => { $('#mfP').innerHTML = MEM_DRAFT.map(id => thumb(id, 64, 'mfDrop')).join(''); };
 ACT.mfPhotos = async el => { const got = await uploadFiles(el.files, $('#mfD').value); MEM_DRAFT.push(...got); redrawDraft(); if (got.length) toast(`${got.length} photo${got.length === 1 ? '' : 's'} ready`); };
 ACT.mfDrop = el => { MEM_DRAFT = MEM_DRAFT.filter(x => x !== el.dataset.arg); redrawDraft(); toast('Taken off this memory (still in your photos)'); };
-ACT.memoryNew = el => { SHEET_LIVE = null; const a = el && el.dataset && el.dataset.arg; openSheet(memoryForm(null, a ? JSON.parse(a) : {})); };
-ACT.memoryEdit = el => { SHEET_LIVE = null; openSheet(memoryForm(D.memory.find(x => x.id === el.dataset.arg))); };
+ACT.memoryNew = el => { SHEET_LIVE = null; recReset(); const a = el && el.dataset && el.dataset.arg; openSheet(memoryForm(null, a ? JSON.parse(a) : {})); };
+ACT.memoryEdit = el => { SHEET_LIVE = null; recReset(); openSheet(memoryForm(D.memory.find(x => x.id === el.dataset.arg))); };
 ACT.memorySave = async (el, e) => {
   e.preventDefault(); const old = el.dataset.arg && D.memory.find(x => x.id === el.dataset.arg), link = JSON.parse(el.dataset.link || '{}');
-  const f = { title: $('#mfT').value, date: $('#mfD').value, category: $('#mfC').value, location: $('#mfL').value, description: $('#mfB').value, milestone: $('#mfM').checked, fav: $('#mfF').checked, photos: MEM_DRAFT, ...link };
+  let voice = old ? old.voice || '' : ''; if (REC.blob) { try { const v = await uploadVoice(); if (voice) await remove('audio', voice).catch(() => {}); voice = v; } catch (x) { return toast(x.message); } }
+  const f = { title: $('#mfT').value, date: $('#mfD').value, category: $('#mfC').value, location: $('#mfL').value, description: $('#mfB').value, milestone: $('#mfM').checked, fav: $('#mfF').checked, photos: MEM_DRAFT, voice, ...link };
   const r = await save('memory', old ? strip(old, f) : f); if (!r) return;
   if (link.bucketId && !old) { const b = D.bucket.find(x => x.id === link.bucketId); if (b) await save('bucket', strip(b, { memoryId: r.id })); }
   toast('Saved'); ACT.memoryOpen({ dataset: { arg: r.id } }); refresh();
 };
-ACT.memoryDelete = async el => { if (!confirm('Delete this memory? Its photos stay in your photos.')) return; if (await remove('memory', el.dataset.arg)) { ACT.openMemories(); refresh(); } };
+ACT.memoryDelete = async el => { if (!confirm('Delete this memory? Its photos stay in your photos.')) return; const mm = D.memory.find(x => x.id === el.dataset.arg); if (await remove('memory', el.dataset.arg)) { if (mm && mm.voice && mm.owner === ME.id) await remove('audio', mm.voice).catch(() => {}); ACT.openMemories(); refresh(); } };
 
 // ---------- albums ----------
 function albumsSheet() {
@@ -1781,13 +1784,14 @@ ACT.icsCopy = async () => { try { await navigator.clipboard.writeText($('#icsUrl
 ACT.icsOff = async () => { await api('ics-token', { off: true }).catch(() => {}); toast('Turned off'); ACT.openCalSub(); };
 
 // ---------- right now: running late and status ----------
-const STATES = { free: ['🟢', 'Free'], busy: ['🔴', 'Busy'], work: ['💼', 'At work'], driving: ['🚗', 'Driving'], out: ['🛍️', 'Out'], sleep: ['😴', 'Sleeping'], custom: ['💬', ''] };
+const STATES = { free: ['🟢', 'Free'], busy: ['🔴', 'Busy'], work: ['💼', 'At work'], driving: ['🚗', 'Driving'], out: ['🛍️', 'Out'], sleep: ['😴', 'Sleeping'], home: ['🏠', 'Home safe'], custom: ['💬', ''] };
 const activeLate = uid => D.late.filter(l => l.owner === uid && !l.cancelled && l.until > Date.now()).sort((a, b) => b.updated - a.updated)[0];
 const activeStatus = uid => D.status.filter(s => s.owner === uid && (!s.until || s.until > Date.now())).sort((a, b) => b.updated - a.updated)[0];
 function nowCard() {
   const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state];
     return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${st ? `${st[0]} ${esc(s.text || st[1])}` : '<span class="dim">—</span>'}</span></div>`; };
   return `<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}
+  ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? '<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">🏠 I made it home</button>' : ''}
   <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
 }
 function lateSheet() {
@@ -2096,7 +2100,7 @@ ACT.drSwipe = el => { const [id, v] = el.dataset.arg.split('|'); doSwipe(id, v);
 ACT.drPick = () => { const m = D.dateidea.filter(isMatch); ACT.ideaOpen({ dataset: { arg: m[Math.floor(Math.random() * m.length)].id } }); };
 ACT.drReset = async () => { if (!confirm('Clear all your swipes and start over? Matches go away until you both say yes again.')) return; try { await api('draft-reset', {}); await loadData(['dateidea']); ACT.openDraft(); } catch (x) { toast(x.message); } };
 
-// ---------- Our Map (a small map of our own: OpenStreetMap data, CARTO map tiles) ----------
+// ---------- Our Map (a small map of our own: OpenStreetMap data and map tiles; no account or key) ----------
 const PIN_KINDS = { food: ['🍽️', 'Restaurants'], date: ['💜', 'Dates and ideas'], memory: ['📸', 'Memories'], trip: ['✈️', 'Trips'] };
 const pins = () => [
   ...D.dateidea.filter(i => i.geo).map(i => ({ t: i.category === 'restaurant' ? 'food' : 'date', id: i.id, act: 'ideaOpen', title: i.title, sub: i.category === 'restaurant' ? (i.visited ? `Been there${i.visitedOn ? ' · ' + fmtDate(i.visitedOn, { month: 'short', year: 'numeric' }) : ''}` : 'Want to try') : catName(DATE_CATS, i.category), done: i.category !== 'restaurant' || i.visited, geo: i.geo })),
@@ -2114,7 +2118,7 @@ function mapSheet() {
   <div id="map" style="position:relative;height:56vh;border-radius:20px;overflow:hidden;background:var(--surface2);touch-action:none" role="application" aria-label="Map of our places"><div id="mapTiles" style="position:absolute;inset:0"></div><div id="mapPins" style="position:absolute;inset:0"></div>
     <div style="position:absolute;right:10px;top:10px;display:grid;gap:6px;z-index:3"><button type="button" class="iconbtn" data-act="mapZoom" data-arg="1" aria-label="Zoom in">+</button><button type="button" class="iconbtn" data-act="mapZoom" data-arg="-1" aria-label="Zoom out">−</button><button type="button" class="iconbtn" data-act="mapFit" aria-label="Show all places">⤢</button></div>
     <div id="mapCard" style="position:absolute;left:10px;right:10px;bottom:26px;z-index:3" hidden></div>
-    <div class="tiny" style="position:absolute;right:6px;bottom:4px;z-index:3;background:rgba(0,0,0,.45);color:#fff;padding:1px 6px;border-radius:6px">© OpenStreetMap contributors © CARTO</div></div>
+    <div class="tiny" style="position:absolute;right:6px;bottom:4px;z-index:3;background:rgba(0,0,0,.45);color:#fff;padding:1px 6px;border-radius:6px"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" style="color:#fff">© OpenStreetMap contributors</a></div></div>
   ${list.length ? '' : '<p class="dim small" style="margin:8px 2px">Nothing pinned yet. Open a restaurant, memory or trip and tap “Put on our map”, or find them all below.</p>'}
   ${un.length ? `<div class="glass card" style="margin-top:12px"><h3>${ico('search')}Not on the map yet (${un.length})</h3><p class="dim small" style="margin:4px 0 8px">DayWeave can look them up and show you its best guess for each before anything is pinned.</p><button type="button" class="btn ghost" data-act="mapFindAll">Find them on the map</button></div>` : ''}
   <p class="dim tiny" style="margin-top:8px">Looking places up sends only their names to OpenStreetMap’s search.</p>`;
@@ -2122,9 +2126,9 @@ function mapSheet() {
 function drawMap() {
   const el = $('#map'); if (!el || !MAP) return; const W = el.clientWidth, H = el.clientHeight, z = MAP.z;
   const cx = lon2x(MAP.lon, z), cy = lat2y(MAP.lat, z), x0 = cx - W / 2, y0 = cy - H / 2, n = 2 ** z;
-  const dark = document.documentElement.dataset.mode !== 'light', style = dark ? 'dark_all' : 'rastertiles/voyager';
-  let tiles = ''; for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++) { if (ty < 0 || ty >= n) continue; const wx = ((tx % n) + n) % n; tiles += `<img src="https://basemaps.cartocdn.com/${style}/${z}/${wx}/${ty}@2x.png" alt="" referrerpolicy="strict-origin" draggable="false" style="position:absolute;left:${Math.round(tx * 256 - x0)}px;top:${Math.round(ty * 256 - y0)}px;width:256px;height:256px">`; }
-  $('#mapTiles').innerHTML = tiles;
+  const dark = document.documentElement.dataset.mode !== 'light';
+  let tiles = ''; for (let tx = Math.floor(x0 / 256); tx <= Math.floor((x0 + W) / 256); tx++) for (let ty = Math.floor(y0 / 256); ty <= Math.floor((y0 + H) / 256); ty++) { if (ty < 0 || ty >= n) continue; const wx = ((tx % n) + n) % n; tiles += `<img src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png" alt="" referrerpolicy="strict-origin-when-cross-origin" draggable="false" style="position:absolute;left:${Math.round(tx * 256 - x0)}px;top:${Math.round(ty * 256 - y0)}px;width:256px;height:256px">`; }
+  $('#mapTiles').innerHTML = tiles; $('#mapTiles').style.filter = dark ? 'invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.7)' : '';  // a dark map for dark mode
   $('#mapPins').innerHTML = pins().filter(p => !MAPF || p.t === MAPF).map((p, i) => { const x = lon2x(p.geo.lon, z) - x0, y = lat2y(p.geo.lat, z) - y0; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) return ''; return `<button type="button" data-act="mapPin" data-arg="${i}" aria-label="${esc(p.title)}" style="position:absolute;left:${x - 17}px;top:${y - 34}px;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${p.done ? 'var(--accent)' : 'var(--surface)'};border:2px solid var(--accent);display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35);color:${p.done ? 'var(--accent-ink)' : 'var(--text)'}"><span aria-hidden="true" style="transform:rotate(45deg);font-size:15px">${PIN_KINDS[p.t][0]}</span></button>`; }).join('');
 }
 function fitMap() {
@@ -2225,29 +2229,32 @@ function handoffCard() {
   const inc = incoming().filter(h => h.locked || h.unlockAt > Date.now() - 2 * 864e5); if (!inc.length) return '';
   return `<section class="glass card"><h3>💌 ${inc.length === 1 ? 'A note for you' : `${inc.length} notes for you`}</h3>${inc.map(h => h.locked ? `<div class="row" style="padding:7px 0">🔒<span class="grow">From ${esc(nameOf(h.owner))}<span class="dim tiny" style="display:block">Unlocks ${esc(h.label || unlockText(h.unlockAt))}</span></span></div>` : `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="handoffOpen" data-arg="${esc(h.id)}">💌<span class="grow"><b>From ${esc(nameOf(h.owner))}</b><span class="dim tiny" style="display:block">Tap to read</span></span>${ico('chev')}</button>`).join('')}</section>`;
 }
-ACT.handoffOpen = async el => { await loadData(['handoff']).catch(() => {}); const h = D.handoff.find(x => x.id === el.dataset.arg); if (!h) return toast('That note isn’t here.'); if (h.locked) return toast(`It unlocks ${h.label || unlockText(h.unlockAt)}.`); SHEET_LIVE = null;
-  openSheet(`<div class="envelope" style="text-align:center;padding:10px 0"><p style="font-size:54px;margin:0">💌</p><p class="dim small">From ${esc(nameOf(h.owner))}${h.label ? ` · ${esc(h.label)}` : ''}</p></div><div class="glass card" style="white-space:pre-wrap;font-size:18px;line-height:1.5">${esc(h.body)}</div>${h.owner === ME.id ? '' : `<button type="button" class="btn ghost" data-act="handoffNew">Write one back</button>`}`); };
+ACT.handoffOpen = async el => { await loadData(['handoff', 'audio']).catch(() => {}); const h = D.handoff.find(x => x.id === el.dataset.arg); if (!h) return toast('That note isn’t here.'); if (h.locked) return toast(`It unlocks ${h.label || unlockText(h.unlockAt)}.`); SHEET_LIVE = null;
+  openSheet(`<div class="envelope" style="text-align:center;padding:10px 0"><p style="font-size:54px;margin:0">💌</p><p class="dim small">From ${esc(nameOf(h.owner))}${h.label ? ` · ${esc(h.label)}` : ''}</p></div>${voicePlayer(h.voice)}${h.body ? `<div class="glass card" style="white-space:pre-wrap;font-size:18px;line-height:1.5">${esc(h.body)}</div>` : ''}${h.owner === ME.id ? '' : `<button type="button" class="btn ghost" data-act="handoffNew">Write one back</button>`}`); };
 function handoffForm() {
   if (!PARTNER) return '<h2>Note for later</h2><p class="dim">Your partner needs to join first.</p>';
   const now = Date.now(), ends = D.shift.filter(s => s.owner === PARTNER.id && WORKS.includes(s.status) && s.end).map(s => { const [h, m] = s.end.split(':').map(Number), d = new Date(s.date + 'T00:00:00'); if (s.overnight) d.setDate(d.getDate() + 1); d.setHours(h, m, 0, 0); return { at: +d, s }; }).filter(x => x.at > now && x.at < now + 14 * 864e5).sort((a, b) => a.at - b.at).slice(0, 6);
   const sent = D.handoff.filter(h => h.owner === ME.id).sort((a, b) => b.unlockAt - a.unlockAt).slice(0, 8);
   return `<h2>💌 A note for when ${esc(PARTNER.name)} gets off</h2><form data-act="handoffSave">
-  <div class="field"><label for="hoB">Your note</label>${ta('hoB', '', 6)}</div>
+  <div class="field"><label for="hoB">Your note</label>${ta('hoB', '', 5)}</div>
+  ${recorderHtml()}
   <div class="field"><label>Unlocks</label><div class="list glass card" style="padding:2px 12px">${ends.map((x, i) => `<label class="li" style="gap:10px"><input type="radio" name="hoW" value="${x.at}" data-label="when you get off ${esc(new Date(x.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}" ${i === 0 ? 'checked' : ''}><span class="grow">When ${esc(PARTNER.name)} gets off<span class="dim tiny" style="display:block">${esc(unlockText(x.at))}</span></span></label>`).join('') || `<div class="li dim small">No upcoming shifts for ${esc(PARTNER.name)} — pick a time below.</div>`}
     <label class="li" style="gap:10px"><input type="radio" name="hoW" value="custom" ${ends.length ? '' : 'checked'}><span class="grow">At a time I pick</span></label></div>
     <input id="hoT" type="datetime-local" style="margin-top:8px" aria-label="Unlock time"></div>
   <label class="row" style="margin-bottom:12px"><input id="hoS" type="checkbox"><span class="small">Total surprise — don’t even tell ${esc(PARTNER.name)} a note is waiting</span></label>
   <button class="btn">Seal it</button></form>
-  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
+  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${h.voice ? '🎙️ ' : ''}${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
   <p class="dim tiny" style="margin-top:10px">The server keeps it sealed until then — ${esc(PARTNER.name)} can’t open it early.</p>`;
 }
-ACT.handoffNew = () => { SHEET_LIVE = null; openSheet(handoffForm()); };
+ACT.handoffNew = () => { SHEET_LIVE = null; recReset(); openSheet(handoffForm()); };
 ACT.handoffSave = async (el, e) => {
   e.preventDefault(); const pick = document.querySelector('[name="hoW"]:checked'); let at, label = '';
   if (!pick || pick.value === 'custom') { const v = $('#hoT').value; if (!v) return toast('Pick when it unlocks'); at = +new Date(v); label = new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } else { at = Number(pick.value); label = pick.dataset.label; }
-  if (await save('handoff', { body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked })) { toast('Sealed 💌'); openSheet(handoffForm()); }
+  if (!$('#hoB').value.trim() && !REC.blob) return toast('Write a note or record one');
+  let voice = ''; try { voice = await uploadVoice(at); } catch (x) { return toast(x.message); }
+  if (await save('handoff', { body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice })) { toast('Sealed 💌'); openSheet(handoffForm()); }
 };
-ACT.handoffDelete = async el => { if (await remove('handoff', el.dataset.arg)) openSheet(handoffForm()); };
+ACT.handoffDelete = async el => { const h = D.handoff.find(x => x.id === el.dataset.arg); if (await remove('handoff', el.dataset.arg)) { if (h && h.voice) await remove('audio', h.voice).catch(() => {}); openSheet(handoffForm()); } };
 
 
 // ---------- Countdown to the next day off (from confirmed schedules only) ----------
@@ -2266,6 +2273,43 @@ function dayOffCard() {
   ${both ? `<p class="small" style="margin:4px 0 0;color:var(--accent);font-weight:700">💜 You’re both off ${esc(offWhen(both))}</p>` : ''}
   ${plan ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="dateNew" data-arg="${plan.d}|${11 * 60}|${23 * 60}">Plan something${both ? ' together' : ''} ${esc(offWhen(plan))}</button>` : ''}</section>`;
 }
+
+// ---------- Safe home ----------
+ACT.homeSafe = async () => {
+  const s = D.status.find(x => x.owner === ME.id), item = { state: 'home', text: '', until: Date.now() + 12 * 3600000 }; if (s) Object.assign(item, { id: s.id, version: s.version });
+  if (await save('status', item)) { closeSheet(); refresh(); toast(PARTNER ? `${PARTNER.name} knows you’re home 🏠` : 'Checked in 🏠'); }
+};
+const shiftEndedToday = () => shiftsOn(todayIso(), ME.id).some(s => WORKS.includes(s.status) && s.end && s.status !== 'cancelled' && tmin(s.start) <= new Date().getHours() * 60 + new Date().getMinutes() + 60);
+
+// ---------- Voice notes ----------
+const REC = { mr: null, chunks: [], blob: null, url: '', secs: 0, t: 0, started: 0, stream: null };
+const recMime = () => { const M = window.MediaRecorder; if (!M) return ''; for (const t of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']) if (M.isTypeSupported && M.isTypeSupported(t)) return t; return ''; };
+function recorderHtml() {
+  if (!window.MediaRecorder || !navigator.mediaDevices) return '<p class="dim tiny">This browser can’t record voice notes.</p>';
+  return `<div id="recBox" class="glass card row" style="gap:10px;margin:0 0 12px">${REC.blob ? `<audio controls src="${REC.url}" style="flex:1;min-width:0;height:40px"></audio><button type="button" class="tag" data-act="recClear" aria-label="Delete this recording">✕</button>` : REC.mr ? `<span style="width:12px;height:12px;border-radius:50%;background:var(--bad)" aria-hidden="true"></span><span class="grow" id="recTime" role="timer">0:00</span><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="recStop">Stop</button>` : `<button type="button" class="btn ghost" data-act="recStart">🎙️ Record a voice note</button><span class="dim tiny">Up to 2 minutes</span>`}</div>`;
+}
+const redrawRec = () => { const b = $('#recBox'); if (b) b.outerHTML = recorderHtml(); };
+ACT.recStart = async () => {
+  try {
+    REC.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); const type = recMime();
+    REC.mr = new MediaRecorder(REC.stream, type ? { mimeType: type, audioBitsPerSecond: 64000 } : undefined); REC.chunks = [];
+    REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+    REC.mr.onstop = () => { REC.blob = new Blob(REC.chunks, { type: REC.mr.mimeType || type || 'audio/webm' }); REC.url = URL.createObjectURL(REC.blob); REC.secs = Math.round((Date.now() - REC.started) / 1000); REC.stream.getTracks().forEach(t => t.stop()); REC.mr = null; clearInterval(REC.t); redrawRec(); };
+    REC.started = Date.now(); REC.mr.start(); redrawRec();
+    REC.t = setInterval(() => { const s = Math.round((Date.now() - REC.started) / 1000), el = $('#recTime'); if (el) el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (s >= 120) ACT.recStop(); }, 250);
+  } catch { toast('DayWeave needs microphone access to record. You can allow it in your phone’s settings.'); }
+};
+ACT.recStop = () => { if (REC.mr && REC.mr.state !== 'inactive') REC.mr.stop(); };
+ACT.recClear = () => { if (REC.url) URL.revokeObjectURL(REC.url); Object.assign(REC, { blob: null, url: '', secs: 0 }); redrawRec(); };
+const recReset = () => { if (REC.mr) { try { REC.mr.stop(); } catch {} } if (REC.url) URL.revokeObjectURL(REC.url); Object.assign(REC, { mr: null, chunks: [], blob: null, url: '', secs: 0 }); };
+async function uploadVoice(sealUntil = 0) {
+  if (!REC.blob) return '';
+  const fd = new FormData(); fd.append('audio', REC.blob, REC.blob.type.includes('mp4') ? 'voice.m4a' : 'voice.webm'); fd.append('secs', REC.secs); if (sealUntil) fd.append('sealUntil', sealUntil);
+  const r = await fetch('/api/dw/audio', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'The voice note couldn’t be saved.');
+  upsert('audio', j.item); recReset(); return j.item.id;
+}
+const voicePlayer = id => id && D.audio.some(a => a.id === id) ? `<div class="glass card row" style="gap:10px">🎙️<audio controls preload="metadata" src="/api/dw/audio?id=${encodeURIComponent(id)}" style="flex:1;min-width:0;height:40px" aria-label="Voice note"></audio></div>` : '';
 
 // ---------- Create (+) ----------
 ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
