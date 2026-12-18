@@ -660,14 +660,15 @@ test('food rounds: real places nearby, hidden swipes, first mutual yes wins', as
       { type: 'way', id: 3, center: { lat: 36.86, lon: -76.02 }, tags: { amenity: 'restaurant', name: 'Taco Spot', cuisine: 'mexican;tex-mex', opening_hours: 'Mo-Su 00:00-00:01' } },
       { type: 'node', id: 4, lat: 36.84, lon: -76.04, tags: { amenity: 'cafe', name: 'Bean <b>Bar</b>' } },
       { type: 'node', id: 5, lat: 36.84, lon: -76.04, tags: { amenity: 'restaurant' } } ] }), { headers: { 'content-type': 'application/json' } }); }
-    if (url.includes('nominatim')) return new Response(JSON.stringify([{ lat: '36.8529', lon: '-75.9780', display_name: 'Virginia Beach, Virginia, United States' }]), { headers: { 'content-type': 'application/json' } });
+    if (url.includes('nominatim')) { asked.push(url); return new Response(JSON.stringify([{ lat: '36.8529', lon: '-75.9780', display_name: 'Virginia Beach, Virginia, United States' }]), { headers: { 'content-type': 'application/json' } }); }
     return keep(u, o);
   };
   try {
     assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'] })).json.needHome, true, 'needs a home area or a location');
     const h = await him.post('/api/dw/eat-home', { q: '23451' }); assert.equal(h.json.near.label, 'Virginia Beach, Virginia'); assert.equal(h.json.near.lat, 36.85);
+    assert.ok(asked.some(u => /countrycodes=us&postalcode=23451/.test(u)), 'a bare ZIP is looked up as a US ZIP only (23453 is also a town in Mexico)');
     const s = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit', 'sweet'], radius: 99 }); assert.equal(s.status, 200, s.text);
-    assert.match(asked[0], /around:40234,36\.85,-75\.98/, 'radius capped at 25 miles, centered on the rounded home area');
+    assert.match(asked.find(u => u.includes('around:')), /around:40234,36\.85,-75\.98/, 'radius capped at 25 miles, centered on the rounded home area');
     const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround[0], names = round.deck.map(d => d.name);
     assert.equal(names.filter(n => n === 'Chick-fil-A').length, 1, 'one per chain, the closest'); assert.ok(!names.includes('Taco Spot'), 'closed now');
     assert.ok(names.some(n => n.startsWith('Bean')) && !names.some(n => n.includes('<')), 'cleaned'); assert.ok(!names.includes(''), 'nameless skipped');
@@ -680,7 +681,7 @@ test('food rounds: real places nearby, hidden swipes, first mutual yes wins', as
     const m = await her.post('/api/dw/eat-swipe', { id: round.id, place: cfa.id, value: 'yes' }); assert.equal(m.json.match.name, 'Chick-fil-A');
     assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /You both picked Chick-fil-A/.test(i.title)));
     const away = await her.post('/api/dw/eat-start', { kinds: ['bar'], radius: 20, where: 'Norfolk, VA', openNow: false }); assert.equal(away.status, 200, away.text);
-    assert.match(asked.at(-1), /around:32187,/, '20 miles');
+    assert.match(asked.findLast(u => u.includes('around:')), /around:32187,/, '20 miles');
     assert.equal((await him.get('/api/dw/data?kinds=eatround')).json.eatround.length, 1, 'one round at a time');
     assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'], lat: 999, lon: 0 })).status, 400);
     assert.ok(!(await him.get('/api/dw/activity')).text.includes('Chick-fil-A'), 'rounds stay out of history');
