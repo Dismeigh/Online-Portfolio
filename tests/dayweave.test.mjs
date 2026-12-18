@@ -668,7 +668,7 @@ test('food rounds: real places nearby, hidden swipes, first mutual yes wins', as
     const h = await him.post('/api/dw/eat-home', { q: '23451' }); assert.equal(h.json.near.label, 'Virginia Beach, Virginia'); assert.equal(h.json.near.lat, 36.85);
     assert.ok(asked.some(u => /countrycodes=us&postalcode=23451/.test(u)), 'a bare ZIP is looked up as a US ZIP only (23453 is also a town in Mexico)');
     const s = await him.post('/api/dw/eat-start', { kinds: ['fast', 'sit', 'sweet'], radius: 99 }); assert.equal(s.status, 200, s.text);
-    assert.match(asked.find(u => u.includes('around:')), /around:40234,36\.85,-75\.98/, 'radius capped at 25 miles, centered on the rounded home area');
+    assert.match(asked.find(u => u.includes('bbox:')), /bbox:36\.4877,-76\.43\d\d,37\.2123,/, 'radius capped at 25 miles, around the rounded home area');
     const round = (await him.get('/api/dw/data?kinds=eatround')).json.eatround[0], names = round.deck.map(d => d.name);
     assert.equal(names.filter(n => n === 'Chick-fil-A').length, 1, 'one per chain, the closest'); assert.ok(!names.includes('Taco Spot'), 'closed now');
     assert.ok(names.some(n => n.startsWith('Bean')) && !names.some(n => n.includes('<')), 'cleaned'); assert.ok(!names.includes(''), 'nameless skipped');
@@ -681,7 +681,7 @@ test('food rounds: real places nearby, hidden swipes, first mutual yes wins', as
     const m = await her.post('/api/dw/eat-swipe', { id: round.id, place: cfa.id, value: 'yes' }); assert.equal(m.json.match.name, 'Chick-fil-A');
     assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /You both picked Chick-fil-A/.test(i.title)));
     const away = await her.post('/api/dw/eat-start', { kinds: ['bar'], radius: 20, where: 'Norfolk, VA', openNow: false }); assert.equal(away.status, 200, away.text);
-    assert.match(asked.findLast(u => u.includes('around:')), /around:32187,/, '20 miles');
+    assert.match(asked.findLast(u => u.includes('bbox:')), /bbox:36\.5601,/, '20 miles');
     assert.equal((await him.get('/api/dw/data?kinds=eatround')).json.eatround.length, 1, 'one round at a time');
     assert.equal((await him.post('/api/dw/eat-start', { kinds: ['fast'], lat: 999, lon: 0 })).status, 400);
     assert.ok(!(await him.get('/api/dw/activity')).text.includes('Chick-fil-A'), 'rounds stay out of history');
@@ -838,5 +838,19 @@ test('food rounds read OpenStreetMap’s light tab-separated answer, and a crash
     const c = await him.post('/api/dw/eat-start', { kinds: ['fast'] }); assert.equal(c.status, 500); assert.match(c.json.error, /Couldn’t finish/);
     assert.match((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eaterr'").first()).value, /iterable/, 'the cause is noted for fixing');
     assert.equal(JSON.parse((await S.rawDb.prepare("SELECT value FROM site_settings WHERE key = 'dw:eatstep'").first()).value).stage, 'answered', 'and how far it got');
+  } finally { globalThis.fetch = keep; }
+});
+
+test('places search: a slow or broken OpenStreetMap server falls back to the next one', async () => {
+  const { askOverpass, OVERPASS } = await import('../lib/dayweave-eat.js');
+  const keep = globalThis.fetch, hits = [];
+  try {
+    globalThis.fetch = (u, o) => { hits.push(new URL(String(u)).host); if (String(u) === OVERPASS[0]) return new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' })))); return Promise.resolve(new Response('node\t1\t36.8\t-76\tA\tcafe\t\t\t\t\n', { headers: { 'content-type': 'text/csv' } })); };
+    const a = await askOverpass('q', { stagger: 30, deadline: 2000 }); assert.equal(a.host, new URL(OVERPASS[1]).host, 'the second server answered while the first hung');
+    hits.length = 0;
+    globalThis.fetch = (u) => (hits.push(new URL(String(u)).host), Promise.resolve(String(u) === OVERPASS[2] ? new Response('node\t1\t36.8\t-76\tA\tcafe\t\t\t\t\n', { headers: { 'content-type': 'text/csv' } }) : new Response('<html>busy</html>', { status: String(u) === OVERPASS[0] ? 429 : 200 })));
+    const b = await askOverpass('q', { stagger: 5000, deadline: 3000 }); assert.equal(b.host, new URL(OVERPASS[2]).host, 'errors move on to the next server right away'); assert.equal(hits.length, 3);
+    globalThis.fetch = (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))));
+    await assert.rejects(askOverpass('q', { stagger: 10, deadline: 100 }), e => e.slow === true, 'gives up with a clear reason');
   } finally { globalThis.fetch = keep; }
 });

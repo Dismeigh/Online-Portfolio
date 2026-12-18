@@ -2349,7 +2349,9 @@ ACT.eatGo = async el => {
     else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); body.where = w; }
     else if (!homeNear()) { $('#eatHomeBox').hidden = false; return toast('Set your home area first'); }
     el.disabled = true; el.textContent = 'Finding places…';
-    await api('eat-start', body); await loadData(['eatround']); showEat();
+    let late; const slow = new Promise((_, rej) => { late = setTimeout(() => rej(new Error('The places search is taking too long. Try a smaller distance, or try again in a few minutes.')), 45000); });
+    try { await Promise.race([api('eat-start', body), slow]); } finally { clearTimeout(late); }
+    await loadData(['eatround']); showEat();
   } catch (x) { toast(x.message); el.disabled = false; el.textContent = 'Start swiping'; }
 };
 const cardEmoji = p => p.kind === 'leftover' ? '🥡' : p.kind === 'cook' ? '🍳' : p.mine ? '💜' : (EAT_KINDS[p.kind] || ['🍽️'])[0];
