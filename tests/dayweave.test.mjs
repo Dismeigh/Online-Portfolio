@@ -1017,3 +1017,95 @@ test('loose plans: a day with no set time, partner told, clash warning, done/let
   } finally { globalThis.fetch = keep; }
   assert.equal(any.status, 200);
 });
+
+test('weather-smart plans: 3 PM rain nudge with an indoor swap, sunset reminder, forecast for the app', async () => {
+  const { isOutdoor, outlook } = await import('../lib/dayweave-weather.js');
+  assert.equal(isOutdoor({ title: 'Walk the boardwalk' }), true); assert.equal(isOutdoor({ title: 'Coppermill' }, { category: 'market' }), false); assert.equal(isOutdoor({ title: 'Bowling' }, { category: 'entertainment', setting: 'outdoor' }), true, 'your own setting wins');
+  await him.post('/api/dw/eat-home', { q: '23451' });
+  const day = '2027-05-07', asked = [], keep = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { const url = String(u); if (url.includes('open-meteo.com')) { asked.push(url); const hours = [], rain = [], temp = [], code = [];
+      for (const d of [day, '2027-05-08', '2027-05-09']) for (let h = 0; h < 24; h++) { hours.push(`${d}T${String(h).padStart(2, '0')}:00`); rain.push(d === day && h >= 19 && h <= 21 ? 70 : 5); temp.push(68); code.push(d === day && h >= 19 ? 61 : 1); }
+      return new Response(JSON.stringify({ hourly: { time: hours, precipitation_probability: rain, temperature_2m: temp, weather_code: code }, daily: { time: [day, '2027-05-08', '2027-05-09'], sunset: [`${day}T19:58`, '2027-05-08T19:59', '2027-05-09T20:00'] } }), { headers: { 'content-type': 'application/json' } }); }
+    return keep(u, o); };
+  try {
+    await S.rawDb.prepare("DELETE FROM site_settings WHERE key = 'dw:wx'").run();
+    await him.post('/api/dw/save', { kind: 'dateidea', item: { title: 'Arcade night', category: 'entertainment', setting: 'indoor' } });
+    const pl = await him.post('/api/dw/save', { kind: 'plan', item: { title: 'Walk the boardwalk', date: day, part: 'tonight' } });
+    await her.post('/api/dw/save', { kind: 'plan', item: { title: 'Sunset at the beach', date: '2027-05-08', part: 'evening' } });
+    const { runTick } = await import('../lib/dayweave-notify.js');
+    await runTick(S.env, Date.parse(`${day}T19:05:00Z`), true);  // 3:05 PM in New York
+    const box = (await him.get('/api/dw/inbox')).json.items, wx = box.find(i => /% chance of rain/.test(i.title));
+    assert.ok(wx, 'rain nudge'); assert.match(wx.title, /70% chance of rain around 7 PM/); assert.match(wx.body, /Arcade night/, 'suggests an indoor idea'); assert.equal(wx.arg, pl.json.item.id);
+    assert.ok(asked[0].includes('latitude=36.85&longitude=-75.98'), 'only the rounded home area'); assert.ok(!asked[0].includes('Walk'), 'nothing about the plan');
+    // the next evening is dry: a sunset reminder about an hour before
+    await runTick(S.env, Date.parse('2027-05-08T23:05:00Z'), true);  // 7:05 PM, sunset 7:59
+    assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /Sunset at 7:59 PM/.test(i.title) && /Sunset at the beach/.test(i.body)));
+    const w = (await him.get('/api/dw/weather')).json; assert.equal(w.days[day].sunset, '19:58'); assert.equal(outlook(w, day, 'tonight').rain, 70);
+    assert.equal(asked.length, 1, 'forecast kept for a while, not asked every time');
+  } finally { globalThis.fetch = keep; }
+});
+
+test('Tonight (in the Draft): one evening from your ideas, nearby places and leftovers; what you both keep becomes tonight’s loose plans', async () => {
+  const { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb);
+  const home = JSON.parse((await S.rawDb.prepare("SELECT v FROM dw_household WHERE k = 'near'").first()).v);
+  await S.rawDb.prepare("DELETE FROM site_settings WHERE key = 'dw:wx'").run();
+  const keep = globalThis.fetch; globalThis.fetch = async (u, o) => String(u).includes('open-meteo') ? new Response('{}', { status: 500 }) : keep(u, o);
+  try {
+    // a recent search near home is remembered (food swiper); its cafes become "something sweet"
+    await S.rawDb.prepare("INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(`dw:places:${home.lat.toFixed(2)},${home.lon.toFixed(2)}:5:sweet`, JSON.stringify({ at: Date.now(), from: 'test', els: [{ type: 'node', id: '701', lat: home.lat, lon: home.lon, tags: { name: 'Sweet Shoppe', amenity: 'ice_cream', opening_hours: '24/7' } }] })).run();
+    await him.post('/api/dw/save', { kind: 'leftover', item: { name: 'Lasagna', servings: 2, made: today, days: 3 } });
+    const s = await him.post('/api/dw/eat-start', { mode: 'roll' }); assert.equal(s.status, 200, s.text);
+    const r = (await him.get('/api/dw/data?kinds=eatround')).json.eatround.find(x => x.mode === 'roll');
+    assert.equal(r.date, today); assert.ok(r.slots.includes('do') && r.slots.includes('eat') && r.slots.includes('sweet'), r.slots.join());
+    assert.ok(r.deck.some(c => c.slot === 'eat' && c.kind === 'leftover' && c.name === 'Lasagna')); assert.ok(r.deck.some(c => c.slot === 'sweet' && c.name === 'Sweet Shoppe'));
+    assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /dealt tonight/.test(i.title) && i.act === 'eatOpen'));
+    const doCard = r.deck.find(c => c.slot === 'do');
+    await him.post('/api/dw/eat-swipe', { id: r.id, place: doCard.id, value: 'yes' });
+    const m = await her.post('/api/dw/eat-swipe', { id: r.id, place: doCard.id, value: 'yes' }); assert.equal(m.json.picked.slot, 'do');
+    const plan = (await him.get('/api/dw/data?kinds=plan')).json.plan.find(p => p.title === doCard.name && p.date === today);
+    assert.ok(plan, 'became a loose plan'); assert.equal(plan.part, 'tonight'); assert.match(plan.notes, /Something to do/);
+    assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => i.title === `🎲 Tonight: ${doCard.name}`));
+    // a second yes in the same slot doesn't make another plan
+    const other = r.deck.find(c => c.slot === 'do' && c.id !== doCard.id);
+    if (other) { await him.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); await her.post('/api/dw/eat-swipe', { id: r.id, place: other.id, value: 'yes' }); assert.ok(!(await him.get('/api/dw/data?kinds=plan')).json.plan.some(p => p.title === other.name && p.date === today)); }
+    assert.equal((await him.post('/api/dw/eat-guest', { id: r.id })).status, 400, 'no guest links for Tonight');
+  } finally { globalThis.fetch = keep; }
+});
+
+test('pet sitter link: only the pets chosen, their care for today, ticks and photos reach both of you, and it ends', async () => {
+  const pluto = (await him.post('/api/dw/save', { kind: 'pet', item: { name: 'Pluto', species: 'Cat', notes: 'Hides under the bed when it storms' } })).json.item;
+  const rex = (await her.post('/api/dw/save', { kind: 'pet', item: { name: 'Rex', species: 'Dog' } })).json.item;
+  const { hhToday } = await import('../lib/dayweave-data.js'), today = await hhToday(S.rawDb), plus = n => new Date(Date.parse(today + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const feed = (await him.post('/api/dw/save', { kind: 'task', item: { title: 'Feed Pluto', category: 'pet', petId: pluto.id, due: today, rule: { freq: 'daily', every: 1 } } })).json.item;
+  const walk = (await him.post('/api/dw/save', { kind: 'task', item: { title: 'Walk Rex', category: 'pet', petId: rex.id, due: today } })).json.item;
+  assert.equal((await him.post('/api/dw/sitter-link', { pets: [], to: plus(3) })).status, 400, 'pick a pet');
+  assert.equal((await him.post('/api/dw/sitter-link', { pets: [pluto.id], to: plus(90) })).status, 400, 'within 60 days');
+  const link = await him.post('/api/dw/sitter-link', { pets: [pluto.id], from: today, to: plus(3), note: 'Half a can at 7 AM and 6 PM', contact: 'Alex 757-555-0100', vet: 'Owl Creek 757-555-0199' }); assert.equal(link.status, 200, link.text);
+  const t = link.json.url.split('#')[1]; assert.match(link.json.url, /^\/dayweave\/sitter\/#[A-Za-z0-9_-]{32}$/);
+  const stored = (await S.rawDb.prepare("SELECT data FROM dw_items WHERE kind = 'sitter'").first()).data; assert.ok(!stored.includes(t), 'only a hash');
+  const mem = (await her.get('/api/dw/data?kinds=sitter')).json.sitter[0]; assert.ok(!('tok' in mem), 'the secret never reaches the app'); assert.deepEqual(mem.pets, [pluto.id]);
+  const sit = S.visitor(120);
+  assert.equal((await sit.post('/api/dw/sitter-view', { t: 'x'.repeat(32) })).status, 404);
+  const v = (await sit.post('/api/dw/sitter-view', { t })).json;
+  assert.deepEqual(v.pets.map(p => p.name), ['Pluto'], 'only Pluto'); assert.deepEqual(v.tasks.map(x => x.title), ['Feed Pluto'], 'only Pluto’s care');
+  assert.equal(v.note, 'Half a can at 7 AM and 6 PM'); assert.ok(!JSON.stringify(v).includes('Rex') && !JSON.stringify(v).includes('@example'), 'nothing else');
+  assert.equal((await sit.post('/api/dw/sitter-done', { t, task: walk.id, name: 'Jess' })).status, 404, 'not another pet’s task');
+  assert.equal((await sit.post('/api/dw/sitter-done', { t, task: feed.id })).status, 400, 'needs a name');
+  const d = (await sit.post('/api/dw/sitter-done', { t, task: feed.id, name: '<b>Jess</b>' })).json;
+  const ft = d.tasks.find(x => x.id === feed.id); assert.equal(ft.done, true); assert.ok(/Jess/.test(ft.doneBy) && !ft.doneBy.includes('<'));
+  assert.ok((await her.get('/api/dw/inbox')).json.items.some(i => /Jess.*Feed Pluto/.test(i.title)), 'both of you hear');
+  const task = (await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === feed.id); assert.ok(task.due > today, 'the daily task moves to tomorrow'); assert.match(task.history.at(-1).sitter, /Jess/, 'history says the sitter did it');
+  // photos: same checks as your own, land in your photos with a notification
+  const send = (bytes, type, origin = S.url) => { const fd = new FormData(); fd.append('t', t); fd.append('name', 'Jess'); fd.append('pet', pluto.id); fd.append('full', new Blob([bytes], { type }), 'p.jpg'); fd.append('thumb', new Blob([bytes], { type }), 't.jpg'); return fetch(S.url + '/api/dw/sitter-photo', { method: 'POST', headers: { Origin: origin }, body: fd }); };
+  const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+  assert.equal((await send(new TextEncoder().encode('<svg onload=alert(1)>'), 'image/svg+xml')).status, 415);
+  assert.equal((await send(webp, 'image/webp', 'https://evil.example')).status, 403, 'other sites refused');
+  const ph = await send(webp, 'image/webp'); assert.equal(ph.status, 200, await ph.clone().text());
+  const photo = (await him.get('/api/dw/data?kinds=photo')).json.photo.find(x => /from Jess \(sitter\)/.test(x.caption)); assert.ok(photo); assert.match(photo.caption, /^Pluto/);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /Jess sent a photo of Pluto/.test(i.title) && i.act === 'photoOpen'));
+  const log = (await him.get('/api/dw/data?kinds=sitter')).json.sitter[0].log; assert.equal(log.length, 2);
+  // turning it off ends it at once
+  await him.post('/api/dw/sitter-link', { id: mem.id, off: true });
+  assert.equal((await sit.post('/api/dw/sitter-view', { t })).status, 404);
+  assert.equal((await S.visitor(121).post('/api/dw/sitter-link', { pets: [pluto.id], to: plus(2) })).status, 401, 'members only');
+});

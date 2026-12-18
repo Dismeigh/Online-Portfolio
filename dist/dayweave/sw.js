@@ -1,13 +1,13 @@
 // DayWeave's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v36';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=14', '/dayweave/weave.js?v=30', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v37';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=14', '/dayweave/weave.js?v=31', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  if (url.pathname.startsWith('/dayweave/guest/')) return;  // the friends' guest page is never cached or used as the app
+  if (/^\/dayweave\/(guest|sitter)\//.test(url.pathname)) return;  // the friends' guest page is never cached or used as the app
   if (req.mode === 'navigate' && url.pathname.startsWith('/dayweave/')) {
     e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put('/dayweave/', c)); } return r; }).catch(async () => (await caches.match('/dayweave/')) || Response.error()));
     return;
