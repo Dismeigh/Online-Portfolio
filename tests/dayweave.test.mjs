@@ -1411,3 +1411,14 @@ const key = (await him.post('/api/dw/hook-key-new', { name: 'auto' })).json.key;
   else assert.equal(rem.length, 0, 'the only pet was fed');
   await runTick(S.env, nine + 15 * 60000, true); assert.equal((await S.rawDb.prepare("SELECT COUNT(*) AS n FROM dw_inbox WHERE k LIKE 'petfeed:%'").first()).n, rem.length, 'once per meal');
 });
+
+test('notification center: clear one (swipe) or all — only your own', async () => {
+  await him.post('/api/dw/save', { kind: 'late', item: { minutes: 5 } }); await him.post('/api/dw/save', { kind: 'late', item: { minutes: 6 } });
+  const items = (await her.get('/api/dw/inbox')).json.items; assert.ok(items.length >= 2);
+  assert.equal((await him.post('/api/dw/inbox-act', { id: items[0].id, remove: true })).status, 200);
+  assert.equal((await her.get('/api/dw/inbox')).json.items.length, items.length, 'he can’t clear hers');
+  await her.post('/api/dw/inbox-act', { id: items[0].id, remove: true }); assert.equal((await her.get('/api/dw/inbox')).json.items.length, items.length - 1);
+  const hisBefore = (await him.get('/api/dw/inbox')).json.items.length;
+  await her.post('/api/dw/inbox-act', { clearAll: true }); assert.equal((await her.get('/api/dw/inbox')).json.items.length, 0);
+  assert.equal((await him.get('/api/dw/inbox')).json.items.length, hisBefore, 'his are untouched');
+});

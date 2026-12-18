@@ -87,3 +87,4 @@ Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Ho
 - Feeding schedule (Pets → Feeding schedule): one set of times for every pet (new pets start with it); “Fed already?” uses it, and you both get “🍽️ … hasn't been fed” if a meal isn't marked fed 30 minutes after its time (Notifications → Pet care to turn off). One pet can still have its own times.
 - Mood: ⛈️ is now “Need extra love” (notification: “… needs extra love today”; Siri understands “I need extra love” / “need a hug”).
 - Phone notifications: a proper white badge icon for Android's status bar (the full-color icon showed as a white square), setup steps on Add to Home Screen, how to unblock on each kind of phone, and an Android battery tip.
+- Notifications (bell): swipe a notification left or right to clear it, or Clear all. Snoozed ones aren't cleared by Clear all.

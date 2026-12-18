@@ -1816,12 +1816,34 @@ async function loadInbox() { INBOX = await api('inbox'); setBadge(INBOX.unread);
 function inboxSheet() {
   const b = INBOX, list = b.items.filter(i => !INF || i.cat === INF), cats = [...new Set(b.items.map(i => i.cat))];
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
-  return `<div class="spread"><h2 style="margin:0">Notifications</h2>${b.unread ? '<button type="button" class="tag" data-act="inboxAll">Mark all read</button>' : ''}</div>
+  return `<div class="spread"><h2 style="margin:0">Notifications</h2><span class="row" style="gap:6px">${b.unread ? '<button type="button" class="tag" data-act="inboxAll">Mark all read</button>' : ''}${b.items.length ? '<button type="button" class="tag" data-act="inboxClearAll">Clear all</button>' : ''}</span></div>
+  ${b.items.length ? '<p class="dim tiny" style="margin:8px 2px 0">Swipe a notification left or right to clear it.</p>' : ''}
   ${cats.length > 1 ? `<div class="chips" style="margin:12px 0"><button type="button" class="chip ${!INF ? 'on' : ''}" data-act="inboxCat" data-arg="">All</button>${cats.map(c => `<button type="button" class="chip ${INF === c ? 'on' : ''}" data-act="inboxCat" data-arg="${esc(c)}">${esc(b.cats[c] || c)}</button>`).join('')}</div>` : ''}
-  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.map(i => `<div class="li" style="align-items:flex-start;gap:10px${i.read ? ';opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>`).join('') || '<div class="li dim small">You’re all caught up.</div>'}</div>
+  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.map(i => `<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>`).join('') || '<div class="li dim small">You’re all caught up.</div>'}</div>
   <div class="btns"><button type="button" class="btn ghost" data-act="openNotifySettings">Notification settings</button></div>`;
 }
 ACT.openInbox = async () => { SHEET_LIVE = null; INF = ''; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); try { await loadInbox(); openSheet(inboxSheet()); } catch (x) { toast(x.message); } };
+ACT.inboxClearAll = async () => { if (!confirm('Clear all notifications?')) return; try { await api('inbox-act', { clearAll: true }); await loadInbox(); setBadge(0); openSheet(inboxSheet()); toast('Cleared'); } catch (x) { toast(x.message); } };
+// swipe a notification sideways to clear it
+async function inboxClear(id, row) {
+  row.style.transition = 'transform .2s ease, opacity .2s ease'; row.style.opacity = '0';
+  const i = INBOX.items.find(x => x.id === id); if (i && !i.read) setBadge(Math.max(0, UNREAD - 1));
+  INBOX.items = INBOX.items.filter(x => x.id !== id); INBOX.unread = INBOX.items.filter(x => !x.read).length;
+  try { await api('inbox-act', { id, remove: true }); } catch (x) { toast(x.message); await loadInbox(); }
+  setTimeout(() => openSheet(inboxSheet()), 200);
+}
+(() => {
+  let sw = null, swiped = 0;
+  document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('[data-swipe]'); if (!row || e.target.closest('[data-act="inboxSnooze"]')) return; sw = { row, x: e.clientX, y: e.clientY, dx: 0, on: false, id: Number(row.dataset.swipe), op: row.style.opacity }; });
+  document.addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) > 12) sw.on = true; else return; }
+    sw.dx = dx; sw.row.style.transition = 'none'; sw.row.style.transform = `translateX(${dx}px)`; sw.row.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / sw.row.offsetWidth)); });
+  const end = () => { if (!sw) return; const s = sw; sw = null; if (!s.on) return; swiped = Date.now();
+    if (Math.abs(s.dx) > s.row.offsetWidth * 0.33) { s.row.style.transition = 'transform .2s ease'; s.row.style.transform = `translateX(${s.dx > 0 ? '' : '-'}110%)`; inboxClear(s.id, s.row); }
+    else { s.row.style.transition = 'transform .2s ease, opacity .2s ease'; s.row.style.transform = ''; s.row.style.opacity = s.op; } };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { if (Date.now() - swiped < 400 && e.target.closest && e.target.closest('[data-swipe]')) { e.stopPropagation(); e.preventDefault(); } }, true);
+})();
 ACT.inboxCat = el => { INF = el.dataset.arg; openSheet(inboxSheet()); };
 ACT.inboxAll = async () => { await api('inbox-act', { all: true }).catch(() => {}); await loadInbox(); openSheet(inboxSheet()); };
 ACT.inboxSnooze = el => openSheet(`<h2>Remind me</h2><div class="list glass card" style="padding:2px 12px">${[['In 1 hour', 3600000], ['In 3 hours', 3 * 3600000], ['Tonight (7 PM)', 'tonight'], ['Tomorrow morning', 'tomorrow']].map(([n, v]) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="inboxSnoozeGo" data-arg="${el.dataset.arg}|${v}">${n}</button>`).join('')}</div><button type="button" class="btn ghost" data-act="openInbox">Back</button>`);
