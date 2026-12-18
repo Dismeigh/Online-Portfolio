@@ -192,7 +192,7 @@ function onboarding(step) {
 }
 function themePicker(theme, mode, actT, actM) {
   const T = [...[["coast", "Midnight Coast", ["#081b33", "#234b68", "#7adbec", "#edf8fc"]], ["sakura", "Sakura", ["#29192e", "#674058", "#f9b6cf", "#fff3f7"]], ["aurora", "Northern Lights", ["#081c24", "#205054", "#7eebc0", "#ecfaf6"]], ["cabin", "Cozy Cabin", ["#241911", "#604537", "#f7c181", "#fff6e8"]], ["tokyo", "Tokyo Nights", ["#100f2b", "#42346b", "#fb97d3", "#f7f1ff"]], ["starfall", "Starfall", ["#16102e", "#49356c", "#c6afff", "#f6f3ff"]]], ['slate', 'Modern Slate', ['#0F1B2D', '#5F7FA6', '#C9D6E8', '#B8A5D9']], ['woven', 'Woven Home', ['#2F3F46', '#4F8E8B', '#A8BBA3', '#C98B91']], ['evening', 'Soft Evening', ['#3A1438', '#7A5167', '#C8A197', '#F3D6D5']]];
-  return `<div class="themes" role="radiogroup" aria-label="Theme">${T.map(([id, n, c]) => `<button type="button" class="theme glass ${id === theme ? 'on' : ''}" role="radio" aria-checked="${id === theme}" data-act="${actT}" data-arg="${id}"><div class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</div><div class="small" style="font-weight:700">${n}</div></button>`).join('')}</div>
+  return `<div class="themes" role="radiogroup" aria-label="Theme">${T.map(([id, n, c]) => `<button type="button" class="theme glass ${id === theme ? 'on' : ''}" role="radio" aria-checked="${id === theme}" data-act="${actT}" data-arg="${id}">${['tokyo','sakura','cabin','aurora','coast','starfall'].includes(id)?`<img class="dw-sample" alt="" src="/dayweave/scenes/${id}.webp">`:''}<div class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</div><div class="small" style="font-weight:700">${n}</div></button>`).join('')}</div>
   <div class="seg" role="radiogroup" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([id, n]) => `<button type="button" class="${id === mode ? 'on' : ''}" role="radio" aria-checked="${id === mode}" data-act="${actM}" data-arg="${id}">${n}</button>`).join('')}</div>`;
 }
 function tzSelect(cur) {
@@ -268,7 +268,16 @@ async function pollSync() {
     try {
       if (OUT.length) await flushOut();
       const s = await api(`sync?since=${SEQ}`);
-      if (s.kinds && s.kinds.length) { await loadData(s.kinds.filter(k => ALL_KINDS.includes(k))); refresh(); }
+      if (ME && s.kinds?.includes('sleep') && !sleepSaving) {
+        const owner=ME, before=ME.prefs.sleep;
+        const {me, partner}=await api('me');
+        if(owner===ME && me.id===ME.id && !sleepSaving && before===ME.prefs.sleep) {
+          const changed=JSON.stringify([before,PARTNER?.sleep])!==JSON.stringify([me.prefs.sleep,partner?.sleep]);
+          if(changed){ ME.prefs.sleep=me.prefs.sleep; PARTNER=partner; saveSnap(); refresh(); }
+        }
+      }
+      const kinds=(s.kinds||[]).filter(k=>ALL_KINDS.includes(k));
+      if (kinds.length) { await loadData(kinds); refresh(); }
       if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) checkPulse(); }
       SEQ = Math.max(SEQ, s.seq || 0);
     } catch {}
@@ -282,6 +291,7 @@ let SHEET_LIVE = null;
 const live = f => { SHEET_LIVE = f; f(); };
 const _close = closeSheet; closeSheet = function () { SHEET_LIVE = null; _close(); };
 async function save(kind, item) {
+  if(kind==='event' && !restEventConfirm(item))return null;
   try {
     if (!item.id && !['secret', 'vault'].includes(kind)) item = { ...item, id: newId() };  // made here, so a change sent twice is still one record
     const r = await api('save', { kind, item });
@@ -309,6 +319,9 @@ const shiftText = s => WORKS.includes(s.status) ? `${tfmt(tmin(s.start))} – ${
 
 // ---------- Our time: only from confirmed days, never guessed ----------
 function busyFor(iso, uid) {
+  return workBusy(iso,uid).concat(restOn(iso,uid).map(w=>[w.from,w.to]));
+}
+function workBusy(iso, uid) {
   const out = [];
   for (const s of D.shift) {
     if (s.owner !== uid || !WORKS.includes(s.status) || s.status === 'cancelled') continue;
@@ -335,11 +348,11 @@ function ourTime(iso) {
 function ourTimeText(o) {
   if (o.kind === 'solo') return ['Waiting for your partner', 'Once they join, DayWeaver works out time you’re both free.'];
   if (o.kind === 'unknown') return ['Unknown for now', `${o.missing.map(p => p.me ? 'Your' : `${p.name}’s`).join(' and ')} schedule isn’t confirmed for this day. Add a shift or mark it as a day off.`];
-  if (o.kind === 'allday') return ['Both off all day', 'Based on confirmed schedules and events.'];
-  if (o.kind === 'none') return ['No shared free time', 'Your confirmed schedules don’t overlap this day.'];
+  if (o.kind === 'allday') return ['Both off all day', 'Includes confirmed schedules, events and planned sleep.'];
+  if (o.kind === 'none') return ['No shared free time', 'No hour-long opening between 7 AM and 11 PM.'];
   const w = o.windows, last = w[w.length - 1];
   const head = w.length === 1 && last[1] === 23 * 60 ? `Available after ${tfmt(last[0])}` : w.map(([a, b]) => `${tfmt(a)} – ${tfmt(b)}`).slice(0, 2).join(', ');
-  return [head, 'Based on confirmed schedules and events.'];
+  return [head, 'Includes confirmed schedules, events and planned sleep.'];
 }
 
 // ---------- Home: Daily Weave ----------
@@ -361,7 +374,7 @@ function viewHome() {
     radar: current && radarCard(), dayOff: current && dayOffCard(),
     work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>`,
-    time: `<section class="glass card" aria-labelledby="hOur"><h3 id="hOur">${ico('heart')}Our time</h3><p class="head" style="font-size:22px;margin:8px 0 4px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></section>`,
+    time: ourPanel(sel), sleep: sleepCard(sel),
     plans: loosePlansCard(sel), reminders: current && staleCard(),
     meals: `<section class="glass card" aria-labelledby="hMeal"><div class="spread"><h3 id="hMeal">${ico('utensils')}Meal plan</h3><button type="button" class="tag" data-act="openMeals" data-arg="${sel}">Week</button></div>
     ${mealRow('breakfast', 'utensils', 'Breakfast')}${mealRow('lunch', 'utensils', 'Lunch')}${mealRow('dinner', 'utensils', 'Dinner')}</section>`,
@@ -411,6 +424,7 @@ function viewCalendar() {
       if (CALF.events) for (const e of eventsOn(iso)) items.push(eventRow(e));
       if (CALF.events) for (const pl of plansOn(iso)) items.push(planRow(pl));
       if (CALF.meals) for (const m of mealsOn(iso)) items.push(`<button type="button" class="row" style="width:100%;padding:5px 0;text-align:left" data-act="mealOpen" data-arg="${esc(m.id)}">${ico('utensils')}<span class="grow">${esc(m.name)}</span><span class="dim small">${esc(m.slot)}</span></button>`);
+      const sleepLines=restRows(iso,true); if(sleepLines)items.push(sleepLines);
       if (CALV === 'agenda' && !items.length) continue;
       rows.push(`<section class="glass card" style="padding:14px"><button type="button" class="spread" style="width:100%" data-act="dayOpen" data-arg="${iso}"><b class="${iso === today ? '' : ''}">${esc(longDate(iso))}${iso === today ? ' · Today' : ''}</b>${ico('chev')}</button>${items.join('') || '<p class="dim small" style="margin:6px 0 0">Nothing yet</p>'}</section>`);
     }
@@ -431,7 +445,9 @@ function daySheet(iso) {
   return `<h2>${esc(longDate(iso))}</h2>
   <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
     <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">+ My shift</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
-  <div class="glass card"><h3>${ico('heart')}Our time</h3><p class="head" style="font-size:19px;margin:6px 0 2px">${esc(oh)}</p><p class="dim small" style="margin:0">${esc(os)}</p></div>
+  ${ourPanel(iso,true)}
+  <div class="glass card"><div class="spread"><h3>☾ Sleep</h3><button class="chip" data-act="sleepEdit" data-arg="${iso}">My plan</button></div>
+  ${restRows(iso)}${restOverlap(iso)}<button class="tag" data-act="sleepNap" data-arg="${iso}">+ Nap</button></div>
   ${tripsOn(iso).map(t => `<button type="button" class="glass card row" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(t.id)}">${ico('plane')}<span class="grow"><b>${esc(t.name)}</b><span class="dim tiny" style="display:block">Day ${tripDays(t).indexOf(iso) + 1} of ${tripDays(t).length}${t.destination ? ' · ' + esc(t.destination) : ''}</span></span>${ico('chev')}</button>`).join('')}
   ${loosePlansCard(iso)}
   <div class="glass card"><div class="spread"><h3>${ico('calendar')}Events</h3><button type="button" class="tag" data-act="eventNew" data-arg="${iso}">+ Event</button></div>${eventsOn(iso).map(eventRow).join('') || '<p class="dim small" style="margin:6px 0 0">Nothing planned.</p>'}</div>
@@ -3490,7 +3506,7 @@ async function openShareHash() {
 window.addEventListener('hashchange', openShareHash); setTimeout(openShareHash, 1200);
 
 // ---------- Create (+) ----------
-ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['planNew', '', 'heart', 'Loose plan (no set time)'], ['openShare', '', 'sparkles', 'Share or paste anything 📥'], ['surpriseNew', '', 'gift', 'Plan a surprise 🎁'], ['openQA', '', 'heart', 'Daily question: things we said'], ['qaPool', '', 'note', 'Add a question to our pool'], ['openRadar', '', 'calendar', 'Time together (next 2 weeks)'], ['openActivities', '', 'sparkles', 'Activities'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
+ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['sleepEdit', t, 'timer', 'Sleep planner'], ['sleepNap', t, 'timer', 'Schedule a nap'], ['lateOpen', '', 'timer', 'I’m running late'], ['handoffNew', '', 'note', 'A note for when they get off'], ['pulse', '', 'heart', 'Send a pulse 💜'], ['eatOpen', '', 'utensils', 'What should we eat?'], ['duelOpen', '', 'utensils', 'Dinner duel: cook or go out?'], ['planNew', '', 'heart', 'Loose plan (no set time)'], ['openShare', '', 'sparkles', 'Share or paste anything 📥'], ['surpriseNew', '', 'gift', 'Plan a surprise 🎁'], ['openQA', '', 'heart', 'Daily question: things we said'], ['qaPool', '', 'note', 'Add a question to our pool'], ['openRadar', '', 'calendar', 'Time together (next 2 weeks)'], ['openActivities', '', 'sparkles', 'Activities'], ['leftNew', '', 'box', 'Leftovers'], ['openScan', '', 'images', 'Scan the fridge or pantry'], ['recipeSnap', '', 'images', 'Recipe from a link or screenshot'], ['openDraft', '', 'heart', 'Date Night Draft'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
 
 // ---------- Us ----------
@@ -3578,5 +3594,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
+installSleep();
+bindTimeline();
 installDashboard();
 boot();
