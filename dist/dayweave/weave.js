@@ -2342,7 +2342,7 @@ ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await a
 const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
 // OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeave's server runs), so the
 // phone asks them itself: the main server first, a backup if it's slow or says no, and whichever answers first wins.
-function osmFromPhone(query, servers, { stagger = 5000, deadline = 30000 } = {}) {
+function osmFromPhone(query, servers, { stagger = 3000, deadline = 30000 } = {}) {
   return new Promise((resolve, reject) => {
     const ctls = [], errs = [], started = new Set(), timers = []; let done = false;
     const finish = (ok, v) => { if (done) return; done = true; timers.forEach(clearTimeout); ctls.forEach(c => c.abort()); ok ? resolve(v) : reject(v); };
@@ -2350,7 +2350,7 @@ function osmFromPhone(query, servers, { stagger = 5000, deadline = 30000 } = {})
       if (done || i >= servers.length || started.has(i)) return; started.add(i);
       const c = new AbortController(), host = new URL(servers[i]).host, t0 = Date.now(); ctls.push(c);
       fetch(servers[i], { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(query), credentials: 'omit', referrerPolicy: 'no-referrer' })
-        .then(async r => { const text = await r.text(); if (!r.ok || /^\s*</.test(text)) throw new Error(`${host} ${r.status}: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)}`); finish(true, { text, host, ms: Date.now() - t0 }); })
+        .then(async r => { const text = await r.text(); if (!r.ok || /^\s*</.test(text)) { const plain = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), at = plain.search(/error|remark|capacity|timeout|rate/i); throw new Error(`${host} ${r.status}: ${plain.slice(Math.max(0, at), Math.max(0, at) + 160)}`); } finish(true, { text, host, ms: Date.now() - t0 }); })
         .catch(e => { if (done) return; errs.push(e && e.name === 'AbortError' ? `${host} stopped` : String(e && e.message || e)); go(i + 1); if (errs.length >= servers.length) finish(false, Object.assign(new Error('OpenStreetMap’s places search isn’t answering right now. Try again in a few minutes.'), { why: errs.join(' | ') })); });
     };
     go(0); for (let i = 1; i < servers.length; i++) timers.push(setTimeout(() => go(i), stagger * i));
