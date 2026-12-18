@@ -10,4 +10,11 @@
 | `dw_challenges` | one-time passkey challenges | 5 minutes; capped at 50 rows |
 | `dw_household` | key/value: name, anniversary, timezone | Shared by both members |
 
-Work shifts (Phase 2) will be one row per dated shift with no recurrence columns at all.
+## Phase 2
+
+| Table | Holds | Notes |
+|---|---|---|
+| `dw_items` | every Phase 2 record: `kind` (shift, event, meal, recipe, idea, gitem), owner, date, validated JSON fields, version, timestamps, soft-delete time | Each kind has a strict field list in `lib/dayweave-data.js`; unknown fields are dropped. Shifts have no recurrence fields and saving one with repeat fields is refused. |
+| `dw_changes` | running counter of changes (kind + time) | The app polls it to refresh within ~5 seconds |
+
+Why one table: D1 has no row-level security, so access rules live in one place in code (owner-only kinds, private-event masking, per-person votes and favorites) instead of being repeated per table. Versions stop one person's edit from silently overwriting the other's.

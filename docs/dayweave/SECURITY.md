@@ -10,3 +10,10 @@
 - Page: `noindex`, `no-referrer`, `no-store`, not framable, strict CSP, not in the sitemap. The URL being unlisted is not treated as protection: all data needs a session.
 - Partner view: `me` returns only the partner's name and colors — never their email or anything else.
 - Planned: Surprise Mode and private notes end-to-end encrypted (Phase 4); private calendar events only expose a busy block.
+
+## Phase 2
+- Shifts and events can only be changed or deleted by the person they belong to (server-checked).
+- Private events: the partner receives only date, times and "busy" — title, notes and location never leave the server for them (tested).
+- Votes and recipe favorites can only be set for yourself; saving a suggestion can't rewrite votes.
+- Every edit carries the version it was based on; a stale edit gets a 409 with the current record.
+- Recipe links must be https; all text is length-limited and stripped of control characters; up to 6,000 records per kind.

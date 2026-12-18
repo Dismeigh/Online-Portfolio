@@ -167,3 +167,74 @@ test('passkey sign-in challenges are capped so no one can fill the table', async
   assert.equal(last.status, 429);
   assert.ok((await S.rawDb.prepare('SELECT COUNT(*) AS n FROM dw_challenges').first()).n <= 50);
 });
+
+// ---------- Phase 2 data ----------
+test('data: signed out gets nothing', async () => {
+  assert.equal((await S.visitor(100).get('/api/dw/data?kinds=shift,event')).status, 401);
+  assert.equal((await S.visitor(100).post('/api/dw/save', { kind: 'shift', item: { date: '2026-12-20', start: '09:00', end: '17:00' } })).status, 401);
+});
+
+test('work shifts: dated only, never repeating, overnight works, only the owner can change them', async () => {
+  assert.equal((await him.post('/api/dw/save', { kind: 'shift', item: { date: '2026-12-20', start: '09:00', end: '17:00', repeat: 'weekly' } })).status, 400);
+  assert.equal((await him.post('/api/dw/save', { kind: 'shift', item: { date: '2026-12-20', start: '09:00' } })).status, 400);
+  const night = await him.post('/api/dw/save', { kind: 'shift', item: { date: '2026-12-20', start: '22:00', end: '06:00', workplace: 'Patrol' } });
+  assert.equal(night.status, 200); assert.equal(night.json.item.overnight, true);
+  const off = await him.post('/api/dw/save', { kind: 'shift', item: { date: '2026-12-21', status: 'off' } });
+  assert.equal(off.status, 200); assert.equal(off.json.item.start, '');
+  const raw = JSON.parse((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(night.json.item.id).first()).data);
+  assert.ok(!('repeat' in raw) && !('weekly' in raw));
+  assert.equal((await her.post('/api/dw/save', { kind: 'shift', item: { id: night.json.item.id, version: 1, date: '2026-12-20', start: '01:00', end: '02:00' } })).status, 403);
+  assert.equal((await her.post('/api/dw/remove', { id: night.json.item.id })).status, 403);
+  const seen = (await her.get('/api/dw/data?kinds=shift&from=2026-12-01&to=2026-12-31')).json.shift;
+  assert.ok(seen.some(s => s.id === night.json.item.id && s.start === '22:00'), 'the partner can see shifts');
+});
+
+test('bulk shifts: each day its own row, duplicates skipped', async () => {
+  const days = ['2026-12-28', '2026-12-29', '2026-12-30'].map(d => ({ date: d, start: '08:00', end: '16:00' }));
+  const r = await him.post('/api/dw/bulk-shifts', { shifts: days });
+  assert.equal(r.status, 200); assert.equal(r.json.added, 3);
+  assert.equal((await him.post('/api/dw/bulk-shifts', { shifts: days })).json.skipped, 3);
+  assert.equal((await him.post('/api/dw/bulk-shifts', { shifts: [{ date: '2026-12-31', start: '08:00', end: '16:00', every: 'week' }] })).status, 400);
+});
+
+test('private events: the partner only sees a busy block', async () => {
+  const e = await her.post('/api/dw/save', { kind: 'event', item: { date: '2026-12-22', start: '18:00', end: '20:00', title: 'Secret gift shopping', notes: 'for him', location: 'Mall', visibility: 'private' } });
+  assert.equal(e.status, 200);
+  const hisView = (await him.get('/api/dw/data?kinds=event&from=2026-12-01&to=2026-12-31'));
+  const ev = hisView.json.event.find(x => x.id === e.json.item.id);
+  assert.equal(ev.busy, true); assert.equal(ev.title, undefined);
+  assert.doesNotMatch(hisView.text, /Secret|for him|Mall/);
+  assert.equal((await her.get('/api/dw/data?kinds=event&from=2026-12-01&to=2026-12-31')).json.event.find(x => x.id === e.json.item.id).title, 'Secret gift shopping');
+});
+
+test('shared records: a stale edit is refused instead of overwriting the other person', async () => {
+  const m = await him.post('/api/dw/save', { kind: 'meal', item: { date: '2026-12-20', slot: 'dinner', name: 'Chicken Alfredo' } });
+  assert.equal(m.status, 200);
+  const id = m.json.item.id;
+  assert.equal((await her.post('/api/dw/save', { kind: 'meal', item: { id, version: 1, date: '2026-12-20', slot: 'dinner', name: 'Tacos' } })).status, 200);
+  const stale = await him.post('/api/dw/save', { kind: 'meal', item: { id, version: 1, date: '2026-12-20', slot: 'dinner', name: 'Pizza' } });
+  assert.equal(stale.status, 409); assert.equal(stale.json.current.name, 'Tacos');
+});
+
+test('votes and favorites are personal; groceries tick and sync', async () => {
+  const idea = await him.post('/api/dw/save', { kind: 'idea', item: { name: 'Ramen night', week: '2026-12-21', slot: 'dinner' } });
+  await him.post('/api/dw/vote', { id: idea.json.item.id, vote: 1 });
+  await her.post('/api/dw/vote', { id: idea.json.item.id, vote: -1 });
+  const votes = (await him.get('/api/dw/data?kinds=idea')).json.idea.find(i => i.id === idea.json.item.id).votes;
+  assert.equal(Object.keys(votes).length, 2);
+  // saving the suggestion can't rewrite votes
+  await her.post('/api/dw/save', { kind: 'idea', item: { id: idea.json.item.id, version: 3, name: 'Ramen night', week: '2026-12-21', votes: { x: 1 } } });
+  assert.equal(Object.keys((await him.get('/api/dw/data?kinds=idea')).json.idea.find(i => i.id === idea.json.item.id).votes).length, 2);
+  const rec = await her.post('/api/dw/save', { kind: 'recipe', item: { name: 'Alfredo', ingredients: [{ qty: 2, unit: 'cup', name: 'cream' }], sourceUrl: 'javascript:alert(1)' } });
+  assert.equal(rec.json.item.sourceUrl, '');
+  await her.post('/api/dw/fav', { id: rec.json.item.id, on: true });
+  assert.deepEqual((await him.get('/api/dw/data?kinds=recipe')).json.recipe.find(r => r.id === rec.json.item.id).favs.length, 1);
+  const before = (await her.get('/api/dw/sync?since=0')).json.seq;
+  const g = await him.post('/api/dw/bulk-groceries', { items: [{ name: 'Milk', category: 'dairy' }, { name: 'Pasta', qty: 1, unit: 'lb', category: 'pantry', source: 'recipe' }] });
+  assert.equal(g.json.added, 2);
+  const s = await her.get(`/api/dw/sync?since=${before}`);
+  assert.ok(s.json.seq > before); assert.ok(s.json.kinds.includes('gitem'));
+  const milk = (await her.get('/api/dw/data?kinds=gitem')).json.gitem.find(i => i.name === 'Milk');
+  await her.post('/api/dw/tick', { id: milk.id, done: true });
+  assert.equal((await him.get('/api/dw/data?kinds=gitem')).json.gitem.find(i => i.name === 'Milk').done, true);
+});
