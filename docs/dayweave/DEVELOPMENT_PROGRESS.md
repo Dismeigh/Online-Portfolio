@@ -98,3 +98,4 @@ Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Ho
 
 ## Saved for later
 - Kitchen display mode: an old phone or tablet as an always-on screen (today's shifts, dinner, pets fed with a big Fed button, groceries, surprise countdown, photo slideshow; dims at night).
+- Notifications come once: a separate “already sent” record (dw_sent) means clearing or swiping away a notification never makes it come back, and reminders like the dinner check stay once a day. Change notes (schedule updated, made it home, mood) are at most once a day per person. A planned date that clashes with your own shift gets only the rain-check note, not a second clash note.

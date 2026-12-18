@@ -1336,7 +1336,7 @@ test('daily question: one a day for both, answers hidden until you both answer, 
   const aq = (await him.get('/api/dw/data?kinds=qa')).json.qa.find(q => q.date === aiDay); assert.equal(aq.src, 'ai'); assert.equal(aq.text, 'What’s one cozy thing we should do this weekend?');
   // 6 PM nudge only if you haven't answered
   const { runTick } = await import('../lib/dayweave-notify.js');
-  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'qa-daily:%'").run();
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'qa-daily:%'").run(); await S.rawDb.prepare("DELETE FROM dw_sent WHERE k LIKE 'qa-daily:%'").run();
   const six = Date.parse(today + 'T23:05:00Z'); await runTick(S.env, six, true);
   const nudges = (await S.rawDb.prepare("SELECT user_id FROM dw_inbox WHERE k LIKE 'qa-daily:%'").all()).results; assert.equal(nudges.length, 0, 'both answered today — no nudge');
   const herId = (await her.get('/api/dw/me')).json.me.id;
@@ -1403,7 +1403,7 @@ const key = (await him.post('/api/dw/hook-key-new', { name: 'auto' })).json.key;
   assert.equal((await him.get('/api/dw/me')).json.household.feedTimes, '["09:00","21:00"]', 'new pets start with it');
   const { runTick } = await import('../lib/dayweave-notify.js');
   const nine = Date.parse(today + 'T14:35:00Z');  // 9:35 AM in New York (winter)
-  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'petfeed:%'").run();
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE k LIKE 'petfeed:%'").run(); await S.rawDb.prepare("DELETE FROM dw_sent WHERE k LIKE 'petfeed:%'").run();
   for (const p of pets) await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.fed', json('[]')) WHERE id = ?").bind(p.id).run();
   const fedOne = pets.find(p => pets.filter(q => q.name === p.name).length === 1) || pets[0]; await S.rawDb.prepare("UPDATE dw_items SET data = json_set(data, '$.fed', json(?)) WHERE id = ?").bind(JSON.stringify([{ at: nine - 60000, by: himId, slot: `${today}@09:00` }]), fedOne.id).run();
   await runTick(S.env, nine, true);
@@ -1516,4 +1516,26 @@ test('Share to DayWeave: anything in → suggestions, saved only when you tap Sa
     assert.equal((await fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, body: JSON.stringify({ do: 'grocery', text: 'x'.repeat(5000) }) })).status, 413, 'only a share may be long');
   } finally { S.env.AI = keep; }
   assert.ok(!JSON.stringify((await her.get('/api/dw/activity')).json).includes('Vet checkup'));
+});
+
+test('notifications come once: clearing one never brings it back; change notes are once a day per person', async () => {
+  const { runTick } = await import('../lib/dayweave-notify.js'), at = Date.parse('2027-03-03T20:05:00Z');  // 3:05 PM: the dinner check
+  await her.post('/api/dw/profile', { notify: { rules: { noDinner: true } } });
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE title LIKE '%No dinner planned%'").run(); await S.rawDb.prepare("DELETE FROM dw_sent WHERE k = 'nodinner:2027-03-03'").run();
+  await runTick(S.env, at, true);
+  const first = (await him.get('/api/dw/inbox')).json.items.filter(i => /No dinner planned/.test(i.title)); assert.equal(first.length, 1);
+  await him.post('/api/dw/inbox-act', { clearAll: true });
+  for (let i = 1; i <= 3; i++) await runTick(S.env, at + i * 6 * 60000, true);
+  assert.equal((await him.get('/api/dw/inbox')).json.items.filter(i => /No dinner planned/.test(i.title)).length, 0, 'cleared stays cleared');
+  // her schedule edits: one note for him that day, however many changes
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE title LIKE '%updated their work schedule%'").run(); await S.rawDb.prepare("DELETE FROM dw_sent WHERE k LIKE 'sched:%'").run();
+  for (const d of ['2027-05-01', '2027-05-02', '2027-05-03']) await her.post('/api/dw/save', { kind: 'shift', item: { date: d, start: '09:00', end: '17:00' } });
+  assert.equal((await him.get('/api/dw/inbox')).json.items.filter(i => /updated their work schedule/.test(i.title)).length, 1);
+  // a planned date that clashes with your own shift: one note (the rain check), not two
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE title LIKE '%Picnic at the pier%'").run();
+  const { hhToday } = await import('../lib/dayweave-data.js'), t = await hhToday(S.rawDb), day = new Date(Date.parse(t + 'T12:00:00Z') + 4 * 864e5).toISOString().slice(0, 10);
+  await him.post('/api/dw/save', { kind: 'event', item: { date: day, start: '18:00', end: '20:00', title: 'Picnic at the pier', category: 'date' } });
+  await him.post('/api/dw/save', { kind: 'shift', item: { date: day, start: '12:00', end: '19:00' } });
+  await runTick(S.env, Date.now(), true);
+  assert.ok((await him.get('/api/dw/inbox')).json.items.filter(i => /Picnic at the pier/.test(i.title)).length <= 1);
 });
