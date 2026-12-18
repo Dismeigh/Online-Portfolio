@@ -46,7 +46,12 @@ const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradien
 
 // ---------- helpers ----------
 async function api(path, body) {
-  const r = await fetch('/api/dw/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind));
+  if (queueable && !body.op) body = { ...body, op: newOp() };
+  let r;
+  try { r = await fetch('/api/dw/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch { if (typeof OFFLINE !== 'undefined') { OFFLINE = true; drawSync(); } if (queueable && ME) { await enqueue(path, body); return { ok: true, queued: true }; } throw Object.assign(new Error('You’re offline. This needs a connection.'), { offline: true }); }
+  if (r.status >= 200 && r.status < 500 && typeof OFFLINE !== 'undefined' && OFFLINE) { OFFLINE = false; drawSync(); }
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && j.signedOut && ME) { ME = null; showGate('signin'); throw new Error('You were signed out.'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status });
@@ -139,14 +144,19 @@ async function boot() {
     catch { LINK = null; showGate('dead'); }
     return;
   }
-  let d; try { d = await api('me'); } catch (x) { if (x.status === 401) return showGate('signin'); $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeave</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
+  let d; try { d = await api('me'); } catch (x) {
+    if (x.status === 401) return showGate('signin');
+    const snap = x.offline && await loadSnap();
+    if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
+    $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeave</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
   ME = d.me; PARTNER = d.partner; HH = d.household; applyLook();
   document.body.classList.remove('gated');
   if (!ME.prefs.onboarded) return onboarding(1);
   $('#dock').hidden = false; drawDock();
   $('#root').innerHTML = '<div class="wrap"><div class="skel" style="height:170px"></div><div class="skel"></div><div class="skel"></div></div>';
+  await loadOut();
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); pollSync(); startupReveals(); openNotifHash();
+  show(VIEW); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -214,7 +224,7 @@ function drawDock() {
     : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${ico(i, '')}<span>${n}</span></button>`).join('');
 }
 ACT.go = el => { show(el.dataset.arg); scrollTo(0, 0); };
-function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f()}</div>`; }
+function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
@@ -244,15 +254,16 @@ const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
 async function loadData(kinds = ALL_KINDS, around) {
   if (around || !RANGE) RANGE = wantRange(around);
-  const r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`);
+  let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
   for (const k of kinds) if (r[k]) D[k] = r[k];
-  SEQ = Math.max(SEQ, r.seq || 0);
+  SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
 }
 async function ensureRange(iso) { if (!RANGE || iso < RANGE.from || iso > RANGE.to) { await loadData(['shift', 'event', 'meal'], iso); } }
 async function pollSync() {
   clearTimeout(SYNC_T);
   if (ME && document.visibilityState === 'visible') {
     try {
+      if (OUT.length) await flushOut();
       const s = await api(`sync?since=${SEQ}`);
       if (s.kinds && s.kinds.length) { await loadData(s.kinds.filter(k => ALL_KINDS.includes(k))); refresh(); }
       if (typeof s.unread === 'number' && s.unread !== UNREAD) setBadge(s.unread);
@@ -268,7 +279,12 @@ let SHEET_LIVE = null;
 const live = f => { SHEET_LIVE = f; f(); };
 const _close = closeSheet; closeSheet = function () { SHEET_LIVE = null; _close(); };
 async function save(kind, item) {
-  try { const r = await api('save', { kind, item }); upsert(kind, r.item); return r.item; }
+  try {
+    if (!item.id && !['secret', 'vault'].includes(kind)) item = { ...item, id: newId() };  // made here, so a change sent twice is still one record
+    const r = await api('save', { kind, item });
+    if (r.queued || r.replay) { const old = D[kind] && D[kind].find(x => x.id === item.id); const local = { ...(old || {}), ...item, kind, owner: old ? old.owner : ME.id, version: (item.version || 0) + 1, updated: Date.now(), pending: !!r.queued }; if (D[kind]) upsert(kind, local); saveSnap(); return local; }
+    upsert(kind, r.item); saveSnap(); return r.item;
+  }
   catch (x) {
     if (x.status === 409) { toast(x.message); await loadData([kind]); refresh(); return null; }
     toast(x.message); return null;
@@ -688,7 +704,7 @@ let SNACK_UNDO = null; ACT.snackUndo = async () => { const f = SNACK_UNDO; SNACK
 // ---------- chores ----------
 const assignText = t => t.assign === 'both' ? 'Both of you' : t.assign === 'either' ? 'Either of you' : t.assign === 'rotate' ? `${nameOf(t.who) || '—'}’s turn` : (nameOf(t.who) || 'Either of you');
 const ruleText = r => !r || r.freq === 'none' ? '' : r.freq === 'daily' ? (r.every > 1 ? `Every ${r.every} days` : 'Daily') : r.freq === 'monthly' ? (r.every > 1 ? `Every ${r.every} months` : 'Monthly') : `${r.every > 1 ? `Every ${r.every} weeks` : 'Weekly'}${r.days && r.days.length ? ' · ' + r.days.map(d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]).join(', ') : ''}`;
-const openTasks = (filter = () => true) => D.task.filter(t => !t.done && filter(t)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high'));
+const openTasks = (filter = () => true) => D.task.filter(t => !t.done && !t._hold && filter(t)).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999') || (b.priority === 'high') - (a.priority === 'high'));
 function taskRow(t) {
   const late = t.due && daysTo(t.due) < 0, sub = (t.subtasks || []).length ? ` · ${t.subtasks.filter(s => s.done).length}/${t.subtasks.length}` : '';
   return `<div class="row" style="padding:7px 0;min-height:52px"><button type="button" data-act="taskDone" data-arg="${esc(t.id)}" aria-label="Mark done: ${esc(t.title)}" style="width:30px;height:30px;border-radius:50%;border:2px solid ${late ? 'var(--bad)' : 'var(--dim)'};flex:none"></button>
@@ -738,7 +754,7 @@ ACT.taskSave = async (el, e) => {
 };
 ACT.taskDone = async el => {
   const id = el.dataset.arg, t = D.task.find(x => x.id === id);
-  try { const r = await api('task-done', { id }); await loadData(['task']); refresh(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
+  try { const r = await api('task-done', { id }); if (r.queued) { t._hold = true; refresh(); return snack(`“${t.title}” done — will sync when you’re online`); } await loadData(['task']); refresh(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
 };
 ACT.taskUndo = async el => { try { await api('task-undo', { id: el.dataset.arg }); await loadData(['task']); closeSheet(); refresh(); toast('Undone'); } catch (x) { toast(x.message); } };
 ACT.subTick = async el => { const [id, sub] = el.dataset.arg.split('|'); try { await api('subtask', { id, sub, done: el.checked }); await loadData(['task']); } catch (x) { toast(x.message); } };
@@ -1431,7 +1447,9 @@ async function passKey(pass, salt, iter) { const base = await crypto.subtle.impo
 async function seal(obj) { const iv = rand(12); const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, SV.key, new TextEncoder().encode(JSON.stringify(obj))); return { ct: b64(ct), iv: b64(iv) }; }
 async function open_(it) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(it.iv) }, SV.key, unb64(it.ct)))); }
 // "Keep unlocked on this phone": the key is stored so it can't be read out, only used, and only on this device
-const idb = (mode, fn) => new Promise((res, rej) => { const r = indexedDB.open('dayweave', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onerror = () => rej(r.error); r.onsuccess = () => { const tx = r.result.transaction('k', mode), st = tx.objectStore('k'), q = fn(st); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }; });
+const idbOpen = () => new Promise((res, rej) => { const r = indexedDB.open('dayweave', 2); r.onupgradeneeded = () => { for (const n of ['k', 'data', 'outbox']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }; r.onerror = () => rej(r.error); r.onsuccess = () => res(r.result); });
+const idbS = (store, mode, fn) => idbOpen().then(db => new Promise((res, rej) => { const tx = db.transaction(store, mode), q = fn(tx.objectStore(store)); tx.oncomplete = () => { db.close(); res(q && q.result); }; tx.onerror = () => rej(tx.error); }));
+const idb = (mode, fn) => idbS('k', mode, fn);
 const keyName = () => 'vault:' + ME.id;
 async function loadVault() {
   const r = await api('data?kinds=vault,secret'); SV.row = (r.vault || [])[0] || null; SV.loaded = true;
@@ -1947,6 +1965,86 @@ function ask(q) { const a = answer(q); ASK_LOG = [...ASK_LOG, { q, a: a || `<p>I
 ACT.askGo = (el, e) => { e.preventDefault(); const q = $('#askQ').value.trim(); if (q) ask(q); };
 ACT.askChip = el => ask(el.dataset.arg);
 
+// ---------- Phase 6: works offline ----------
+// The last copy of what you can see is kept on this phone (per person, removed when you sign out), so DayWeave opens
+// without a connection. Changes made offline wait in a queue and are sent in order when you're back online; each
+// carries an id so it's never applied twice. A change that clashes with one your partner made is never dropped or
+// forced through: you choose. Nothing in the queue is ever thrown away without you saying so.
+const QUEUEABLE = new Set(['save', 'remove', 'tick', 'task-done', 'task-undo', 'subtask', 'routine-step', 'inv-adjust', 'bulk-shifts', 'bulk-groceries', 'vote', 'fav', 'note-pin', 'idea-rate']);
+const LABELS = { save: 'Change', remove: 'Delete', tick: 'Grocery check-off', 'task-done': 'Chore done', 'task-undo': 'Chore undo', subtask: 'Checklist tick', 'routine-step': 'Routine step', 'inv-adjust': 'Pantry count', 'bulk-shifts': 'Work shifts', 'bulk-groceries': 'Groceries', vote: 'Vote', fav: 'Favorite', 'note-pin': 'Pin', 'idea-rate': 'Rating' };
+let OUT = [], ISSUES = [], OFFLINE = false, SYNCING = false;
+const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+const newOp = () => 'op-' + newId();
+async function storeOut() { if (!ME) return; try { await idbS('outbox', 'readwrite', st => st.put({ out: OUT, issues: ISSUES }, ME.id)); } catch {} drawSync(); }
+async function loadOut() { try { const v = await idbS('outbox', 'readonly', st => st.get(ME.id)); OUT = (v && v.out) || []; ISSUES = (v && v.issues) || []; } catch {} drawSync(); }
+async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; await storeOut(); }
+// what this phone last saw, for opening offline
+let SNAP_T = 0;
+function saveSnap() { clearTimeout(SNAP_T); SNAP_T = setTimeout(async () => { if (!ME) return; try { await idbS('data', 'readwrite', st => { st.put({ at: Date.now(), D, ME, PARTNER, HH }, ME.id); st.put(ME.id, 'last'); }); } catch {} }, 1500); }
+async function loadSnap() { try { const last = await idbS('data', 'readonly', st => st.get('last')); return last ? await idbS('data', 'readonly', st => st.get(last)) : null; } catch { return null; } }
+async function dropLocal() { try { const id = ME && ME.id; await idbS('data', 'readwrite', st => { if (id) st.delete(id); st.delete('last'); }); if (id) await idbS('outbox', 'readwrite', st => st.delete(id)); } catch {} OUT = []; ISSUES = []; }
+function drawSync() {
+  let el = $('#syncPill'); if (!el) { el = document.createElement('button'); el.id = 'syncPill'; el.type = 'button'; el.className = 'syncpill'; el.dataset.act = 'openSync'; document.body.appendChild(el); }
+  const n = OUT.length, bad = ISSUES.length;
+  el.hidden = !(OFFLINE || n || bad || SYNCING);
+  el.textContent = bad ? `⚠️ ${bad} change${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you` : SYNCING ? `Syncing ${n}…` : OFFLINE ? `Offline${n ? ` · ${n} waiting` : ''}` : `${n} waiting to sync`;
+  el.classList.toggle('bad', !!bad);
+}
+async function flushOut() {
+  if (SYNCING || !OUT.length || !ME) return; SYNCING = true; drawSync(); let changed = new Set(), stop = false;
+  while (OUT.length && !stop) {
+    const x = OUT[0];
+    try {
+      const r = await fetch('/api/dw/' + x.path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x.body) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401) { stop = true; break; }
+      if (r.ok) { OUT.shift(); changed.add(x.body.kind || x.path); }
+      else if (r.status >= 500) { stop = true; }
+      else { OUT.shift(); ISSUES.push({ ...x, error: j.error || 'That change couldn’t be saved.', conflict: !!j.conflict, current: j.current || null }); }
+    } catch { stop = true; OFFLINE = true; }
+    await storeOut();
+  }
+  if (!stop) OFFLINE = false;
+  SYNCING = false; drawSync();
+  if (changed.size) { try { await loadData(); refresh(); } catch {} if (!OUT.length) toast(ISSUES.length ? 'Synced — one or more changes need you' : 'All changes synced'); }
+}
+window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(); });
+window.addEventListener('offline', () => { OFFLINE = true; drawSync(); });
+function syncSheet() {
+  const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `<h2>Sync</h2><p class="small">${OFFLINE ? 'You’re offline. DayWeave shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
+  ${ISSUES.length ? `<h3 style="font-size:16px;margin:14px 2px 6px">Needs you</h3>${ISSUES.map((x, i) => `<div class="glass card"><b>${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</b><p class="small" style="margin:4px 0">${esc(x.error)}</p><p class="dim tiny" style="margin:0 0 8px">Made ${esc(when(x.at))}</p>
+    ${x.conflict && x.path === 'save' ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
+  <h3 style="font-size:16px;margin:14px 2px 6px">Waiting to sync</h3><div class="glass card list" style="padding:2px 12px">${OUT.map(x => `<div class="li small"><span class="grow">${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</span><span class="dim tiny">${esc(when(x.at))}</span></div>`).join('') || '<div class="li dim small">Nothing — everything is saved.</div>'}</div>
+  ${OUT.length && !OFFLINE ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}`;
+}
+ACT.openSync = () => { SHEET_LIVE = null; openSheet(syncSheet()); };
+ACT.syncNow = async () => { await flushOut(); openSheet(syncSheet()); };
+ACT.issueTheirs = async el => { ISSUES.splice(Number(el.dataset.arg), 1); await storeOut(); try { await loadData(); refresh(); } catch {} toast('Kept the newer version'); openSheet(syncSheet()); };
+ACT.issueMine = async el => { const i = Number(el.dataset.arg), x = ISSUES[i]; const cur = x.current; if (!cur) return ACT.issueRetry(el); OUT.push({ ...x, body: { ...x.body, op: newOp(), item: { ...x.body.item, version: cur.version } }, at: Date.now() }); ISSUES.splice(i, 1); await storeOut(); await flushOut(); openSheet(syncSheet()); };
+ACT.issueRetry = async el => { const i = Number(el.dataset.arg), x = ISSUES[i]; OUT.push({ ...x, body: { ...x.body, op: newOp() } }); ISSUES.splice(i, 1); await storeOut(); await flushOut(); openSheet(syncSheet()); };
+ACT.issueDrop = async el => { if (!confirm('Discard this change for good?')) return; ISSUES.splice(Number(el.dataset.arg), 1); await storeOut(); openSheet(syncSheet()); };
+
+// ---------- export ----------
+function csv(rows) { return rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n'); }
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+function exportSheet() {
+  return `<h2>${ico('download')} Export</h2><p class="small">Download a copy of what you can see in DayWeave. ${PARTNER ? esc(PARTNER.name) + '’s' : 'Your partner’s'} private things and Surprise Mode are never included.</p>
+  <div class="list glass card" style="padding:2px 12px"><a class="li" href="/api/dw/export" download>${ico('download')}<span class="grow">Everything (JSON)<span class="dim tiny" style="display:block">All your records in one file</span></span></a>
+  <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="shift">${ico('briefcase')}<span class="grow">Work shifts (CSV)<span class="dim tiny" style="display:block">Opens in Excel or Google Sheets</span></span></button>
+  <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="restaurants">${ico('utensils')}<span class="grow">Restaurants (CSV)</span></button>
+  <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="recipes">${ico('note')}<span class="grow">Recipes (CSV)</span></button>
+  <button type="button" class="li" style="width:100%;text-align:left" data-act="openCalSub">${ico('calendar')}<span class="grow">Calendar (subscription link)</span></button>
+  <button type="button" class="li" style="width:100%;text-align:left" data-act="openAlbums">${ico('images')}<span class="grow">Photos<span class="dim tiny" style="display:block">Open a photo and tap Download</span></span></button></div>`;
+}
+ACT.openExport = () => { SHEET_LIVE = null; openSheet(exportSheet()); };
+ACT.exportCsv = async el => {
+  const k = el.dataset.arg, d = new Date().toISOString().slice(0, 10);
+  if (k === 'shift') { try { const r = await api('data?kinds=shift&from=2000-01-01&to=2099-12-31'); download(`dayweave-shifts-${d}.csv`, csv([['Date', 'Person', 'Status', 'Start', 'End', 'Overnight', 'Workplace', 'Notes'], ...r.shift.sort((a, b) => a.date.localeCompare(b.date)).map(s => [s.date, nameOf(s.owner), s.status, s.start, s.end, s.overnight ? 'yes' : '', s.workplace, s.notes])]), 'text/csv'); } catch (x) { toast(x.message); } }
+  if (k === 'restaurants') download(`dayweave-restaurants-${d}.csv`, csv([['Name', 'Been there', 'Went on', ...people().map(p => `${p.name}: go back?`), 'Where', 'Notes'], ...restaurants().map(i => [i.title, i.visited ? 'yes' : 'no', i.visitedOn, ...people().map(p => (i.ratings || {})[p.id] || ''), i.location, i.notes])]), 'text/csv');
+  if (k === 'recipes') download(`dayweave-recipes-${d}.csv`, csv([['Name', 'Servings', 'Ingredients', 'Steps', 'Source'], ...D.recipe.map(r => [r.name, r.servings, (r.ingredients || []).map(ingText).join('; '), (r.steps || []).join(' / '), r.sourceUrl])]), 'text/csv');
+};
+
 // ---------- Create (+) ----------
 ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2>Create</h2><div class="list">${[['lateOpen', '', 'timer', 'I’m running late'], ['openAssist', '', 'sparkles', 'Ask Weave Assist'], ['openWeave', '', 'calendar', 'Plan the week (Weekly Weave)'], ['shiftNew', t, 'briefcase', 'Work shift'], ['bulkOpen', '', 'calendar', 'Several shifts (bulk)'], ['importShots', '', 'images', 'Shifts from a screenshot'], ['eventNew', t, 'calendar', 'Calendar event'], ['mealSlot', `${t}|dinner`, 'utensils', 'Meal'], ['recipeNew', '', 'note', 'Recipe'], ['openGroceries', '', 'cart', 'Grocery item'], ['openMeals', '', 'sparkles', 'Meal suggestion'], ['taskNew', '', 'check', 'Chore'], ['noteNew', '', 'note', 'Note'], ['invNew', '', 'box', 'Inventory item'], ['taskNew', '{&quot;category&quot;:&quot;pet&quot;}', 'paw', 'Pet-care task'], ['logService', '', 'car', 'Vehicle maintenance'], ['routineNew', '', 'sparkles', 'Routine'], ['dateNew', '', 'heart', 'Date night'], ['ideaNew', '', 'heart', 'Date idea'], ['memoryNew', '', 'images', 'Memory'], ['countdownNew', '', 'timer', 'Countdown'], ['wishNew', '', 'gift', 'Wishlist item'], ['bucketNew', '', 'sparkles', 'Bucket list item'], ['tripNew', '', 'plane', 'Trip'], ['openSurprise', '', 'lock', 'Something secret (Surprise Mode)']].map(([a, arg, i, n]) => `<button type="button" data-act="${a}" data-arg="${arg}">${ico(i)}<span class="grow">${n}</span>${ico('chev')}</button>`).join('')}
   </div>`); };
@@ -1958,7 +2056,7 @@ function viewUs() {
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeave in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeave'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeave like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -1983,7 +2081,7 @@ const SHEETS = {
     <div class="glass card"><p style="margin:0 0 8px"><b>Android</b></p><ol class="small" style="margin:0;padding-left:20px"><li>Open DayWeave in Chrome.</li><li>Tap ⋮ then <b>Add to Home screen</b> or <b>Install app</b>.</li></ol></div>
     <p class="dim small">Notifications (coming later) only work from the Home Screen app on iPhone.</p>`,
 };
-ACT.sheet = el => { const x = { notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
+ACT.sheet = el => { const x = { notifications: 'openNotifySettings', calsub: 'openCalSub', history: 'openActivity', export: 'openExport' }[el.dataset.arg]; if (x) return ACT[x](); openSheet(SHEETS[el.dataset.arg]()); if (el.dataset.arg === 'security') loadSecurity(); };
 ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };
 ACT.pfColorPick = el => { ME._c = el.value.toUpperCase(); setColorUI(ME._c); };
 ACT.pfColorHex = el => { if (/^#[0-9a-f]{6}$/i.test(el.value)) { ME._c = el.value.toUpperCase(); setColorUI(ME._c); } };
@@ -2015,7 +2113,7 @@ async function addPasskey() {
     toast('Face ID is on for this device'); return true;
   } catch (x) { toast(x && x.name === 'NotAllowedError' ? 'Face ID was cancelled' : (x.message || 'Couldn’t add Face ID')); return false; }
 }
-ACT.signout = async () => { try { if (ME) await idb('readwrite', st => st.delete(keyName())); } catch {} SV.key = null; SV.items = []; SV.loaded = false; SV.row = null; try { await api('signout', {}); } catch {} ME = null; showGate('signin'); };
+ACT.signout = async () => { if (OUT.length + ISSUES.length && !confirm(`${OUT.length + ISSUES.length} change${OUT.length + ISSUES.length === 1 ? ' hasn’t' : 's haven’t'} synced yet. Signing out deletes ${OUT.length + ISSUES.length === 1 ? 'it' : 'them'} from this phone. Sign out anyway?`)) return; await dropLocal(); drawSync(); try { if (ME) await idb('readwrite', st => st.delete(keyName())); } catch {} SV.key = null; SV.items = []; SV.loaded = false; SV.row = null; try { await api('signout', {}); } catch {} ME = null; showGate('signin'); };
 
 // ---------- delegated events ----------
 function fire(e, kind) {

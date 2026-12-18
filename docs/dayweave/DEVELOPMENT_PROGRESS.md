@@ -31,8 +31,15 @@ Notification center (bell with unread count, categories, mark all read, snooze, 
 
 Not yet: importing from an outside calendar (subscribing out works), notification sounds beyond the phone's default.
 
-## Later phases
-6 offline editing, conflict handling, full security and device testing.
+## Phase 6 — production readiness ✅ (Dec 18, 2026; real-phone checks still to do — see TESTING.md)
+- Offline: the last copy of what you can see is kept on the phone (per person, deleted on sign-out) so DayWeave opens with no connection. Changes made offline (shifts, events, meals, groceries, chores, routines, pantry, notes and the rest of the saveable records) wait in a queue and are sent in order on reconnecting. Every change carries an id, so a change sent twice is applied once. A change that clashes with your partner's newer edit is never dropped or forced through: the Sync sheet asks "keep theirs" or "use mine". Failed changes stay until you retry or discard them. The pill at the top shows Offline / waiting / syncing / needs you. Signing out with unsynced changes asks first.
+- Conflicts everywhere use record versions (no last-write-wins); undo and restore refuse to overwrite newer edits.
+- Export: everything you can see as JSON, work shifts / restaurants / recipes as CSV, the calendar link, photos one by one. The other person's private things and Surprise Mode are never included.
+- Free-tier use on the owner dashboard page (database and photo storage against the free limits, screenshot reads, devices, record counts — never content).
+- Privacy sweep test: a private event, private note and surprise of one person are checked against every endpoint the other can call (data, sync, notifications, history, deleted, search, automations, export, calendar feed).
+- Accessibility (contrast, names, labels, heading order, 24 px tap targets) checked on Home, Calendar, Lists, Us and the main sheets; layouts checked at 320, 390, 820 and 1280 px.
+- Hosting: stays at /dayweave/ on the Dismeigh site (approved change; no subdomain or DNS changes). Backups: Cloudflare D1 Time Travel keeps 30 days of database history; photos are in R2; each person can export their own copy. DayWeave is deliberately not in the dashboard's site backups (the owner's backup shouldn't contain the other person's private data).
+
 
 ## Known limits
 Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Home Screen widgets aren't possible for a web app. iPhone web apps can't sync in the background; data refreshes when the app opens.

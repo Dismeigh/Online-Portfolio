@@ -1,10 +1,11 @@
-// Dashboard: DayWeave members and invite links (lib/dayweave.js). GET -> { members, max, pending }.
+// Dashboard: DayWeave members and invite links (lib/dayweave.js). GET -> { members, max, pending, usage } (usage: counts and storage only, never anyone's content).
 // POST { action: 'invite' } -> { path } (single-use, 72 hours) | { action: 'reset', user } -> { path } (24 hours) | { action: 'cancel' }.
 // Invites and resets need a fresh Face ID / code (lib/admin.js stepUpFor): a reset link lets someone into that account.
 import { adminOnly, noStore } from '../../../lib/admin.js';
 import { ownerView, makeInvite, cancelInvites } from '../../../lib/dayweave.js';
 import { logAdmin } from '../../../lib/stats.js';
-export const onRequestGet = adminOnly(async ({ env }) => noStore(await ownerView(env)));
+import { usage } from '../../../lib/dayweave-data.js';
+export const onRequestGet = adminOnly(async ({ env }) => noStore({ ...(await ownerView(env)), usage: await usage(env).catch(() => null) }));
 export const onRequestPost = adminOnly(async ({ env, request }) => {
   const b = await request.json().catch(() => ({}));
   let r;

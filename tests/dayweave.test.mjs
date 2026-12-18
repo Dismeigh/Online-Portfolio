@@ -481,3 +481,39 @@ test('calendar feed: secret link, her private events as busy, no surprises', asy
   const t2 = await him.post('/api/dw/ics-token', { off: true }); assert.equal(t2.json.url, '');
   assert.equal((await fetch(S.url + t.json.path)).status, 404, 'turned off');
 });
+
+// ---------- Phase 6 ----------
+test('offline changes: sending the same change twice only applies it once', async () => {
+  const t = await him.post('/api/dw/save', { kind: 'task', item: { title: 'Water plants', due: '2027-04-01', rule: { freq: 'weekly' } } });
+  const id = t.json.item.id;
+  const a = await him.post('/api/dw/task-done', { id, op: 'op-water-1-abcdef' }); assert.equal(a.json.due, '2027-04-08');
+  const b = await him.post('/api/dw/task-done', { id, op: 'op-water-1-abcdef' }); assert.equal(b.json.replay, true);
+  assert.equal((await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === id).due, '2027-04-08', 'not moved twice');
+  const c1 = await him.post('/api/dw/save', { op: 'op-make-milk-1234', kind: 'gitem', item: { name: 'Oat milk' } });
+  const c2 = await him.post('/api/dw/save', { op: 'op-make-milk-1234', kind: 'gitem', item: { name: 'Oat milk' } });
+  assert.equal(c1.status, 200); assert.equal(c2.json.replay, true);
+  assert.equal((await him.get('/api/dw/data?kinds=gitem')).json.gitem.filter(g => g.name === 'Oat milk').length, 1);
+  assert.equal((await her.post('/api/dw/task-done', { id, op: 'op-water-1-abcdef' })).json.due, '2027-04-15', 'op ids are per person');
+});
+
+test('privacy sweep: her private event and her surprises never show up anywhere he can look', async () => {
+  const MARK = 'Qx7PrivateMarker';
+  await her.post('/api/dw/save', { kind: 'event', item: { date: '2027-05-01', start: '10:00', end: '11:00', title: `${MARK} event`, notes: MARK, location: MARK, visibility: 'private' } });
+  await her.post('/api/dw/save', { kind: 'note', item: { title: `${MARK} note`, body: MARK, visibility: 'private' } });
+  const v = await her.post('/api/dw/save', { kind: 'vault', item: { salt: 'A'.repeat(22), iv: 'B'.repeat(16), wrapped: 'C'.repeat(60), check: 'D'.repeat(40), checkIv: 'E'.repeat(16) } });
+  await her.post('/api/dw/save', { kind: 'secret', item: { ct: 'UXg3' + 'A'.repeat(40), iv: 'MTIzNDU2Nzg5MDEy' } });
+  const KINDS = ['shift', 'event', 'meal', 'recipe', 'idea', 'gitem', 'task', 'routine', 'inv', 'note', 'pet', 'vehicle', 'trip', 'dateidea', 'memory', 'album', 'photo', 'bucket', 'wish', 'countdown', 'travel', 'secret', 'vault', 'late', 'status', 'weekplan'];
+  const seen = [];
+  for (const p of ['/api/dw/data?kinds=' + KINDS.join(',') + '&from=2000-01-01&to=2099-12-31', '/api/dw/sync?since=0', '/api/dw/inbox', '/api/dw/activity', '/api/dw/deleted', '/api/dw/search?q=' + MARK.toLowerCase(), '/api/dw/search?q=qx7', '/api/dw/automations', '/api/dw/me']) seen.push(p + ' ' + (await him.get(p)).text);
+  const ex = await him.get('/api/dw/export'); assert.equal(ex.status, 200); seen.push('export ' + ex.text);
+  const t = await him.post('/api/dw/ics-token', {}); seen.push('ics ' + await (await fetch(S.url + t.json.path)).text());
+  for (const s of seen) { assert.ok(!s.includes(MARK), s.slice(0, 80)); assert.ok(!s.includes('UXg3'), 'no ciphertext: ' + s.slice(0, 60)); assert.ok(!s.includes(v.json.item.id), 'no vault id: ' + s.slice(0, 60)); }
+  const mine = await her.get('/api/dw/export'); assert.ok(mine.text.includes(MARK), 'her own export has it'); assert.ok(!mine.text.includes('UXg3'), 'surprises aren’t exported');
+  assert.equal((await S.visitor(99).get('/api/dw/export')).status, 401);
+});
+
+test('owner page: usage shows counts and sizes, never content', async () => {
+  const r = await A.get('/api/admin/dayweave'); assert.equal(r.status, 200);
+  assert.ok(r.json.usage && Array.isArray(r.json.usage.kinds));
+  assert.ok(!r.text.includes('Qx7PrivateMarker') && !r.text.includes('Zebrapattern'), 'no content');
+});

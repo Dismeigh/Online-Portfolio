@@ -3,14 +3,14 @@
 // Signed in: GET me | sessions | passkeys | data?kinds=&from=&to= | sync?since=; POST save | remove | bulk-shifts | bulk-groceries | vote | fav | tick | task-done | task-undo | subtask | routine-step | inv-adjust | note-pin | note-reveal; POST photo (form: full, thumb, w, h, date) / GET photo?id=&s=t; POST schedule-read (form: image) | idea-rate | bulk-ideas | inbox-act | push | undo | restore | ics-token; GET inbox | activity | deleted | search?q= | automations | ics-status; open: GET tick, GET ics?t=; POST profile | household | password | end-session | passkey-new | passkey-add | passkey-remove.
 import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, checkInvite, passkeyLoginOptions, passkeyLogin,
   me as meView, saveProfile, saveHousehold, changePassword, sessions, endSession, passkeyOptions, passkeyAdd, passkeyList, passkeyRemove } from '../../../lib/dayweave.js';
-import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search } from '../../../lib/dayweave-data.js';
+import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search, opSeen, opDone, exportData } from '../../../lib/dayweave-data.js';
 import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, unreadCount } from '../../../lib/dayweave-notify.js';
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
 
 const OPEN = { join, signin: signIn, signout: signOut, reset: resetPassword, check: checkInvite, 'passkey-options': passkeyLoginOptions, 'passkey-signin': passkeyLogin };
 const body = async request => { const t = await request.text().catch(() => ''); if (t.length > 60000) return null; try { const b = JSON.parse(t || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } };
 
-const GETS = { inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
+const GETS = { export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = {
   profile: (c, b) => saveProfile(c.env, c.me, b), household: (c, b) => saveHousehold(c.env, c.me, b), password: (c, b) => changePassword(c.env, c.request, c.me, b),
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
@@ -35,5 +35,12 @@ export async function onRequestPost(ctx) {
   if (a === 'photo') return membersOnly(c => uploadPhoto(c.env, c.me, c.request))(ctx);
   if (a === 'schedule-read') return membersOnly(async c => readSchedule(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);
-  return membersOnly(async c => { const b = await body(c.request); if (!b) return json({ error: 'Bad request.' }, 400); return f(c, b); })(ctx);
+  return membersOnly(async c => {
+    const b = await body(c.request); if (!b) return json({ error: 'Bad request.' }, 400);
+    const op = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.op || '')) ? b.op : '';
+    if (op && await opSeen(c.env.ARCADE, c.me.id, op)) return json({ ok: true, replay: true });
+    const r = await f(c, b);
+    if (op && r.status < 400) await opDone(c.env.ARCADE, c.me.id, op);
+    return r;
+  })(ctx);
 }
