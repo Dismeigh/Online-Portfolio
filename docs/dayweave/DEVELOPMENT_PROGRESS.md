@@ -88,3 +88,4 @@ Plus Jakarta Sans / Inter files aren't bundled yet (system font used). Native Ho
 - Mood: ⛈️ is now “Need extra love” (notification: “… needs extra love today”; Siri understands “I need extra love” / “need a hug”).
 - Phone notifications: a proper white badge icon for Android's status bar (the full-color icon showed as a white square), setup steps on Add to Home Screen, how to unblock on each kind of phone, and an Android battery tip.
 - Notifications (bell): swipe a notification left or right to clear it, or Clear all. Snoozed ones aren't cleared by Clear all.
+- Siri & Shortcuts now opens with “Everything you can say”: all nine things the DayWeave shortcut does, what each one does, and example phrases (using your pets’ names). The list comes from the server, and a test checks that every example phrase really does that action. Fixed: a phrase starting with “okay” (like “okay day”) was mistaken for “OK Siri” and lost a word.

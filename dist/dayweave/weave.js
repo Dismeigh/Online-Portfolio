@@ -3129,7 +3129,7 @@ const HOOKS = [
 ];
 let NEWKEY = null;
 async function siriSheet() {
-  let keys = []; try { keys = (await api('hook-keys')).keys; } catch {}
+  let keys = [], can = []; try { const r = await api('hook-keys'); keys = r.keys; can = r.can || []; } catch {}
   const url = `${location.origin}/api/dw/hook`, k = NEWKEY;
   const step = (n, t) => `<li style="margin:0 0 8px">${t}</li>`;
   const recipe = h => `<details class="glass card" style="padding:10px 14px"><summary style="font-weight:600;cursor:pointer">“${esc(h.say.replace('Hey Siri, ', ''))}”<span class="dim tiny" style="display:block;font-weight:400">${esc(h.eg || 'No questions asked')}</span></summary><ol class="small" style="padding-left:20px;margin:10px 0 0">
@@ -3145,7 +3145,10 @@ async function siriSheet() {
       <li style="margin-bottom:8px">Tap <b>Edit</b> to check it has: <b>Dictate Text</b> → <b>Get Contents of URL</b> (POST, the Authorization header, JSON with <code>do</code> = <code>say</code> and <code>text</code> = Dictated Text) → <b>Get Dictionary Value</b> (<code>say</code>) → <b>Speak Text</b>.</li>
       <li>Tap the name at the top and call it <b>DayWeave</b>. Try: “Hey Siri, DayWeave” … “add bananas”.</li></ol>
     ${k ? '<button type="button" class="btn" style="margin-top:10px" data-act="siriCopy" data-arg="setup">Copy setup text</button>' : ''}</div>`;
-  return `<h2>🎙️ Siri & Shortcuts</h2><p class="dim small" style="margin:-6px 2px 12px">Do quick things hands-free — in the car, cooking, or with a cat on your lap. A shortcut acts as you and can only do these few things.</p>${one}
+  const pets = D.pet.map(p => p.name), ex = t => pets.length ? t.replace(/\bPluto\b/, pets[0]) : t;
+  const list = can.length ? `<details class="glass card" style="padding:12px 14px" open><summary style="font-weight:700;cursor:pointer">Everything you can say</summary><p class="dim tiny" style="margin:6px 0 4px">Say “Hey Siri, DayWeave”, wait for it to listen, then say any of these — your own words work too.</p>
+    <div class="list">${can.map(c => `<div class="li" style="align-items:flex-start;gap:10px"><span style="font-size:22px" aria-hidden="true">${c.icon}</span><span class="grow"><b>${esc(c.title)}</b><span class="dim tiny" style="display:block">${esc(c.what)}</span><span class="small" style="display:block;margin-top:4px">${c.say.map(x => `“${esc(ex(x))}”`).join(' · ')}</span></span></div>`).join('')}</div></details>` : '';
+  return `<h2>🎙️ Siri & Shortcuts</h2><p class="dim small" style="margin:-6px 2px 12px">Do quick things hands-free — in the car, cooking, or with a cat on your lap. A shortcut acts as you and can only do what’s listed here.</p>${list}${one}
   ${k ? `<div class="glass card" style="border-color:var(--accent)"><b>Your new key</b><p class="dim tiny" style="margin:4px 0 8px">Shown only now. Copy it into your shortcuts — if you lose it, just make a new one.</p><code id="siriKey" style="display:block;word-break:break-all;padding:10px;border-radius:10px;background:var(--surface2)">${esc(k)}</code><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn" data-act="siriCopy" data-arg="key">Copy key</button><button type="button" class="btn ghost" data-act="siriCopy" data-arg="header">Copy header</button></div></div>` : ''}
   <div class="glass card list" style="padding:2px 14px">${keys.map(x => `<div class="li" style="gap:10px"><span class="grow"><b>${esc(x.name)}</b><span class="dim tiny" style="display:block">Made ${esc(new Date(x.created).toLocaleDateString())} · ${x.used ? `last used ${esc(new Date(x.used).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}` : 'not used yet'}</span></span><button type="button" class="tag" data-act="siriOff" data-arg="${esc(x.id)}">Turn off</button></div>`).join('') || '<p class="dim small" style="margin:10px 0">No keys yet.</p>'}</div>
   ${keys.length < 5 ? `<form data-act="siriNew" class="row" style="gap:8px;margin-bottom:16px"><input id="siriN" maxlength="30" class="grow" placeholder="e.g. My iPhone" aria-label="Name for this key"><button class="btn" style="width:auto;padding:12px 16px">Make a key</button></form>` : ''}

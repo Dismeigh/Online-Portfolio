@@ -433,6 +433,7 @@ test('reminders: the timed check sends each one once, respects settings and neve
   assert.ok(!JSON.stringify(himBox).includes('Secret gift'), 'her private event never reaches him');
   const r2 = await runTick(S.env, at + 60000, true); assert.equal(r2.sent, 0, 'no duplicates');
   const pm3 = Date.parse('2027-03-01T20:05:00Z');  // 3:05 PM
+  await S.rawDb.prepare("DELETE FROM dw_inbox WHERE title LIKE '%No dinner planned%'").run();  // the real clock's own check may have run before she turned it off (3–6 PM)
   await runTick(S.env, pm3, true);
   assert.ok((await him.get('/api/dw/inbox')).json.items.some(i => /No dinner planned/.test(i.title)), 'his reminder');
   assert.ok(!(await her.get('/api/dw/inbox')).json.items.some(i => /No dinner planned/.test(i.title)), 'she turned that one off');
@@ -1421,4 +1422,12 @@ test('notification center: clear one (swipe) or all — only your own', async ()
   const hisBefore = (await him.get('/api/dw/inbox')).json.items.length;
   await her.post('/api/dw/inbox-act', { clearAll: true }); assert.equal((await her.get('/api/dw/inbox')).json.items.length, 0);
   assert.equal((await him.get('/api/dw/inbox')).json.items.length, hisBefore, 'his are untouched');
+});
+
+test('Siri & Shortcuts list: every example shown on the screen really does what it says', async () => {
+  const { CAN, understand } = await import('../lib/dayweave-hooks.js');
+  assert.ok(CAN.length >= 9);
+  for (const c of CAN) for (const x of c.say) { const r = understand(x.replace(/’/g, "'"), ['Pluto']); assert.equal(r && r.do, c.do, `“${x}” should be ${c.do}`); }
+  assert.equal(understand('okay day', []).do, 'mood', '“okay” at the start isn’t “OK Siri”');
+  assert.deepEqual((await him.get('/api/dw/hook-keys')).json.can.map(c => c.do), CAN.map(c => c.do));
 });
