@@ -267,7 +267,7 @@ function paintedScene(theme,phase,weather,rep,localWeather){
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
   return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">
-    ${effects}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
+    ${effects}${DWPlus.seasonal(theme)}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
     ${weather>0?`<dw-weather data-condition="${weather}"></dw-weather>`:''}
   </div>`;
 }

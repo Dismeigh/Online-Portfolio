@@ -1,9 +1,15 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=71;
- const release='1.1.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=72;
+ const release='1.2.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Version alerts',[
+   [version,'Plan ahead',[
+     'Compare screenshot shifts with saved hours, plans and possible missing days.',
+     'Choose an evening briefing and check notification delivery in Notification health.',
+     'Seasonal scenes and ambient lighting are available in Rotation & weather.',
+     'Keep pending edits visible offline and sync feeding times when reconnected.'
+   ]],
+   [71,'Version alerts',[
      'DayWeaver now checks for a new release after deployment, even when both phones have the app closed.'
    ]],
    [70,'More reliable reminders',[

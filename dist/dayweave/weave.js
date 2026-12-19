@@ -48,6 +48,9 @@ const LOGO = `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradien
 // ---------- helpers ----------
 async function api(path, body) {
   const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind));
+  if(queueable&&path==='save'&&body.item?.id?.startsWith?.('waiting-'))throw Error('Sync this import before editing it.');
+  if(queueable&&path==='remove'&&body.id?.startsWith?.('waiting-'))throw Error('Sync this import before removing it.');
+  if(queueable&&ME&&OUT.length){const queued={...body,op:body.op||newOp()};await enqueue(path,queued);if(navigator.onLine&&!SYNCING)setTimeout(flushOut,100);return {ok:true,queued:true}}
   if (queueable && !body.op) body = { ...body, op: newOp() };
   let r;
   try { r = await fetch('/api/dw/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
@@ -69,7 +72,7 @@ function applyLook(prefs) {
   h.dataset.theme = p.theme || 'slate';
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
-  DWLook.apply(p); Refine.style(p);
+  DWPlus.light(p); DWLook.apply(p); Refine.style(p);
   if(!prefs && ME && !DWLook.editing) DWLook.remember(p);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(h).getPropertyValue('--bg').trim() || '#0F1B2D';
 }
@@ -79,14 +82,14 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => a
 let lockY = null;
 function openSheet(html) {
   Refine.open();
-  $('#sheetBody').innerHTML = html; DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
+  $('#sheetBody').innerHTML = html; if($("#dwCompare"))DWPlus.compare(true); DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
   if (lockY === null) { lockY = scrollY; Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
-  Refine.close(); ThemeGallery.close();
+  const resetLight=!!$('#dwSeason');Refine.close(); ThemeGallery.close();
   if(DWLook.editing&&!DWLook.previewing)DWLook.cancel();
-  NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
+  NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); if(resetLight)DWPlus.light();
   if (lockY !== null) { Object.assign(document.body.style, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockY); lockY = null; }
 }
 // swipe the bar down to close
@@ -157,7 +160,7 @@ async function boot() {
   let d; try { d = await api('me'); } catch (x) {
     if (x.status === 401) return showGate('signin');
     const snap = x.offline && await loadSnap();
-    if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
+    if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); DWPlus.overlay(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
     $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeaver</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
   ME = d.me; PARTNER = d.partner; HH = d.household; applyLook();
   document.body.classList.remove('gated');
@@ -267,7 +270,7 @@ async function loadData(kinds = ALL_KINDS, around) {
   if (around || !RANGE) RANGE = wantRange(around);
   let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
   for (const k of kinds) if (r[k]) D[k] = r[k];
-  if(kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
+  DWPlus.overlay();if(kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
 }
 async function ensureRange(iso) { if (!RANGE || iso < RANGE.from || iso > RANGE.to) { await loadData(['shift', 'event', 'meal'], iso); } }
 async function pollSync() {
@@ -315,7 +318,7 @@ async function save(kind, item) {
   }
 }
 function upsert(kind, it) { const a = D[kind]; const i = a.findIndex(x => x.id === it.id); if (i >= 0) a[i] = it; else a.push(it); }
-async function remove(kind, id) { try { await api('remove', { id }); D[kind] = D[kind].filter(x => x.id !== id); return true; } catch (x) { toast(x.message); return false; } }
+async function remove(kind, id) { try { await api('remove', { id,kind,expectedVersion:D[kind].find(x=>x.id===id)?.version }); D[kind] = D[kind].filter(x => x.id !== id);saveSnap(); return true; } catch (x) { toast(x.message); return false; } }
 const people = () => [{ id: ME.id, name: ME.name, color: ME.prefs.workColor || '#5F7FA6', me: true }, ...(PARTNER ? [{ id: PARTNER.id, name: PARTNER.name, color: PARTNER.workColor }] : [])];
 const nameOf = id => id === ME.id ? ME.name : (PARTNER && id === PARTNER.id ? PARTNER.name : '');
 const colorOf = id => id === ME.id ? (ME.prefs.workColor || '#5F7FA6') : (PARTNER ? PARTNER.workColor : '#888');
@@ -512,7 +515,7 @@ ACT.bulkSave = async (el, e) => {
   e.preventDefault(); const shifts = [];
   document.querySelectorAll('[data-day]').forEach(r => { const st = r.querySelector('[data-k=st]').value; if (!st) return; shifts.push(st === 'scheduled' ? { date: r.dataset.day, status: st, start: r.querySelector('[data-k=a]').value, end: r.querySelector('[data-k=b]').value, workplace: r.querySelector('[data-k=w]').value } : { date: r.dataset.day, status: st }); });
   if (!shifts.length) return toast('Set at least one day to Work or Off');
-  try { const r = await api('bulk-shifts', { shifts, scheduleFor:scheduleMember() }); await loadData(['shift']); closeSheet(); refresh(); toast(`${r.added} day${r.added === 1 ? '' : 's'} added${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (x) { toast(x.message); }
+  try { const r = await api('bulk-shifts', { shifts, scheduleFor:scheduleMember() }); if(r.queued){DWPlus.overlay();saveSnap();closeSheet();refresh();return toast('Shifts waiting to sync')} await loadData(['shift']); closeSheet(); refresh(); toast(`${r.added} day${r.added === 1 ? '' : 's'} added${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (x) { toast(x.message); }
 };
 
 // ---------- events ----------
@@ -1019,7 +1022,7 @@ const fedWho = f => f.sitter ? `${f.sitter} (sitter)` : f.by === ME.id ? 'you' :
 const clock = ms => { const d = new Date(ms); return tfmt(d.getHours() * 60 + d.getMinutes()); };
 const hm2m = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 function mealsToday(p) { const t = (p.feedTimes || []).slice().sort(), iso = todayIso(); return t.map(time => ({ time, fed: (p.fed || []).filter(f => f.slot === `${iso}@${time}`).at(-1) || null })); }
-function slotNow(p) { const t = (p.feedTimes || []).slice().sort(); if (!t.length) return null; const now = new Date(), min = now.getHours() * 60 + now.getMinutes(); let i = -1; t.forEach((x, j) => { if (min >= hm2m(x) - 120) i = j; }); return i < 0 ? { key: `${isoAdd(todayIso(), -1)}@${t.at(-1)}`, time: t.at(-1) } : { key: `${todayIso()}@${t[i]}`, time: t[i] }; }
+function slotNow(p) { const t = (p.feedTimes || []).slice().sort(); if (!t.length) return null; const now = new Date(), min = dayParts(now).hour * 60 + now.getMinutes(); let i = -1; t.forEach((x, j) => { if (min >= hm2m(x) - 120) i = j; }); return i < 0 ? { key: `${isoAdd(todayIso(), -1)}@${t.at(-1)}`, time: t.at(-1) } : { key: `${todayIso()}@${t[i]}`, time: t[i] }; }
 function fedNow(p) { const sl = slotNow(p), fed = p.fed || []; return sl ? fed.filter(f => f.slot === sl.key).at(-1) || null : fed.filter(f => Date.now() - f.at < 4 * 3600000).at(-1) || null; }
 function fedStrip(p) {
   const meals = mealsToday(p), done = fedNow(p);
@@ -1041,7 +1044,8 @@ function petProfile(p) {
 }
 ACT.petFed = async el => {
   const p = D.pet.find(x => x.id === el.dataset.arg); if (!p) return; el.disabled = true;
-  const go = async force => { try { const r = await api('pet-fed', { id: p.id, force }); upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
+  if(fedNow(p)?.pending){el.disabled=false;return toast('Feeding already waiting to sync')}
+  const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt:Date.now(),slot:slotNow(p)?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
     if (x.status === 409 && x.data && x.data.already) { const a = x.data.already, who = a.sitter ? `${a.sitter} (sitter)` : a.by === ME.id ? 'you' : nameOf(a.by); if (confirm(`${p.name} was already fed at ${clock(a.at)} by ${who}${x.data.time ? ` (for ${tfmt(hm2m(x.data.time))})` : ''}. Feed again anyway?`)) return go(true); await loadData(['pet']).catch(() => {}); return false; }
     toast(x.message); return false; } };
   await go(false); el.disabled = false; if (SHEET_LIVE) SHEET_LIVE(); else refresh();
@@ -1817,24 +1821,15 @@ ACT.impFiles=async el=>{
 function importReview(errs = [],uid=scheduleMember()) {
   const mine = iso => shiftsOn(iso, uid);
   return `<h2>Check your days</h2>${schedulePicker(uid,'impOwner')}<p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
+  <section class="glass card small" id="dwCompare" hidden></section>
   ${errs.length ? `<p class="small" style="color:var(--warn)">${esc(errs[0])}</p>` : ''}
   <div class="glass card" style="padding:4px 12px">${IMP.map((d, i) => { const have = mine(d.date), same = have.some(s => s.status === d.status && s.start === d.start && s.end === d.end), clash = have.length && !same; return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
     <label class="row"><input type="checkbox" data-imp="${i}" ${have.length ? '' : 'checked'} ${same ? 'disabled' : ''} style="width:24px;height:24px"><b class="grow">${esc(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric', year:'numeric' }))}</b><select data-ist="${i}" data-act="impStatus" aria-label="Work or day off" style="width:auto"><option value="scheduled" ${d.status !== 'off' ? 'selected' : ''}>Work</option><option value="off" ${d.status === 'off' ? 'selected' : ''}>Day off</option></select></label>
     <div id="imt${i}" ${d.status === 'off' ? 'hidden' : ''}><div class="row" style="gap:6px;margin-top:8px"><input type="time" data-isa="${i}" value="${esc(d.start)}" aria-label="Start" style="flex:1"><span class="dim">–</span><input type="time" data-isb="${i}" value="${esc(d.end)}" aria-label="End" style="flex:1"></div><input data-isw="${i}" value="${esc(d.workplace)}" maxlength="40" placeholder="Where" aria-label="Where" style="margin-top:6px"></div>
-    ${same ? '<p class="dim tiny" style="margin:6px 0 0">Already on your calendar.</p>' : clash ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">You already have ${esc(have.map(shiftText).join(', '))} that day — check it to add this too.</p>` : ''}</div>`; }).join('')}</div>
-  <button type="button" class="btn" data-act="impSave">Add checked days</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="importShots">Start over</button>`;
+    <div id="diff${i}" class="small" style="margin-top:8px"></div></div>`; }).join('')}</div>
+  <button type="button" class="btn" data-act="impSave">Apply checked days</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="importShots">Start over</button>`;
 }
-ACT.impOwner=()=>{
-  for(const c of document.querySelectorAll('[data-imp]')){
-    const i=c.dataset.imp,d=IMP[i],st=document.querySelector('[data-ist="'+i+'"]').value;
-    const a=document.querySelector('[data-isa="'+i+'"]').value,b=document.querySelector('[data-isb="'+i+'"]').value;
-    const same=shiftsOn(d.date,scheduleMember()).some(x=>x.status===st&&(st==='off'||x.start===a&&x.end===b));
-    c.disabled=same;c.checked=!shiftsOn(d.date,scheduleMember()).length;
-    const label=c.closest('label').parentElement.querySelector('.tiny');
-    if(label)label.remove();
-    if(shiftsOn(d.date,scheduleMember()).length)c.closest('label').parentElement.insertAdjacentHTML('beforeend','<p class="dim tiny">'+(same?'Already saved.':'This day already has a shift. Check to add another.')+'</p>');
-  }
-};
+ACT.impOwner=()=>DWPlus.compare(true);
 ACT.impSave = async () => {
   const pick = [];
   document.querySelectorAll('[data-imp]').forEach(c => { if (!c.checked || c.disabled) return; const i = c.dataset.imp, st = document.querySelector(`[data-ist="${i}"]`).value, d = IMP[i];
@@ -1842,7 +1837,8 @@ ACT.impSave = async () => {
     else { const a = document.querySelector(`[data-isa="${i}"]`), b = document.querySelector(`[data-isb="${i}"]`), w = document.querySelector(`[data-isw="${i}"]`); pick.push({ date: d.date, status: 'scheduled', start: a ? a.value : d.start, end: b ? b.value : d.end, workplace: w ? w.value : '' }); } });
   if (!pick.length) return toast('Nothing checked');
   if (pick.some(p => p.status !== 'off' && (!p.start || !p.end))) return toast('Add start and end times for each work day');
-  try { const r = await api('bulk-shifts', { shifts: pick, scheduleFor:scheduleMember() }); await loadData(['shift']); closeSheet(); refresh(); toast(`Added ${r.added} day${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already there)` : ''}`); } catch (x) { toast(x.message); }
+  const btn=$('[data-act=impSave]');if(btn)btn.disabled=true;
+  try{await DWPlus.apply(pick,scheduleMember())}catch(x){toast(x.message);await loadData(['shift']).catch(()=>{});DWPlus.compare(true)}finally{if(btn)btn.disabled=false}
 };
 // re-open the review after a day's status changes (to show or hide its times)
 ACT.impStatus = el => { $('#imt' + el.dataset.ist).hidden = el.value === 'off'; };
@@ -2060,10 +2056,14 @@ async function notifySheet() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
   return `<h2>Notifications</h2>${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
+  <button type="button" class="btn ghost" data-act="dwHealth">Notification health</button>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
     ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Settings → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
       : sub ? `<p class="small" style="margin:6px 0">${registered===true?'This phone is connected.':registered===false?'This phone needs to reconnect. Tap Send a test to register it again.':'Could not verify this phone. Try Send a test.'} A test goes only to this phone, even during quiet hours.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
       : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeaver on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeaver</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeaver icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeaver is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
+  <div class="glass card"><h3>Tomorrow briefing</h3>
+  ${tog('briefOn',!!n.briefing,'Send an evening summary','Both schedules, dinner notes, plans and responsibilities. Enable the digest category below.')}
+  <input type="time" aria-label="Briefing time" id="briefAt" value="${esc(n.briefing||'19:00')}"></div>
   <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
   <div class="glass card"><label for="nDinner">Dinner reminder time</label><input type="time" id="nDinner" value="${esc(n.dinnerTime || '17:00')}"><p class="dim small">Enable “Remind me to start a planned dinner” below. Reminders can take a few minutes.</p></div>
   <div class="glass card"><h3>${ico('lock')}Quiet hours</h3><label class="row" style="gap:10px;margin-top:8px"><input type="checkbox" data-nset="quietOn" ${n.quiet.on ? 'checked' : ''} style="width:22px;height:22px"><span>Hold notifications from</span></label><div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:8px"><input type="time" id="nQf" value="${esc(n.quiet.from)}" aria-label="Quiet hours start"><span class="dim">to</span><input type="time" id="nQt" value="${esc(n.quiet.to)}" aria-label="Quiet hours end"></div><p class="dim tiny" style="margin:6px 0 0">They still land in the bell. Running-late alerts always come through.</p>
@@ -2075,7 +2075,7 @@ async function notifySheet() {
 ACT.openNotifySettings = async () => { SHEET_LIVE = null; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); openSheet(await notifySheet()); };
 ACT.notifySave = async () => {
   const v = k => { const e = document.querySelector(`[data-nset="${k}"]`); return e ? e.checked : false; };
-  const notify = { dinnerTime: $('#nDinner').value, rules: {}, cats: {}, digest: v('digestOn') ? $('#nDigest').value : '', quiet: { on: v('quietOn'), from: $('#nQf').value, to: $('#nQt').value }, preview: v('private') ? 'private' : 'full' };
+  const notify = { briefing:v('briefOn')?$('#briefAt').value:'', dinnerTime: $('#nDinner').value, rules: {}, cats: {}, digest: v('digestOn') ? $('#nDigest').value : '', quiet: { on: v('quietOn'), from: $('#nQf').value, to: $('#nQt').value }, preview: v('private') ? 'private' : 'full' };
   document.querySelectorAll('[data-nset^="rule:"]').forEach(e => { notify.rules[e.dataset.nset.slice(5)] = e.checked; });
   document.querySelectorAll('[data-nset^="cat:"]').forEach(e => { notify.cats[e.dataset.nset.slice(4)] = e.checked; });
   try { const r = await api('profile', { notify }); ME.prefs = r.prefs; INBOX = null; toast('Saved'); closeSheet(); } catch (x) { toast(x.message); }
@@ -2310,14 +2310,14 @@ ACT.askChip = el => ask(el.dataset.arg);
 // without a connection. Changes made offline wait in a queue and are sent in order when you're back online; each
 // carries an id so it's never applied twice. A change that clashes with one your partner made is never dropped or
 // forced through: you choose. Nothing in the queue is ever thrown away without you saying so.
-const QUEUEABLE = new Set(['save', 'remove', 'tick', 'task-done', 'task-undo', 'subtask', 'routine-step', 'inv-adjust', 'bulk-shifts', 'bulk-groceries', 'vote', 'fav', 'note-pin', 'idea-rate']);
-const LABELS = { save: 'Change', remove: 'Delete', tick: 'Grocery check-off', 'task-done': 'Chore done', 'task-undo': 'Chore undo', subtask: 'Checklist tick', 'routine-step': 'Routine step', 'inv-adjust': 'Pantry count', 'bulk-shifts': 'Work shifts', 'bulk-groceries': 'Groceries', vote: 'Vote', fav: 'Favorite', 'note-pin': 'Pin', 'idea-rate': 'Rating' };
+const QUEUEABLE = new Set(['pet-fed','save', 'remove', 'tick', 'task-done', 'task-undo', 'subtask', 'routine-step', 'inv-adjust', 'bulk-shifts', 'bulk-groceries', 'vote', 'fav', 'note-pin', 'idea-rate']);
+const LABELS = { 'pet-fed':'Pet feeding', save: 'Change', remove: 'Delete', tick: 'Grocery check-off', 'task-done': 'Chore done', 'task-undo': 'Chore undo', subtask: 'Checklist tick', 'routine-step': 'Routine step', 'inv-adjust': 'Pantry count', 'bulk-shifts': 'Work shifts', 'bulk-groceries': 'Groceries', vote: 'Vote', fav: 'Favorite', 'note-pin': 'Pin', 'idea-rate': 'Rating' };
 let OUT = [], ISSUES = [], OFFLINE = false, SYNCING = false;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const newOp = () => 'op-' + newId();
-async function storeOut() { if (!ME) return; try { await idbS('outbox', 'readwrite', st => st.put({ out: OUT, issues: ISSUES }, ME.id)); } catch {} drawSync(); }
-async function loadOut() { try { const v = await idbS('outbox', 'readonly', st => st.get(ME.id)); OUT = (v && v.out) || []; ISSUES = (v && v.issues) || []; } catch {} drawSync(); }
-async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; await storeOut(); }
+async function storeOut(strict=false) { if (!ME) return; try { await idbS('outbox', 'readwrite', st => st.put({ out: OUT, issues: ISSUES }, ME.id)); } catch {if(strict)throw Error("Could not store this change offline. Free device storage and try again.")} drawSync(); }
+async function loadOut() { OUT=[];ISSUES=[];try { const v = await idbS('outbox', 'readonly', st => st.get(ME.id)); OUT = (v && v.out) || []; ISSUES = (v && v.issues) || []; } catch {} drawSync(); }
+async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; try{await storeOut(true)}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
 // what this phone last saw, for opening offline
 let SNAP_T = 0;
 function saveSnap() { clearTimeout(SNAP_T); SNAP_T = setTimeout(async () => { if (!ME||ME.prefs.studio?.idle) return; try { await idbS('data', 'readwrite', st => { st.put({ at: Date.now(), D, ME, PARTNER, HH }, ME.id); st.put(ME.id, 'last'); }); } catch {} }, 1500); }
@@ -2331,16 +2331,17 @@ function drawSync() {
   el.classList.toggle('bad', !!bad);
 }
 async function flushOut() {
-  if (SYNCING || !OUT.length || !ME) return; SYNCING = true; drawSync(); let changed = new Set(), stop = false;
-  while (OUT.length && !stop) {
+  if (SYNCING || !OUT.length || !ME) return; const account=ME; SYNCING = true; drawSync(); let changed = new Set(), stop = false;
+  while (OUT.length && !stop && account===ME) {
     const x = OUT[0];
     try {
       const r = await fetch('/api/dw/' + x.path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x.body) });
       const j = await r.json().catch(() => ({}));
+      if(account!==ME||OUT[0]!==x){SYNCING=false;drawSync();return}
       if (r.status === 401) { stop = true; break; }
-      if (r.ok) { OUT.shift(); changed.add(x.body.kind || x.path); }
-      else if (r.status >= 500) { stop = true; }
-      else { OUT.shift(); ISSUES.push({ ...x, error: j.error || 'That change couldn’t be saved.', conflict: !!j.conflict, current: j.current || null }); }
+      if ((r.ok&&j&&!j.error&&Object.keys(j).length) || (x.path==="pet-fed"&&r.status===409&&j.already)) { OUT.shift(); changed.add(x.body.kind || x.path); }
+      else if (r.ok||r.status >= 500||r.status===429) { stop = true; }
+      else { OUT.shift();changed.add(x.path); ISSUES.push({ ...x, error: j.error || 'That change couldn’t be saved.', conflict: !!j.conflict, current: j.current || null }); }
     } catch { stop = true; OFFLINE = true; }
     await storeOut();
   }
@@ -3676,7 +3677,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-Together.install();Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
+DWPlus.install();Together.install();Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

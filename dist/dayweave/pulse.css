@@ -1,0 +1,27 @@
+
+/* Ambient light stays behind text. Keep the theme's foreground colors. */
+html.dw-lit:not(.rf-contrast) .glass{background-color:color-mix(in srgb,var(--sunlight) 7%,color-mix(in srgb,var(--surface) 84%,transparent));border-color:color-mix(in srgb,var(--sunlight) 17%,var(--line));box-shadow:inset 0 1px 0 color-mix(in srgb,var(--sunlight) 12%,transparent),0 9px 29px #08132612}
+html.dw-lit:not(.rf-contrast) .dw-art:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,color-mix(in srgb,var(--sunlight) 19%,transparent),transparent 72%);mix-blend-mode:screen}
+html.dw-lit:not(.rf-contrast) .btn:not(.ghost,.bad){box-shadow:0 5px 19px color-mix(in srgb,var(--sunlight) 20%,transparent)}
+.season-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.season-layer i{display:none;position:absolute;width:var(--dot);height:var(--dot);border-radius:50%}
+[data-season=winter] .season-layer{background:linear-gradient(0deg,#e5f6ff50,transparent 22%,#95c6ff17)}
+[data-season=winter] .season-layer i{display:block;background:#f6fdff;animation:dw-fall linear infinite}
+[data-season=winter] :is(.art-tokyo,.art-rooftop) .season-layer i{animation:dw-shine ease-in-out infinite;background:#fff2be;box-shadow:0 0 5px 2px #ffca6a}
+[data-season=winter] :is(.art-tokyo,.art-rooftop) .season-layer i:nth-child(3n){background:#ff9696;box-shadow:0 0 6px 2px #ff665f}
+[data-season=summer] .season-layer{background:linear-gradient(145deg,#ffbf641a,transparent)}
+[data-season=summer] .season-layer i{display:block;background:#fffbb3;box-shadow:0 0 7px 2px #dbff7899;animation:dw-glow ease-in-out infinite}
+[data-season=spring] .season-layer{background:linear-gradient(155deg,#ffc2d92b,transparent)}
+[data-season=autumn] .season-layer{background:linear-gradient(125deg,#d758173d,transparent 70%,#ffaf4533);mix-blend-mode:screen}
+:is([data-season=spring],[data-season=autumn]) .season-layer i{display:block;width:calc(1.65 * var(--dot));border-radius:90% 10% 80% 15%;background:#ffd4e5;animation:dw-fall linear infinite}
+[data-season=autumn] .season-layer i{background:#ff9e42}
+[data-season=autumn] .season-layer i:nth-child(odd){background:#e45523}
+.season-layer i{opacity:.74}
+@keyframes dw-fall{0%{translate:-15px -100%;top:-5%;rotate:5deg}42%{translate:15px;rotate:145deg}100%{top:105%;translate:4px;rotate:385deg}}
+@keyframes dw-shine{0%,100%{opacity:.46}48%{opacity:.98}}
+@keyframes dw-glow{0%,100%{opacity:0;translate:0 7px}38%{opacity:.88;translate:9px -5px}66%{opacity:.34;translate:-6px -12px}}
+html:is(.calm,.dw-no-drift,.dw-still,.dw-economy,.rf-low,.rf-battery,.dw-no-specks) .season-layer i{animation:none;display:none}
+html.dw-lit:not(.calm,.rf-contrast) .glass.card{transition:background-color 3s,border-color 3s,box-shadow 3s}
+@media(prefers-reduced-motion:reduce){.season-layer i{display:none!important;animation:none!important}html.dw-lit .glass.card{transition:none!important}}
+@media(forced-colors:active){.season-layer{display:none}}
+

@@ -27,14 +27,17 @@ const Together=(()=>{
    const selected=r.ids.length?r.ids:f;
    open(`<h2>Rotation & weather</h2>
      ${note('Your theme changes on this account only. Choose Off to return to your manually selected theme.')}
-     <form data-act="twSave"><label class="field">Change theme<select id="twMode">
+     <form data-act="twSave">
+     <label class="field">Season<select id="dwSeason">${['auto','winter','spring','summer','autumn','off'].map(s=>`<option value="${s}" ${(ME.prefs.season||'auto')===s?'selected':''}>${s==='auto'?'Automatic · Northern Hemisphere':s[0].toUpperCase()+s.slice(1)}</option>`).join('')}</select></label>
+     <label class="row rf-check"><input type="checkbox" id="dwLight" ${ME.prefs.lighting===false?'':'checked'}>Adjust lighting through the day</label>
+     <label class="field">Change theme<select id="twMode">
      ${[['off','Off'],['daily','Each midnight'],['weekly','Every Monday'],['period','By time of day']].map(([v,l])=>`<option value="${v}" ${r.mode===v?'selected':''}>${l}</option>`).join('')}</select></label>
      ${note('Choose in order. Time of day uses morning from 6 AM, afternoon from noon, evening from 5 PM and night from 9 PM. Short lists repeat.')}
      <div id="twOrder" class="small" aria-live="polite"></div>
      ${strip(chip('twFav','Use favorites'),chip('twClear','Clear choices'),chip('twJump','Weather preview'))}
      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
      ${order.map(k=>`<label class="glass" style="padding:8px;border-radius:14px"><img alt="" loading="lazy" class="dw-sample" src="/dayweave/scenes/${k}.webp"><span class="row small"><input type="checkbox" style="width:20px;height:20px;flex:none" data-act="twPick" value="${k}" ${selected.includes(k)?'checked':''}>${esc(DWLook.art(k)[0])}</span></label>`).join('')}</div>
-     <button class="btn" style="margin-top:14px">Save rotation</button></form>
+     <button class="btn" style="margin-top:14px">Save appearance</button></form>
      ${card('<b>Weather preview</b>'+note('Tap the preview to disturb the rain or snow. Home and cinema follow the local forecast when a home area is set. Motion and battery settings apply.')+strip(...['Cloud','Rain','Snow','Fog','Storm'].map((s,i)=>chip('twWeather',s,String(i+1))))+'<div id="twSky" style="isolation:isolate;position:relative;overflow:hidden;height:165px;border-radius:14px"></div>'+strip(chip('sheet','Home area','household')))}`);
    picks=selected.filter(k=>order.includes(k));drawOrder();preview(2);
  }
@@ -137,9 +140,9 @@ const Together=(()=>{
        const mode=$('#twMode').value;
        if(mode!=='off'&&picks.length<2)return toast('Choose at least two themes');
        if(mode==='period'&&picks.length>4)return toast('Select up to four themes for time of day');
-       const owner=ME,r=await api('profile',{rotation:{mode,ids:picks}});
+       const owner=ME,r=await api('profile',{season:$('#dwSeason').value,lighting:$('#dwLight').checked,rotation:{mode,ids:picks}});
        if(owner!==ME)return;
-       ME.prefs=r.prefs;closeSheet();applyLook();saveSnap();refresh();toast('Theme rotation saved');
+       ME.prefs=r.prefs;closeSheet();applyLook();saveSnap();refresh();toast('Appearance saved');
      }),
      dwRollback:attempt(rollback),twPreview:attempt(previewRestore),
      twUndo:attempt(async el=>{

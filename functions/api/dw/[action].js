@@ -4,7 +4,7 @@
 import { json, membersOnly, dwTables, join, signIn, signOut, resetPassword, checkInvite, passkeyLoginOptions, passkeyLogin,
   me as meView, saveProfile, saveHousehold, changePassword, sessions, endSession, passkeyOptions, passkeyAdd, passkeyList, passkeyRemove } from '../../../lib/dayweave.js';
 import { readData, sync, saveItem, removeItem, bulkShifts, bulkGroceries, vote, favorite, checkItem, taskDone, taskUndo, subtaskTick, routineStep, invAdjust, notePin, noteReveal, uploadPhoto, photoFile, ideaRate, bulkIdeas, hhToday, activity, undo, deletedList, restoreItem, search, opSeen, opDone, exportData, ideaSwipe, draftReset, uploadAudio, audioFile } from '../../../lib/dayweave-data.js';
-import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, installedRelease, announceRelease, unreadCount, pulse } from '../../../lib/dayweave-notify.js';
+import { inbox, inboxAct, pushDevice, autoHistory, icsToken, icsStatus, icsFeed, runTick, health, backgroundCheck, installedRelease, announceRelease, unreadCount, pulse } from '../../../lib/dayweave-notify.js';
 import { readSchedule } from '../../../lib/dayweave-schedule.js';
 import { readRecipe } from '../../../lib/dayweave-recipe.js';
 import { weatherView } from '../../../lib/dayweave-weather.js';
@@ -26,8 +26,8 @@ const GUEST = { 'sitter-view': (env, b) => sitterView(env, b), 'sitter-done': (e
 const body = async (request, max = 60000) => { const t = await request.text().catch(() => ''); if (t.length > max) return null; try { const b = JSON.parse(t || '{}'); return b && typeof b === 'object' && !Array.isArray(b) ? b : null; } catch { return null; } };
 
 import {decisions,visit,restoreWeek} from '../../../lib/dayweave-shared.js';
-const GETS = { decisions:ctx=>decisions(ctx), visit:ctx=>visit(ctx), 'restore-week':ctx=>restoreWeek(ctx), clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
-const POSTS = { decisions, visit, 'restore-week':restoreWeek,
+const GETS = { health:c=>health(c), decisions:ctx=>decisions(ctx), visit:ctx=>visit(ctx), 'restore-week':ctx=>restoreWeek(ctx), clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
+const POSTS = { health, decisions, visit, 'restore-week':restoreWeek,
   // Only publish a category when editing indicators are enabled.
   editing: async ({env,me},b) => {
     const db=env.ARCADE,now=Date.now(),key='editing:'+me.id;
@@ -74,6 +74,7 @@ export async function onRequestGet(ctx) {
       // Scheduled fallback must still run if an app sync claimed the minute.
       const [tick,release]=await Promise.allSettled([runTick(env),announceRelease(env)]);
       if(tick.status==='rejected'||release.status==='rejected')return json({ok:false},503);
+      await backgroundCheck(env);
       return json({ok:true,ran:!!tick.value.ran});
     }catch{return json({ok:false},503)}
   }
