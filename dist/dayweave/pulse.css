@@ -25,3 +25,5 @@ html.dw-lit:not(.calm,.rf-contrast) .glass.card{transition:background-color 3s,b
 @media(prefers-reduced-motion:reduce){.season-layer i{display:none!important;animation:none!important}html.dw-lit .glass.card{transition:none!important}}
 @media(forced-colors:active){.season-layer{display:none}}
 
+/* Supply the same base color when the gradient layer is unavailable. */
+.gated .gate .btn:not(.ghost):not(.bad):not(:disabled){background-color:var(--dw-primary,var(--accent))}
