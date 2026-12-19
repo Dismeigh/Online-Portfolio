@@ -125,7 +125,7 @@ function showGate(which) {
     <div class="field"><label for="sp">Password</label><input id="sp" type="password" autocomplete="current-password" required></div>
     <p class="msg" id="gmsg" role="alert"></p><button class="btn">Sign in</button>
     ${window.PublicKeyCredential ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="passkeySignin">Sign in with a passkey</button>` : ''}</form>
-    <p class="dim tiny" style="text-align:center;margin-top:16px">Private and invite-only. Forgot your password? Ask for a reset link.</p>`;
+    <p class="dim tiny" style="text-align:center;margin-top:16px">Private and invite-only. Forgot your password? Ask for a reset link.</p><p class="release-login dim tiny">${Refine.label} · ${Refine.channel}</p>`;
   $('#root').innerHTML = `<div class="gate fade">${html}</div>`;
 }
 const gmsg = (t, ok) => { const m = $('#gmsg'); if (m) { m.textContent = t; m.classList.toggle('ok', !!ok); } };
@@ -234,7 +234,7 @@ function drawDock() {
     : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${ico(i, '')}<span>${n}</span></button>`).join('');
 }
 ACT.go = el => { Refine.nav(el.dataset.arg); show(el.dataset.arg); scrollTo(0, 0); };
-function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); }  // cards are level-2 headings on a page (level 3 inside sheets)
+function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings, about: Refine.about }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
@@ -3589,7 +3589,9 @@ function viewUs() {
 function viewSettings(){
   return topBar('Settings')+Refine.settings()+`
   <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeaver”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeaver in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeaver'], ['security', 'shield', 'Security', 'Password, passkeys, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeaver like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
-  <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
+  <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>
+  <footer class="release-footer"><button type="button" data-act="dwAbout"><strong>About DayWeaver</strong>
+  <span class="dim small">${Refine.label} · ${Refine.channel}</span></button></footer>`;
 }
 
 // ---------- settings sheets ----------

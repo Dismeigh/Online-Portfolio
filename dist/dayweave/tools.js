@@ -158,7 +158,7 @@ window.DWTools=(()=>{
    }catch{toast('Check the file and passphrase')}
  };
  function dwUpdates(){
-   openSheet(`<h2>Updates</h2>${card('<b>DayWeaver · build '+version+'</b>'+note('Improved mobile schedule screenshots and schedule admin controls. New lighting, water and movement in scenic themes.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
+   openSheet(`<h2>Update Center</h2>${card('<b>DayWeaver '+Refine.label+'</b><div class="release-channel">'+Refine.channel+' release</div>'+note('Improved mobile schedule screenshots and schedule admin controls. New lighting, water and movement in scenic themes.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('dwAbout','Release history'),chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
    <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>
    <form data-act="rfReport">${card('<b>Report a problem</b>'+note('Save a report to share manually. It includes the build and connection state. Leave out private details.')+'<textarea id="rf-report" required placeholder="What happened?" aria-label="What happened?"></textarea>'+submit('Save report'))}</form>`);
    ACT.rfCheck();
@@ -187,6 +187,6 @@ window.DWTools=(()=>{
    }catch{toast('Cache unavailable')}
  };
  form('rfLab',async()=>{await profile({studio:{...opts(),lab:on('lab')}});closeSheet()});
- form('rfReport',async()=>download('DayWeaver-report.txt','DayWeaver build '+version+' · '+(navigator.onLine?'online':'offline')+'\n'+val('report'),'text/plain'));
+ form('rfReport',async()=>download('DayWeaver-report.txt','DayWeaver '+Refine.label+' · '+Refine.channel+' · '+(navigator.onLine?'online':'offline')+'\n'+val('report'),'text/plain'));
  return {dwStudio,dwReview,dwPrivacy,dwBackup,dwPrevious,dwUpdates,dwSounds};
 })();

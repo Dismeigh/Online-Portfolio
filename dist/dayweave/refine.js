@@ -1,6 +1,27 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
  const root=document.documentElement, key='dw-device-locked', version=68;
+ const release='1.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const historyRows=[
+   [version,'Shared scheduling',[
+     'A schedule admin can add and edit shifts for either person. Each shift keeps its original owner and color.',
+     'Screenshot imports recognize mobile schedule cards and ignore notes without shift times.',
+     'The lighthouse, boat and other animated details follow the scenery as you rotate your phone.'
+   ]],
+   [66,'On-device screenshot reading',['Review the dates and correct scanned text before adding shifts. Screenshots stay on your device.']],
+   [65,'Planning and privacy',['Review schedule conflicts, restore a previous dashboard layout and set an optional inactivity lock.']]
+ ];
+ function about(){
+   return topBar('About')+strip(chip('dwBack','‹ Back'),chip('dwUpdates','Update Center'))+
+     `<section class="glass card release-card"><span class="release-channel">${releaseChannel} release</span>
+       <h1>DayWeaver</h1><strong>${label}</strong>
+       <p class="small dim">A shared planner for two. Coordinate work shifts, meals, sleep and time together in one place.</p>
+       <button type="button" class="chip" data-act="copyRelease">Copy version</button></section>
+       <h2 class="release-heading">Release history</h2>
+       <div class="glass card release-list">${historyRows.map(([build,title,notes],i)=>
+         `<details ${i===0?'open':''}><summary><span class="small">${i?'Build '+build:label}</span><strong>${title}</strong></summary>
+         <ul class="small">${notes.map(note=>'<li>'+esc(note)+'</li>').join('')}</ul></details>`).join('')}</div>`;
+ }
  let purged,closing=false,locking=false,last=Date.now(), area='', timer, launch, pop=false, openRecord, checked=0, channel, observer, audio, recent=[],uid, sounded=Date.now();
  const studio=()=>ME?.prefs?.studio||{};
  const chip=(a,t,v='')=>`<button type="button" class="chip" data-act="${a}" data-arg="${esc(v)}">${esc(t)}</button>`;
@@ -10,7 +31,7 @@ const Refine=(()=>{
  const us=()=>strip(chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
  const calendar=()=>strip(chip('dwReview','Schedule review'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
  const directory=q=>{
-   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
+   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
    const matches=Object.keys(choices).filter(k=>choices[k][1].toLowerCase().includes(q.trim().toLowerCase()));
    const links=ks=>strip(...ks.map(k=>chip(k,choices[k][1])));
    return (!q&&recent.length?'<b class="small">Recently used</b>'+links(recent.filter(k=>choices[k])):'')+(matches.length?'<b class="small">Features</b>'+links(matches):'');
@@ -166,7 +187,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=4';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=5';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;
@@ -178,6 +199,11 @@ const Refine=(()=>{
        try{await tools();if(ME)window.DWTools[a](el?.dataset?.arg)}catch(e){toast(e.message)}
      };
    }
+   ACT.dwAbout=()=>call('go','about');
+   ACT.copyRelease=async()=>{
+     try{await navigator.clipboard.writeText('DayWeaver '+label+' · '+channel);toast('Version copied')}
+     catch{toast('DayWeaver '+label)}
+   };
    ACT.dwSettings=()=>call('go','settings');
    ACT.dwDevices=()=>call('sheet','security');
    ACT.dwTimeline=()=>{CALV='timeline';call('go','calendar')};
@@ -227,6 +253,6 @@ const Refine=(()=>{
    }
    requestAnimationFrame(sample);
  }
- return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,check,purge,
+ return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,release,channel:releaseChannel,label,about,check,purge,
    tonesLink:()=>strip(chip('dwSounds','In-app sounds')),backupLink:()=>strip(chip('dwBackup','Encrypted backup'))};
 })();
