@@ -159,7 +159,7 @@ const Living=(()=>{
     stop();
     try{
       const ctx=audio=new (window.AudioContext||window.webkitAudioContext)();
-      const [cut,period,depth]=({coast:[650,8,.47],sakura:[1200,6,.21],aurora:[380,13,.31],cabin:[850,4,.12],tokyo:[2600,11,.08],starfall:[480,17,.29]})[currentTheme]||[700,9,.28];
+      const [cut,period,depth]=({shrine:[2450,12,.12],reef:[290,9,.28],autumn:[780,6,.3],hawaii:[1050,7,.5],rooftop:[520,13,.2],meadow:[920,8,.34],library:[410,11,.18],train:[600,1.4,.15],coast:[650,8,.47],sakura:[1200,6,.21],aurora:[380,13,.31],cabin:[850,4,.12],tokyo:[2600,11,.08],starfall:[480,17,.29]})[currentTheme]||[700,9,.28];
       const src=ctx.createBufferSource(), buffer=ctx.createBuffer(1,ctx.sampleRate*8,ctx.sampleRate);
       const data=buffer.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*.6;

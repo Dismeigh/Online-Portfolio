@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v62';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/living.css?v=1', '/dayweave/living.js?v=1', '/dayweave/appearance.js?v=2', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=5', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=1', '/dayweave/weave.js?v=56', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v63';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/living.css?v=1', '/dayweave/living.js?v=2', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=6', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=1', '/dayweave/gallery.css?v=1', '/dayweave/gallery.js?v=1', '/dayweave/weave.js?v=57', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -18,6 +18,18 @@ self.addEventListener('fetch', e => {
   if (/^\/dayweave\/(guest|sitter)\//.test(url.pathname)) return;  // the friends' guest page is never cached or used as the app
   if (req.mode === 'navigate' && url.pathname.startsWith('/dayweave/')) {
     e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put('/dayweave/', c)); } return r; }).catch(async () => (await caches.match('/dayweave/')) || Response.error()));
+    return;
+  }
+  if (url.pathname.startsWith('/dayweave/scenes/')) {
+    e.respondWith((async()=>{
+      const hit=await caches.match(req);
+      if(hit)return hit;
+      const r=await fetch(req);
+      if(r.ok&&r.headers.get('content-type')?.startsWith('image/')){
+        try{await (await caches.open(CACHE)).put(req,r.clone())}catch{}
+      }
+      return r;
+    })());
     return;
   }
   if (url.pathname.startsWith('/dayweave/') && /\.(css|js|png|svg|webp|webmanifest)$/.test(url.pathname)) {

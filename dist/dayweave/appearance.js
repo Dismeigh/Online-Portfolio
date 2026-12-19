@@ -1,6 +1,7 @@
 // DayWeaver atmosphere. Only visual preferences are cached for the first paint.
 const DWLook = (() => {
   const themes = {
+    ...{"shrine": ["Rainy Japanese Shrine", "#ff9980", "#fffdce", "#963222", "#963222", "\u2727"], "reef": ["Underwater Sanctuary", "#65f4e2", "#8edcff", "#005e70", "#005e70", "\u2727"], "autumn": ["Autumn Forest", "#ffad5d", "#ffe597", "#903910", "#903910", "\u2727"], "hawaii": ["Hawaiian Paradise", "#ffae98", "#83ebe1", "#994334", "#994334", "\u2727"], "rooftop": ["Cyberpunk Rooftop", "#cf95ff", "#74f7ff", "#5d2899", "#5d2899", "\u2727"], "meadow": ["Cozy Countryside", "#d3eb96", "#ffe299", "#365b10", "#365b10", "\u2727"], "library": ["Enchanted Library", "#f4ce85", "#85f7e4", "#754020", "#754020", "\u2727"], "train": ["Midnight Train Ride", "#aacaff", "#ffc57e", "#204b91", "#204b91", "\u2727"]},
     coast:['Midnight Coast','#7adbec','#c6e2ff','#12648a','#17416b','≋'],
     sakura:['Sakura','#ffb9d3','#ffdfa3','#9a365b','#c05a74','✿'],
     aurora:['Northern Lights','#7eebc0','#82dafa','#056c59','#006074','✧'],
@@ -85,6 +86,7 @@ const DWLook = (() => {
     const slider=(key,name,max)=>`<label class="dw-slider">${name}<output>${o[key]}%</output><input type="range" data-option="${key}" min="0" max="${max}" value="${o[key]}"></label>`;
     return `<div id="dwAppearance"><h2>Appearance</h2>
       <p class="dim small">These settings apply only to your account. Work and sleep colors stay the same.</p>
+      <button class="gallery-open" data-act="themeGallery"><span>${ico('images')} Theme gallery</span><small>Collections, favorites & offline packs  ›</small></button>
       ${themePicker(draft.theme,draft.mode,'apTheme','apMode')}
       <div class="dw-settings glass">
         ${Living.soundControls()}
@@ -203,6 +205,6 @@ const DWLook = (() => {
     }
     document.body.append(box);setTimeout(()=>box.remove(),1150);
   }
-  return {install,apply,remember,loading,appear,finish,saved,cancel,
+  return {themes,art,install,apply,remember,loading,appear,finish,saved,cancel,
     get editing(){return !!draft;},get previewing(){return !!preview;},get draft(){return draft;}};
 })();

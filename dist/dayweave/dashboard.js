@@ -212,7 +212,7 @@ function dashboardSky(){
   const caption=wx?.temp!=null ? Math.round(wx.temp)+'°F · '+condition : HH?.name || 'Your days, connected.';
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const theme=DWLook.draft?.theme || ME.prefs.theme;
-  const tint={coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
+  const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=[['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']][k]
   return `<section class="scene dw-sky" data-key="${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
 ${tint ? paintedScene(theme,k,weather,rep,c!=null) : `<svg aria-hidden="true" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice">
@@ -257,14 +257,15 @@ function calendarKey(){
 
 // Scenic art stays still. Independent layers provide depth, weather and light.
 function paintedScene(theme,phase,weather,rep,localWeather){
-  const wide=['aurora','starfall'].includes(theme)?3.07:4.125;
+  const wide=ThemeGallery.modern(theme)?2.03:['aurora','starfall'].includes(theme)?3.07:4.125;
   const flakes=(type,count)=>rep(count,i=>{
     const snow=type==='snow', rain=type==='rain';
     const duration=(rain?0.75:snow?6:8)+(i%7)*(rain?.075:1.15);
     return `<i class="particle ${type}" style="left:${(i*67+9)%110}%;--size:${rain?1:snow?1.4+i%4*.55:4+i%5}px;--drift:${(i%2?1:-1)*(12+i%7*5)}px;animation-duration:${duration}s;animation-delay:-${duration*((i*47+25)%101)/100}s"></i>`;
   });
   const lights=(count,top,spread,water=false)=>rep(count,i=>`<i class="${water?'reflection':'firefly'}" style="left:${(i*79+24)%100}%;top:${top+((i*37)%101)*spread/100}%;animation-delay:-${(i*0.619)%4}s;animation-duration:${1.7+i%5*.6}s"></i>`);
-  let effects='';
+  let effects=ThemeGallery.layers(theme,flakes,lights);
+  if(theme==='shrine'&&!localWeather)effects+=flakes('rain',38);
   if(theme==='coast')effects='<i class="beam"></i><i class="beacon"></i>'+lights(27,66,30,true);
   if(theme==='sakura')effects=flakes('petal',22)+lights(15,76,18,true);
   if(theme==='aurora')effects='<i class="ribbons"></i>'+lights(19,1,32);
@@ -272,7 +273,7 @@ function paintedScene(theme,phase,weather,rep,localWeather){
   if(theme==='tokyo')effects=lights(26,66,18)+lights(23,85,14,true);
   if(theme==='starfall')effects=lights(40,1,45)+'<i class="meteor"></i><i class="meteor second"></i>';
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
-  return `<div aria-hidden="true" class="dw-art phase-${phase}" style="aspect-ratio:${wide}">
+  return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">
     ${effects}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
     ${weather===5?'<i class="stormlight"></i>':''}

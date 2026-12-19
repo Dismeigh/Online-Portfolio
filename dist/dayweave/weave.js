@@ -83,6 +83,7 @@ function openSheet(html) {
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
+  ThemeGallery.close();
   if(DWLook.editing&&!DWLook.previewing)DWLook.cancel();
   NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
   if (lockY !== null) { Object.assign(document.body.style, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockY); lockY = null; }
@@ -196,8 +197,8 @@ function onboarding(step) {
   $('#root').innerHTML = `<div class="gate fade">${dots}<div class="glass card">${body}</div></div>`;
 }
 function themePicker(theme, mode, actT, actM) {
-  const T = [...[["coast", "Midnight Coast", ["#081b33", "#234b68", "#7adbec", "#edf8fc"]], ["sakura", "Sakura", ["#29192e", "#674058", "#f9b6cf", "#fff3f7"]], ["aurora", "Northern Lights", ["#081c24", "#205054", "#7eebc0", "#ecfaf6"]], ["cabin", "Cozy Cabin", ["#241911", "#604537", "#f7c181", "#fff6e8"]], ["tokyo", "Tokyo Nights", ["#100f2b", "#42346b", "#fb97d3", "#f7f1ff"]], ["starfall", "Starfall", ["#16102e", "#49356c", "#c6afff", "#f6f3ff"]]], ['slate', 'Modern Slate', ['#0F1B2D', '#5F7FA6', '#C9D6E8', '#B8A5D9']], ['woven', 'Woven Home', ['#2F3F46', '#4F8E8B', '#A8BBA3', '#C98B91']], ['evening', 'Soft Evening', ['#3A1438', '#7A5167', '#C8A197', '#F3D6D5']]];
-  return `<div class="themes" role="radiogroup" aria-label="Theme">${T.map(([id, n, c]) => `<button type="button" class="theme glass ${id === theme ? 'on' : ''}" role="radio" aria-checked="${id === theme}" data-act="${actT}" data-arg="${id}">${['tokyo','sakura','cabin','aurora','coast','starfall'].includes(id)?`<img class="dw-sample" alt="" src="/dayweave/scenes/${id}.webp">`:''}<div class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</div><div class="small" style="font-weight:700">${n}</div></button>`).join('')}</div>
+  const T = [...[["shrine", "Rainy Japanese Shrine", ["#161a2a", "#41485a", "#ff9980", "#fff3eb"]], ["reef", "Underwater Sanctuary", ["#031e30", "#115269", "#65f4e2", "#ebfbff"]], ["autumn", "Autumn Forest", ["#261513", "#67402b", "#ffad5d", "#fff5df"]], ["hawaii", "Hawaiian Paradise", ["#162335", "#3a525c", "#ffae98", "#fff6eb"]], ["rooftop", "Cyberpunk Rooftop", ["#100e25", "#392e63", "#cf95ff", "#f7f1ff"]], ["meadow", "Cozy Countryside", ["#142521", "#425a44", "#d3eb96", "#f9ffeb"]], ["library", "Enchanted Library", ["#231727", "#5a3d48", "#f4ce85", "#fff6df"]], ["train", "Midnight Train Ride", ["#0c132a", "#324363", "#aacaff", "#f2f6ff"]]],...[["coast", "Midnight Coast", ["#081b33", "#234b68", "#7adbec", "#edf8fc"]], ["sakura", "Sakura", ["#29192e", "#674058", "#f9b6cf", "#fff3f7"]], ["aurora", "Northern Lights", ["#081c24", "#205054", "#7eebc0", "#ecfaf6"]], ["cabin", "Cozy Cabin", ["#241911", "#604537", "#f7c181", "#fff6e8"]], ["tokyo", "Tokyo Nights", ["#100f2b", "#42346b", "#fb97d3", "#f7f1ff"]], ["starfall", "Starfall", ["#16102e", "#49356c", "#c6afff", "#f6f3ff"]]], ['slate', 'Modern Slate', ['#0F1B2D', '#5F7FA6', '#C9D6E8', '#B8A5D9']], ['woven', 'Woven Home', ['#2F3F46', '#4F8E8B', '#A8BBA3', '#C98B91']], ['evening', 'Soft Evening', ['#3A1438', '#7A5167', '#C8A197', '#F3D6D5']]];
+  return `<div class="themes" role="radiogroup" aria-label="Theme">${T.map(([id, n, c]) => `<button type="button" class="theme glass ${id === theme ? 'on' : ''}" role="radio" aria-checked="${id === theme}" data-act="${actT}" data-arg="${id}">${DWLook.art(id)?`<img class="dw-sample" loading="lazy" alt="" src="/dayweave/scenes/${id}.webp">`:''}<div class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</div><div class="small" style="font-weight:700">${n}</div></button>`).join('')}</div>
   <div class="seg" role="radiogroup" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([id, n]) => `<button type="button" class="${id === mode ? 'on' : ''}" role="radio" aria-checked="${id === mode}" data-act="${actM}" data-arg="${id}">${n}</button>`).join('')}</div>`;
 }
 function tzSelect(cur) {
@@ -3593,7 +3594,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-Daily.install();Living.install();DWLook.install();
+ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();
