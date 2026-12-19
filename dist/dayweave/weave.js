@@ -1,5 +1,5 @@
 // DayWeaver — app shell (Phase 1): sign in, join by invite, onboarding, navigation, profile, appearance, household,
-// security (password, Face ID passkeys, signed-in devices). No inline event handlers: every control carries
+// security (password, passkeys, signed-in devices). No inline event handlers: every control carries
 // data-act="name" and is handled by the delegated listeners at the bottom (the page's CSP forbids inline handlers).
 'use strict';
 const $ = s => document.querySelector(s);
@@ -56,7 +56,7 @@ async function api(path, body) {
   let j = {}; try { j = await r.json(); } catch {}
   if (r.status === 401 && j.signedOut && ME) { ME = null; showGate('signin'); throw new Error('You were signed out.'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status, data: j });
-  return j;
+  Refine.sent(path,body,j); return j;
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
 const TZ = () => (HH && HH.timezone) || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -69,7 +69,7 @@ function applyLook(prefs) {
   h.dataset.theme = p.theme || 'slate';
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
-  DWLook.apply(p);
+  DWLook.apply(p); Refine.style(p);
   if(!prefs && ME && !DWLook.editing) DWLook.remember(p);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(h).getPropertyValue('--bg').trim() || '#0F1B2D';
 }
@@ -78,12 +78,13 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => a
 // ---------- sheets ----------
 let lockY = null;
 function openSheet(html) {
+  Refine.open();
   $('#sheetBody').innerHTML = html; DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
   if (lockY === null) { lockY = scrollY; Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
-  ThemeGallery.close();
+  Refine.close(); ThemeGallery.close();
   if(DWLook.editing&&!DWLook.previewing)DWLook.cancel();
   NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
   if (lockY !== null) { Object.assign(document.body.style, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockY); lockY = null; }
@@ -123,7 +124,7 @@ function showGate(which) {
     <div class="field"><label for="se">Email</label><input id="se" type="email" autocomplete="username webauthn" required></div>
     <div class="field"><label for="sp">Password</label><input id="sp" type="password" autocomplete="current-password" required></div>
     <p class="msg" id="gmsg" role="alert"></p><button class="btn">Sign in</button>
-    ${window.PublicKeyCredential ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="passkeySignin">Sign in with Face ID</button>` : ''}</form>
+    ${window.PublicKeyCredential ? `<button type="button" class="btn ghost" style="margin-top:10px" data-act="passkeySignin">Sign in with a passkey</button>` : ''}</form>
     <p class="dim tiny" style="text-align:center;margin-top:16px">Private and invite-only. Forgot your password? Ask for a reset link.</p>`;
   $('#root').innerHTML = `<div class="gate fade">${html}</div>`;
 }
@@ -141,11 +142,12 @@ ACT.passkeySignin = async () => {
     const c = await navigator.credentials.get({ publicKey: { challenge: unb64u(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: 'required' } });
     await api('passkey-signin', { id: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), authenticatorData: b64u(c.response.authenticatorData), signature: b64u(c.response.signature) });
     await boot();
-  } catch (x) { gmsg(x && x.name === 'NotAllowedError' ? 'Face ID was cancelled.' : (x.message || 'That didn’t work.')); }
+  } catch (x) { gmsg(x && x.name === 'NotAllowedError' ? 'Passkey was cancelled.' : (x.message || 'That didn’t work.')); }
 };
 
 // ---------- boot ----------
 async function boot() {
+  if(Refine.locked())return showGate("signin");
   readLink();
   if (LINK) {
     try { await api('check', { token: LINK.token, kind: LINK.kind === 'reset' ? 'reset' : 'join' }); showGate(LINK.kind === 'reset' ? 'reset' : 'join'); }
@@ -190,10 +192,10 @@ function onboarding(step) {
     <div class="field"><label for="hhA">Anniversary (optional)</label><input id="hhA" type="date" value="${esc(HH.anniversary)}" max="${dayParts().iso}"></div>
     <div class="field"><label for="hhZ">Time zone</label>${tzSelect(HH.timezone)}</div>
     <div class="btns"><button class="btn ghost" data-act="obNext" data-arg="2">Back</button><button class="btn" data-act="obNext" data-arg="4">Next</button></div>`;
-  else body = `<h1 style="font-size:26px">Sign in faster</h1><p class="dim">Use Face ID instead of typing your password on this phone. You can do it later in Security.</p>
-    ${window.PublicKeyCredential ? `<button class="btn" data-act="obPasskey">Use Face ID on this phone</button>` : `<p class="dim small">This browser doesn’t support passkeys.</p>`}
+  else body = `<h1 style="font-size:26px">Sign in faster</h1><p class="dim">Use a passkey instead of typing your password on this phone. You can do it later in Security.</p>
+    ${window.PublicKeyCredential ? `<button class="btn" data-act="obPasskey">Use a passkey on this phone</button>` : `<p class="dim small">This browser doesn’t support passkeys.</p>`}
     <button class="btn ghost" style="margin-top:10px" data-act="obDone">${window.PublicKeyCredential ? 'Not now' : 'Finish'}</button>
-    <p class="dim tiny" style="margin-top:16px">Tip: add DayWeaver to your Home Screen — in Safari tap Share → Add to Home Screen.</p>`;
+    <p class="dim tiny" style="margin-top:16px">On Android use Chrome → ⋮ → Add to Home screen. On iPhone use Safari → Share → Add to Home Screen.</p>`;
   $('#root').innerHTML = `<div class="gate fade">${dots}<div class="glass card">${body}</div></div>`;
 }
 function themePicker(theme, mode, actT, actM) {
@@ -231,8 +233,8 @@ function drawDock() {
     ? `<button type="button" class="create" data-act="create" aria-label="Create"><span class="plus">${ico('plus', '')}</span><span>${n}</span></button>`
     : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${ico(i, '')}<span>${n}</span></button>`).join('');
 }
-ACT.go = el => { show(el.dataset.arg); scrollTo(0, 0); };
-function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); }  // cards are level-2 headings on a page (level 3 inside sheets)
+ACT.go = el => { Refine.nav(el.dataset.arg); show(el.dataset.arg); scrollTo(0, 0); };
+function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
@@ -265,30 +267,32 @@ async function loadData(kinds = ALL_KINDS, around) {
   if (around || !RANGE) RANGE = wantRange(around);
   let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
   for (const k of kinds) if (r[k]) D[k] = r[k];
-  SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
+  if(kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
 }
 async function ensureRange(iso) { if (!RANGE || iso < RANGE.from || iso > RANGE.to) { await loadData(['shift', 'event', 'meal'], iso); } }
 async function pollSync() {
   clearTimeout(SYNC_T);
+  if(Refine.syncing)return; Refine.syncing=true;
   if (ME && document.visibilityState === 'visible') {
     try {
       if (OUT.length) await flushOut();
       const s = await api(`sync?since=${SEQ}`);
+      if(s.kinds?.includes('sleep')&&sleepSaving)throw Error('Wait for save');
       if (ME && s.kinds?.includes('sleep') && !sleepSaving) {
         const owner=ME, before=ME.prefs.sleep;
         const {me, partner}=await api('me');
         if(owner===ME && me.id===ME.id && !sleepSaving && before===ME.prefs.sleep) {
           const changed=JSON.stringify([before,PARTNER?.sleep])!==JSON.stringify([me.prefs.sleep,partner?.sleep]);
-          if(changed){ ME.prefs.sleep=me.prefs.sleep; PARTNER=partner; saveSnap(); refresh(); }
+          if(changed||JSON.stringify([ME.prefs.buffers,PARTNER?.buffers])!==JSON.stringify([me.prefs.buffers,partner?.buffers])){ ME.prefs.buffers=me.prefs.buffers; ME.prefs.sleep=me.prefs.sleep; PARTNER=partner; saveSnap(); refresh(); }
         }
       }
       const kinds=(s.kinds||[]).filter(k=>ALL_KINDS.includes(k));
-      if (kinds.length) { await loadData(kinds); refresh(); }
-      if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) checkPulse(); }
+      if (kinds.length) { await loadData(kinds); if(OFFLINE)throw Error('Retry when online'); refresh(); }
+      if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) { checkPulse().then(()=>Refine.sound()); } }
       SEQ = Math.max(SEQ, s.seq || 0);
     } catch {}
   }
-  SYNC_T = setTimeout(pollSync, 5000);
+  Refine.syncing=false; SYNC_T = setTimeout(pollSync, Refine.interval());
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ME) pollSync(); });
 // Re-draw the open screen and any list sheet that shows live data
@@ -300,7 +304,7 @@ async function save(kind, item) {
   if(kind==='event' && !restEventConfirm(item))return null;
   try {
     if (!item.id && !['secret', 'vault'].includes(kind)) item = { ...item, id: newId() };  // made here, so a change sent twice is still one record
-    const r = await api('save', { kind, item });
+    const r = await Refine.persist(kind,item);
     if (r.queued || r.replay) { const old = D[kind] && D[kind].find(x => x.id === item.id); const local = { ...(old || {}), ...item, kind, owner: old ? old.owner : ME.id, version: (item.version || 0) + 1, updated: Date.now(), pending: !!r.queued }; if (D[kind]) upsert(kind, local); saveSnap(); return local; }
     upsert(kind, r.item); saveSnap(); return r.item;
   }
@@ -315,7 +319,7 @@ const people = () => [{ id: ME.id, name: ME.name, color: ME.prefs.workColor || '
 const nameOf = id => id === ME.id ? ME.name : (PARTNER && id === PARTNER.id ? PARTNER.name : '');
 const colorOf = id => id === ME.id ? (ME.prefs.workColor || '#5F7FA6') : (PARTNER ? PARTNER.workColor : '#888');
 const tmin = s => { const [h, m] = String(s || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
-const tfmt = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60, ap = h < 12 ? 'AM' : 'PM', hh = h % 12 || 12; return mm ? `${hh}:${String(mm).padStart(2, '0')} ${ap}` : `${hh} ${ap}`; };
+const tfmt = m => { if(ME?.prefs.studio?.clock===24)return DWRest.hh((m%1440+1440)%1440); m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m / 60), mm = m % 60, ap = h < 12 ? 'AM' : 'PM', hh = h % 12 || 12; return mm ? `${hh}:${String(mm).padStart(2, '0')} ${ap}` : `${hh} ${ap}`; };
 const STATUS = { scheduled: 'Scheduled', completed: 'Completed', cancelled: 'Cancelled', off: 'Day off', pto: 'PTO', sick: 'Sick day', vacation: 'Vacation' };
 const WORKS = ['scheduled', 'completed', 'cancelled'];
 const shiftsOn = (iso, uid) => D.shift.filter(s => s.date === iso && (!uid || s.owner === uid)).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
@@ -328,7 +332,7 @@ function busyFor(iso, uid) {
   return workBusy(iso,uid).concat(restOn(iso,uid).map(w=>[w.from,w.to]));
 }
 function workBusy(iso,uid) {
-  return Daily.blocks(iso).filter(r=>r.busy&&r.who.includes(uid)).map(r=>[r.a,r.b]);
+  return Refine.buffered(iso).filter(r=>r.busy&&r.who.includes(uid)).map(r=>[r.a,r.b]);
 }
 const confirmed = (iso, uid) => D.shift.some(s => s.owner === uid && s.date === iso && s.status!=='cancelled');
 function ourTime(iso) {
@@ -402,7 +406,7 @@ let CALM_M = null, CALV = 'month', CALF = { me: true, partner: true, events: tru
 
 function viewCalendar() {
   const today = dayParts().iso; CALM_M = CALM_M || today.slice(0, 7);
-  const seg = `<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
+  const seg = Refine.calendar()+`<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
   if(CALV==="timeline")return topBar("Calendar")+seg+Daily.view();
   const filt = `<div class="chips" style="margin-bottom:10px">${[['me', ME.name, colorOf(ME.id)], ...(PARTNER ? [['partner', PARTNER.name, colorOf(PARTNER.id)]] : []), ['events', 'Events', ''], ['meals', 'Meals', '']].map(([k, n, c]) => `<button type="button" class="chip ${CALF[k] ? 'on' : ''}" aria-pressed="${CALF[k]}" data-act="calFilter" data-arg="${k}">${c ? `<span class="dot" style="background:${esc(c)}"></span>` : ''}${esc(n)}</button>`).join('')}</div>`;
   const actions = `<div class="btns" style="margin:0 0 12px"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${today}">+ Shift</button><button type="button" class="btn ghost" data-act="bulkOpen">Bulk add</button><button type="button" class="btn ghost" data-act="eventNew" data-arg="${today}">+ Event</button></div>`;
@@ -1838,9 +1842,9 @@ function inboxSheet() {
   const b = INBOX, list = b.items.filter(i => !INF || i.cat === INF), cats = [...new Set(b.items.map(i => i.cat))];
   const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
   return `<div class="spread"><h2 style="margin:0">Notifications</h2><span class="row" style="gap:6px">${b.unread ? '<button type="button" class="tag" data-act="inboxAll">Mark all read</button>' : ''}${b.items.length ? '<button type="button" class="tag" data-act="inboxClearAll">Clear all</button>' : ''}</span></div>
-  ${b.items.length ? '<p class="dim tiny" style="margin:8px 2px 0">Swipe a notification left or right to clear it.</p>' : ''}
+  ${Refine.summary(list)}${b.items.length ? '<p class="dim tiny" style="margin:8px 2px 0">Swipe a notification left or right to clear it.</p>' : ''}
   ${cats.length > 1 ? `<div class="chips" style="margin:12px 0"><button type="button" class="chip ${!INF ? 'on' : ''}" data-act="inboxCat" data-arg="">All</button>${cats.map(c => `<button type="button" class="chip ${INF === c ? 'on' : ''}" data-act="inboxCat" data-arg="${esc(c)}">${esc(b.cats[c] || c)}</button>`).join('')}</div>` : ''}
-  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.map(i => `<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`).join('') || '<div class="li dim small">You’re all caught up.</div>'}</div>
+  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.sort((a,b)=>Refine.rank(a)-Refine.rank(b)).map((i,n) => Refine.group(i,list[n-1])+`<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`).join('') || '<div class="li dim small">You’re all caught up.</div>'}</div>
   <div class="btns"><button type="button" class="btn ghost" data-act="openNotifySettings">Notification settings</button></div>`;
 }
 ACT.openInbox = async () => { SHEET_LIVE = null; INF = ''; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); try { await loadInbox(); openSheet(inboxSheet()); } catch (x) { toast(x.message); } };
@@ -1987,9 +1991,9 @@ async function notifySheet() {
   const b = INBOX || await loadInbox(), n = b.notify, sub = await deviceSub(), canPush = 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
-  return `<h2>Notifications</h2>
+  return `<h2>Notifications</h2>${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
-    ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
+    ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Settings → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
       : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeaver is closed.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
       : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeaver on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeaver</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeaver icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeaver is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
   <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
@@ -2084,7 +2088,7 @@ let SR = { q: '', results: null, t: 0 };
 function searchSheet() {
   const groups = {}; for (const r of SR.results || []) (groups[r.kind] = groups[r.kind] || []).push(r);
   return `<h2>Search</h2><input id="srQ" type="search" placeholder="Search everything" value="${esc(SR.q)}" data-act="srType" aria-label="Search" autocomplete="off">
-  <div id="srBody" style="margin-top:12px">${SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
+  <div id="srBody" style="margin-top:12px">${Refine.directory(SR.q)}${SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
     : Object.keys(groups).length ? Object.entries(groups).map(([k, l]) => `<p class="small" style="margin:12px 2px 4px;color:var(--accent);font-weight:700">${esc(KIND_NAME[k] || k)}</p><div class="glass card list" style="padding:2px 12px">${l.map(r => `<button type="button" class="li" style="width:100%;text-align:left" data-act="srOpen" data-arg="${esc(r.kind)}|${esc(r.id)}|${esc(r.date || '')}">${esc(r.title)}</button>`).join('')}</div>`).join('') : '<p class="dim small">Nothing found.</p>'}</div>`;
 }
 ACT.openSearch = () => { SHEET_LIVE = null; SR = { q: '', results: null }; openSheet(searchSheet()); setTimeout(() => $('#srQ') && $('#srQ').focus(), 50); };
@@ -2106,7 +2110,7 @@ async function activitySheet() {
   const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const verb = { create: 'added', update: 'changed', delete: 'deleted', done: '', restore: 'restored', undo: '' };
   return `<h2>History</h2><div class="seg" style="margin-bottom:12px"><button type="button" class="${AV === 'history' ? 'on' : ''}" data-act="actView" data-arg="history">Recent changes</button><button type="button" class="${AV === 'deleted' ? 'on' : ''}" data-act="actView" data-arg="deleted">Recently deleted</button></div>
-  <div class="glass card list" style="padding:2px 12px">${AV === 'history' ? r.items.map(a => `<div class="li" style="align-items:flex-start"><span class="grow"><span style="display:block">${esc(nameOf(a.by) || 'Someone')} ${esc(verb[a.action] ?? a.action)} ${esc(a.summary)}${a.undone ? ' <span class="tag">undone</span>' : ''}</span><span class="dim tiny">${esc(when(a.at))}${a.changedSince ? ' · changed since' : ''}</span></span>${a.canUndo ? `<button type="button" class="tag" data-act="actUndo" data-arg="${a.id}">Undo</button>` : ''}</div>`).join('') || '<div class="li dim small">No changes yet.</div>'
+  <div class="glass card list" style="padding:2px 12px">${AV === 'history' ? r.items.map(a => `<div class="li" style="align-items:flex-start"><span class="grow"><span style="display:block">${esc(nameOf(a.by) || 'Someone')} ${esc(verb[a.action] ?? a.action)} ${esc(a.summary)}${a.undone ? ' <span class="tag">undone</span>' : ''}</span><span class="dim tiny">${esc(when(a.at))}${a.changedSince ? ' · changed since' : ''}</span></span>${Refine.previous(a)}${a.canUndo ? `<button type="button" class="tag" data-act="actUndo" data-arg="${a.id}">Undo</button>` : ''}</div>`).join('') || '<div class="li dim small">No changes yet.</div>'
     : r.items.map(x => `<div class="li"><span class="grow"><span style="display:block">${esc(x.summary)}</span><span class="dim tiny">Deleted by ${esc(nameOf(x.by) || 'someone')} · ${esc(when(x.deleted))}</span></span>${x.canRestore ? `<button type="button" class="tag" data-act="actRestore" data-arg="${esc(x.id)}">Restore</button>` : ''}</div>`).join('') || '<div class="li dim small">Nothing deleted in the last 30 days.</div>'}</div>
   <p class="dim tiny" style="margin-top:8px">${AV === 'history' ? 'Undo only works if nothing changed it since — it never overwrites a newer edit. Kept 90 days.' : 'Deleted things can be restored for 30 days. Photos are removed right away.'}</p>`;
 }
@@ -2116,7 +2120,7 @@ ACT.actUndo = async el => { try { const r = await api('undo', { id: Number(el.da
 ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dataset.arg }); await loadData([r.kind]); refresh(); toast('Restored'); openSheet(await activitySheet()); } catch (x) { toast(x.message); } };
 
 // ---------- quick access ----------
-const QUICK = { openSpots: ['sparkles', 'Places nearby'], openTonight: ['heart', 'Tonight 🎲'], planNew: ['heart', 'Loose plan'], openActivities: ['sparkles', 'Activities'], openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openLeftovers: ['box', 'Leftovers'], openScan: ['images', 'Fridge scan'], recipeSnap: ['images', 'Recipe snap'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
+const QUICK = { dwReview:["calendar","Schedule review"], dwStudio:["palette","Personalize"], dwUpdates:["sparkles","Updates"], openSpots: ['sparkles', 'Places nearby'], openTonight: ['heart', 'Tonight 🎲'], planNew: ['heart', 'Loose plan'], openActivities: ['sparkles', 'Activities'], openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openLeftovers: ['box', 'Leftovers'], openScan: ['images', 'Fridge scan'], recipeSnap: ['images', 'Recipe snap'], openAssist: ['sparkles', 'Weave Assist'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
 const quickRow = () => `<section id="quickStrip" aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for the top of Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
@@ -2248,8 +2252,8 @@ async function loadOut() { try { const v = await idbS('outbox', 'readonly', st =
 async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; await storeOut(); }
 // what this phone last saw, for opening offline
 let SNAP_T = 0;
-function saveSnap() { clearTimeout(SNAP_T); SNAP_T = setTimeout(async () => { if (!ME) return; try { await idbS('data', 'readwrite', st => { st.put({ at: Date.now(), D, ME, PARTNER, HH }, ME.id); st.put(ME.id, 'last'); }); } catch {} }, 1500); }
-async function loadSnap() { try { const last = await idbS('data', 'readonly', st => st.get('last')); return last ? await idbS('data', 'readonly', st => st.get(last)) : null; } catch { return null; } }
+function saveSnap() { clearTimeout(SNAP_T); SNAP_T = setTimeout(async () => { if (!ME||ME.prefs.studio?.idle) return; try { await idbS('data', 'readwrite', st => { st.put({ at: Date.now(), D, ME, PARTNER, HH }, ME.id); st.put(ME.id, 'last'); }); } catch {} }, 1500); }
+async function loadSnap() { try { const last = await idbS('data', 'readonly', st => st.get('last')); const s=last ? await idbS('data', 'readonly', st => st.get(last)) : null; return s?.ME?.prefs?.studio?.idle?null:s; } catch { return null; } }
 async function dropLocal() { try { const id = ME && ME.id; await idbS('data', 'readwrite', st => { if (id) st.delete(id); st.delete('last'); }); if (id) await idbS('outbox', 'readwrite', st => st.delete(id)); } catch {} OUT = []; ISSUES = []; }
 function drawSync() {
   let el = $('#syncPill'); if (!el) { el = document.createElement('button'); el.id = 'syncPill'; el.type = 'button'; el.className = 'syncpill'; el.dataset.act = 'openSync'; document.body.appendChild(el); }
@@ -2297,7 +2301,7 @@ ACT.issueDrop = async el => { if (!confirm('Discard this change for good?')) ret
 function csv(rows) { return rows.map(r => r.map(v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(',')).join('\r\n'); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
 function exportSheet() {
-  return `<h2>${ico('download')} Export</h2><p class="small">Download a copy of what you can see in DayWeaver. ${PARTNER ? esc(PARTNER.name) + '’s' : 'Your partner’s'} private things and Surprise Mode are never included.</p>
+  return `<h2>${ico('download')} Export</h2>${Refine.backupLink()}<p class="small">Download a copy of what you can see in DayWeaver. ${PARTNER ? esc(PARTNER.name) + '’s' : 'Your partner’s'} private things and Surprise Mode are never included.</p>
   <div class="list glass card" style="padding:2px 12px"><a class="li" href="/api/dw/export" download>${ico('download')}<span class="grow">Everything (JSON)<span class="dim tiny" style="display:block">All your records in one file</span></span></a>
   <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="shift">${ico('briefcase')}<span class="grow">Work shifts (CSV)<span class="dim tiny" style="display:block">Opens in Excel or Google Sheets</span></span></button>
   <button type="button" class="li" style="width:100%;text-align:left" data-act="exportCsv" data-arg="restaurants">${ico('utensils')}<span class="grow">Restaurants (CSV)</span></button>
@@ -3520,13 +3524,16 @@ ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2
 
 // ---------- Us ----------
 function viewUs() {
-  return `${topBar('Us')}${scene('Our Story', 'Every day is part of our story.')}
+  return `${topBar('Us')}${Refine.us()}${scene('Our Story', 'Every day is part of our story.')}
   ${storyCard()}
   ${Living.tile()}
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
-  <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
-  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeaver”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeaver in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeaver'], ['security', 'shield', 'Security', 'Password, Face ID, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeaver like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
+  `;
+}
+function viewSettings(){
+  return topBar('Settings')+Refine.settings()+`
+  <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeaver”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeaver in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeaver'], ['security', 'shield', 'Security', 'Password, passkeys, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeaver like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>`;
 }
 
@@ -3541,8 +3548,8 @@ const SHEETS = {
     <div class="field"><label for="hhZ">Time zone</label>${tzSelect(HH.timezone)}</div><button class="btn" data-act="hhSave">Save</button>
     ${homeAreaBox()}`,
   security: () => `<h2>Security</h2>${ME.resetNote ? `<div class="glass card" style="border-color:var(--warn)"><p style="margin:0"><b>Your password was reset</b> with a reset link on ${esc(new Date(ME.resetNote).toLocaleString())}. If that wasn’t you, change your password now.</p><button class="btn ghost" style="margin-top:10px" data-act="ackReset">Got it</button></div>` : ''}
-    <h3 style="font-size:17px;margin:4px 0 10px">Face ID</h3><div id="pkList" class="glass card list" style="padding:4px 14px"><div class="li dim">Loading…</div></div>
-    ${window.PublicKeyCredential ? `<button class="btn ghost" data-act="pkAdd">Add Face ID on this device</button>` : ''}
+    <h3 style="font-size:17px;margin:4px 0 10px">Passkey</h3><div id="pkList" class="glass card list" style="padding:4px 14px"><div class="li dim">Loading…</div></div>
+    ${window.PublicKeyCredential ? `<button class="btn ghost" data-act="pkAdd">Add a passkey on this device</button>` : ''}
     <h3 style="font-size:17px;margin:20px 0 10px">Signed-in devices</h3><div id="sessList" class="glass card list" style="padding:4px 14px"><div class="li dim">Loading…</div></div>
     <button class="btn ghost" data-act="endAll">Sign out all other devices</button>
     <h3 style="font-size:17px;margin:20px 0 10px">Change password</h3><form data-act="pwSave"><div class="field"><label for="pwC">Current password</label><input id="pwC" type="password" autocomplete="current-password" required></div>
@@ -3561,7 +3568,7 @@ ACT.ackReset = async () => { try { await api('profile', { clearResetNote: true }
 async function loadSecurity() {
   try {
     const [pk, ss] = await Promise.all([api('passkeys'), api('sessions')]);
-    const pkEl = $('#pkList'); if (pkEl) pkEl.innerHTML = pk.passkeys.length ? pk.passkeys.map(k => `<div class="li">${ico('key')}<span class="grow"><span style="display:block;font-weight:600">${esc(k.name)}</span><span class="dim tiny">Added ${esc(new Date(k.created).toLocaleDateString())}${k.last ? ' · last used ' + esc(new Date(k.last).toLocaleDateString()) : ''}</span></span><button type="button" class="tag" data-act="pkRemove" data-arg="${esc(k.id)}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`).join('') : '<div class="li dim small">No Face ID yet.</div>';
+    const pkEl = $('#pkList'); if (pkEl) pkEl.innerHTML = pk.passkeys.length ? pk.passkeys.map(k => `<div class="li">${ico('key')}<span class="grow"><span style="display:block;font-weight:600">${esc(k.name)}</span><span class="dim tiny">Added ${esc(new Date(k.created).toLocaleDateString())}${k.last ? ' · last used ' + esc(new Date(k.last).toLocaleDateString()) : ''}</span></span><button type="button" class="tag" data-act="pkRemove" data-arg="${esc(k.id)}" aria-label="Remove ${esc(k.name)}">Remove</button></div>`).join('') : '<div class="li dim small">No passkeys yet.</div>';
     const sEl = $('#sessList'); if (sEl) sEl.innerHTML = ss.sessions.map(s => `<div class="li">${ico('shield')}<span class="grow"><span style="display:block;font-weight:600">${esc(s.label || 'Device')}${s.current ? ' <span class="tag">This one</span>' : ''}</span><span class="dim tiny">Last active ${esc(new Date(s.seen).toLocaleString())}</span></span>${s.current ? '' : `<button type="button" class="tag" data-act="endOne" data-arg="${esc(s.id)}">Sign out</button>`}</div>`).join('');
   } catch (x) { toast(x.message); }
 }
@@ -3576,8 +3583,8 @@ async function addPasskey() {
     const c = await navigator.credentials.create({ publicKey: { ...o, challenge: unb64u(o.challenge), user: { ...o.user, id: unb64u(o.user.id) }, excludeCredentials: o.excludeCredentials.map(x => ({ type: 'public-key', id: unb64u(x.id) })) } });
     const r = c.response;
     await api('passkey-add', { id: b64u(c.rawId), clientDataJSON: b64u(r.clientDataJSON), authenticatorData: b64u(r.getAuthenticatorData()), publicKey: b64u(r.getPublicKey()), alg: r.getPublicKeyAlgorithm() });
-    toast('Face ID is on for this device'); return true;
-  } catch (x) { toast(x && x.name === 'NotAllowedError' ? 'Face ID was cancelled' : (x.message || 'Couldn’t add Face ID')); return false; }
+    toast('Passkey is on for this device'); return true;
+  } catch (x) { toast(x && x.name === 'NotAllowedError' ? 'Passkey was cancelled' : (x.message || 'Couldn’t add a passkey')); return false; }
 }
 ACT.signout = async () => { if (OUT.length + ISSUES.length && !confirm(`${OUT.length + ISSUES.length} change${OUT.length + ISSUES.length === 1 ? ' hasn’t' : 's haven’t'} synced yet. Signing out deletes ${OUT.length + ISSUES.length === 1 ? 'it' : 'them'} from this phone. Sign out anyway?`)) return; await dropLocal(); drawSync(); try { if (ME) await idb('readwrite', st => st.delete(keyName())); } catch {} SV.key = null; SV.items = []; SV.loaded = false; SV.row = null; try { await api('signout', {}); } catch {} ME = null; showGate('signin'); };
 
@@ -3599,7 +3606,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
+Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

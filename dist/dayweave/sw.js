@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v64';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/living.css?v=1', '/dayweave/living.js?v=2', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=7', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=2', '/dayweave/gallery.css?v=1', '/dayweave/gallery.js?v=1', '/dayweave/moments.css?v=1', '/dayweave/moments.js?v=1', '/dayweave/weave.js?v=58', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v65';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/living.css?v=1', '/dayweave/living.js?v=2', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=7', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=2', '/dayweave/gallery.css?v=1', '/dayweave/gallery.js?v=1', '/dayweave/moments.css?v=1', '/dayweave/moments.js?v=1', '/dayweave/refine.js?v=1','/dayweave/refine.css?v=1','/dayweave/tools.js?v=1','/dayweave/weave.js?v=59', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -33,12 +33,13 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.startsWith('/dayweave/') && /\.(css|js|png|svg|webp|webmanifest)$/.test(url.pathname)) {
-    e.respondWith(caches.open(CACHE).then(async c => { const hit = await c.match(req); const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit); return hit || net; }));
+    e.respondWith(caches.open(CACHE).then(async c => { const hit = await c.match(req); if(hit && url.searchParams.has('v'))return hit; const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit); return hit || net; }));
   }
 });
 
 // Phone notifications (encrypted end to end by the site; the push service can't read them)
 self.addEventListener('push', e => {
+  e.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>windows.filter(w=>new URL(w.url).pathname.startsWith('/dayweave/')).forEach(w=>w.postMessage({dwChange:true}))));
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
   const options = { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } };
   const actions=(Array.isArray(d.actions)?d.actions:[]).slice(0,self.Notification?.maxActions ?? 2);

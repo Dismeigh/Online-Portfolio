@@ -27,7 +27,16 @@ const body = async (request, max = 60000) => { const t = await request.text().ca
 
 const GETS = { clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = {
-  // Short presence leases only for people who turn the heartbeat on.
+  // Only publish a category when editing indicators are enabled.
+  editing: async ({env,me},b) => {
+    const db=env.ARCADE,now=Date.now(),key='editing:'+me.id;
+    if(!['meal','chore','groceries',''].includes(b.area))return json({error:'Unknown area'},400);
+    await db.prepare('CREATE TABLE IF NOT EXISTS dw_presence (uid TEXT PRIMARY KEY, until_ms INTEGER NOT NULL)').run();
+    await db.prepare('DELETE FROM dw_presence WHERE uid LIKE ?').bind(key+':%').run();
+    if(b.area&&me.prefs.studio?.editing===true)await db.prepare('INSERT OR REPLACE INTO dw_presence(uid,until_ms) VALUES(?,?)').bind(key+':'+b.area,now+24000).run();
+    const other=await db.prepare("SELECT uid FROM dw_presence WHERE uid LIKE 'editing:%' AND uid NOT LIKE ? AND until_ms>? LIMIT 1").bind(key+':%',now).first();
+    return json({area:other?.uid.split(':').pop()||''});
+  },
   presence: async ({env,me},b) => {
     const db=env.ARCADE, now=Date.now();
     await db.prepare('CREATE TABLE IF NOT EXISTS dw_presence (uid TEXT PRIMARY KEY, until_ms INTEGER NOT NULL)').run();

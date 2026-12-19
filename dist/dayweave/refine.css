@@ -1,0 +1,17 @@
+.rf-strip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:4px 1px;margin:7px 0 13px;max-width:100%;align-items:center}
+.rf-strip .chip{flex:none;min-height:38px;white-space:nowrap}
+.rf-card{margin:12px 0;overflow-wrap:anywhere}
+.rf-card .field{display:block;margin:12px 0;font-size:14px}
+.rf-card :is(select,input:not([type=checkbox]),textarea){display:block;width:100%;margin:6px 0 12px;min-height:44px}
+.rf-check{padding:12px 0}.rf-check input{flex:none;width:22px;height:22px}
+.rf-section{font-size:14px;padding:14px 0 7px;color:var(--dw-primary,var(--accent))}
+html[data-rf-font=serif] :is(body,h1,h2,h3,button,input,select,textarea,.head){font-family:Georgia,serif}
+html[data-rf-font=rounded] :is(body,h1,h2,h3,button,input,select,textarea,.head){font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,sans-serif}
+html[data-rf-cards=square] .card{border-radius:9px}
+html[data-rf-cards=compact] .card{padding:10px;margin-block:6px}
+html.rf-contrast .glass{background:var(--surface)!important;border-color:var(--dim)}
+html.rf-contrast .dim{color:var(--text)}
+.rf-private.rf-blur body,.rf-lock body{visibility:hidden!important}
+.rf-away,.rf-away *,.rf-pause *,.rf-low .dw-world *,.rf-battery .dw-world *{animation-play-state:paused!important}
+.rf-low .dw-specks,.rf-battery .dw-specks{display:none}
+#rf-edit{white-space:normal}

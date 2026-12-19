@@ -1,0 +1,232 @@
+// Navigation, shared scheduling and foreground lifecycle.
+const Refine=(()=>{
+ const root=document.documentElement, key='dw-device-locked', version=65;
+ let purged,closing=false,locking=false,last=Date.now(), area='', timer, launch, pop=false, openRecord, checked=0, channel, observer, audio, recent=[],uid, sounded=Date.now();
+ const studio=()=>ME?.prefs?.studio||{};
+ const chip=(a,t,v='')=>`<button type="button" class="chip" data-act="${a}" data-arg="${esc(v)}">${esc(t)}</button>`;
+ const strip=(...items)=>`<div class="rf-strip">${items.join('')}</div>`;
+ const call=(a,v='')=>ACT[a]?.({dataset:{arg:v}});
+ const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
+ const us=()=>strip(chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
+ const calendar=()=>strip(chip('dwReview','Schedule review'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
+ const directory=q=>{
+   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
+   const matches=Object.keys(choices).filter(k=>choices[k][1].toLowerCase().includes(q.trim().toLowerCase()));
+   const links=ks=>strip(...ks.map(k=>chip(k,choices[k][1])));
+   return (!q&&recent.length?'<b class="small">Recently used</b>'+links(recent.filter(k=>choices[k])):'')+(matches.length?'<b class="small">Features</b>'+links(matches):'');
+ };
+ function nav(v){
+   if($('#sheet.on')){
+     pop=true;closeSheet();pop=false;
+     if(history.state?.modal)history.replaceState({dw:v,from:VIEW},'');
+     return;
+   }
+   if(v!==VIEW)history.pushState({dw:v,from:VIEW},'');
+ }
+ function open(){
+   if(!ME)return;
+   if(!$('#sheet.on')&&!history.state?.modal)history.pushState({dw:VIEW,modal:true},'');
+   queueMicrotask(()=>{
+     const f=$('#sheetBody form[data-arg]'),kind=({mealSave:'meal',taskSave:'task',eventSave:'event',shiftSave:'shift',gSave:'gitem'})[f?.dataset.act];
+     openRecord=kind&&D[kind]?.find(x=>x.id===f.dataset.arg);
+     if(openRecord)openRecord={...structuredClone(openRecord),recordType:kind};
+     lease();
+   });
+ }
+ function close(){
+   openRecord=null;
+   if(!pop&&!closing&&history.state?.modal){closing=true;history.back()}
+   queueMicrotask(lease);
+ }
+ async function lease(renew=false){
+   const next=studio().editing&&ME&&PARTNER&&!document.hidden&&$('#sheet.on')?($('#mlD')?'meal':$('#tkD')?'chore':$('#giN')?'groceries':''):'';
+   if(area===next&&!renew)return;
+   clearTimeout(timer);area=next;
+   if(!ME)return;
+   if(area)timer=setTimeout(()=>lease(true),11500);
+   try{
+     const r=await api('editing',{area});
+     if(next&&next===area&&$('#sheet.on')){
+       $('#rf-edit')?.remove();
+       if(r.area===area)$('#sheetBody').insertAdjacentHTML('afterbegin','<p class="tag" id="rf-edit">Your partner is editing '+next+' details too</p>');
+     }
+   }catch{}
+ }
+ function buffered(day){
+   const rows=Daily.blocks(day), base=DWRest.base(day);
+   for(const p of people()){
+     const id=p.id, plan=sleepPlan(id), buf=(id===ME.id?ME.prefs:PARTNER)?.buffers||{};
+     function add(a,b,title,source){
+       if(b>a&&a<1440&&b>0)rows.push({busy:true,who:[id],a:Math.max(0,a),b:Math.min(1440,b),title:p.name+' · '+title,buffer:true,source});
+     }
+     for(const s of D.shift.filter(s=>s.owner===id&&['scheduled','completed'].includes(s.status))){
+       const a=DWRest.base(s.date)-base+tmin(s.start),b=DWRest.base(s.date)-base+tmin(s.end)+(s.overnight?1440:0);
+       add(a-(plan?.prep||0)-(plan?.commute||0),a,'Get ready & commute');
+       add(b,b+(plan?.commute||0)+(buf.rest||0),'Travel home & unwind');
+     }
+     if(buf.meal)for(const m of D.meal.filter(m=>m.time&&(!m.who?.length||m.who.includes(id)))){
+       const a=DWRest.base(m.date)-base+tmin(m.time);
+       add(a-buf.meal,a,'Meal prep',m.id);
+     }
+   }
+   return rows;
+ }
+ // Only merge changes across unrelated groups. Time fields stay together.
+ async function persist(kind,item){
+   const base=openRecord?.id===item.id&&openRecord?.recordType===kind?openRecord:null;
+   const send=item=>api('save',{kind,item});
+   if(!base||!['meal','task','event','shift','gitem'].includes(kind))return send(item);
+   const mine={...item,version:base.version};
+   try{return await send(mine)}catch(e){
+     const other=e.data?.current;
+     if(!other||other.id!==base.id||other.busy||!other.version)throw e;
+     const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+     const changed=(x)=>Object.keys(x).filter(k=>!['updated','updatedBy','version','pending'].includes(k)&&!same(x[k],base[k]));
+     const group=k=>['notes','location','workplace','title','name','done'].includes(k)?k:'plan';
+     const delta=changed(mine).filter(k=>!same(mine[k],other[k]));
+     if(delta.some(k=>changed(other).some(j=>group(k)===group(j))))throw e;
+     const merged={...other};for(const k of delta)merged[k]=mine[k];
+     const result=await send(merged);toast('Kept both edits');return result;
+   }
+ }
+ function style(p){
+   const s=p.studio||{};
+   if(p.tint&&/^#[0-9a-f]{6}$/i.test(p.tint)){
+     root.style.setProperty('--dw-primary',p.tint);
+     root.style.setProperty('--accent',p.tint);
+   }else root.style.removeProperty('--accent');
+   root.dataset.rfFont=s.font||'system';root.dataset.rfCards=s.cards||'theme';
+   root.classList.toggle('rf-contrast',!!s.contrast);
+   root.classList.toggle('rf-private',!!(s.privacy||s.idle));
+ }
+ function mounted(){
+   if(!pop&&!location.hash&&!history.state?.modal&&history.state?.dw!==VIEW)history.replaceState({dw:VIEW},'');
+   if(uid!==ME?.id){uid=ME?.id;recent=[]}
+   observer?.disconnect();
+   for(const el of document.querySelectorAll('#root .card'))observer?.observe(el);
+   for(const img of document.querySelectorAll('#root img:not([loading])'))if(img.getBoundingClientRect().top>innerHeight)img.loading='lazy';
+   if(studio().lab&&VIEW==='home')$('#root .top')?.insertAdjacentHTML('afterend',calendar());
+   if(studio().idle&&purged!==uid){purged=uid;purge()}else if(!studio().idle)purged=null;
+   check();
+ }
+ async function purge(){
+   if(!ME)return;
+   const id=ME.id;
+   clearTimeout(SNAP_T);
+   try{await idbS('data','readwrite',s=>{s.delete(id);s.delete('last')})}catch{}
+ }
+ function locked(){try{return localStorage.getItem(key)==='yes'}catch{return false}}
+ async function lock(){
+   if(!ME||locking)return;locking=true;
+   root.classList.add('rf-lock');
+   try{localStorage.setItem(key,'yes')}catch{}
+   channel?.postMessage('lock');
+   await purge();
+   try{await fetch('/api/dw/signout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(3500)})}catch{}
+   location.reload();
+ }
+ const expire=()=>ME&&studio().idle&&Date.now()-last>=studio().idle*60000;
+ const interval=()=>Date.now()-last<20000?(area?2200:4200):15000;
+ function sent(path,body,j){
+   if(['signin','passkey-signin','join','reset'].includes(path)){
+     try{localStorage.removeItem(key)}catch{} last=Date.now();
+   }
+   if(body&&(QUEUEABLE.has(path)||['profile','restore','undo'].includes(path)))channel?.postMessage('sync');
+ }
+ async function check(force=false){
+   if(!ME||!navigator.onLine||(!force&&Date.now()-checked<3600000))return;
+   checked=Date.now();
+   try{
+     const r=await fetch('/dayweave/version.json',{cache:'no-store'});if(!r.ok)throw Error();
+     const j=await r.json();if(!Number.isInteger(j.version))throw Error();
+     if(j.version>version&&!$('#rf-update'))$('#root .top')?.insertAdjacentHTML('afterend','<div id="rf-update">'+chip('dwUpdates','Update available')+'</div>');
+     return j.version;
+   }catch{return null}
+ }
+ const rank=i=>i.cat==='late'||i.cat==='security'?0:i.choices?.length?1:2;
+ const group=(i,prev)=>prev&&rank(i)===rank(prev)?'':`<h3 class="rf-section">${['Priority','Needs a response','Updates'][rank(i)]}</h3>`;
+ const summary=list=>`<p class="small">${list.filter(i=>!i.read).length} unread · ${list.filter(i=>!i.read&&i.choices?.length).length} awaiting a response</p>`;
+ function tone(name){
+   if(!audio||!name||name==='off')return;
+   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+   o.frequency.value=name==='bell'?880:540;o.frequency.exponentialRampToValueAtTime(name==='bell'?1100:300,t+.15);
+   g.gain.value=.07;g.gain.exponentialRampToValueAtTime(.0001,t+.38);
+   o.connect(g).connect(audio.destination);o.start();o.stop(t+.4);
+ }
+ function sound(){
+   const item=INBOX?.items.find(x=>!x.read&&x.at>sounded);if(!item||document.hidden)return;
+   sounded=item.at;
+   const q=INBOX.notify?.quiet,m=restNow()%1440;
+   if(q?.on&&(q.from<q.to?m>=tmin(q.from)&&m<tmin(q.to):m>=tmin(q.from)||m<tmin(q.to)))return;
+   if(ME.prefs.sleep?.quiet&&restOn(todayIso(),ME.id).some(w=>w.from<=m&&w.to>m))return;
+   tone(studio().sounds?.[rank(item)===0?'urgent':['pulse','together'].includes(item.cat)?'social':'plans']);
+ }
+ function previous(a){
+   return a.previous?chip('dwPrevious','Version',String(a.id)):'';
+ }
+ async function tools(){
+   if(!launch)launch=new Promise((ok,no)=>{
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=1';
+     el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
+   });
+   return launch;
+ }
+ function install(){
+   for(const a of ['dwStudio','dwPrivacy','dwReview','dwUpdates','dwBackup','dwPrevious','dwSounds']){
+     ACT[a]=async el=>{
+       SHEET_LIVE=null;
+       try{await tools();if(ME)window.DWTools[a](el?.dataset?.arg)}catch(e){toast(e.message)}
+     };
+   }
+   ACT.dwSettings=()=>call('go','settings');
+   ACT.dwDevices=()=>call('sheet','security');
+   ACT.dwTimeline=()=>{CALV='timeline';call('go','calendar')};
+   ACT.dwBack=()=>history.state?.from?history.back():call('go','us');
+   ACT.dwLock=lock;
+   if(!location.hash)history.replaceState({dw:'home'},'');
+   addEventListener('popstate',e=>{
+     if(!ME){closing=false;return}
+     if(closing){
+       closing=false;
+       if($('#sheet.on'))history.pushState({dw:VIEW,modal:true},'');
+       else if(history.state?.dw!==VIEW)history.replaceState({dw:VIEW},'');
+       return;
+     }
+     pop=true;
+     if($('#sheet.on'))closeSheet();
+     if(e.state?.dw&&e.state.dw!==VIEW&&!e.state.modal)show(e.state.dw);
+     pop=false;
+   });
+   try{channel=new BroadcastChannel('dw-updates');channel.onmessage=e=>{if(e.data==='lock')location.reload();else if(ME)pollSync()}}catch{}
+   navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.dwChange&&ME)pollSync()});
+   const active=()=>{if(expire())return lock();last=Date.now()};
+   for(const ev of ['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,active,{passive:true});
+   document.addEventListener('click',e=>{
+     const a=e.target.closest('[data-act]')?.dataset.act;
+     if(ME&&Object.hasOwn(QUICK,a))recent=[a,...recent.filter(x=>x!==a)].slice(0,5);
+     if(!audio&&window.AudioContext&&(a==='rfTest'||Object.values(studio().sounds||{}).some(x=>x!=='off')))audio=new AudioContext();
+     if(audio?.state==='suspended')audio.resume().catch(()=>{});
+   },true);
+   setInterval(()=>{if(expire())lock()},5000);
+   addEventListener('focus',()=>{if(expire())return lock();root.classList.remove('rf-blur')});
+   addEventListener('blur',()=>root.classList.add('rf-blur'));
+   document.addEventListener('visibilitychange',()=>{
+     if(expire())return lock();
+     root.classList.toggle('rf-blur',document.hidden);root.classList.toggle('rf-pause',document.hidden);
+     lease();if(!document.hidden)check();
+   });
+   if(window.IntersectionObserver)observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('rf-away',!e.isIntersecting)));
+   if(navigator.connection?.saveData)root.classList.add('rf-low');
+   navigator.getBattery?.().then(b=>{const run=()=>root.classList.toggle('rf-battery',!b.charging&&b.level<.2);run();b.addEventListener('levelchange',run);b.addEventListener('chargingchange',run)}).catch(()=>{});
+   let frames=0,start=performance.now();
+   function sample(t){
+     if(document.hidden)return;
+     frames++;
+     if(t-start<2500)requestAnimationFrame(sample);
+     else if(frames<58)root.classList.add('rf-low');
+   }
+   requestAnimationFrame(sample);
+ }
+ return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,check,purge,
+   tonesLink:()=>strip(chip('dwSounds','In-app sounds')),backupLink:()=>strip(chip('dwBackup','Encrypted backup'))};
+})();
