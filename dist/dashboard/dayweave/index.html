@@ -12,7 +12,7 @@
 <main class="wrap" id="root" style="padding-bottom:40px">
   <div class="top"><a href="/dashboard/" class="iconbtn" aria-label="Back to the dashboard"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></a><div class="brand" style="font:700 22px var(--font-head)">DayWeaver members</div></div>
   <p class="dim small">Only you can make invite and reset links, and each one needs Face ID or a code first. A link works once. DayWeaver holds two people at most.</p>
-  <section class="glass card"><h3>Members</h3><div id="members" class="list"><div class="li dim">Loading…</div></div></section>
+  <section class="glass card"><h3>Members</h3><p class="dim small">One schedule admin can add, edit and remove shifts for both members. Selecting someone else transfers that permission. Reopen DayWeaver after changing it.</p><div id="members" class="list"><div class="li dim">Loading…</div></div></section>
   <section class="glass card"><h3>Links</h3><p class="dim small" id="pending"></p>
     <button class="btn" id="invite" type="button">Make an invite link</button>
     <div id="out" hidden style="margin-top:12px"><p class="small" style="margin:0 0 6px">Send this privately (a text is fine). It works once and expires <span id="exp"></span>.</p><input id="link" readonly><div class="btns"><button class="btn ghost" id="copy" type="button">Copy link</button></div></div>
@@ -21,6 +21,6 @@
   <p class="small"><a href="/dayweave/">Open DayWeaver →</a></p>
   <section class="glass card"><h3>Free-tier use</h3><div id="usage" class="small dim">Loading…</div><p class="dim tiny">Counts and sizes only — this page never shows what's inside anyone's DayWeaver.</p></section>
 </main>
-<script src="/dashboard/dayweave/owner.js?v=1"></script>
+<script src="/dashboard/dayweave/owner.js?v=2"></script>
 </body>
 </html>

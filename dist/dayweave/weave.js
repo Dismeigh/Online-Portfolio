@@ -305,7 +305,7 @@ async function save(kind, item) {
   try {
     if (!item.id && !['secret', 'vault'].includes(kind)) item = { ...item, id: newId() };  // made here, so a change sent twice is still one record
     const r = await Refine.persist(kind,item);
-    if (r.queued || r.replay) { const old = D[kind] && D[kind].find(x => x.id === item.id); const local = { ...(old || {}), ...item, kind, owner: old ? old.owner : ME.id, version: (item.version || 0) + 1, updated: Date.now(), pending: !!r.queued }; if (D[kind]) upsert(kind, local); saveSnap(); return local; }
+    if (r.queued || r.replay) { const old = D[kind] && D[kind].find(x => x.id === item.id); const local = { ...(old || {}), ...item, kind, owner: old ? old.owner : kind==='shift'&&item.scheduleFor?item.scheduleFor:ME.id, version: (item.version || 0) + 1, updated: Date.now(), pending: !!r.queued }; if (D[kind]) upsert(kind, local); saveSnap(); return local; }
     upsert(kind, r.item); saveSnap(); return r.item;
   }
   catch (x) {
@@ -447,8 +447,8 @@ ACT.calToday = () => { CALM_M = null; show('calendar'); };
 function daySheet(iso) {
   const o = ourTime(iso), [oh, os] = ourTimeText(o);
   return `<h2>${esc(longDate(iso))}</h2><button class="chip" style="margin-bottom:12px" data-act="tlDate" data-arg="${iso}">View timeline</button>
-  <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
-    <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">+ My shift</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
+  <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me||ME.scheduleAdmin ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
+    <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">${ME.scheduleAdmin?'+ Add shift':'+ My shift'}</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
   ${ourPanel(iso,true)}
   <div class="glass card"><div class="spread"><h3>☾ Sleep</h3><button class="chip" data-act="sleepEdit" data-arg="${iso}">My plan</button></div>
   ${restRows(iso)}${restOverlap(iso)}<button class="tag" data-act="sleepNap" data-arg="${iso}">+ Nap</button></div>
@@ -460,11 +460,16 @@ function daySheet(iso) {
 ACT.dayOpen = el => { const iso = el.dataset.arg; live(() => openSheet(daySheet(iso))); };
 
 // ---------- shifts ----------
-function presets() { const seen = new Map(); for (const s of D.shift.filter(s => s.owner === ME.id && WORKS.includes(s.status)).sort((a, b) => b.updated - a.updated)) { const k = `${s.start}|${s.end}|${s.workplace}`; if (!seen.has(k)) seen.set(k, s); if (seen.size >= 4) break; } return [...seen.values()]; }
+const scheduleMember=()=>$('#scheduleFor')?.value||ME.id;
+function schedulePicker(id=ME.id,action=''){
+  if(!ME.scheduleAdmin||!PARTNER)return '';
+  return `<div class="field"><label for="scheduleFor">Work schedule for</label><select id="scheduleFor" ${action?'data-act="'+action+'"':''}>${[ME,PARTNER].map(p=>`<option value="${esc(p.id)}" ${id===p.id?'selected':''}>${esc(p.name)}${p===ME?' (me)':''}</option>`).join('')}</select></div>`;
+}
+function presets(uid=ME.id) { const seen = new Map(); for (const s of D.shift.filter(s => s.owner === uid && WORKS.includes(s.status)).sort((a, b) => b.updated - a.updated)) { const k = `${s.start}|${s.end}|${s.workplace}`; if (!seen.has(k)) seen.set(k, s); if (seen.size >= 4) break; } return [...seen.values()]; }
 function shiftForm(s, iso) {
   const st = s ? s.status : 'scheduled', isWork = WORKS.includes(st), pr = presets();
   return `<h2>${s ? 'Edit shift' : 'Add a shift'}</h2><form data-act="shiftSave" data-arg="${s ? esc(s.id) : ''}">
-  <div class="field"><label for="shD">Date</label><input id="shD" type="date" value="${esc(s ? s.date : iso)}" required></div>
+  ${s?`<p class="small">Schedule for <b>${esc(nameOf(s.owner||ME.id))}</b></p>`:schedulePicker()}<div class="field"><label for="shD">Date</label><input id="shD" type="date" value="${esc(s ? s.date : iso)}" required></div>
   <div class="field"><label for="shS">Status</label><select id="shS" data-act="shiftStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === st ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
   <div id="shTimes" ${isWork ? '' : 'hidden'}>${pr.length && !s ? `<div class="chips" style="margin-bottom:10px">${pr.map(p => `<button type="button" class="chip" data-act="shiftPreset" data-arg="${esc(p.start)}|${esc(p.end)}|${esc(p.workplace)}">${esc(p.workplace || 'Shift')} ${esc(tfmt(tmin(p.start)))}–${esc(tfmt(tmin(p.end)))}</button>`).join('')}</div>` : ''}
     <div class="two" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="field"><label for="shA">Starts</label><input id="shA" type="time" value="${esc(s ? s.start : '08:00')}"></div><div class="field"><label for="shB">Ends</label><input id="shB" type="time" value="${esc(s ? s.end : '16:00')}"></div></div>
@@ -476,12 +481,12 @@ function shiftForm(s, iso) {
   <p class="dim tiny" style="margin:12px 2px 0">Shifts never repeat — each date is its own. Use Bulk add to fill a whole week at once.</p>`;
 }
 ACT.shiftNew = el => openSheet(shiftForm(null, el.dataset.arg));
-ACT.shiftOpen = el => { const s = D.shift.find(x => x.id === el.dataset.arg); if (!s) return; if (s.owner !== ME.id) { toast(`Only ${nameOf(s.owner)} can change their shifts`); return; } openSheet(shiftForm(s)); };
+ACT.shiftOpen = el => { const s = D.shift.find(x => x.id === el.dataset.arg); if (!s) return; if (s.owner !== ME.id && !ME.scheduleAdmin) { toast(`Only ${nameOf(s.owner)} can change their shifts`); return; } openSheet(shiftForm(s)); };
 ACT.shiftStatus = el => { $('#shTimes').hidden = !WORKS.includes(el.value); };
 ACT.shiftPreset = el => { const [a, b, w] = el.dataset.arg.split('|'); $('#shA').value = a; $('#shB').value = b; $('#shW').value = w; };
 ACT.shiftSave = async (el, e) => {
   e.preventDefault(); const id = el.dataset.arg, old = id && D.shift.find(x => x.id === id), status = $('#shS').value;
-  const item = { date: $('#shD').value, status, notes: $('#shN').value, ...(WORKS.includes(status) ? { start: $('#shA').value, end: $('#shB').value, workplace: $('#shW').value } : {}) };
+  const item = { scheduleFor:old?.owner||scheduleMember(), date: $('#shD').value, status, notes: $('#shN').value, ...(WORKS.includes(status) ? { start: $('#shA').value, end: $('#shB').value, workplace: $('#shW').value } : {}) };
   if (old) Object.assign(item, { id, version: old.version });
   if (await save('shift', item)) { closeSheet(); refresh(); toast(old ? 'Shift saved' : 'Shift added'); }
 };
@@ -490,22 +495,23 @@ ACT.shiftDelete = async el => { if (await remove('shift', el.dataset.arg)) { clo
 
 // bulk entry: one row per day of a week, each saved as its own dated shift
 let BW = 0;
-function bulkSheet() {
-  const today = dayParts().iso, mon = isoAdd(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) + BW * 7), pr = presets();
-  return `<h2>Bulk add shifts</h2><button type="button" class="btn ghost" style="margin-bottom:12px" data-act="importShots">📷 Or add them from screenshots</button><div class="spread" style="margin-bottom:10px"><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>Week of ${esc(new Date(mon + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' }))}</b><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="1" aria-label="Next week">${ico('chev', '')}</button></div>
+function bulkSheet(uid=ME.id) {
+  const today = dayParts().iso, mon = isoAdd(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) + BW * 7), pr = presets(uid);
+  return `<h2>Bulk add shifts</h2>${schedulePicker(uid,'bulkOwner')}<button type="button" class="btn ghost" style="margin-bottom:12px" data-act="importShots">📷 Or add them from screenshots</button><div class="spread" style="margin-bottom:10px"><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>Week of ${esc(new Date(mon + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' }))}</b><button type="button" class="iconbtn" data-act="bulkWeek" data-arg="1" aria-label="Next week">${ico('chev', '')}</button></div>
   ${pr.length ? `<p class="dim tiny" style="margin:0 2px 6px">Fill every day set to “Work” with:</p><div class="chips" style="margin-bottom:10px">${pr.map(p => `<button type="button" class="chip" data-act="bulkPreset" data-arg="${esc(p.start)}|${esc(p.end)}|${esc(p.workplace)}">${esc(p.workplace || 'Shift')} ${esc(tfmt(tmin(p.start)))}–${esc(tfmt(tmin(p.end)))}</button>`).join('')}</div>` : ''}
-  <form data-act="bulkSave">${[0, 1, 2, 3, 4, 5, 6].map(i => { const iso = isoAdd(mon, i), has = shiftsOn(iso, ME.id); return `<div class="glass" style="padding:10px 12px;border-radius:14px;margin-bottom:8px" data-day="${iso}"><div class="spread"><b class="small">${esc(new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }))}</b>${has.length ? `<span class="tag">Has ${has.length}</span>` : ''}</div>
+  <form data-act="bulkSave">${[0, 1, 2, 3, 4, 5, 6].map(i => { const iso = isoAdd(mon, i), has = shiftsOn(iso, uid); return `<div class="glass" style="padding:10px 12px;border-radius:14px;margin-bottom:8px" data-day="${iso}"><div class="spread"><b class="small">${esc(new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }))}</b>${has.length ? `<span class="tag">Has ${has.length}</span>` : ''}</div>
     <select aria-label="Status" data-k="st" style="margin-top:6px"><option value="">— Not set</option><option value="scheduled">Work</option><option value="off">Day off</option><option value="pto">PTO</option><option value="sick">Sick</option><option value="vacation">Vacation</option></select><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px"><input type="time" aria-label="Starts" data-k="a" value="08:00"><input type="time" aria-label="Ends" data-k="b" value="16:00"></div><input data-k="w" aria-label="Workplace" placeholder="Workplace (optional)" maxlength="40" style="margin-top:6px"></div>`; }).join('')}
   <button class="btn">Save these days</button></form><p class="dim tiny" style="margin:10px 2px 0">Each day is saved as its own shift. Nothing repeats, and days you leave on “—” aren’t touched.</p>`;
 }
 ACT.bulkOpen = () => { BW = 0; openSheet(bulkSheet()); };
-ACT.bulkWeek = el => { BW += Number(el.dataset.arg); openSheet(bulkSheet()); };
+ACT.bulkOwner=el=>openSheet(bulkSheet(el.value));
+ACT.bulkWeek = el => { BW += Number(el.dataset.arg); openSheet(bulkSheet(scheduleMember())); };
 ACT.bulkPreset = el => { const [a, b, w] = el.dataset.arg.split('|'); document.querySelectorAll('[data-day]').forEach(r => { if (r.querySelector('[data-k=st]').value === 'scheduled') { r.querySelector('[data-k=a]').value = a; r.querySelector('[data-k=b]').value = b; r.querySelector('[data-k=w]').value = w; } }); };
 ACT.bulkSave = async (el, e) => {
   e.preventDefault(); const shifts = [];
   document.querySelectorAll('[data-day]').forEach(r => { const st = r.querySelector('[data-k=st]').value; if (!st) return; shifts.push(st === 'scheduled' ? { date: r.dataset.day, status: st, start: r.querySelector('[data-k=a]').value, end: r.querySelector('[data-k=b]').value, workplace: r.querySelector('[data-k=w]').value } : { date: r.dataset.day, status: st }); });
   if (!shifts.length) return toast('Set at least one day to Work or Off');
-  try { const r = await api('bulk-shifts', { shifts }); await loadData(['shift']); closeSheet(); refresh(); toast(`${r.added} day${r.added === 1 ? '' : 's'} added${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (x) { toast(x.message); }
+  try { const r = await api('bulk-shifts', { shifts, scheduleFor:scheduleMember() }); await loadData(['shift']); closeSheet(); refresh(); toast(`${r.added} day${r.added === 1 ? '' : 's'} added${r.skipped ? ` · ${r.skipped} already there` : ''}`); } catch (x) { toast(x.message); }
 };
 
 // ---------- events ----------
@@ -1746,8 +1752,8 @@ async function shrinkShot(file) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
   return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
 }
-function importStart(source='') {
-  return `<h2>${ico('images')} Add shifts from screenshots</h2>
+function importStart(source='',uid=ME.id) {
+  return `<h2>${ico('images')} Add shifts from screenshots</h2>${schedulePicker(uid)}
   <p class="dim small">Include the month, dates and shift times. Crop to your schedule if the image shows several people.</p>
   <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')} Choose screenshots<input type="file" accept="image/*" multiple data-act="impFiles" class="sr"></label>
   <div id="impMsg" class="dim small" style="margin-top:12px" role="status"></div>
@@ -1757,7 +1763,7 @@ function importStart(source='') {
   <textarea id="impText" aria-label="Schedule text" rows="7" placeholder="12/18/2026 3:00 AM - 11:00 AM&#10;12/19/2026 Off">${esc(source)}</textarea>
   <button class="btn ghost" type="button" data-act="impParse">Review text</button></details>`;
 }
-ACT.importShots = () => { SHEET_LIVE = null; IMP = []; openSheet(importStart()); };
+ACT.importShots = () => { const uid=$('#sheet.on')?scheduleMember():ME.id;SHEET_LIVE = null; IMP = []; openSheet(importStart('',uid)); };
 async function reviewShots(source,errs=[]){
   const field=$('#impText'), owner=ME;
   if(!field||!$('#sheet.on'))return;
@@ -1807,9 +1813,9 @@ ACT.impFiles=async el=>{
   }
   if(active())await reviewShots(parts.join('\n---\n'),errors);
 };
-function importReview(errs = []) {
-  const mine = iso => shiftsOn(iso, ME.id);
-  return `<h2>Check your days</h2><p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
+function importReview(errs = [],uid=scheduleMember()) {
+  const mine = iso => shiftsOn(iso, uid);
+  return `<h2>Check your days</h2>${schedulePicker(uid,'impOwner')}<p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
   ${errs.length ? `<p class="small" style="color:var(--warn)">${esc(errs[0])}</p>` : ''}
   <div class="glass card" style="padding:4px 12px">${IMP.map((d, i) => { const have = mine(d.date), same = have.some(s => s.status === d.status && s.start === d.start && s.end === d.end), clash = have.length && !same; return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
     <label class="row"><input type="checkbox" data-imp="${i}" ${have.length ? '' : 'checked'} ${same ? 'disabled' : ''} style="width:24px;height:24px"><b class="grow">${esc(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric', year:'numeric' }))}</b><select data-ist="${i}" data-act="impStatus" aria-label="Work or day off" style="width:auto"><option value="scheduled" ${d.status !== 'off' ? 'selected' : ''}>Work</option><option value="off" ${d.status === 'off' ? 'selected' : ''}>Day off</option></select></label>
@@ -1817,6 +1823,17 @@ function importReview(errs = []) {
     ${same ? '<p class="dim tiny" style="margin:6px 0 0">Already on your calendar.</p>' : clash ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">You already have ${esc(have.map(shiftText).join(', '))} that day — check it to add this too.</p>` : ''}</div>`; }).join('')}</div>
   <button type="button" class="btn" data-act="impSave">Add checked days</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="importShots">Start over</button>`;
 }
+ACT.impOwner=()=>{
+  for(const c of document.querySelectorAll('[data-imp]')){
+    const i=c.dataset.imp,d=IMP[i],st=document.querySelector('[data-ist="'+i+'"]').value;
+    const a=document.querySelector('[data-isa="'+i+'"]').value,b=document.querySelector('[data-isb="'+i+'"]').value;
+    const same=shiftsOn(d.date,scheduleMember()).some(x=>x.status===st&&(st==='off'||x.start===a&&x.end===b));
+    c.disabled=same;c.checked=!shiftsOn(d.date,scheduleMember()).length;
+    const label=c.closest('label').parentElement.querySelector('.tiny');
+    if(label)label.remove();
+    if(shiftsOn(d.date,scheduleMember()).length)c.closest('label').parentElement.insertAdjacentHTML('beforeend','<p class="dim tiny">'+(same?'Already saved.':'This day already has a shift. Check to add another.')+'</p>');
+  }
+};
 ACT.impSave = async () => {
   const pick = [];
   document.querySelectorAll('[data-imp]').forEach(c => { if (!c.checked || c.disabled) return; const i = c.dataset.imp, st = document.querySelector(`[data-ist="${i}"]`).value, d = IMP[i];
@@ -1824,7 +1841,7 @@ ACT.impSave = async () => {
     else { const a = document.querySelector(`[data-isa="${i}"]`), b = document.querySelector(`[data-isb="${i}"]`), w = document.querySelector(`[data-isw="${i}"]`); pick.push({ date: d.date, status: 'scheduled', start: a ? a.value : d.start, end: b ? b.value : d.end, workplace: w ? w.value : '' }); } });
   if (!pick.length) return toast('Nothing checked');
   if (pick.some(p => p.status !== 'off' && (!p.start || !p.end))) return toast('Add start and end times for each work day');
-  try { const r = await api('bulk-shifts', { shifts: pick }); await loadData(['shift']); closeSheet(); refresh(); toast(`Added ${r.added} day${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already there)` : ''}`); } catch (x) { toast(x.message); }
+  try { const r = await api('bulk-shifts', { shifts: pick, scheduleFor:scheduleMember() }); await loadData(['shift']); closeSheet(); refresh(); toast(`Added ${r.added} day${r.added === 1 ? '' : 's'}${r.skipped ? ` (${r.skipped} already there)` : ''}`); } catch (x) { toast(x.message); }
 };
 // re-open the review after a day's status changes (to show or hide its times)
 ACT.impStatus = el => { $('#imt' + el.dataset.ist).hidden = el.value === 'off'; };

@@ -16,3 +16,9 @@ test('DayWeaver skips unclear rows and duplicate times without inventing days of
  ['2026-12-18','03:00','11:00','scheduled'],['2026-12-18','14:00','17:00','scheduled']]);
  assert.deepEqual(rows('01/02 12:00 AM - 12:00 PM'),[['2027-01-02','00:00','12:00','scheduled']]);
 });
+test('Mobile schedule toolbar noise and a notes card are not shifts',()=>{
+ const lines=['= December v :','My schedule Full schedule Available','20 No shift scheduled.','SUN','21 8:00 AM - 4:00 PM - 7h','MON','22 8:00 AM - 4:00 PM - 7h','TUE','23 12:00 PM - 8:00 PM + 7h','WED','24 8:00 AM - 1:00 PM + 5h','THU',"FRI Today’s notes",'26 No shift scheduled.','SAT'];
+ assert.deepEqual(rows(lines.join('\n')),[
+ ['2026-12-20','','','off'],['2026-12-21','08:00','16:00','scheduled'],['2026-12-22','08:00','16:00','scheduled'],
+ ['2026-12-23','12:00','20:00','scheduled'],['2026-12-24','08:00','13:00','scheduled'],['2026-12-26','','','off']]);
+});

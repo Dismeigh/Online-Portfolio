@@ -15,6 +15,10 @@ const ShiftReader=(()=>{
  function parse(text,today){
    const days=[], seen=new Set(), problems=[];
    const lines=text.toLowerCase().replace(/[—–−‑~]/g,'-').replace(/([ap])\s*\.?\s*m\.?\b/g,'$1m').replace(/(\d)\s*[:;]\s*(\d\d)/g,'$1:$2').split('\n');
+   // Mobile schedule apps put month text inside a toolbar between icons.
+   // Ignore those glyphs only on short header lines, never on timed rows.
+   const toolbar=new RegExp('(?:^|\\s)('+month+')\\b(?:\\s+(20\\d\\d))?');
+   const app=lines.some(l=>/my schedule|full schedule|no shift scheduled|today.s notes/.test(l));
    let mo=0, year=0, date='', range, carry='', pending=0;
    const yearNow=+today.slice(0,4);
    function resolve(m,d,y){
@@ -25,6 +29,14 @@ const ShiftReader=(()=>{
    for(let raw of lines){
      let s=raw.trim().replace(/(\d)(?:st|nd|rd|th)\b/g,'$1').replace(/[|,]/g,' ').replace(/\s+/g,' ');
      if(!s)continue;
+     if(app){
+       const top=s.match(toolbar);
+       if(top&&s.length<=30&&!/\d:\d|\d\s*-|-\s*\d/.test(s)&&
+          !/\b\d{1,2}\b/.test(s.replace(/\b20\d\d\b/,''))){
+         mo=monthNo(top[1]);year=+top[2]||0;date='';range=null;continue;
+       }
+       if(/today.s notes|my schedule|full schedule|dashboard.*shifts/i.test(s)){date='';carry='';continue}
+     }
      const header=s.match(new RegExp('\\b(?:('+month+')\\.?\\s+)?(\\d{1,2})\\s*-\\s*(?:('+month+')\\.?\\s+)?(\\d{1,2})(?:\\s+('+month+'))?(?:\\s+(20\\d\\d))?\\b'));
      if(header&&(header[1]||header[3]||header[5])&&!s.includes(':')&&!/\d\s*[ap]m/.test(s)){
        mo=monthNo(header[1]||header[5]||header[3]);year=+header[6]||0;
@@ -73,6 +85,7 @@ const ShiftReader=(()=>{
      if(carry){rest=carry+' '+rest;carry=''}
      if(/\d(?::\d\d)?\s*(?:[ap]m)?\s*-$/.test(rest)){carry=rest;continue}
      const off=/\b(?:off|no shifts?(?: scheduled)?|not scheduled|no work)\b/.test(rest);
+     if(app&&!token&&!wd&&/^[a-z]/.test(rest)&&!/^(?:no shift|off|not scheduled)/.test(rest))continue;
      let matches=[...rest.matchAll(time)];
      if(!matches.length&&!off){
        if(/\d:\d\d|\d\s*[ap]m\b/.test(rest))pending++;
@@ -104,6 +117,45 @@ const ShiftReader=(()=>{
    }
    return Tesseract.createWorker('eng',1,{workerBlobURL:false,workerPath:base+'worker.min.js',corePath:base+'tesseract-core-lstm.js',langPath:location.origin+base.slice(0,-1),cacheMethod:'none'});
  }
+ async function readCards(worker,ctx,c,text){
+   const w=c.width,h=c.height;
+   if(h<1.25*w)return '';
+   const colors=ctx.getImageData(0,0,w,h).data;
+   const at=(x,y)=>colors[4*(Math.floor(w*x)+w*y)+1];
+   const spans=[];
+   let start=-1;
+   for(let y=0;y<h;y++){
+     const fill=at(.222,y);
+     const card=at(.17,y)-fill>38&&Math.abs(fill-at(.885,y))<21;
+     if(card&&start<0)start=y;
+     if(!card&&start>=0){
+       if(y-start>w*.103&&y-start<w*.29)spans.push([start,y]);
+       start=-1;
+     }
+   }
+   if(!spans.length)return '';
+   const parsed=parse(text,new Date().toISOString().slice(0,10));
+   if(parsed.days.filter(x=>x.status==='scheduled').length+(text.match(/today.s notes/gi)||[]).length>=spans.length)return '';
+   // Make a single high-contrast page from the aligned text bands, keeping each
+   // date beside its own time. A note without hours can never become a shift.
+   const page=document.createElement('canvas');page.width=1100;page.height=spans.length*150;
+   const g=page.getContext('2d',{willReadFrequently:true});
+   g.fillStyle='white';g.fillRect(0,0,page.width,page.height);
+   for(const [i,[a,b]] of spans.entries()){
+     g.drawImage(c,.04*w,a,.114*w,(b-a)*.46,26,150*i+20,134,86);
+     g.filter='invert(1)';g.drawImage(c,.226*w,a+.13*(b-a),.47*w,(b-a)*.44,195,150*i+22,735,86);g.filter='none';
+   }
+   const pixels=g.getImageData(0,0,page.width,page.height);
+   for(let i=0;i<pixels.data.length;i+=4){
+     const shade=pixels.data[i+1]<108?0:255;
+     pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=shade;
+   }
+   g.putImageData(pixels,0,0);
+   const extracted=(await worker.recognize(page)).data.text;
+   const additions=extracted.split('\n').filter(l=>/^\s*\d{1,2}\s+\d{1,2}:\d\d/.test(l));
+   const missing=additions.filter(l=>!parsed.days.some(d=>Number(d.date.slice(-2))===Number(l.trim().split(/\s/)[0])));
+   return missing.length?text+'\n'+missing.join('\n'):'';
+ }
  async function read(worker,file){
    const bmp=await createImageBitmap(file);
    const k=Math.min(2,1700/bmp.width,3600/bmp.height), c=document.createElement('canvas');
@@ -120,7 +172,13 @@ const ShiftReader=(()=>{
    }
    ctx.putImageData(im,0,0);
    const r=await worker.recognize(c);
-   return r.data.text;
+   let text=r.data.text;
+   // Reflow the date gutter and inverted shift cards when the page pass missed rows.
+   if(/my schedule|full schedule|no shift scheduled/i.test(text)){
+     const repaired=await readCards(worker,ctx,c,text);
+     if(repaired)text=repaired;
+   }
+   return text;
  }
  return {parse,create,read};
 })();

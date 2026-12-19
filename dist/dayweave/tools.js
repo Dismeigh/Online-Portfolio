@@ -124,7 +124,7 @@ window.DWTools=(()=>{
      if(!s)return toast('Version unavailable');
      const current=D.shift.find(x=>x.id===s.id);
      if(!current||current.version!==s.version){toast('Refresh the schedule first');return}
-     openSheet(shiftForm(s));$('#sheetBody h2').textContent='Previous shift · review before saving';
+     openSheet(shiftForm({...s,owner:current.owner}));$('#sheetBody h2').textContent='Previous shift · review before saving';
    }catch(e){toast(e.message)}
  }
  function download(name,bytes,type){
@@ -158,7 +158,7 @@ window.DWTools=(()=>{
    }catch{toast('Check the file and passphrase')}
  };
  function dwUpdates(){
-   openSheet(`<h2>Updates</h2>${card('<b>DayWeaver · build '+version+'</b>'+note('New coastal lighting, moving water, drifting foliage and other scene details. Change motion in Personalize.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
+   openSheet(`<h2>Updates</h2>${card('<b>DayWeaver · build '+version+'</b>'+note('Improved mobile schedule screenshots and schedule admin controls. New lighting, water and movement in scenic themes.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
    <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>
    <form data-act="rfReport">${card('<b>Report a problem</b>'+note('Save a report to share manually. It includes the build and connection state. Leave out private details.')+'<textarea id="rf-report" required placeholder="What happened?" aria-label="What happened?"></textarea>'+submit('Save report'))}</form>`);
    ACT.rfCheck();

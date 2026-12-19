@@ -2,12 +2,18 @@
 // POST { action: 'invite' } -> { path } (single-use, 72 hours) | { action: 'reset', user } -> { path } (24 hours) | { action: 'cancel' }.
 // Invites and resets need a fresh Face ID / code (lib/admin.js stepUpFor): a reset link lets someone into that account.
 import { adminOnly, noStore } from '../../../lib/admin.js';
-import { ownerView, makeInvite, cancelInvites } from '../../../lib/dayweave.js';
+import { assignScheduleAdmin, ownerView, makeInvite, cancelInvites } from '../../../lib/dayweave.js';
 import { logAdmin } from '../../../lib/stats.js';
 import { usage } from '../../../lib/dayweave-data.js';
 export const onRequestGet = adminOnly(async ({ env }) => noStore({ ...(await ownerView(env)), usage: await usage(env).catch(() => null) }));
 export const onRequestPost = adminOnly(async ({ env, request }) => {
   const b = await request.json().catch(() => ({}));
+  if(b.action==='schedule-admin'){
+    const result=await assignScheduleAdmin(env,b.user);
+    if(result.error)return noStore(result,400);
+    await logAdmin(env.ARCADE,request,b.user?'DayWeaver schedule admin assigned':'DayWeaver schedule admin removed');
+    return noStore(result);
+  }
   let r;
   if (b.action === 'invite') r = await makeInvite(env, 'join');
   else if (b.action === 'reset') r = await makeInvite(env, 'reset', String(b.user || ''));

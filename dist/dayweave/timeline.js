@@ -19,7 +19,7 @@ const Daily=(()=>{
       if(!['scheduled','completed'].includes(s.status))continue;
       add(s.date,tmin(s.start),tmin(s.end)+(s.overnight?1440:0),{
         title:nameOf(s.owner)+' · Work',icon:'briefcase',color:colorOf(s.owner),who:[s.owner],
-        act:'shiftOpen',arg:s.id,move:s.owner===ME.id&&s.status==='scheduled'});
+        act:'shiftOpen',arg:s.id,move:(s.owner===ME.id||ME.scheduleAdmin)&&s.status==='scheduled'});
     }
     for(const e of D.event){
       const a=e.allDay?0:tmin(e.start),b=e.allDay?1440:tmin(e.end);

@@ -33,7 +33,7 @@ async function load() {
   const r = await fetch('/api/admin/dayweave', { credentials: 'same-origin' });
   if (r.status === 401) { location.href = '/dashboard/'; return; }
   const d = await r.json();
-  $('#members').innerHTML = d.members.length ? d.members.map(m => `<div class="li"><span class="grow"><span style="display:block;font-weight:600">${esc(m.name)}</span><span class="dim tiny">${esc(m.email)} · joined ${esc(new Date(m.created).toLocaleDateString())}</span></span><button type="button" class="tag" data-reset="${esc(m.id)}" data-name="${esc(m.name)}">Reset link</button></div>`).join('') : '<div class="li dim small">No one yet. Make an invite link for yourself first, then one for her.</div>';
+  $('#members').innerHTML = d.members.length ? d.members.map(m => `<div class="li"><span class="grow"><span style="display:block;font-weight:600">${esc(m.name)}</span><span class="dim tiny">${esc(m.email)} · joined ${esc(new Date(m.created).toLocaleDateString())}</span><br><button type="button" style="margin:9px 0;padding:10px" class="tag" data-schedule="${m.id===d.scheduleAdmin?'':esc(m.id)}" data-name="${esc(m.name)}">${m.id===d.scheduleAdmin?'Schedule admin · Remove':'Make schedule admin'}</button></span><button type="button" class="tag" data-reset="${esc(m.id)}" data-name="${esc(m.name)}">Reset link</button></div>`).join('') : '<div class="li dim small">No one yet. Make an invite link for yourself first, then one for her.</div>';
   $('#invite').disabled = d.members.length >= d.max;
   $('#invite').textContent = d.members.length >= d.max ? 'DayWeaver is full (2 of 2)' : `Make an invite link (${d.members.length} of ${d.max} joined)`;
   const u = d.usage; if (u) { const mb = b => b == null ? 'unknown' : b < 1e6 ? `${(b / 1e3).toFixed(0)} KB` : `${(b / 1e6).toFixed(1)} MB`, pct = (b, m) => b == null ? '' : ` (${(b / m * 100).toFixed(b / m < 0.01 ? 2 : 1)}% of the free ${m / 1e9} GB)`;
@@ -44,6 +44,14 @@ $('#invite').addEventListener('click', async () => { const d = await act({ actio
 $('#cancel').addEventListener('click', async () => { if (await act({ action: 'cancel' })) { $('#out').hidden = true; load(); msg(''); } });
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#link').value); $('#copy').textContent = 'Copied'; } catch { $('#link').select(); } });
 $('#members').addEventListener('click', async e => {
+  const role=e.target.closest('[data-schedule]');
+  if(role){
+    const user=role.dataset.schedule;
+    if(!confirm(user?`Let ${role.dataset.name} manage both work schedules? This replaces any previous schedule admin.`:'Remove shared schedule editing?'))return;
+    const saved=await act({action:'schedule-admin',user});
+    if(saved){await load();msg('Saved. Reopen DayWeaver to use the new settings.')}
+    return;
+  }
   const b = e.target.closest('[data-reset]'); if (!b) return;
   if (!confirm(`Make a one-time reset link for ${b.dataset.name}? Using it signs them out everywhere, and DayWeaver tells them a reset happened.`)) return;
   const d = await act({ action: 'reset', user: b.dataset.reset }); if (d) showLink(d, `reset link for ${b.dataset.name}`);
