@@ -1,0 +1,38 @@
+.calendar-seg button{min-width:0;padding:10px 3px;font-size:clamp(12px,3.5vw,15px)}
+.dt-head{margin:10px 0;gap:6px}
+.dt-head .chip{font-size:23px;line-height:1;width:42px;height:42px}
+.dt-head button:nth-child(2){flex:1;min-height:42px}
+.dt-today{display:block;margin:0 auto 12px}
+.dt-line{position:relative;--rail:65px}
+.dt-line:before{content:'';position:absolute;top:13px;bottom:13px;left:var(--rail);width:2px;background:linear-gradient(transparent,var(--dw-primary) 15%,var(--dw-primary) 85%,transparent);opacity:.55}
+.dt-row,.dt-now{display:flex;align-items:center;position:relative}
+.dt-row{margin-bottom:8px;gap:11px}
+.dt-time{width:calc(var(--rail) - 15px);text-align:right;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.dt-time small{display:block;font-weight:500;color:var(--dim);font-size:11px}
+.dt-row>i{border-radius:50%;background:var(--dot);width:10px;height:10px;box-shadow:0 0 0 4px var(--bg)}
+.dt-row .dt-item{flex:1;min-width:0;text-align:left;display:flex;align-items:center;padding:10px 12px;gap:10px;border-radius:16px;font-size:14px;min-height:60px}
+.dt-icon{flex:none;color:var(--dot);background:color-mix(in srgb,var(--dot) 14%,transparent);border-radius:12px;width:34px;height:34px;display:grid;place-items:center;font-size:24px}
+html[data-mode=light] .dt-icon{background:color-mix(in srgb,var(--dot) 36%,#12233c);color:white}
+.dt-icon svg{color:inherit;width:18px;height:18px}
+.dt-copy{min-width:0;overflow-wrap:anywhere;line-height:1.3}
+.dt-copy small{display:block;margin-top:3px;font-size:12px;color:var(--dim)}
+.dt-action{margin-left:auto;white-space:nowrap;border-radius:12px;padding:7px 9px;font-size:12px;font-weight:700;background:var(--tag-color);color:#10243a}
+.dt-warn{--tag-color:#ffae97;--label:#ffbdab}
+.dt-free{--tag-color:#85f0cc;--label:#92f9dc}
+html[data-mode=light] .dt-free{--label:#065849}
+html[data-mode=light] .dt-warn{--label:#8b250b}
+:is(.dt-warn,.dt-free) .dt-item{border:1px solid color-mix(in srgb,var(--label) 70%,transparent);background:linear-gradient(115deg,color-mix(in srgb,var(--tag-color) 14%,var(--surface)),var(--surface))}
+.dt-free small,.dt-copy .dt-alert{color:var(--label)}
+.dt-now{color:var(--dw-primary);gap:8px;font-size:12px;height:26px;margin-bottom:8px}
+.dt-now em{flex:1;height:2px;background:currentColor;box-shadow:0 0 9px currentColor}
+.dt-now strong{letter-spacing:1.2px;font-size:10px}
+.dt-now b{width:calc(var(--rail) - 6px);text-align:center}
+.dt-loose{width:100%;text-align:left;padding:10px 0;overflow-wrap:anywhere}
+#daily .btns{margin:12px 0}
+#daily .btns .chip{flex:1;padding:9px 4px}
+@media(max-width:390px){
+ .dt-line{--rail:55px}.dt-row .dt-item{padding:9px;gap:7px}
+ .dt-icon{width:27px;height:30px}.dt-action{padding:6px}
+ .dt-warn .dt-icon{display:none}.dt-now{font-size:10px}
+}
+@media(max-width:345px){.dt-icon{display:none}.calendar-seg button{font-size:11px}}

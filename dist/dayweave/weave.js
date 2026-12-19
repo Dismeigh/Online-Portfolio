@@ -326,17 +326,10 @@ const shiftText = s => WORKS.includes(s.status) ? `${tfmt(tmin(s.start))} – ${
 function busyFor(iso, uid) {
   return workBusy(iso,uid).concat(restOn(iso,uid).map(w=>[w.from,w.to]));
 }
-function workBusy(iso, uid) {
-  const out = [];
-  for (const s of D.shift) {
-    if (s.owner !== uid || !WORKS.includes(s.status) || s.status === 'cancelled') continue;
-    if (s.date === iso) out.push([tmin(s.start), s.overnight ? 1440 : tmin(s.end)]);
-    if (s.overnight && s.date === isoAdd(iso, -1)) out.push([0, tmin(s.end)]);
-  }
-  for (const e of D.event) { if (e.date !== iso || e.owner !== uid && !(e.category === 'shared')) continue; if (e.blocks === false) continue; out.push(e.allDay ? [0, 1440] : [tmin(e.start), Math.max(tmin(e.start) + 15, tmin(e.end))]); }
-  return out;
+function workBusy(iso,uid) {
+  return Daily.blocks(iso).filter(r=>r.busy&&r.who.includes(uid)).map(r=>[r.a,r.b]);
 }
-const confirmed = (iso, uid) => D.shift.some(s => s.owner === uid && s.date === iso);
+const confirmed = (iso, uid) => D.shift.some(s => s.owner === uid && s.date === iso && s.status!=='cancelled');
 function ourTime(iso) {
   if (!PARTNER) return { kind: 'solo' };
   const missing = people().filter(p => !confirmed(iso, p.id));
@@ -353,11 +346,11 @@ function ourTime(iso) {
 function ourTimeText(o) {
   if (o.kind === 'solo') return ['Waiting for your partner', 'Once they join, DayWeaver works out time you’re both free.'];
   if (o.kind === 'unknown') return ['Unknown for now', `${o.missing.map(p => p.me ? 'Your' : `${p.name}’s`).join(' and ')} schedule isn’t confirmed for this day. Add a shift or mark it as a day off.`];
-  if (o.kind === 'allday') return ['Both off all day', 'Includes confirmed schedules, events and planned sleep.'];
+  if (o.kind === 'allday') return ['Both off all day', 'Includes shifts, sleep, events, timed meals and chores.'];
   if (o.kind === 'none') return ['No shared free time', 'No hour-long opening between 7 AM and 11 PM.'];
   const w = o.windows, last = w[w.length - 1];
   const head = w.length === 1 && last[1] === 23 * 60 ? `Available after ${tfmt(last[0])}` : w.map(([a, b]) => `${tfmt(a)} – ${tfmt(b)}`).slice(0, 2).join(', ');
-  return [head, 'Includes confirmed schedules, events and planned sleep.'];
+  return [head, 'Includes shifts, sleep, events, timed meals and chores.'];
 }
 
 // ---------- Home: Daily Weave ----------
@@ -408,7 +401,8 @@ let CALM_M = null, CALV = 'month', CALF = { me: true, partner: true, events: tru
 
 function viewCalendar() {
   const today = dayParts().iso; CALM_M = CALM_M || today.slice(0, 7);
-  const seg = `<div class="seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
+  const seg = `<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
+  if(CALV==="timeline")return topBar("Calendar")+seg+Daily.view();
   const filt = `<div class="chips" style="margin-bottom:10px">${[['me', ME.name, colorOf(ME.id)], ...(PARTNER ? [['partner', PARTNER.name, colorOf(PARTNER.id)]] : []), ['events', 'Events', ''], ['meals', 'Meals', '']].map(([k, n, c]) => `<button type="button" class="chip ${CALF[k] ? 'on' : ''}" aria-pressed="${CALF[k]}" data-act="calFilter" data-arg="${k}">${c ? `<span class="dot" style="background:${esc(c)}"></span>` : ''}${esc(n)}</button>`).join('')}</div>`;
   const actions = `<div class="btns" style="margin:0 0 12px"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${today}">+ Shift</button><button type="button" class="btn ghost" data-act="bulkOpen">Bulk add</button><button type="button" class="btn ghost" data-act="eventNew" data-arg="${today}">+ Event</button></div>`;
   let body = '';
@@ -447,7 +441,7 @@ ACT.calToday = () => { CALM_M = null; show('calendar'); };
 // ---------- one day ----------
 function daySheet(iso) {
   const o = ourTime(iso), [oh, os] = ourTimeText(o);
-  return `<h2>${esc(longDate(iso))}</h2>
+  return `<h2>${esc(longDate(iso))}</h2><button class="chip" style="margin-bottom:12px" data-act="tlDate" data-arg="${iso}">View timeline</button>
   <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
     <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">+ My shift</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
   ${ourPanel(iso,true)}
@@ -570,6 +564,7 @@ function mealForm(m, iso, slot, pre = {}) {
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div class="field"><label for="mlD">Date</label><input id="mlD" type="date" value="${esc(m ? m.date : iso)}"></div><div class="field"><label for="mlS">Meal</label><select id="mlS">${['breakfast', 'lunch', 'dinner'].map(s => `<option value="${s}" ${(m ? m.slot : slot) === s ? 'selected' : ''} style="text-transform:capitalize">${s[0].toUpperCase() + s.slice(1)}</option>`).join('')}</select></div></div>
   ${recs.length ? `<div class="field"><label for="mlR">From a recipe (optional)</label><select id="mlR" data-act="mealRecipe"><option value="">—</option>${recs.map(r => `<option value="${esc(r.id)}" ${(m ? m.recipeId : pre.recipeId) === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>` : ''}
   <div class="field"><label for="mlN">What are you having?</label><input id="mlN" maxlength="60" value="${esc(m ? m.name : (pre.name || ''))}" required></div>
+  ${Daily.fields(m,"ml")}
   <div class="field"><label for="mlK">Kind</label><select id="mlK">${MEAL_KINDS.map(([k, n]) => `<option value="${k}" ${m && m.kind === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="field"><label>Who’s eating</label><div class="row" style="gap:14px">${ps.map(p => `<label class="row" style="gap:6px"><input type="checkbox" data-who="${esc(p.id)}" style="width:22px;height:22px" ${who.includes(p.id) ? 'checked' : ''}>${esc(p.name)}</label>`).join('')}</div></div>
   <div class="field"><label for="mlC">Who’s cooking (optional)</label><select id="mlC"><option value="">—</option>${ps.map(p => `<option value="${esc(p.id)}" ${m && m.cook === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
@@ -582,7 +577,7 @@ function mealForm(m, iso, slot, pre = {}) {
 ACT.mealSlot = el => { const [iso, slot] = el.dataset.arg.split('|'); const m = mealsOn(iso).find(x => x.slot === slot); SHEET_LIVE = null; openSheet(mealForm(m || null, iso, slot)); };
 ACT.mealOpen = el => { const m = D.meal.find(x => x.id === el.dataset.arg); if (m) { SHEET_LIVE = null; openSheet(mealForm(m)); } };
 ACT.mealRecipe = el => { const r = D.recipe.find(x => x.id === el.value); if (r && !$('#mlN').value) $('#mlN').value = r.name; else if (r) $('#mlN').value = r.name; };
-const mealFromForm = () => ({ date: $('#mlD').value, slot: $('#mlS').value, recipeId: $('#mlR') ? $('#mlR').value : '', name: $('#mlN').value, kind: $('#mlK').value, who: [...document.querySelectorAll('[data-who]')].filter(x => x.checked).map(x => x.dataset.who), cook: $('#mlC').value, notes: $('#mlNo').value, done: $('#mlDone') ? $('#mlDone').checked : false });
+const mealFromForm = () => ({ time:$('#mlTm').value, duration:+$('#mlDuration').value||30, date: $('#mlD').value, slot: $('#mlS').value, recipeId: $('#mlR') ? $('#mlR').value : '', name: $('#mlN').value, kind: $('#mlK').value, who: [...document.querySelectorAll('[data-who]')].filter(x => x.checked).map(x => x.dataset.who), cook: $('#mlC').value, notes: $('#mlNo').value, done: $('#mlDone') ? $('#mlDone').checked : false });
 ACT.mealSave = async (el, e) => {
   e.preventDefault(); const id = el.dataset.arg, old = id && D.meal.find(x => x.id === id), item = mealFromForm();
   if (old) Object.assign(item, { id, version: old.version });
@@ -759,6 +754,7 @@ function taskForm(t, pre = {}) {
   <div class="field"><label for="tkA">Who</label><select id="tkA"><option value="either" ${asg === 'either' ? 'selected' : ''}>Either of us</option><option value="me" ${asg === 'me' ? 'selected' : ''}>Me</option>${PARTNER ? `<option value="partner" ${asg === 'partner' ? 'selected' : ''}>${esc(PARTNER.name)}</option><option value="both" ${asg === 'both' ? 'selected' : ''}>Both of us</option><option value="rotate" ${asg === 'rotate' ? 'selected' : ''}>Take turns</option>` : ''}</select></div>`)}
   ${D.pet.length ? `<div class="field"><label for="tkP">Pet (optional)</label><select id="tkP"><option value="">—</option>${D.pet.map(p => `<option value="${esc(p.id)}" ${x.petId === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>` : ''}
   ${grid2(`<div class="field"><label for="tkD">Due</label><input id="tkD" type="date" value="${esc(x.due)}"></div><div class="field"><label for="tkTm">Time (optional)</label><input id="tkTm" type="time" value="${esc(x.time)}"></div>`)}
+  ${Daily.fields(x,"tk")}
   ${grid2(`<div class="field"><label for="tkR">Repeats</label><select id="tkR" data-act="tkRule"><option value="none">Doesn’t repeat</option>${[['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(([k, n]) => `<option value="${k}" ${x.rule.freq === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div><div class="field"><label for="tkE">Every</label><input id="tkE" inputmode="numeric" value="${esc(x.rule.every || 1)}"></div>`)}
   <div id="tkDays" class="chips" style="margin:-4px 0 12px" ${x.rule.freq === 'weekly' ? '' : 'hidden'}>${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d, i) => `<label class="chip"><input type="checkbox" data-wd="${i}" ${x.rule.days.includes(i) ? 'checked' : ''} style="width:auto">${d}</label>`).join('')}</div>
   <div class="field"><label for="tkS">Checklist (one per line, optional)</label>${ta('tkS', x.subtasks.map(s => s.t).join('\n'), 3)}</div>
@@ -774,7 +770,7 @@ ACT.taskOpen = el => { const t = D.task.find(x => x.id === el.dataset.arg); if (
 ACT.taskSave = async (el, e) => {
   e.preventDefault(); const id = el.dataset.arg, old = id && D.task.find(x => x.id === id), asg = $('#tkA').value;
   const subs = $('#tkS').value.split('\n').map(s => s.trim()).filter(Boolean).map(s => { const o = old && old.subtasks.find(x => x.t === s); return o || { t: s, done: false }; });
-  const item = { title: $('#tkT').value, category: $('#tkC').value, assign: asg === 'me' || asg === 'partner' ? asg : asg, who: asg === 'me' ? ME.id : asg === 'partner' && PARTNER ? PARTNER.id : (old && asg === 'rotate' ? old.who : ''), due: $('#tkD').value, time: $('#tkTm').value,
+  const item = { title: $('#tkT').value, category: $('#tkC').value, assign: asg === 'me' || asg === 'partner' ? asg : asg, who: asg === 'me' ? ME.id : asg === 'partner' && PARTNER ? PARTNER.id : (old && asg === 'rotate' ? old.who : ''), due: $('#tkD').value, time: $('#tkTm').value, duration:+$('#tkDuration').value||30,
     rule: { freq: $('#tkR').value, every: Number($('#tkE').value) || 1, days: [...document.querySelectorAll('[data-wd]')].filter(x => x.checked).map(x => Number(x.dataset.wd)) }, subtasks: subs, notes: $('#tkN').value, priority: $('#tkH').checked ? 'high' : 'normal', petId: $('#tkP') ? $('#tkP').value : '' };
   if (old) Object.assign(item, { id, version: old.version });
   if (await save('task', item)) { closeSheet(); refresh(); toast('Saved'); }
@@ -3597,7 +3593,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-Living.install();DWLook.install();
+Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();
