@@ -47,7 +47,7 @@ const Edition=(()=>{
    }catch{if(file===input.files[0])panel.innerHTML='Try a smaller JPEG or PNG. <button type="button" class="tag" data-act="unpinPicture">Remove</button>'}
    finally{bitmap?.close()}
  }
- const placements={cabin:[0,72,97],rooftop:[1,62,87],library:[2,60,94],meadow:[3,62,91],shrine:[1,67,86],train:[0,70,96],autumn:[3,64,94],hawaii:[3,65,93],sakura:[2,76,96],coast:[1,78,98],starfall:[0,66,97],aurora:[2,69,96],tokyo:[1,72,97],reef:[0,69,97]};
+ const iconFocus={cabin:72,rooftop:62,library:60,meadow:62,shrine:67,train:70,autumn:64,hawaii:65,sakura:76,coast:78,starfall:66,aurora:69,tokyo:72,reef:69};
  function animal(i,sleep){
    const dog=i===3,fur=['#777b87','#201d32','#9b785e','#643d34'][i],chest=['#fff9e8','#393149','#e7cca1','#fef3dc'][i];
    return `<svg viewBox="0 0 100 80" aria-hidden="true" style="--fur:${fur};--bib:${chest}" class="visitor v${i} ${sleep?'nap':''}">
@@ -62,16 +62,13 @@ const Edition=(()=>{
    <path fill="#312333" d="M50 39h8l-4 4Z"/>
    ${sleep?'<path d="M37 32q5 6 10 0M61 32q5 6 10 0" fill="none" stroke="#231922" stroke-width="2.6"/>':`<g class="eyes78" fill="${dog?'#a6e4ff':'#ffdc82'}"><circle cx="42" cy="31" r="5"/><circle cx="66" cy="31" r="5"/><path stroke="#1d1725" stroke-width="4" d="M42 28v6M66 28v6"/></g>`}
    ${i===2?'<path stroke="#ffd03c" stroke-width="4" d="M36 49Q54 62 72 49"/><path fill="#ffe16d" d="M54 52l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5Z"/>':''}</g>
-   <g fill="var(--bib)"><ellipse class="paw78" cx="51" cy="69" rx="8" ry="4"/><ellipse class="paw78 other78" cx="68" cy="69" rx="8" ry="4"/></g></g></svg>`;
+   <g fill="var(--bib)"><ellipse cx="51" cy="69" rx="8" ry="4"/><ellipse cx="68" cy="69" rx="8" ry="4"/></g></g></svg>`;
  }
  function empty(i,copy){
    return `<div class="pause78 dim small">${animal(i,i===0)}<span>${esc(copy)}</span></div>`;
  }
  function land(k){
-   const [i,x,y]=placements[k]||[1,73,98];
-   const seen=ME&&D.pet?.length&&k!=='reef'&&k!=='train'&&k!=='aurora';
-   const quietVisit=k==='cabin'||k==='library';
-   return `<div aria-hidden="true" class="year78 y-${k}"><div class="edge78"></div>${seen?`<div class="visit78 ${i===3?'walk78':''}" style="left:${x}%;top:${y}%">${animal(i,quietVisit)}</div>`:''}</div>`;
+   return `<div aria-hidden="true" class="year78 y-${k}"><div class="edge78"></div></div>`;
  }
  function touch(layer,k,x,y){
    if(quiet())return true;
@@ -97,7 +94,7 @@ const Edition=(()=>{
    shade.addColorStop(0,colors[0]);shade.addColorStop(1,colors[1]);g.fillStyle=shade;g.fillRect(0,0,512,512);
    if(art){
      const pic=new Image();pic.src='/dayweave/scenes/'+key+'.webp';await pic.decode();
-     const h=pic.height,s=Math.min(pic.width-h,Math.max(0,pic.width*(placements[key]?.[1]||68)/100-h/2));
+     const h=pic.height,s=Math.min(pic.width-h,Math.max(0,pic.width*(iconFocus[key]||68)/100-h/2));
      g.drawImage(pic,s,0,h,h,0,0,512,512);g.fillStyle='#07122c55';g.fillRect(0,0,512,512);
    }
    g.lineJoin=g.lineCap='round';g.shadowColor='#06052599';g.shadowBlur=15;

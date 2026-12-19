@@ -81,13 +81,6 @@ html:is([data-theme=slate],[data-theme=woven],[data-theme=evening]) .glass:is(.c
 [data-season=spring] .edge78:after,[data-season=autumn] .edge78:after{content:"";position:absolute;inset:auto 0 0;height:13px;background:radial-gradient(ellipse 3px 2px at 8px 9px,#ffb3df 95%,transparent),radial-gradient(ellipse 2px 3px at 11px 6px,#fff6db 95%,transparent),linear-gradient(81deg,transparent 40%,#80b55d 42% 45%,transparent 47%);background-size:31px 14px,19px 11px,25px 15px}
 [data-season=autumn] .edge78:after{background:radial-gradient(ellipse 7px 2px at 8px 6px,#ea7734 85%,transparent),radial-gradient(ellipse 6px 3px at 12px 9px,#ffc067 85%,transparent);background-size:24px 14px,31px 12px;transform:skewX(-30deg)}
 :is(.y-reef,.y-library,.y-train,.y-rooftop,.y-tokyo,.y-hawaii) .edge78:after{display:none}
-.visit78{position:absolute;width:clamp(38px,11%,68px);transform:translate(-50%,-100%);animation:visit78 65s ease-in-out infinite;filter:drop-shadow(0 2px 2px #13192988);opacity:0}
-@keyframes visit78{0%,29%,100%{opacity:0}1.8%,24%{opacity:.96}}
-.walk78 .visitor{animation:walk78 65s linear infinite}
-@keyframes walk78{0%{transform:translateX(-90%)}30%,100%{transform:translateX(135%)}}
-.walk78 .paw78{animation:stride78 .76s ease-in-out infinite}
-.walk78 .other78{animation-delay:-.38s}
-@keyframes stride78{0%,100%{transform:translate(-8px,0)}25%{transform:translate(0,-4px)}50%{transform:translate(8px,0)}}
 .visitor{width:100%;display:block;overflow:visible}
 .visitor .tail78{transform-origin:40px 63px;animation:wag78 3s ease-in-out infinite alternate}
 .visitor .eyes78{transform-origin:54px 31px;animation:blink78 5s infinite}
@@ -106,5 +99,5 @@ html:is([data-theme=slate],[data-theme=woven],[data-theme=evening]) .glass:is(.c
 #icons78{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:18px 8px}
 #icons78 a{display:grid;justify-items:center;text-align:center;color:var(--text);font-size:13px;gap:5px}
 #icons78 img{width:78px;border-radius:23%}
-html:is(.dw-no-drift,.dw-still,.dw-economy,.rf-low,.rf-battery,.calm) :is(.visit78,.visitor,.visitor *){animation:none!important}
-@media(prefers-reduced-motion:reduce){.visit78,.visitor,.visitor *{animation:none!important}}
+html:is(.dw-no-drift,.dw-still,.dw-economy,.rf-low,.rf-battery,.calm) :is(.visitor,.visitor *){animation:none!important}
+@media(prefers-reduced-motion:reduce){.visitor,.visitor *{animation:none!important}}
