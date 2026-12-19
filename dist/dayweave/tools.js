@@ -22,7 +22,7 @@ window.DWTools=(()=>{
  function dwStudio(){
    const s=opts(),h=ME.prefs.lookHistory||[];
    openSheet(`<h2>Personalize</h2>${note('Your dashboard, your way. These choices belong to your account.')}
-     ${card('<b>Look & layout</b>'+strip(chip('sheet','Themes & animation','appearance'),chip('editDashboard','Cards & sizes'),chip('quickEdit','Pin shortcuts'),chip('sheet','Profile colors','profile')))}
+     ${card('<b>Look & layout</b>'+strip(chip('dwRotate','Rotation & weather'),chip('sheet','Themes & animation','appearance'),chip('editDashboard','Cards & sizes'),chip('quickEdit','Pin shortcuts'),chip('sheet','Profile colors','profile')))}
      <form data-act="rfStyle">${card(
        box('tinted','Use a custom accent',!!ME.prefs.tint)+`<label class="field">Accent color<input id="rf-tint" type="color" value="${esc(ME.prefs.tint||'#8FC4EF')}"></label>`+
        select('font','Typography',s.font,[['system','Theme default'],['serif','Serif'],['rounded','Rounded']])+
@@ -158,7 +158,7 @@ window.DWTools=(()=>{
    }catch{toast('Check the file and passphrase')}
  };
  function dwUpdates(){
-   openSheet(`<h2>Update Center</h2>${card('<b>DayWeaver '+Refine.label+'</b><div class="release-channel">'+Refine.channel+' release</div>'+note('Improved mobile schedule screenshots and schedule admin controls. New lighting, water and movement in scenic themes.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('dwAbout','Release history'),chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
+   openSheet(`<h2>Update Center</h2>${card('<b>DayWeaver '+Refine.label+'</b><div class="release-channel">'+Refine.channel+' release</div>'+note('Private votes, rotating themes, interactive weather, partner changes and weekly import recovery.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('dwAbout','Release history'),chip('openNotifySettings','Version alerts'),chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
    <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>
    <form data-act="rfReport">${card('<b>Report a problem</b>'+note('Save a report to share manually. It includes the build and connection state. Leave out private details.')+'<textarea id="rf-report" required placeholder="What happened?" aria-label="What happened?"></textarea>'+submit('Save report'))}</form>`);
    ACT.rfCheck();

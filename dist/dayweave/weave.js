@@ -65,7 +65,7 @@ const isoAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDat
 const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
 const shortDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long' });
 function applyLook(prefs) {
-  const p = prefs || DWLook.draft || (ME && ME.prefs) || {}; const h = document.documentElement;
+  const p = prefs || DWLook.draft || (ME ? Together.look(ME.prefs) : {}); const h = document.documentElement;
   h.dataset.theme = p.theme || 'slate';
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
@@ -166,7 +166,7 @@ async function boot() {
   $('#root').innerHTML = DWLook.loading();
   await loadOut();
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
+  show(VIEW); Together.visit(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -286,6 +286,7 @@ async function pollSync() {
           if(changed||JSON.stringify([ME.prefs.buffers,PARTNER?.buffers])!==JSON.stringify([me.prefs.buffers,partner?.buffers])){ ME.prefs.buffers=me.prefs.buffers; ME.prefs.sleep=me.prefs.sleep; PARTNER=partner; saveSnap(); refresh(); }
         }
       }
+      if(s.kinds?.includes('decision'))Together.refreshRoom();
       const kinds=(s.kinds||[]).filter(k=>ALL_KINDS.includes(k));
       if (kinds.length) { await loadData(kinds); if(OFFLINE)throw Error('Retry when online'); refresh(); }
       if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) { checkPulse().then(()=>Refine.sound()); } }
@@ -390,7 +391,7 @@ function viewHome() {
   <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
   };
   const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
-  return `${topBar('DayWeaver')}${dashboardSky()}${Living.strip()}${quickRow()}
+  return `${topBar('DayWeaver')}${dashboardSky()}${Together.summary()}${Living.strip()}${quickRow()}
     ${current ? Moments.incoming()+inboundCard() + clashCard() : ''}
     ${renderDashboard(cards, picker)}`;
 }
@@ -2164,7 +2165,7 @@ async function activitySheet() {
   const r = AV === 'history' ? await api('activity') : await api('deleted');
   const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const verb = { create: 'added', update: 'changed', delete: 'deleted', done: '', restore: 'restored', undo: '' };
-  return `<h2>History</h2><div class="seg" style="margin-bottom:12px"><button type="button" class="${AV === 'history' ? 'on' : ''}" data-act="actView" data-arg="history">Recent changes</button><button type="button" class="${AV === 'deleted' ? 'on' : ''}" data-act="actView" data-arg="deleted">Recently deleted</button></div>
+  return `<h2>History</h2>${Refine.strip(Refine.chip('dwChanges','Since last visit'),Refine.chip('dwRollback','Roll back imports'))}<div class="seg" style="margin-bottom:12px"><button type="button" class="${AV === 'history' ? 'on' : ''}" data-act="actView" data-arg="history">Recent changes</button><button type="button" class="${AV === 'deleted' ? 'on' : ''}" data-act="actView" data-arg="deleted">Recently deleted</button></div>
   <div class="glass card list" style="padding:2px 12px">${AV === 'history' ? r.items.map(a => `<div class="li" style="align-items:flex-start"><span class="grow"><span style="display:block">${esc(nameOf(a.by) || 'Someone')} ${esc(verb[a.action] ?? a.action)} ${esc(a.summary)}${a.undone ? ' <span class="tag">undone</span>' : ''}</span><span class="dim tiny">${esc(when(a.at))}${a.changedSince ? ' · changed since' : ''}</span></span>${Refine.previous(a)}${a.canUndo ? `<button type="button" class="tag" data-act="actUndo" data-arg="${a.id}">Undo</button>` : ''}</div>`).join('') || '<div class="li dim small">No changes yet.</div>'
     : r.items.map(x => `<div class="li"><span class="grow"><span style="display:block">${esc(x.summary)}</span><span class="dim tiny">Deleted by ${esc(nameOf(x.by) || 'someone')} · ${esc(when(x.deleted))}</span></span>${x.canRestore ? `<button type="button" class="tag" data-act="actRestore" data-arg="${esc(x.id)}">Restore</button>` : ''}</div>`).join('') || '<div class="li dim small">Nothing deleted in the last 30 days.</div>'}</div>
   <p class="dim tiny" style="margin-top:8px">${AV === 'history' ? 'Undo only works if nothing changed it since — it never overwrites a newer edit. Kept 90 days.' : 'Deleted things can be restored for 30 days. Photos are removed right away.'}</p>`;
@@ -3663,7 +3664,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
+Together.install();Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

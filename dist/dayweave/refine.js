@@ -1,9 +1,15 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=68;
- const release='1.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=69;
+ const release='1.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Shared scheduling',[
+   [version,'Plan together',[
+     'Get a version notification and see shared changes since your last visit.',
+     'Vote privately in the decision room and discover your matches.',
+     'Rotate themes automatically and interact with the weather.',
+     'Review and roll back new weekly shift imports while keeping later edits.'
+   ]],
+   [68,'Shared scheduling',[
      'A schedule admin can add and edit shifts for either person. Each shift keeps its original owner and color.',
      'Screenshot imports recognize mobile schedule cards and ignore notes without shift times.',
      'The lighthouse, boat and other animated details follow the scenery as you rotate your phone.'
@@ -19,7 +25,7 @@ const Refine=(()=>{
        <button type="button" class="chip" data-act="copyRelease">Copy version</button></section>
        <h2 class="release-heading">Release history</h2>
        <div class="glass card release-list">${historyRows.map(([build,title,notes],i)=>
-         `<details ${i===0?'open':''}><summary><span class="small">${i?'Build '+build:label}</span><strong>${title}</strong></summary>
+         `<details ${i===0?'open':''}><summary><span class="small">${i?(build===68?'v1.0.0 · ':'')+'Build '+build:label}</span><strong>${title}</strong></summary>
          <ul class="small">${notes.map(note=>'<li>'+esc(note)+'</li>').join('')}</ul></details>`).join('')}</div>`;
  }
  let purged,closing=false,locking=false,last=Date.now(), area='', timer, launch, pop=false, openRecord, checked=0, channel, observer, audio, recent=[],uid, sounded=Date.now();
@@ -28,10 +34,10 @@ const Refine=(()=>{
  const strip=(...items)=>`<div class="rf-strip">${items.join('')}</div>`;
  const call=(a,v='')=>ACT[a]?.({dataset:{arg:v}});
  const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
- const us=()=>strip(chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
- const calendar=()=>strip(chip('dwReview','Schedule review'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
+ const us=()=>strip(chip('dwRoom','Decision room'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
+ const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
  const directory=q=>{
-   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
+   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwRoom:['','Decision room'],dwRotate:['','Theme rotation & weather'],dwChanges:['','Since your last visit'],dwRollback:['','Roll back shift imports'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
    const matches=Object.keys(choices).filter(k=>choices[k][1].toLowerCase().includes(q.trim().toLowerCase()));
    const links=ks=>strip(...ks.map(k=>chip(k,choices[k][1])));
    return (!q&&recent.length?'<b class="small">Recently used</b>'+links(recent.filter(k=>choices[k])):'')+(matches.length?'<b class="small">Features</b>'+links(matches):'');
@@ -187,7 +193,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=5';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=6';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;

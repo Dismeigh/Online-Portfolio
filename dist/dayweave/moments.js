@@ -106,7 +106,7 @@ const Moments=(()=>{
     coast:['Light the lighthouse','✦'],sakura:['Scatter petals','✿'],reef:['Release bubbles','○'],cabin:['Warm the fireplace','✧'],starfall:['Send shooting stars','✦'],library:['Cast a spell','✧'],
     aurora:['Light the sky','✧'],tokyo:['Ripple the neon','◇'],shrine:['Light the lanterns','✦'],autumn:['Scatter leaves','🍂'],hawaii:['Send sea spray','○'],rooftop:['Send a neon pulse','◇'],meadow:['Scatter seeds','✧'],train:['Send up steam','◌']
   };
-  const theme=()=>ME.prefs.theme||'slate';
+  const theme=()=>document.documentElement.dataset.theme||'slate';
   const prompt=()=>touch[theme()]||['Scatter starlight','✧'];
   function effect(layer,x,y){
     if(!layer||!ME)return;

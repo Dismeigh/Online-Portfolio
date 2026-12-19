@@ -211,7 +211,7 @@ function dashboardSky(){
   const phase=['Sunrise','Daytime','Sunset','Night'][k];
   const caption=wx?.temp!=null ? Math.round(wx.temp)+'°F · '+condition : HH?.name || 'Your days, connected.';
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const theme=DWLook.draft?.theme || ME.prefs.theme;
+  const theme=DWLook.draft?.theme || document.documentElement.dataset.theme || ME.prefs.theme;
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=[['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']][k]
   return `<section class="scene dw-sky" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
@@ -268,6 +268,6 @@ function paintedScene(theme,phase,weather,rep,localWeather){
   return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">
     ${effects}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
-    ${weather===5?'<i class="stormlight"></i>':''}
+    ${weather>0?`<dw-weather data-condition="${weather}"></dw-weather>`:''}
   </div>`;
 }
