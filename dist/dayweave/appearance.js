@@ -62,6 +62,7 @@ const DWLook = (() => {
     root.style.setProperty('--dw-coverage',(o.saver?98:100-o.transparency)+'%');
     root.style.setProperty('--dw-power',(o.saver?0:o.glow*.48)+'%');
     tint();
+    Living.theme(theme);
     const key=colors?theme:'plain';
     if(key!==lastKey){
       document.querySelectorAll('.dw-world.leaving').forEach(x=>x.remove());
@@ -86,6 +87,7 @@ const DWLook = (() => {
       <p class="dim small">These settings apply only to your account. Work and sleep colors stay the same.</p>
       ${themePicker(draft.theme,draft.mode,'apTheme','apMode')}
       <div class="dw-settings glass">
+        ${Living.soundControls()}
         ${toggle('dynamic','Time-of-day colors',o.dynamic)}
         ${toggle('animation','Animated backgrounds',o.animation)}
         ${toggle('particles','Environmental particles',o.particles)}

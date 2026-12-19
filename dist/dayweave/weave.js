@@ -101,6 +101,7 @@ function readLink() {
   if (m) { LINK = { kind: m[1], token: m[2] }; history.replaceState(null, '', location.pathname); }  // keep the token out of history
 }
 function showGate(which) {
+  Living.stop();
   stopDashboard();
   DWLook.cancel();
   document.body.classList.add('gated'); $('#dock').hidden = true; closeSheet();
@@ -162,7 +163,7 @@ async function boot() {
   $('#root').innerHTML = DWLook.loading();
   await loadOut();
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); pollSync(); flushOut(); startupReveals(); openNotifHash();
+  show(VIEW); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -254,7 +255,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
+const D = { love: [], shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -391,7 +392,7 @@ function viewHome() {
   <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
   };
   const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
-  return `${topBar('DayWeaver')}${dashboardSky()}${quickRow()}
+  return `${topBar('DayWeaver')}${dashboardSky()}${Living.strip()}${quickRow()}
     ${current ? inboundCard() + clashCard() : ''}
     ${renderDashboard(cards, picker)}`;
 }
@@ -1723,11 +1724,12 @@ function usTiles() {
 function homeUs() {
   const t = todayIso(), dates = dateEvents().filter(e => e.date > t && e.date <= isoAdd(t, 14)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
   const cds = allCountdowns().filter(c => c.home && c.cat !== 'anniversary').slice(0, 4), otd = onThisDay();
+  if(!otd.length){const m=Living.pick(Living.memories());if(m)otd.push(m);}
   const out = {};
   if (dates.length || cds.length) out.together = `<section class="glass card"><div class="spread"><h3>${ico('timer')}Coming up together</h3><button type="button" class="tag" data-act="openCountdowns">All</button></div>
     ${dates.map(e => `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}">${ico('heart')}<span class="grow">${esc(e.title)}<span class="dim tiny" style="display:block">Date night · ${esc(whenLabel(e.date))}${e.start ? ` · ${esc(tfmt(tmin(e.start)))}` : ''}</span></span></button>`).join('')}
     ${cds.length ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px">${cds.map(cdTile).join('')}</div>` : ''}</section>`;
-  if (otd.length) out.memories = `<section class="glass card"><button type="button" class="row" style="width:100%;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${(otd[0].photos || []).filter(havePhoto)[0] ? `<img src="${photoSrc(otd[0].photos.filter(havePhoto)[0], true)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">` : ico('sparkles')}<span class="grow"><span class="dim tiny" style="display:block">On this day · ${new Date().getFullYear() - yearOf(otd[0].date)} yr ago</span><b>${esc(otd[0].title)}</b></span></button></section>`;
+  if (otd.length) out.memories = `<section class="glass card"><button type="button" class="row" style="width:100%;text-align:left" data-act="memoryOpen" data-arg="${esc(otd[0].id)}">${(otd[0].photos || []).filter(havePhoto)[0] ? `<img src="${photoSrc(otd[0].photos.filter(havePhoto)[0], true)}" alt="" style="width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none">` : ico('sparkles')}<span class="grow"><span class="dim tiny" style="display:block">${otd[0].date.slice(5)===t.slice(5)?"On this day":"Remember this?"} · ${esc(longDate(otd[0].date))}</span><b>${esc(otd[0].title)}</b></span></button></section>`;
   return out;
 }
 
@@ -2441,6 +2443,7 @@ ACT.handoffNew = () => { SHEET_LIVE = null; recReset(); openSheet(handoffForm())
 ACT.handoffSave = async (el, e) => {
   e.preventDefault(); const pick = document.querySelector('[name="hoW"]:checked'); let at, label = '';
   if (!pick || pick.value === 'custom') { const v = $('#hoT').value; if (!v) return toast('Pick when it unlocks'); at = +new Date(v); label = new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } else { at = Number(pick.value); label = pick.dataset.label; }
+  if (!Number.isFinite(at)||at<=Date.now())return toast('Choose a future time');
   if (!$('#hoB').value.trim() && !REC.blob) return toast('Write a note or record one');
   let voice = ''; try { voice = await uploadVoice(at); } catch (x) { return toast(x.message); }
   if (await save('handoff', { body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice })) { toast('Sealed 💌'); openSheet(handoffForm()); }
@@ -2530,7 +2533,7 @@ async function sendPulse(back) { try { await api('pulse', back ? { back: true } 
 ACT.pulse = () => sendPulse(false);
 ACT.pulseBack = () => sendPulse(true);
 // a pulse arriving while DayWeaver is open
-async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
+async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p?.act==='receiveHug') return Living.received(p); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
 
 // ---------- Mood weather ----------
 const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Need extra love'] };
@@ -3517,6 +3520,7 @@ ACT.create = () => { SHEET_LIVE = null; const t = dayParts().iso; openSheet(`<h2
 function viewUs() {
   return `${topBar('Us')}${scene('Our Story', 'Every day is part of our story.')}
   ${storyCard()}
+  ${Living.tile()}
   ${usTiles()}
   <div class="tiles"><button type="button" class="tile glass" data-act="openPets">${ico('paw')}<div><div class="t">Pets</div><div class="s">${D.pet.length ? esc(D.pet.map(p => p.name).join(', ')) : 'Care and vet visits'}</div></div></button><button type="button" class="tile glass" data-act="openGarage">${ico('car')}<div><div class="t">Garage</div><div class="s">${D.vehicle.length ? esc(D.vehicle.map(vName).join(', ')) : 'Maintenance reminders'}</div></div></button></div>
   <h2 style="font-size:19px;margin:18px 4px 10px">Settings</h2>
@@ -3593,7 +3597,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-DWLook.install();
+Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v60';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/appearance.js?v=1', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=4', '/dayweave/weave.js?v=54', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v61';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=18', '/dayweave/appearance.css?v=1', '/dayweave/living.css?v=1', '/dayweave/living.js?v=1', '/dayweave/appearance.js?v=2', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/dashboard.js?v=5', '/dayweave/weave.js?v=55', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

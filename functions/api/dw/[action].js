@@ -27,6 +27,18 @@ const body = async (request, max = 60000) => { const t = await request.text().ca
 
 const GETS = { clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = {
+  // Short presence leases only for people who turn the heartbeat on.
+  presence: async ({env,me},b) => {
+    const db=env.ARCADE, now=Date.now();
+    await db.prepare('CREATE TABLE IF NOT EXISTS dw_presence (uid TEXT PRIMARY KEY, until_ms INTEGER NOT NULL)').run();
+    if (b.active!==true) {
+      await db.prepare('DELETE FROM dw_presence WHERE uid=?').bind(me.id).run();
+      return json({together:false});
+    }
+    await db.prepare('INSERT INTO dw_presence(uid,until_ms) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET until_ms=excluded.until_ms').bind(me.id,now+45000).run();
+    const other=await db.prepare('SELECT 1 FROM dw_presence p JOIN dw_users u ON u.id=p.uid WHERE p.uid!=? AND until_ms>? LIMIT 1').bind(me.id,now).first();
+    return json({together:!!other});
+  },
   profile: (c, b) => saveProfile(c.env, c.me, b), household: (c, b) => saveHousehold(c.env, c.me, b), password: (c, b) => changePassword(c.env, c.request, c.me, b),
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
   vote: (c, b) => vote(c.env, c.me, b), fav: (c, b) => favorite(c.env, c.me, b), tick: (c, b) => checkItem(c.env, c.me, b),
