@@ -1,9 +1,79 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v77';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=3','/dayweave/dashboard.js?v=11', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=3', '/dayweave/refine.js?v=14','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=1','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/assist.js?v=1','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=3','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=1', '/dayweave/diagnostics.js?v=1', '/dayweave/weave.js?v=69', '/dayweave/calendar.js?v=1', '/dayweave/kitchen.js?v=1', '/dayweave/household.js?v=1', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=1', '/dayweave/notices.js?v=1', '/dayweave/organizer.js?v=1', '/dayweave/moments-tools.js?v=1', '/dayweave/activities.js?v=1', '/dayweave/start.js?v=1', '/dayweave/materials.css?v=2', '/dayweave/coast.js?v=1', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+const CACHE = 'dayweave-v78';
+const SHELL = ['/dayweave/edition.js?v=1','/dayweave/recovery.js?v=1','/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=3','/dayweave/dashboard.js?v=12', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=4', '/dayweave/refine.js?v=15','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=1','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/assist.js?v=1','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=3','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=1', '/dayweave/diagnostics.js?v=1', '/dayweave/weave.js?v=70', '/dayweave/calendar.js?v=2', '/dayweave/kitchen.js?v=1', '/dayweave/household.js?v=2', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=2', '/dayweave/notices.js?v=2', '/dayweave/organizer.js?v=2', '/dayweave/moments-tools.js?v=2', '/dayweave/activities.js?v=2', '/dayweave/start.js?v=2', '/dayweave/materials.css?v=3', '/dayweave/coast.js?v=1', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+// The previous complete shell remains available for automatic recovery.
+const rescue='dw-last-healthy',home='/dayweave/';
+// The v77 worker cached newer navigation HTML under its own key. Re-link that
+// one shell to its installed resources before using it as a recovery target.
+async function priorShell(key){
+ const c=await caches.open(key);
+ if(key==='dayweave-v77'){
+   const r=await c.match(home);
+   if(!r)return false;
+   const html=await r.text();
+   if(html.includes('/dayweave/edition.js?v=1')){
+     const old={'materials.css':2,'dashboard.js':11,'moments.js':3,'refine.js':14,'weave.js':69,'calendar.js':1,'household.js':1,'couple.js':1,'notices.js':1,'organizer.js':1,'moments-tools.js':1,'activities.js':1,'start.js':1};
+     const page=html.replace(/<script src="\/dayweave\/(edition|recovery)\.js\?v=1"[^>]*><\/script>\s*/g,'')
+       .replace(/\/dayweave\/([-\w]+\.(?:js|css))\?v=\d+/g,(url,file)=>old[file]?home+file+'?v='+old[file]:url);
+     const headers=new Headers(r.headers);
+     for(const name of ['Content-Encoding','Content-Length','ETag','Vary'])headers.delete(name);
+     await c.put(home,new Response(page,{headers}));
+   }
+ }
+ return complete(c);
+}
+async function complete(c){
+ const page=await c.match(home);
+ if(!page?.ok)return false;
+ const html=await page.text();
+ const paths=Array.from(html.matchAll(/(?:src|href)="(\/dayweave\/[-\w]+\.(?:css|js)\?v=\d+)"/g),m=>m[1]);
+ const keys=new Set((await c.keys()).map(r=>new URL(r.url)).map(u=>u.pathname+u.search));
+ return paths.length>10&&paths.every(p=>keys.has(p))&&paths.some(p=>p.includes('/start.js?'));
+}
+self.addEventListener('install',e=>e.waitUntil((async()=>{
+ const fresh=await caches.open(CACHE);
+ await fresh.addAll(SHELL.map(p=>new Request(p,{cache:'reload'})));
+ if(!await complete(fresh))throw Error('Incomplete DayWeaver shell');
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const keys=(await caches.keys()).filter(k=>/^dayweave-v\d+$/.test(k)&&k!==CACHE);
+ const state=await caches.open(rescue);
+ const pinned=await (await state.match('/dayweave/_healthy'))?.text();
+ let keep;
+ for(const key of keys.sort((a,b)=>Number(b===pinned)-Number(a===pinned)||Number(b.split("-v")[1])-Number(a.split("-v")[1]))){
+   if(!keep&&await priorShell(key))keep=key;
+   else await caches.delete(key);
+ }
+ if(keep)await state.put('/dayweave/_previous',new Response(keep));
+ await self.clients.claim();
+})()));
+self.addEventListener('message',e=>e.waitUntil((async()=>{
+ if(!e.source?.url?.startsWith(self.location.origin+home)||'dayweave-v'+e.data?.build!==CACHE)return;
+ const state=await caches.open(rescue);
+ if(e.data.type==='dw-ready')await state.put('/dayweave/_healthy',new Response(CACHE));
+ if(e.data.type==='dw-restore'){
+   const key=await (await state.match('/dayweave/_previous'))?.text();
+   const valid=key&&key!==CACHE&&await caches.has(key)&&await complete(await caches.open(key));
+   if(valid)await state.put('/dayweave/_failed',new Response(CACHE));
+   e.ports[0]?.postMessage(valid?key:false);
+ }
+})()));
+async function openShell(req){
+ const state=await caches.open(rescue);
+ const failed=await (await state.match('/dayweave/_failed'))?.text();
+ if(failed===CACHE){
+   const key=await (await state.match('/dayweave/_previous'))?.text();
+   const old=key&&await caches.has(key)&&await (await caches.open(key)).match(home);
+   if(old)return old;
+ }
+ try{
+   const r=await fetch(req);
+   if(r.ok&&r.headers.get('content-type')?.includes('text/html'))return r;
+ }catch{}
+ return await (await caches.open(CACHE)).match(home)||Response.error();
+}
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   // Android share menu → DayWeaver: keep what was shared, then open the app at #share (it reads it from here and clears it)
@@ -17,7 +87,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (/^\/dayweave\/(guest|sitter)\//.test(url.pathname)) return;  // the friends' guest page is never cached or used as the app
   if (req.mode === 'navigate' && url.pathname.startsWith('/dayweave/')) {
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put('/dayweave/', c)); } return r; }).catch(async () => (await caches.match('/dayweave/')) || Response.error()));
+    e.respondWith(openShell(req));
     return;
   }
   if (url.pathname.startsWith('/dayweave/scenes/')) {
@@ -33,7 +103,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.pathname.startsWith('/dayweave/') && /\.(css|js|png|svg|webp|webmanifest)$/.test(url.pathname)) {
-    e.respondWith(caches.open(CACHE).then(async c => { const hit = await c.match(req); if(hit && url.searchParams.has('v'))return hit; const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit); return hit || net; }));
+    e.respondWith(caches.open(CACHE).then(async c => { const hit = await c.match(req) || (url.searchParams.has('v') && await caches.match(req)); if(hit && url.searchParams.has('v'))return hit; const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit); return hit || net; }));
   }
 });
 

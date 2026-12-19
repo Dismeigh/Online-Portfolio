@@ -29,7 +29,7 @@ function choresSheet() {
   return `<div class="spread"><h2 style="margin:0">Chores</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="taskNew">+ Add</button></div>
   <div class="seg" style="margin-top:12px">${[['due', 'This week'], ['all', 'All'], ['done', 'History']].map(([k, n]) => `<button type="button" class="${CHV === k ? 'on' : ''}" data-act="chView" data-arg="${k}">${n}</button>`).join('')}</div>
   ${CHV === 'done' ? `<div class="glass card list" style="padding:4px 14px">${hist.map(h => `<div class="li"><span class="grow"><span style="display:block">${esc(h.title)}</span><span class="dim tiny">${esc(nameOf(h.by) || 'Someone')} · ${esc(new Date(h.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing finished yet.</div>'}</div>`
-    : `<div class="glass card" style="padding:6px 14px">${list.map(taskRow).join('') || `<p class="dim small" style="padding:8px 0;margin:0">${CHV === 'due' ? 'Nothing due this week. 🎉' : 'No chores yet.'}</p>`}</div>`}
+    : `<div class="glass card" style="padding:6px 14px">${list.map(taskRow).join('') || Edition.empty(2,CHV==='due'?'Nothing due this week.':'No chores yet.')}</div>`}
   <p class="dim tiny" style="margin:6px 2px 0">No scores or rankings — just what needs doing and whose turn it is.</p>`;
 }
 ACT.openChores = () => { CHV = 'due'; live(() => openSheet(choresSheet())); };

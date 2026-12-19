@@ -21,4 +21,6 @@ HealthPanel.install();Schedule25.install();Planning.install();Assist.install();D
 installSleep();
 bindTimeline();
 installDashboard();
-boot();
+window.dwStarting=true;
+Edition.install();
+boot().then(()=>window.dwBoot?.ready()).catch(e=>{console.error(e);window.dwBoot?.fail()});

@@ -234,7 +234,7 @@ ${k===3||k===2?rep(45,i=>`<circle class="star" cx="${i*137%400}" cy="${i*i*7%83}
 ${quietHorizon(theme,rep)}
 ${weather===5?'<path d="M340 18l-28 41h17l-25 42 48-53h-20z" fill="#fff" class="star"/>':''}
 ${[2,3,5].includes(weather)?rep(34,i=>`<path class="drip" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="${weather===3?3:1}" style="animation-duration:${weather===3?5:1.2}s;animation-delay:-${i*.73}s" d="M${i*131%420} -12l-1 ${weather===3?1:9}"/>`):''}</svg>`}
-  ${weather===4?'<i class="mist"></i>':''}<i class="veil"></i>${Living.sky(k,weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
+  ${!tint?Edition.land(theme):''}${weather===4?'<i class="mist"></i>':''}<i class="veil"></i>${Living.sky(k,weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
   <small>${esc(longDate(iso).toUpperCase())}</small>
   <h1>${esc(Living.hello())},<br>${esc(ME.name)}.</h1>
   <b>${esc(caption)}</b><span class="skychange">${phase}</span></section>`;
@@ -271,7 +271,7 @@ function paintedScene(theme,phase,weather,rep,localWeather){
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
   return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">
-    ${effects}${DWPlus.seasonal(theme)}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
+    ${effects}${Edition.land(theme)}${DWPlus.seasonal(theme)}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
     ${weather>0?`<dw-weather data-condition="${weather}"></dw-weather>`:''}
   </div>`;
 }

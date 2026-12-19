@@ -204,9 +204,24 @@ async function loadOut() { OUT=[];ISSUES=[];try { const v = await idbS('outbox',
 async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; try{await storeOut(true)}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
 // what this phone last saw, for opening offline
 let SNAP_T = 0;
-function saveSnap() { clearTimeout(SNAP_T); SNAP_T = setTimeout(async () => { if (!ME||ME.prefs.studio?.idle) return; try { await idbS('data', 'readwrite', st => { st.put({ at: Date.now(), D, ME, PARTNER, HH }, ME.id); st.put(ME.id, 'last'); }); } catch {} }, 1500); }
+let lastSnapshot=0,snapshotError=false;
+async function snapshot(){
+  clearTimeout(SNAP_T);
+  const account=ME;
+  if(!account||account.prefs.studio?.idle||Refine.locked())return;
+  const at=Date.now();
+  try{
+    await idbS('data','readwrite',st=>{
+      if(account!==ME||ME.prefs.studio?.idle||Refine.locked())return;
+      st.put({at,D,ME,PARTNER,HH,range:RANGE},ME.id);st.put(ME.id,'last');
+    });
+    if(account===ME){lastSnapshot=at;snapshotError=false}
+  }catch{snapshotError=true}
+}
+function saveSnap(){clearTimeout(SNAP_T);SNAP_T=setTimeout(snapshot,180)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME&&!document.body.classList.contains('gated'))snapshot()});
 async function loadSnap() { try { const last = await idbS('data', 'readonly', st => st.get('last')); const s=last ? await idbS('data', 'readonly', st => st.get(last)) : null; return s?.ME?.prefs?.studio?.idle?null:s; } catch { return null; } }
-async function dropLocal() { try { const id = ME && ME.id; await idbS('data', 'readwrite', st => { if (id) st.delete(id); st.delete('last'); }); if (id) await idbS('outbox', 'readwrite', st => st.delete(id)); } catch {} OUT = []; ISSUES = []; }
+async function dropLocal() { clearTimeout(SNAP_T);lastSnapshot=0;LiveChanges.stop();try { const id = ME && ME.id; await idbS('data', 'readwrite', st => { if (id) st.delete(id); st.delete('last'); }); if (id) await idbS('outbox', 'readwrite', st => st.delete(id)); } catch {} OUT = []; ISSUES = []; }
 function drawSync() {
   let el = $('#syncPill'); if (!el) { el = document.createElement('button'); el.id = 'syncPill'; el.type = 'button'; el.className = 'syncpill'; el.dataset.act = 'openSync'; document.body.appendChild(el); }
   const n = OUT.length, bad = ISSUES.length;
@@ -218,11 +233,15 @@ async function flushOut() {
   if (SYNCING || !OUT.length || !ME) return; const account=ME; SYNCING = true; drawSync(); let changed = new Set(), stop = false;
   while (OUT.length && !stop && account===ME) {
     const x = OUT[0];
+    const record=x.body.item?.id||x.body.id;
+    if(record&&ISSUES.some(i=>(i.body.item?.id||i.body.id)===record)){
+      OUT.shift();ISSUES.push({...x,error:'Resolve the earlier edit to this item first, then retry.'});await storeOut();continue;
+    }
     try {
-      const r = await fetch('/api/dw/' + x.path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(x.body) });
+      const r = await fetch('/api/dw/' + x.path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json','X-DayWeaver-Account':account.id },signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(15000):undefined, body: JSON.stringify(x.body) });
       const j = await r.json().catch(() => ({}));
       if(account!==ME||OUT[0]!==x){SYNCING=false;drawSync();return}
-      if (r.status === 401) { stop = true; break; }
+      if (r.status === 401||j.wrongAccount) { stop = true; break; }
       if ((r.ok&&j&&!j.error&&Object.keys(j).length) || (x.path==="pet-fed"&&r.status===409&&j.already)) { OUT.shift(); changed.add(x.body.kind || x.path); }
       else if (r.ok||r.status >= 500||r.status===429) { stop = true; }
       else { OUT.shift();changed.add(x.path); ISSUES.push({ ...x, error: j.error || 'That change couldn’t be saved.', conflict: !!j.conflict, current: j.current || null }); }
@@ -237,9 +256,12 @@ window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(
 window.addEventListener('offline', () => { OFFLINE = true; drawSync(); });
 function syncSheet() {
   const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  return `<h2>Sync</h2><p class="small">${OFFLINE ? 'You’re offline. DayWeaver shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
+  return `<h2>Sync &amp; offline</h2>
+  <p class="dim small">${ME.prefs.studio?.idle?'Auto-lock keeps snapshots off this device.':snapshotError?'Could not update the offline copy. Check device storage.':lastSnapshot?'Last saved on this device · '+esc(when(lastSnapshot)):'Preparing an offline copy…'}</p>
+  ${RANGE?`<p class="dim tiny">Work, meals and calendar from ${esc(RANGE.from)} through ${esc(RANGE.to)}. Manual plans and pet care are included. Uploads need a connection.</p>`:''}<p class="small">${OFFLINE ? 'You’re offline. DayWeaver shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
   ${ISSUES.length ? `<h3 style="font-size:16px;margin:14px 2px 6px">Needs you</h3>${ISSUES.map((x, i) => `<div class="glass card"><b>${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</b><p class="small" style="margin:4px 0">${esc(x.error)}</p><p class="dim tiny" style="margin:0 0 8px">Made ${esc(when(x.at))}</p>
-    ${x.conflict && x.path === 'save' ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
+    ${x.conflict&&x.current&&x.body.item?Edition.compare(x.body.item,x.current):''}
+    ${x.conflict && x.path === 'save' && x.current ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
   <h3 style="font-size:16px;margin:14px 2px 6px">Waiting to sync</h3><div class="glass card list" style="padding:2px 12px">${OUT.map(x => `<div class="li small"><span class="grow">${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</span><span class="dim tiny">${esc(when(x.at))}</span></div>`).join('') || '<div class="li dim small">Nothing — everything is saved.</div>'}</div>
   ${OUT.length && !OFFLINE ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}`;
 }

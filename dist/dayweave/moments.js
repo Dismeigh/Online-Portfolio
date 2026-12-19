@@ -111,6 +111,7 @@ const Moments=(()=>{
   function effect(layer,x,y){
     if(!layer||!ME)return;
     const k=theme(),root=document.documentElement;
+    if(Edition.touch(layer,k,x,y))return;
     layer.querySelector('.moment-fx')?.remove();
     const burst=document.createElement('span');burst.className='moment-fx fx-'+k;
     const dim=root.classList.contains('dw-still')||root.classList.contains('dw-no-drift');

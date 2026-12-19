@@ -18,14 +18,20 @@ async function requestDW(path, body) {
   const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind));
   if(queueable&&path==='save'&&body.item?.id?.startsWith?.('waiting-'))throw Error('Sync this import before editing it.');
   if(queueable&&path==='remove'&&body.id?.startsWith?.('waiting-'))throw Error('Sync this import before removing it.');
-  if(queueable&&ME&&OUT.length){const queued={...body,op:body.op||newOp()};await enqueue(path,queued);if(navigator.onLine&&!SYNCING)setTimeout(flushOut,100);return {ok:true,queued:true}}
+  if(queueable&&ME&&(OUT.length||!navigator.onLine)){const queued={...body,op:body.op||newOp()};await enqueue(path,queued);if(navigator.onLine&&!SYNCING)setTimeout(flushOut,100);return {ok:true,queued:true}}
   if (queueable && !body.op) body = { ...body, op: newOp() };
   let r;
-  try { r = await fetch('/api/dw/' + path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); }
-  catch { if (typeof OFFLINE !== 'undefined') { OFFLINE = true; drawSync(); } if (queueable && ME) { await enqueue(path, body); return { ok: true, queued: true }; } throw Object.assign(new Error('You’re offline. This needs a connection.'), { offline: true }); }
+  const actor=ME;
+  try { r = await fetch('/api/dw/' + path, { signal:typeof AbortSignal.timeout==='function'&&(!body||queueable)?AbortSignal.timeout(11000):undefined,method: body ? 'POST' : 'GET', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json',...(queueable&&actor?{'X-DayWeaver-Account':actor.id}:{}) } : {}, body: body ? JSON.stringify(body) : undefined }); }
+  catch { if (typeof OFFLINE !== 'undefined') { OFFLINE = true; drawSync(); } if (queueable && ME && ME===actor) { await enqueue(path, body); return { ok: true, queued: true }; } throw Object.assign(new Error('You’re offline. This needs a connection.'), { offline: true }); }
+  if (queueable&&actor&&actor===ME&&[502,503,504].includes(r.status)){await enqueue(path,body);return {ok:true,queued:true}}
   if (r.status >= 200 && r.status < 500 && typeof OFFLINE !== 'undefined' && OFFLINE) { OFFLINE = false; drawSync(); }
   let j = {}; try { j = await r.json(); } catch {}
-  if (r.status === 401 && j.signedOut && ME) { ME = null; showGate('signin'); throw new Error('You were signed out.'); }
+  if (r.status === 401 && j.signedOut) {
+    clearTimeout(SNAP_T);
+    try{await idbS('data','readwrite',st=>st.delete('last'))}catch{}
+    if(!ME)throw Object.assign(Error('Signed out'),{status:401});
+    ME = null; showGate('signin'); throw new Error('You were signed out.'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status, data: j });
   Refine.sent(path,body,j); return j;
 }
@@ -40,7 +46,7 @@ function applyLook(prefs) {
   h.dataset.theme = p.theme || 'slate';
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
-  DWPlus.light(p); DWLook.apply(p); Refine.style(p);
+  DWPlus.light(p); DWLook.apply(p); Refine.style(p);if(ME)Edition.matchIcon();
   if(!prefs && ME && !DWLook.editing) DWLook.remember(p);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(h).getPropertyValue('--bg').trim() || '#0F1B2D';
 }
@@ -74,6 +80,7 @@ function readLink() {
   if (m) { LINK = { kind: m[1], token: m[2] }; history.replaceState(null, '', location.pathname); }  // keep the token out of history
 }
 function showGate(which) {
+  LiveChanges.stop();
   clearPortraits();
   Moments.exit(); Living.stop();
   stopDashboard();
@@ -128,17 +135,22 @@ async function boot() {
   }
   let d; try { d = await api('me'); } catch (x) {
     if (x.status === 401) return showGate('signin');
-    const snap = x.offline && await loadSnap();
-    if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); DWPlus.overlay(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
+    const snap = (x.offline||x.status>=500) && await loadSnap();
+    if (snap) { ME = snap.ME; PARTNER = snap.PARTNER; HH = snap.HH; Object.assign(D, snap.D); lastSnapshot=snap.at;RANGE=snap.range||wantRange(); SEQ=0;applyLook(); document.body.classList.remove('gated'); $('#dock').hidden = false; drawDock(); await loadOut(); DWPlus.overlay(); OFFLINE = true; drawSync(); show(VIEW); toast(`Offline — showing what this phone saw ${new Date(snap.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`); pollSync(); return; }
     $('#root').innerHTML = `<div class="gate"><div class="glass card"><h2>Can’t reach DayWeaver</h2><p class="dim">${esc(x.message)}</p><button class="btn" data-act="retry">Try again</button></div></div>`; return; }
+  SEQ=0;RANGE=null;lastSnapshot=0;snapshotError=false;
+  for(const kind of ALL_KINDS)D[kind]=[];
   ME = d.me; PARTNER = d.partner; HH = d.household; applyLook();
   document.body.classList.remove('gated');
   if (!ME.prefs.onboarded) return onboarding(1);
   $('#dock').hidden = false; drawDock();
   $('#root').innerHTML = DWLook.loading();
   await loadOut();
+  const local=await loadSnap();
+  if(local?.ME.id===ME.id&&!ME.prefs.studio?.idle){Object.assign(D,local.D);lastSnapshot=local.at;RANGE=local.range||wantRange()}
+  DWPlus.overlay();
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
+  show(VIEW); LiveChanges.start(); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -242,7 +254,9 @@ function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso &&
 async function loadData(kinds = ALL_KINDS, around) {
   if (kinds.some(k => ['shift', 'event', 'plan', 'surprise'].includes(k)) && typeof CLASH !== 'undefined') CLASH.at = 0;  // re-check schedule clashes
   if (around || !RANGE) RANGE = wantRange(around);
-  let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
+  const reader=ME;let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
+  if(!reader||reader!==ME)return;
+  if(r.seq!=null&&r.seq<SEQ&&kinds!==ALL_KINDS)return;
   for (const k of kinds) if (r[k]) D[k] = r[k];
   DWPlus.overlay();if(kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
 }
@@ -252,8 +266,11 @@ async function pollSync() {
   if(Refine.syncing)return; Refine.syncing=true;
   if (ME && document.visibilityState === 'visible') {
     try {
+      const reader=ME;
       if (OUT.length) await flushOut();
+      if(!ME||ME!==reader)throw Error('Account changed');
       const s = await api(`sync?since=${SEQ}`);
+      if(!ME||ME!==reader)throw Error('Account changed');
       if(s.kinds?.includes('sleep')&&sleepSaving)throw Error('Wait for save');
       if (ME && s.kinds?.includes('sleep') && !sleepSaving) {
         const owner=ME, before=ME.prefs.sleep;

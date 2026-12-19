@@ -413,7 +413,7 @@ ACT.siriCopy = async el => { const t = el.dataset.arg.startsWith('auto:') ? auto
 const QSTYLE = { sweet: '💗 Sweet', deep: '🌙 Deeper', pick: '⚖️ This or that', fun: '🎈 Just for fun', ai: '✨ Made for today', custom: '📝 From our pool' };
 let QA_ASKED = '';
 const qaToday = () => D.qa.find(q => q.date === todayIso());
-async function ensureQA() { if (QA_ASKED === todayIso()) return; QA_ASKED = todayIso(); try { const r = await api('qa-today', {}); upsert('qa', r.item); saveSnap(); refresh(); } catch { QA_ASKED = ''; } }
+async function ensureQA() { if (QA_ASKED === todayIso()) return; QA_ASKED = todayIso(); try { const r = await api('qa-today', {}); if(!r.item?.id)return;upsert('qa', r.item); saveSnap(); refresh(); } catch { QA_ASKED = ''; } }
 function qaAnswerBox(q, mine) {
   const other = PARTNER ? PARTNER.name : 'your partner', pid = PARTNER ? PARTNER.id : '', theirs = q.both && PARTNER ? q.answers[PARTNER.id] : null, react = id => (q.reacts || {})[id];
   if (q.both) return `<div style="display:grid;gap:8px;margin-top:10px">
@@ -640,7 +640,7 @@ function viewUs() {
   `;
 }
 function viewSettings(){
-  return topBar('Settings')+Refine.settings()+HealthPanel.links()+`
+  return topBar('Settings')+Refine.settings()+HealthPanel.links()+Edition.controls()+`
   <div class="glass card list" style="padding:4px 14px">${[['profile', 'user', 'Profile', 'Name and work schedule color'], ['appearance', 'palette', 'Appearance', 'Theme, light or dark, motion'], ['household', 'home2', 'Household', 'Name, anniversary, time zone, home area'], ['siri', 'sparkles', 'Siri & Shortcuts', '“Hey Siri, add milk to DayWeaver”'], ['notifications', 'bell', 'Notifications', 'Reminders, digest, quiet hours'], ['calsub', 'calendar', 'Calendar subscription', 'See DayWeaver in your phone’s calendar'], ['history', 'list', 'History', 'Recent changes, undo, recently deleted'], ['export', 'download', 'Export', 'Download a copy of your DayWeaver'], ['security', 'shield', 'Security', 'Password, passkeys, devices'], ['install', 'download', 'Add to Home Screen', 'Use DayWeaver like an app']].map(([k, i, t, d]) => `<button type="button" data-act="sheet" data-arg="${k}">${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`).join('')}
   <button type="button" data-act="signout">${ico('logout')}<span class="grow" style="font-weight:600">Sign out</span></button></div>
   <footer class="release-footer"><button type="button" data-act="dwAbout"><strong>About DayWeaver</strong>

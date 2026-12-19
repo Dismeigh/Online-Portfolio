@@ -52,7 +52,7 @@ function daySheet(iso) {
   ${restRows(iso)}${restOverlap(iso)}<button class="tag" data-act="sleepNap" data-arg="${iso}">+ Nap</button></div>
   ${tripsOn(iso).map(t => `<button type="button" class="glass card row" style="width:100%;text-align:left" data-act="tripOpen" data-arg="${esc(t.id)}">${ico('plane')}<span class="grow"><b>${esc(t.name)}</b><span class="dim tiny" style="display:block">Day ${tripDays(t).indexOf(iso) + 1} of ${tripDays(t).length}${t.destination ? ' · ' + esc(t.destination) : ''}</span></span>${ico('chev')}</button>`).join('')}
   ${loosePlansCard(iso)}
-  <div class="glass card"><div class="spread"><h3>${ico('calendar')}Events</h3><button type="button" class="tag" data-act="eventNew" data-arg="${iso}">+ Event</button></div>${eventsOn(iso).map(eventRow).join('') || '<p class="dim small" style="margin:6px 0 0">Nothing planned.</p>'}</div>
+  <div class="glass card"><div class="spread"><h3>${ico('calendar')}Events</h3><button type="button" class="tag" data-act="eventNew" data-arg="${iso}">+ Event</button></div>${eventsOn(iso).map(eventRow).join('') || Edition.empty(0,'Nothing planned.')}</div>
   <div class="glass card"><h3>${ico('utensils')}Meals</h3>${['breakfast', 'lunch', 'dinner'].map(s => { const m = mealsOn(iso).filter(x => x.slot === s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${iso}|${s}"><span class="grow" style="text-transform:capitalize">${s}</span><span class="${m.length ? '' : 'dim'}">${m.length ? m.map(x => esc(x.name)).join(', ') : '+ Add'}</span></button>`; }).join('')}</div>`;
 }
 ACT.dayOpen = el => { const iso = el.dataset.arg; live(() => openSheet(daySheet(iso))); };

@@ -32,7 +32,29 @@ async function portraits({env}){
   const art=await env.ARCADE.prepare("SELECT names,image FROM dw_portrait_art WHERE id=?").bind('household').first();
   return art?json({names:JSON.parse(art.names),image:art.image}):json({names:[]});
 }
-const GETS = { portraits, diagnostics:c=>diagnostics(c), planning:c=>planTogether(c), suggestions:c=>suggestionBox(c), health:c=>health(c), decisions:ctx=>decisions(ctx), visit:ctx=>visit(ctx), 'restore-week':ctx=>restoreWeek(ctx), clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
+// Short-lived foreground event stream. Only publish a revision, never a record.
+async function changes({env,request}) {
+  let cursor=Math.max(0,Number(new URL(request.url).searchParams.get('since'))||0),closed=false;
+  const encoder=new TextEncoder();
+  const stream=new ReadableStream({
+    cancel(){closed=true},
+    async start(controller){
+      const write=s=>controller.enqueue(encoder.encode(s+'\n\n'));
+      try{
+        write('retry: 900\n: ready');
+        for(let i=0;i<22&&!closed&&!request.signal?.aborted;i++){
+          const seq=(await env.ARCADE.prepare('SELECT MAX(seq) AS s FROM dw_changes').first())?.s||0;
+          if(closed)break;
+          if(seq>cursor){cursor=seq;write('data: '+seq)}
+          else if(i%8===7)write(': alive');
+          await new Promise(resolve=>setTimeout(resolve,950));
+        }
+      }finally{if(!closed)controller.close()}
+    }
+  });
+  return new Response(stream,{headers:{'Content-Type':'text/event-stream','Cache-Control':'private, no-cache, no-store, no-transform'}});
+}
+const GETS = { changes, portraits, diagnostics:c=>diagnostics(c), planning:c=>planTogether(c), suggestions:c=>suggestionBox(c), health:c=>health(c), decisions:ctx=>decisions(ctx), visit:ctx=>visit(ctx), 'restore-week':ctx=>restoreWeek(ctx), clashes: ({ env, me }) => clashList(env, me), 'hook-keys': ({ env, me }) => hookKeys(env, me), weather: ({ env }) => weatherView(env), audio: ({ env, me, request }) => audioFile(env, me, request), export: ({ env, me }) => exportData(env, me), inbox: ({ env, me }) => inbox(env, me), activity: ({ env, me }) => activity(env, me), deleted: ({ env, me }) => deletedList(env, me), search: ({ env, me, request }) => search(env, me, new URL(request.url).searchParams), automations: ({ env, me }) => autoHistory(env, me), 'ics-status': async ({ env, me }) => json({ on: await icsStatus(env, me) }), photo: ({ env, request }) => photoFile(env, new URL(request.url).searchParams), data: ({ env, me, request }) => readData(env, me, new URL(request.url).searchParams), sync: async ({ env, me, request, waitUntil }) => { const r = await sync(env, new URL(request.url).searchParams); const j = await r.json(); const t = runTick(env).catch(() => {}); if (waitUntil) waitUntil(t); else await t; return json({ ...j, unread: await unreadCount(env.ARCADE, me.id) }); }, me: ({ env, me }) => meView(env, me), sessions: ({ env, me }) => sessions(env, me), passkeys: ({ env, me }) => passkeyList(env, me) };
 const POSTS = { diagnostics, planning:planTogether, suggestions:suggestionBox, "phone-action":phoneAction, health, decisions, visit, 'restore-week':restoreWeek,
   // Only publish a category when editing indicators are enabled.
   editing: async ({env,me},b) => {
@@ -104,6 +126,8 @@ export async function onRequestPost(ctx) {
   if (a === 'schedule-read') return membersOnly(async c => readSchedule(c.env, c.me, c.request, await hhToday(c.env.ARCADE)))(ctx);
   const f = POSTS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(async c => {
+    const actor=c.request.headers.get('X-DayWeaver-Account');
+    if(actor&&actor!==String(c.me.id))return json({error:'Sign back into the original account to sync.',wrongAccount:true},409);
     const b = await body(c.request, ['eat-start', 'spots-list'].includes(a) ? 120000 : 60000); if (!b) return json({ error: 'Bad request.' }, 400);
     const op = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.op || '')) ? b.op : '';
     if (op && await opSeen(c.env.ARCADE, c.me.id, op)) return json({ ok: true, replay: true });

@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=77;
- const release='2.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=78;
+ const release='2.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A distinct look for all 17 themes',['Look for waterfalls, butterflies, moving reflections and glowing books across the scenic themes.','Modern Slate, Woven Home and Soft Evening each have their own horizon. Every theme has its own card finish.']],
+   [version,'Little visits and better sync',[
+     'Look for pet visits and seasonal changes. Tap water and books in Cinema. Find 17 downloadable icons in Settings.',
+     'Enclose a photo in a note for later, or choose a scheduled wake-up.',
+     'See changes while both apps are open. Review offline edits under Sync & offline. A cached previous interface can recover from startup errors.'
+   ]],
+   [77,'A distinct look for all 17 themes',['Look for waterfalls, butterflies, moving reflections and glowing books across the scenic themes.','Modern Slate, Woven Home and Soft Evening each have their own horizon. Every theme has its own card finish.']],
    [76,'Your day in two colors',[
      'Follow both schedules on the timeline and slide the home clock to preview today. Shared availability uses one calendar engine.',
      'Explore layered scenery, themed surfaces and illustrated pets.',
