@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v72';
-const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=1','/dayweave/dashboard.js?v=10', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=3', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=3', '/dayweave/refine.js?v=9','/dayweave/refine.css?v=2','/dayweave/tools.js?v=6','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=1','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/weave.js?v=65', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v73';
+const SHELL = ['/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=1','/dayweave/dashboard.js?v=10', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=3', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=3', '/dayweave/refine.js?v=10','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=1','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/assist.js?v=1','/dayweave/weave.js?v=66', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('dayweave-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   e.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>windows.filter(w=>new URL(w.url).pathname.startsWith('/dayweave/')).forEach(w=>w.postMessage({dwChange:true}))));
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
-  const options = { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { url: d.url || '/dayweave/' } };
+  const options = { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { at:d.at, url: d.url || '/dayweave/' } };
   const actions=(Array.isArray(d.actions)?d.actions:[]).slice(0,self.Notification?.maxActions ?? 2);
   const display=opts=>self.registration.showNotification(d.title || 'DayWeaver',opts);
   e.waitUntil(actions.length ? display({...options,actions}).catch(()=>display(options)) : display(options));
@@ -51,9 +51,21 @@ self.addEventListener('notificationclick', e => {
   const url = new URL((e.notification.data && e.notification.data.url) || '/dayweave/', self.location.origin);
   if (url.origin !== self.location.origin || !url.pathname.startsWith('/dayweave/')) return;
   if (e.action && /^#n=\d+$/.test(url.hash)) url.hash+='&choice='+encodeURIComponent(e.action);
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+  e.waitUntil((async()=>{
+    const id=Number(url.hash.match(/^#n=(\d+)&/)?.[1]),at=e.notification.data?.at;
+    if(id&&at&&['complete','snooze','delay','ack','accept'].includes(e.action)){
+      try{
+        const r=await fetch('/api/dw/phone-action',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,at,action:e.action})});
+        if(r.ok&&(await r.json()).ok){
+          const tabs=await self.clients.matchAll({type:'window'});
+          for(const tab of tabs)if(new URL(tab.url).pathname.startsWith('/dayweave/'))tab.postMessage({dwChange:true});
+          return;
+        }
+      }catch{}
+    }
+    const list=await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const c = list.find(w => new URL(w.url).pathname.startsWith('/dayweave/'));
     if (c) { c.postMessage({ open: url.href }); return c.focus(); }
     return self.clients.openWindow(url.href);
-  }));
+  })());
 });

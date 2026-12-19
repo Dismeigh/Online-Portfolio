@@ -101,7 +101,7 @@ window.DWTools=(()=>{
    }
    const num=(k,t)=>`<label class="field">${t}<input type="number" min="0" max="180" required id="rf-${k}" value="${buffers[k]||0}"></label>`;
    const missing=people().filter(p=>!confirmed(day,p.id)).map(p=>p.name);
-   openSheet(`<h2>Schedule review</h2>${strip(...[0,1,2,3,4,5,6].map(i=>chip('dwReview',i?shortDay(isoAdd(todayIso(),i)).slice(0,3):'Today',isoAdd(todayIso(),i))))}
+   openSheet(`<h2>Schedule review</h2>${chip("dwResolve","Resolve conflicts")}${strip(...[0,1,2,3,4,5,6].map(i=>chip('dwReview',i?shortDay(isoAdd(todayIso(),i)).slice(0,3):'Today',isoAdd(todayIso(),i))))}
    <b>${esc(longDate(day))}</b>${note('Manual plans stay in place until you save an edit.')}
    ${missing.length?note('Work schedule unconfirmed for '+missing.join(', ')+'. Openings are provisional.'):''}
    ${info.concat(alerts).map(note).join('')}

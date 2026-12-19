@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=72;
- const release='1.2.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=73;
+ const release='1.3.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Plan ahead',[
+   [version,'Make plans faster',[
+     'Review and save several entries from a sentence. Compare times for conflicting plans in one place.',
+     'Act on supported phone alerts or open DayWeaver to respond. Vote on ideas in your household suggestion box.'
+   ]],
+   [72,'Plan ahead',[
      'Compare screenshot shifts with saved hours, plans and possible missing days.',
      'Choose an evening briefing and check notification delivery in Notification health.',
      'Seasonal scenes and ambient lighting are available in Rotation & weather.',
@@ -47,10 +51,10 @@ const Refine=(()=>{
  const strip=(...items)=>`<div class="rf-strip">${items.join('')}</div>`;
  const call=(a,v='')=>ACT[a]?.({dataset:{arg:v}});
  const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
- const us=()=>strip(chip('dwRoom','Decision room'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
- const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
+ const us=()=>strip(chip('dwRoom','Decision room'),chip('dwIdeas','Suggestion box'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
+ const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwResolve','Resolve conflicts'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
  const directory=q=>{
-   const choices={...QUICK,sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwRoom:['','Decision room'],dwRotate:['','Theme rotation & weather'],dwChanges:['','Since your last visit'],dwRollback:['','Roll back shift imports'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
+   const choices={...QUICK,dwText:['','Quick entry'],dwResolve:['','Resolve conflicts'],dwIdeas:['','Suggestion box'],sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwRoom:['','Decision room'],dwRotate:['','Theme rotation & weather'],dwChanges:['','Since your last visit'],dwRollback:['','Roll back shift imports'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
    const matches=Object.keys(choices).filter(k=>choices[k][1].toLowerCase().includes(q.trim().toLowerCase()));
    const links=ks=>strip(...ks.map(k=>chip(k,choices[k][1])));
    return (!q&&recent.length?'<b class="small">Recently used</b>'+links(recent.filter(k=>choices[k])):'')+(matches.length?'<b class="small">Features</b>'+links(matches):'');
@@ -206,7 +210,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=6';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=7';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;
