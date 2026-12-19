@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=69;
- const release='1.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=70;
+ const release='1.1.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Plan together',[
+   [version,'More reliable reminders',[
+     'More frequent reminder checks, retries for temporary push failures and device-specific testing.',
+     'Feeding reminders update as pets are marked fed and clear when everyone is done.'
+   ]],
+   [69,'Plan together',[
      'Get a version notification and see shared changes since your last visit.',
      'Vote privately in the decision room and discover your matches.',
      'Rotate themes automatically and interact with the weather.',

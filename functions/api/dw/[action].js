@@ -64,8 +64,8 @@ const POSTS = { decisions, visit, 'restore-week':restoreWeek,
 
 export async function onRequestGet(ctx) {
   const a = ctx.params.action;
-  // the reminder clock (pinged every 10 minutes; does the due work at most once per 5 minutes, returns nothing private)
-  if (a === 'tick') { if (!ctx.env.ARCADE) return json({ ok: false }, 503); await dwTables(ctx.env.ARCADE); const r = await clock(ctx.env).catch(() => ({ ran: false })); return json({ ok: true, ran: !!r.ran }); }
+  // the reminder clock (scheduled and on sync, at most once per minute, returns nothing private)
+  if (a === 'tick') { if (!ctx.env.ARCADE) return json({ ok: false }, 503); await dwTables(ctx.env.ARCADE); const r = await clock(ctx.env).catch(() => null); if(!r)return json({ok:false},503); return json({ ok: true, ran: !!r.ran }); }
   if (a === 'ics') { if (!ctx.env.ARCADE) return new Response('Not found', { status: 404 }); await dwTables(ctx.env.ARCADE); return icsFeed(ctx.env, new URL(ctx.request.url).searchParams); }
   const f = GETS[a]; if (!f) return json({ error: 'Not found.' }, 404);
   return membersOnly(f)(ctx);

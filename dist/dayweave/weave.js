@@ -166,7 +166,7 @@ async function boot() {
   $('#root').innerHTML = DWLook.loading();
   await loadOut();
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); Together.visit(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
+  show(VIEW); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -2043,14 +2043,26 @@ window.addEventListener('hashchange', openNotifHash);
 // ---------- notification settings ----------
 const b64uToBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
 async function deviceSub() { try { const r = await navigator.serviceWorker.getRegistration('/dayweave/'); return r && await r.pushManager.getSubscription(); } catch { return null; } }
+async function checkPhone(sub) {
+  const owner=ME;
+  try {
+    const s=sub || await deviceSub();
+    if(!s||!owner||owner!==ME)return;
+    const result=await api('push',{sub:s.toJSON(),refresh:true});
+    if(owner!==ME)return;
+    if(!result.registered && !sub)toast('Reconnect phone alerts in Notification settings');
+    return result.registered;
+  }catch{return undefined}
+}
 async function notifySheet() {
-  const b = INBOX || await loadInbox(), n = b.notify, sub = await deviceSub(), canPush = 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+  const b = await loadInbox(), n = b.notify, sub = await deviceSub(), canPush = 'PushManager' in window && 'serviceWorker' in navigator && 'Notification' in window;
+  const registered=sub?await checkPhone(sub):false;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
   return `<h2>Notifications</h2>${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
     ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Settings → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
-      : sub ? `<p class="small" style="margin:6px 0">On — you’ll get reminders here even when DayWeaver is closed.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
+      : sub ? `<p class="small" style="margin:6px 0">${registered===true?'This phone is connected.':registered===false?'This phone needs to reconnect. Tap Send a test to register it again.':'Could not verify this phone. Try Send a test.'} A test goes only to this phone, even during quiet hours.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
       : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeaver on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeaver</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeaver icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeaver is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
   <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
   <div class="glass card"><label for="nDinner">Dinner reminder time</label><input type="time" id="nDinner" value="${esc(n.dinnerTime || '17:00')}"><p class="dim small">Enable “Remind me to start a planned dinner” below. Reminders can take a few minutes.</p></div>
@@ -2077,7 +2089,7 @@ ACT.pushOn = async () => {
     await api('push', { sub: sub.toJSON(), test: true }); toast('Notifications are on'); openSheet(await notifySheet());
   } catch (x) { toast(x.message || 'Couldn’t turn notifications on.'); }
 };
-ACT.pushTest = async () => { const s = await deviceSub(); if (!s) return; try { await api('push', { sub: s.toJSON(), test: true }); toast('Sent — check your notifications'); } catch (x) { toast(x.message); } };
+ACT.pushTest = async () => { const s = await deviceSub(); if (!s) return toast('Turn notifications on for this phone first'); try { await api('push', { sub: s.toJSON(), test: true }); toast('Push service accepted the test. Check this phone.');if($('#sheet.on [data-act=pushTest]'))openSheet(await notifySheet()); } catch (x) { toast(x.message); } };
 ACT.pushOff = async () => { const s = await deviceSub(); if (s) { await api('push', { off: true, endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); } toast('Turned off on this phone'); openSheet(await notifySheet()); };
 ACT.autoLog = async () => { try { const r = await api('automations'); openSheet(`<h2>Automation history</h2><p class="dim small" style="margin:-6px 0 12px">Reminders and suggestions DayWeaver sent you in the last 60 days.</p><div class="glass card list" style="padding:2px 12px">${r.log.map(l => `<div class="li small"><span class="grow">${esc(l.result)}<span class="dim tiny" style="display:block">${esc(l.rule)} · ${esc(new Date(l.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing yet.</div>'}</div><button type="button" class="btn ghost" data-act="openNotifySettings">Back</button>`); } catch (x) { toast(x.message); } };
 
