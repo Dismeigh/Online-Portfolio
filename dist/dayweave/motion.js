@@ -67,7 +67,16 @@
      const scale=this.canvas.width/960,h=this.canvas.height/scale;
      c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,961,h+1);
      const boost=clamp(1-(elapsed-this.flash)/2.45);
-     paint(c,this.dataset.scene,t,h,boost*boost,!root.classList.contains('dw-no-specks'));
+     const k=this.dataset.scene,particles=!root.classList.contains('dw-no-specks');
+    if(k==='coast'&&!this.preview){
+      this.coast??=CoastArt(img);
+      c.setTransform(this.canvas.width/1254,0,0,this.canvas.height/304,0,0);
+      c.drawImage(this.coast(t,boost*boost,particles),403,0);
+      return;
+    }
+    atmosphere(c,k,t,h,particles);
+    paint(c,k,t,h,boost*boost,particles);
+    if(particles)foreground(c,k,t,h);
    }
    illuminate(){this.flash=elapsed}
  }
@@ -184,6 +193,45 @@
      c.globalAlpha=.47+depth*.44;
      c.fillStyle=petals?(i%2?'#ffd6e8':'#ff9cb9'):['#e44818','#ffbf46','#e6802f'][i%3];
      c.beginPath();c.moveTo(-1,0);c.bezierCurveTo(-.3,-1.05,.68,-.79,1,.06);c.bezierCurveTo(.35,.94,-.47,.66,-1,0);c.fill();c.restore();
+   }
+ }
+ // Distant haze moves slowly. Foreground elements have independent trajectories.
+ function atmosphere(c,k,t,h,particles){
+    const warmth=['cabin','library','autumn','shrine','train'].includes(k);
+    const color=warmth?'#ffc18b':k==='reef'?'#62ffdf':k==='sakura'?'#ffdee5':'#a1dfff';
+    c.save();c.globalCompositeOperation='screen';
+    for(let i=1;i<=9;i++){
+      const x=frac(seed(17*i)+t*(.002+seed(i)*.002))*1320-180;
+      glow(c,x,h*(.32+.27*seed(i+8)),165+42*seed(i),h*(.03+.1*seed(i+23)),color,.032+.035*wave(i+t*.43));
+    }
+    if(k==='reef'||k==='meadow'||k==='library'||k==='shrine'){
+      for(let i=0;i<9;i++){
+        const x=480+41*i+21*sin(t*.3+i),d=k==='library'?-170:125;
+        const g=c.createLinearGradient(x,0,x,h);g.addColorStop(0,color);g.addColorStop(1,color+'00');
+        c.fillStyle=g;c.globalAlpha=.052*wave(t*.6+i);
+        c.beginPath();c.moveTo(x,0);c.lineTo(x+d,h);c.lineTo(x+d+75,h);c.lineTo(x+22,0);c.fill();
+      }
+    }
+    if(k==='tokyo'||k==='rooftop'){
+      const x=frac(t*.035)*1070-50;
+      glow(c,x,h*.22,5,3,'#ff767f',.32+.58*wave(7*t));
+      line(c,x-18,h*.22,18,0,'#fcb9c2',.25,1);
+    }
+    c.restore();
+ }
+ function foreground(c,k,t,h){
+   if(['cabin','train','aurora','starfall'].includes(k))for(let i=0;i<27;i++){
+     const z=seed(i+19),p=frac(seed(i)+t*(.025+.044*z));
+     const x=seed(i*31)*960+14*sin(t*.8+i)+p*40;
+     if(k==='starfall'||k==='aurora')glow(c,x,h*.6*seed(i),2,2,'#cbeaff',.42*wave(t+i));
+     else glow(c,x,p*h,1+z*3,1+z*3,'#fff7ed',sin(p*Math.PI)*.58);
+   }
+   if(k==='meadow'||k==='autumn'||k==='sakura'||k==='hawaii'){
+     for(let i=1;i<46;i++){
+       const x=seed(i)*980,H=h*(.03+.08*seed(i+4)),dx=H*(.34+.19*sin(t*1.6+i*.46));
+       c.save();c.strokeStyle=k==='autumn'?'#6d4024':'#214738';c.globalAlpha=.53;
+       c.lineWidth=.85+seed(i+3)*1.8;c.beginPath();c.moveTo(x,h);c.quadraticCurveTo(x+3,h-H*.8,x+dx,h-H);c.stroke();c.restore();
+     }
    }
  }
  function paint(c,k,t,h,boost,particles){

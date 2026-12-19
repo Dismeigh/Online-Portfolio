@@ -11,10 +11,7 @@ const Planning=(()=>{
  const val=k=>$('#pln'+k).value;
  let data=null,draft,owner,pending=0;
  function local(goal,forId=ME.id){
-   const ps=people().map(p=>({id:p.id,sleep:sleepPlan(p.id),buffers:(p.me?ME.prefs:PARTNER).buffers}));
-   const target=ps.find(p=>p.id===forId);
-   if(goal&&target)target.sleep={...DWRest.defaults,...target.sleep,goal:Math.max(goal,target.sleep?.goal||0)};
-   return DWMatch.calendar(D,ps,{iso:todayIso(),min:dayParts().hour*60+new Date().getMinutes()});
+   return Schedule25.forPeople(people(),true,goal,forId);
  }
  function timeline(plan){
    const {date,start,length,split,title}=plan,x=local(plan.goal,plan.forId).day(date);

@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=75;
- const release='1.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=76;
+ const release='2.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Plan together',[
+   [version,'Your day in two colors',[
+     'Follow both schedules on the timeline and slide the home clock to preview today. Shared availability uses one calendar engine.',
+     'Explore layered scenery, themed surfaces and illustrated pets.',
+     'See delivery times and review a problem report under Settings. The household admin can check device health and reports.'
+   ]],
+   [75,'Plan together',[
      'Tell me when checks both schedules for shared days off and evening openings while the app is closed.',
      'Propose an activity, change the time or day, decide later, or agree together to add it to the calendar.',
      'Ask for dinner and a movie in one sentence. Check the timeline and sleep goal before sharing.'

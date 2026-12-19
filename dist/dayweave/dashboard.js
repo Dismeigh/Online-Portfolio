@@ -195,7 +195,7 @@ function syncSky(){
 }
 function updateSky(){
   const current=$('#root .dw-sky');
-  if(!current || !ME)return;
+  if(!current || !ME||current.classList.contains('fast-time'))return;
   Living.update();
   const template=document.createElement('template');
   template.innerHTML=dashboardSky();

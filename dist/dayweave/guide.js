@@ -70,36 +70,11 @@ const DayGuide=(()=>{
    if(/happening|going on|plans?|agenda|calendar|appointments?|events?|what.*doing/.test(s))return 'agenda';
  }
  const scope=(ds)=>ds.length===1?short(ds[0]):short(ds[0])+' – '+short(ds.at(-1));
- const confirmedDay=(d,id)=>shiftsOn(d,id).some(x=>!x.pending&&['off','pto','vacation','scheduled','completed','sick'].includes(x.status));
+ const confirmedDay=(d,id)=>confirmed(d,id);
  const working=(d,id)=>Daily.blocks(d).some(x=>x.act==='shiftOpen'&&x.who.includes(id));
  const unavailable=(d,id)=>!confirmedDay(d,id)||shiftsOn(d,id).some(x=>x.status==='sick'||x.pending);
- const loose={morning:[360,720],afternoon:[720,1020],evening:[1020,1260],tonight:[1140,1410]};
- function blocks(d,who){
-   const ids=who.map(x=>x.id),rows=Refine.buffered(d).filter(x=>x.busy&&x.who.some(id=>ids.includes(id))).map(x=>[x.a,x.b,x.act==='shiftOpen'?'work':x.buffer?'prep or travel':x.act==='mealOpen'?'a meal':x.act==='taskOpen'?'a task':'a calendar block']);
-   for(const x of D.plan)if(x.date===d&&x.status==='open'&&loose[x.part])rows.push([...loose[x.part],'a saved plan']);
-   for(const x of D.surprise)if(x.date===d&&x.time)rows.push([tmin(x.time),tmin(x.time)+180,'reserved time']);
-   for(const {id} of who){
-     const plan=sleepPlan(id);if(!plan)continue;
-     for(const w of restOn(d,id))rows.push([w.from,w.to,'sleep']);
-     const base=DWRest.base(d);
-     // Reserve the goal before the next shift or planned wake-up, even for a short manual night.
-     for(const date of [d,isoAdd(d,1)]){
-       const at=DWRest.base(date)-base;
-       for(const s of shiftsOn(date,id).filter(x=>x.start&&x.status==='scheduled')){
-         const wake=at+tmin(s.start)-plan.prep-plan.commute;
-         rows.push([wake-plan.goal,wake,'sleep goal']);
-       }
-       const night=DWRest.night(plan,D.shift,id,date);
-       if(night)rows.push([night.b-base-plan.goal,night.b-base,'sleep goal']);
-     }
-   }
-   return rows.filter(([a,b])=>b>0&&a<1440).sort((a,b)=>a[0]-b[0]);
- }
- function gaps(rows,lo,hi){
-   const out=[];let at=lo;
-   for(const [a,b] of rows){if(at>=hi)break;if(a>at)out.push([at,Math.min(a,hi)]);at=Math.max(at,b)}
-   if(hi>at)out.push([at,hi]);return out;
- }
+ const blocks=(d,who)=>Schedule25.forPeople(who).day(d).rows;
+ const gaps=(rows,lo,hi)=>DWMatch.gaps(rows,lo,hi);
  const nowMinute=()=>dayParts().hour*60+new Date().getMinutes();
  function openings(ctx,who){
    const {topic,ds,minutes}=ctx,film=topic==='movie',dinner=topic==='dinner';

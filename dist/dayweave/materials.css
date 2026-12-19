@@ -1,0 +1,59 @@
+/* Each surface sits on top of the user's chosen contrast and transparency. */
+html[data-theme=coast]{--finish:radial-gradient(90% 42% at 80% -8%,#7fdbff30,transparent),linear-gradient(160deg,#0b426412,transparent 58%,#55bbd011);--rim:#9ee9ff59}
+html:is([data-theme=aurora],[data-theme=starfall],[data-theme=train]){--finish:linear-gradient(128deg,#e3fcff18 0 12%,transparent 12% 78%,#c3e8ff0c 78% 93%,transparent 93%),linear-gradient(52deg,transparent 40%,#fff1 40% 40.5%,transparent 41%);--rim:#c9efff73}
+html:is([data-theme=tokyo],[data-theme=rooftop]){--finish:linear-gradient(116deg,#ff50ba18,transparent 33% 60%,#37fdfb11 80%,transparent);--rim:#ff92d472}
+html:is([data-theme=sakura],[data-theme=meadow]){--finish:repeating-linear-gradient(102deg,#ffe6eb08 0 1px,transparent 1px 5px),repeating-linear-gradient(4deg,#ffead607 0 1px,transparent 1px 3px);--rim:#ffb4c84f}
+html:is([data-theme=cabin],[data-theme=library],[data-theme=autumn]){--finish:repeating-radial-gradient(ellipse 130% 28% at 80% 110%,#feba770b 1px,transparent 2px 7px),linear-gradient(148deg,#ffb65a17,transparent 70%);--rim:#ffd5a450}
+html:is([data-theme=reef],[data-theme=hawaii]){--finish:radial-gradient(ellipse 75% 66% at 90% -46%,#9cffee2e 60%,transparent 72%),radial-gradient(90% 60% at 16% 127%,#cbffff16 47%,transparent 54%);--rim:#7eeedd5c}
+html[data-theme=shrine]{--finish:linear-gradient(175deg,#ffe5bf1c,transparent 15% 92%,#ee713b23),radial-gradient(55% 45% at 4% 0,#ff9e491c,transparent);--rim:#ffac8157}
+.dw-scenic .glass.card,.dw-scenic .glass.tile{background:var(--finish,linear-gradient(transparent,transparent)),linear-gradient(122deg,var(--dw-wash),transparent 60%),var(--dw-pane);box-shadow:inset 0 1px 0 var(--rim,#ffffff29),0 6px 19px #030c1c19,0 3px 15px -12px var(--dw-halo)}
+.dw-scenic[data-mode=light] .glass.card{background-color:var(--surface)}
+.dw-clock{display:flex;align-items:center;gap:10px;color:var(--dw-primary);font-size:13px;font-weight:650;min-height:44px;margin:1px 3px;font-variant-numeric:tabular-nums}
+.dw-clock input[type=range]{padding:0;min-width:32px;flex:1;height:36px;background:none;border:0;accent-color:var(--dw-primary);cursor:ew-resize;touch-action:pan-y}
+.dw-clock output{color:var(--muted);font-size:12px}.dw-clock>span{min-width:61px}
+.dw-sky.fast-time>:is(small,h1,b,.skychange){visibility:hidden}
+.fast-info{display:grid;align-content:center;gap:4px;position:absolute;inset:0;z-index:8;background:linear-gradient(90deg,#041223dc 0%,#04122378 57%,transparent),var(--preview-light);color:white;padding:16px;font-size:14px;pointer-events:none}
+.fast-info b{font-size:21px}.fast-info small{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fast-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strand strong{max-width:48%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+.strand i{width:10px;height:10px;border-radius:10px;display:inline-block;margin-right:6px}
+.strand svg{display:block;margin:6px 0}.strand{padding:12px 14px}
+.pet-art{display:inline-block;position:relative;overflow:hidden;border-radius:50%;flex:none;isolation:isolate;background:var(--surface);box-shadow:0 0 0 2px var(--dw-edge),0 0 14px var(--dw-halo)}
+.pet-art>i{position:absolute;inset:0;background-size:200% 200%;background-position:var(--pos);scale:1.012}
+.pet-art:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 -5px 12px #0910203d,inset 1px 1px 4px var(--dw-primary);background:linear-gradient(125deg,var(--dw-wash),transparent 45%)}
+.pet-art em{position:absolute;top:var(--y);left:var(--x);background:var(--fur);width:12.8%;height:8.7%;border-radius:60%;box-shadow:inset 0 -2px #17121c;transform-origin:center;scale:1 0}
+.pet-art.fed:after{box-shadow:inset 0 0 8px var(--dw-secondary)}
+.pet-art.fed:before{content:"♥";font-size:.8em;color:#ff93ac;position:absolute;bottom:1%;left:43%;z-index:3;text-shadow:0 1px 2px #101827}
+.ico{stroke-linecap:round;stroke-linejoin:round;stroke-width:1.85}
+@keyframes petBlink{0%,93%,100%{scale:1 0}96%,97%{scale:1 1}}
+@keyframes petBreathe{50%{scale:1.05;translate:0 -1%}}
+@keyframes petHappy{from{transform:translateY(0) scale(.85)}55%{transform:translateY(-52%) scale(1.3)}to{transform:translateY(0)}}
+@keyframes softEnter{from{opacity:.15;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes softExit{to{opacity:0;transform:translateY(-4px)}}
+@keyframes iconSpring{50%{transform:scale(1.17) rotate(-6deg)}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.dw-still,.dw-no-drift,.rf-low,.rf-battery,.calm,.dw-economy) .pet-art em{animation:petBlink var(--speed) infinite}
+ html:not(.dw-still,.dw-no-drift,.rf-low,.rf-battery,.calm,.dw-economy) .pet-art>i{animation:petBreathe 4.5s ease-in-out infinite}
+ html:not(.dw-still,.dw-no-drift) .pet-art.fed:before{animation:petHappy .75s both}
+ html:not(.dw-still,.dw-no-drift) .dock [aria-current=page] .ico{animation:iconSpring .36s ease-out}
+ html:not(.dw-still,.dw-no-drift) .btn:active .ico{transform:scale(.89)}
+ html:not(.dw-still,.dw-no-drift) #sheet.on #sheetBody>.glass:first-of-type{animation:softEnter .23s ease-out}
+ ::view-transition-old(root){animation:softExit .17s both}
+ ::view-transition-new(root){animation:softEnter .26s ease-out both}
+ ::view-transition-group(landscape){animation-duration:.38s}
+}
+
+
+#problemText{font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
+#root .wrap>.scene{view-transition-name:landscape}
+#root .wrap>.top{view-transition-name:topbar}
+#dock{view-transition-name:day-nav}
+.dw-clock input[type=range]{appearance:auto;-webkit-appearance:auto}
+.fast-time .dw-art{filter:var(--project-filter)!important}
+.fast-info{background:linear-gradient(90deg,#041223dc 0%,#04122378 57%,transparent),radial-gradient(circle at var(--sun-x) var(--sun-y),var(--sun-color) 0%,transparent 36%),var(--preview-light)}
+.pet-art+span{min-width:0}
+.dock button[aria-current=page] svg{animation:iconSpring .36s ease-out}
+@media(prefers-reduced-motion:reduce){.dock button[aria-current=page] svg{animation:none}}
+html:is(.dw-still,.dw-no-drift) .dock button[aria-current=page] svg{animation:none}
+
+.pet-art>i{background-image:var(--household-art)}

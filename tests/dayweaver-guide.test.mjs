@@ -1,3 +1,5 @@
+import '../dist/dayweave/rest.js';
+import '../dist/dayweave/match.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,7 +9,7 @@ const source=readFileSync(new URL('../dist/dayweave/guide.js',import.meta.url),'
 function setup(){
   const ME={id:'a',name:'Sam'},PARTNER={id:'b',name:'Alex'};
   const D={meal:[],recipe:[],inv:[],gitem:[],plan:[],surprise:[],shift:[]};
-  const env={ME,PARTNER,D,people:()=>[ME,PARTNER],todayIso:()=>'2026-12-19',weekStart:()=> '2026-12-14',
+  const env={DWMatch,confirmed:(d,id)=>DWMatch.confirmed(D.shift,id,d),Schedule25:{forPeople:who=>DWMatch.calendar(D,who)},ME,PARTNER,D,people:()=>[ME,PARTNER],todayIso:()=>'2026-12-19',weekStart:()=> '2026-12-14',
     isoAdd:(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),
     RANGE:null,fmtDate:String,esc:String,ico:()=>'',Refine:{chip:()=>'',buffered:()=>[]},
     mealsOn:d=>D.meal.filter(m=>m.date===d),plansOn:d=>D.plan.filter(x=>x.date===d),
