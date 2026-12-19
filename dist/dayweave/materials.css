@@ -1,10 +1,10 @@
 /* Each surface sits on top of the user's chosen contrast and transparency. */
 html[data-theme=coast]{--finish:radial-gradient(90% 42% at 80% -8%,#7fdbff30,transparent),linear-gradient(160deg,#0b426412,transparent 58%,#55bbd011);--rim:#9ee9ff59}
-html:is([data-theme=aurora],[data-theme=starfall],[data-theme=train]){--finish:linear-gradient(128deg,#e3fcff18 0 12%,transparent 12% 78%,#c3e8ff0c 78% 93%,transparent 93%),linear-gradient(52deg,transparent 40%,#fff1 40% 40.5%,transparent 41%);--rim:#c9efff73}
-html:is([data-theme=tokyo],[data-theme=rooftop]){--finish:linear-gradient(116deg,#ff50ba18,transparent 33% 60%,#37fdfb11 80%,transparent);--rim:#ff92d472}
-html:is([data-theme=sakura],[data-theme=meadow]){--finish:repeating-linear-gradient(102deg,#ffe6eb08 0 1px,transparent 1px 5px),repeating-linear-gradient(4deg,#ffead607 0 1px,transparent 1px 3px);--rim:#ffb4c84f}
-html:is([data-theme=cabin],[data-theme=library],[data-theme=autumn]){--finish:repeating-radial-gradient(ellipse 130% 28% at 80% 110%,#feba770b 1px,transparent 2px 7px),linear-gradient(148deg,#ffb65a17,transparent 70%);--rim:#ffd5a450}
-html:is([data-theme=reef],[data-theme=hawaii]){--finish:radial-gradient(ellipse 75% 66% at 90% -46%,#9cffee2e 60%,transparent 72%),radial-gradient(90% 60% at 16% 127%,#cbffff16 47%,transparent 54%);--rim:#7eeedd5c}
+html[data-theme=train]{--finish:linear-gradient(128deg,#e3fcff18 0 12%,transparent 12% 78%,#c3e8ff0c 78% 93%,transparent 93%),linear-gradient(52deg,transparent 40%,#fff1 40% 40.5%,transparent 41%);--rim:#c9efff73}
+html[data-theme=tokyo]{--finish:linear-gradient(116deg,#ff50ba18,transparent 33% 60%,#37fdfb11 80%,transparent);--rim:#ff92d472}
+html[data-theme=sakura]{--finish:repeating-linear-gradient(102deg,#ffe6eb08 0 1px,transparent 1px 5px),repeating-linear-gradient(4deg,#ffead607 0 1px,transparent 1px 3px);--rim:#ffb4c84f}
+html[data-theme=cabin]{--finish:repeating-radial-gradient(ellipse 130% 28% at 80% 110%,#feba770b 1px,transparent 2px 7px),linear-gradient(148deg,#ffb65a17,transparent 70%);--rim:#ffd5a450}
+html[data-theme=reef]{--finish:radial-gradient(ellipse 75% 66% at 90% -46%,#9cffee2e 60%,transparent 72%),radial-gradient(90% 60% at 16% 127%,#cbffff16 47%,transparent 54%);--rim:#7eeedd5c}
 html[data-theme=shrine]{--finish:linear-gradient(175deg,#ffe5bf1c,transparent 15% 92%,#ee713b23),radial-gradient(55% 45% at 4% 0,#ff9e491c,transparent);--rim:#ffac8157}
 .dw-scenic .glass.card,.dw-scenic .glass.tile{background:var(--finish,linear-gradient(transparent,transparent)),linear-gradient(122deg,var(--dw-wash),transparent 60%),var(--dw-pane);box-shadow:inset 0 1px 0 var(--rim,#ffffff29),0 6px 19px #030c1c19,0 3px 15px -12px var(--dw-halo)}
 .dw-scenic[data-mode=light] .glass.card{background-color:var(--surface)}
@@ -57,3 +57,15 @@ html[data-theme=shrine]{--finish:linear-gradient(175deg,#ffe5bf1c,transparent 15
 html:is(.dw-still,.dw-no-drift) .dock button[aria-current=page] svg{animation:none}
 
 .pet-art>i{background-image:var(--household-art)}
+html[data-theme=aurora]{--finish:linear-gradient(114deg,transparent 36%,#52ffd710 52%,#77d4ff12 62%,transparent 82%);--rim:#81ffda63}
+html[data-theme=starfall]{--finish:radial-gradient(ellipse at top right,#d6aaff20,transparent 64%),linear-gradient(149deg,transparent 76%,#cfdaff0d 77%,transparent 79%);--rim:#d1bdff6b}
+html[data-theme=rooftop]{--finish:repeating-linear-gradient(0deg,transparent 0 4px,#aa8ef708 4px 5px),linear-gradient(140deg,#9854ff17,transparent 44%,#31efff15);--rim:#77fcff80}
+html[data-theme=meadow]{--finish:repeating-linear-gradient(73deg,#fffbaa07 0 1px,transparent 1px 6px),radial-gradient(95% 75% at 80% 115%,#ade97020,transparent);--rim:#d5f88a5a}
+html[data-theme=library]{--finish:linear-gradient(90deg,#efb45214,transparent 8% 92%,#efb45214),radial-gradient(75% 72% at 80% -25%,#47ffe61a,transparent);--rim:#ffce7180}
+html[data-theme=autumn]{--finish:radial-gradient(86% 78% at 95% 0%,#ff743222,transparent),linear-gradient(27deg,#ffb52b12,transparent 64%);--rim:#ffb25370}
+html[data-theme=hawaii]{--finish:linear-gradient(168deg,#ffa0781f,transparent 45%,#4bdfcc13),radial-gradient(75% 36% at 82% 126%,#fff9bf29,transparent);--rim:#ffccb970}
+html[data-theme=slate]{--finish:linear-gradient(126deg,#a6dfff10,transparent 38% 75%,#c3d8ff0b);--rim:#b4d5fa50}
+html[data-theme=woven]{--finish:repeating-linear-gradient(45deg,#c1e4b808 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,#ecd4a009 0 1px,transparent 1px 5px);--rim:#bce3ca57}
+html[data-theme=evening]{--finish:radial-gradient(85% 95% at 92% 0,#ffadbc21,transparent),linear-gradient(145deg,#ffc8910e,transparent);--rim:#ffa6c55e}
+html:is([data-theme=slate],[data-theme=woven],[data-theme=evening]) .glass:is(.card,.tile){background-image:var(--finish);box-shadow:inset 0 1px 0 var(--rim),0 5px 16px #08102210}
+.dw-no-drift .dw-sky .star{animation:none!important}

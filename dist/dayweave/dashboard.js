@@ -213,7 +213,16 @@ function dashboardSky(){
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const theme=DWLook.draft?.theme || document.documentElement.dataset.theme || ME.prefs.theme;
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
-  const colors=[['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']][k]
+  const colors=(theme==='evening' ? [
+    ['#71476f','#f29f9f','#ffdb9b'],['#825c9f','#ffa997','#ffe5b6'],
+    ['#503262','#ed7294','#ffbe79'],['#1c153e','#643b75','#bd7296']
+  ] : theme==='woven' ? [
+    ['#5b778e','#f5cda1','#fce2ad'],['#368c9a','#98dace','#ffefb4'],
+    ['#3f687a','#eea674','#fbda97'],['#0c233b','#295463','#599485']
+  ] : [
+    ['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],
+    ['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']
+  ])[k];
   return `<section class="scene dw-sky" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
 ${tint ? paintedScene(theme,k,weather,rep,c!=null) : `<svg aria-hidden="true" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice">
 <defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="${colors[0]}"/><stop offset=".61" stop-color="${colors[1]}"/><stop offset=".82" stop-color="${colors[2]}"/></linearGradient><radialGradient id="halo"><stop stop-color="#fff2bd" stop-opacity=".82"/><stop offset="1" stop-color="#ffdbb0" stop-opacity="0"/></radialGradient></defs>
@@ -222,12 +231,7 @@ ${tint?`<rect width="400" height="180" fill="${tint}" opacity=".36"/>`:''}
 ${k===3||k===2?rep(45,i=>`<circle class="star" cx="${i*137%400}" cy="${i*i*7%83}" r="${i%3*.35+.35}" fill="white" style="animation-delay:-${i%4}s"/>`):''}
 <g transform="translate(309 ${[92,52,86,51][k]})"><circle r="70" fill="url(#halo)"/><circle r="23" fill="${k===3?'#edf3ff':'#fff2c3'}"/></g>
 <g class="cloud" opacity="${weather?'.55':'.22'}" fill="${weather?'#455473':'#fff5f5'}"><path d="M175 54q23-7 35-6q17-17 38 0l37 6zM297 32l24-5q15-15 35-3l44 8zM235 77l41-6 40 6z"/></g>
-<path fill="#766598" d="M0 126L165 76 227 105 258 85 303 113 369 74 400 88V180H0Z"/>
-<path fill="#504e85" d="M0 117L151 85 237 124 277 103 314 122 400 85V180H0Z"/>
-<path fill="#323b67" d="M0 142L153 108 267 138 343 111 400 119V180H0Z"/>
-<path fill="#a389aa" d="M150 136H400V180H150Z"/><path stroke="#ffd9ae" opacity=".7" d="M291 138h32m-26 4h31m-46 5h37m-21 5h39m-41 6h19"/>
-<path fill="#192849" d="M0 105Q125 108 224 146L319 180H0ZM400 119L310 157 254 180H400Z"/>
-${rep(49,i=>{let x=i*9,h=12+i*i%23,y=x<270?113+x*.18:179-(x-270)*.4;return `<path fill="#15233f" d="M${x} ${y-h}l-5 13h3l-6 10h4l-5 11h18l-5-11h4l-6-10h3z"/>`})}
+${quietHorizon(theme,rep)}
 ${weather===5?'<path d="M340 18l-28 41h17l-25 42 48-53h-20z" fill="#fff" class="star"/>':''}
 ${[2,3,5].includes(weather)?rep(34,i=>`<path class="drip" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="${weather===3?3:1}" style="animation-duration:${weather===3?5:1.2}s;animation-delay:-${i*.73}s" d="M${i*131%420} -12l-1 ${weather===3?1:9}"/>`):''}</svg>`}
   ${weather===4?'<i class="mist"></i>':''}<i class="veil"></i>${Living.sky(k,weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
@@ -270,4 +274,22 @@ function paintedScene(theme,phase,weather,rep,localWeather){
     ${effects}${DWPlus.seasonal(theme)}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
     ${weather>0?`<dw-weather data-condition="${weather}"></dw-weather>`:''}
   </div>`;
+}
+// The quieter themes keep the live sky and weather, with their own horizon.
+function quietHorizon(theme,rep){
+  if(theme==='woven')return `<path fill="#648589" d="M0 126Q110 35 240 111T420 76V180H0Z"/>
+    <path fill="#436b6a" d="M0 115Q128 180 278 112Q358 83 410 104V180H0Z"/>
+    <path fill="#2a5157" d="M0 130Q150 74 310 145L400 108V180H0Z"/>
+    <g transform="translate(307 97)"><path fill="#25444c" d="M0 16L19 0L38 16V33H0Z"/><path fill="#193846" d="M-5 16L19 -4L43 16H36L19 3L2 16Z"/><path class="star" fill="#ffdf98" d="M6 18h6v8H6zM25 18h6v8h-6z"/></g>
+    <path fill="#203f48" d="M0 135Q160 173 289 134T420 134V180H0Z"/>`;
+  if(theme==='evening')return `<path fill="#aa6382" d="M0 110Q125 25 291 119L400 80V180H0Z"/>
+    <path fill="#784766" d="M0 145Q86 66 250 129L400 103V180H0Z"/>
+    <path fill="#b67188" d="M0 128H400V180H0Z"/>
+    ${rep(12,i=>`<path class="star" stroke="#ffdeb6" opacity=".65" style="animation-delay:-${i*.62}s" d="M${300+9*Math.sin(i*9)-i} ${130+i*3}h${16+2*i}"/>`)}
+    <path fill="#482e51" d="M0 95Q98 98 307 180H0ZM400 124L327 180H400Z"/>`;
+  return `<path fill="#6284a2" d="M0 124L160 64 215 110 268 66 326 118 382 82 400 88V180H0Z"/>
+    <path fill="#c2e2ed" d="M244 90L268 66L293 89L275 81L270 90L261 81Z"/>
+    <path fill="#345673" d="M0 110L128 81L261 133L355 99L400 118V180H0Z"/>
+    <path fill="#203752" d="M0 111L236 154L400 118V180H0Z"/>
+    ${rep(21,i=>{const x=222+i*9,y=159-Math.abs(x-236)*.22,h=10+i*i%26;return `<path fill="#162e46" d="M${x} ${y-h}l-6 ${h*.6}h3l-6 ${h*.52}h18l-6 -${h*.52}h3z"/>`})}`;
 }

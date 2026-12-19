@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=76;
- const release='2.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=77;
+ const release='2.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Your day in two colors',[
+   [version,'A distinct look for all 17 themes',['Look for waterfalls, butterflies, moving reflections and glowing books across the scenic themes.','Modern Slate, Woven Home and Soft Evening each have their own horizon. Every theme has its own card finish.']],
+   [76,'Your day in two colors',[
      'Follow both schedules on the timeline and slide the home clock to preview today. Shared availability uses one calendar engine.',
      'Explore layered scenery, themed surfaces and illustrated pets.',
      'See delivery times and review a problem report under Settings. The household admin can check device health and reports.'
