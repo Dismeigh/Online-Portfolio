@@ -41,6 +41,11 @@ const Daily=(()=>{
       add(t.due,a,a+(t.duration||30),{title:(t.who&&t.assign!=='both'&&t.assign!=='either'?nameOf(t.who)+' · ':'')+t.title,icon:'check',color:'var(--dw-secondary)',
         who:t.assign==='both'||t.assign==='either'||!t.who?all:[t.who],either:t.assign==='either',act:'taskOpen',arg:t.id,move:true});
     }
+    for(const f of D.favor){
+      if(f.state!=='accepted'||!f.time)continue;
+      const a=tmin(f.time);
+      add(f.date,a,a+f.duration,{title:nameOf(f.to)+' · '+f.title,who:[f.to],icon:'check',color:colorOf(f.to),act:'favors',arg:f.id});
+    }
     return rows;
   }
   function entries(day){
@@ -98,6 +103,7 @@ const Daily=(()=>{
     for(const s of shiftsOn(day))if(!['scheduled','completed'].includes(s.status))item('shiftOpen',s.id,nameOf(s.owner),STATUS[s.status]);
     for(const m of mealsOn(day))if(!m.time)item('mealOpen',m.id,m.name,m.slot);
     for(const t of D.task)if(t.due===day&&!t.time&&!t.done)item('taskOpen',t.id,t.title,'Chore');
+    for(const f of D.favor)if(f.date===day&&!f.time&&f.state==='accepted')item('favors',f.id,f.title,nameOf(f.to));
     for(const p of plansOn(day))list.push(planRow(p));
     return list.length?`<section class="glass card"><h3>Without a set time</h3>${list.join('')}</section>`:'';
   }

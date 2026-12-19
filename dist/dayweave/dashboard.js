@@ -214,7 +214,7 @@ function dashboardSky(){
   const theme=DWLook.draft?.theme || ME.prefs.theme;
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=[['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']][k]
-  return `<section class="scene dw-sky" data-key="${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
+  return `<section class="scene dw-sky" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
 ${tint ? paintedScene(theme,k,weather,rep,c!=null) : `<svg aria-hidden="true" viewBox="0 0 400 180" preserveAspectRatio="xMidYMid slice">
 <defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="${colors[0]}"/><stop offset=".61" stop-color="${colors[1]}"/><stop offset=".82" stop-color="${colors[2]}"/></linearGradient><radialGradient id="halo"><stop stop-color="#fff2bd" stop-opacity=".82"/><stop offset="1" stop-color="#ffdbb0" stop-opacity="0"/></radialGradient></defs>
 <rect width="400" height="180" fill="url(#air)"/>
@@ -230,7 +230,7 @@ ${k===3||k===2?rep(45,i=>`<circle class="star" cx="${i*137%400}" cy="${i*i*7%83}
 ${rep(49,i=>{let x=i*9,h=12+i*i%23,y=x<270?113+x*.18:179-(x-270)*.4;return `<path fill="#15233f" d="M${x} ${y-h}l-5 13h3l-6 10h4l-5 11h18l-5-11h4l-6-10h3z"/>`})}
 ${weather===5?'<path d="M340 18l-28 41h17l-25 42 48-53h-20z" fill="#fff" class="star"/>':''}
 ${[2,3,5].includes(weather)?rep(34,i=>`<path class="drip" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="${weather===3?3:1}" style="animation-duration:${weather===3?5:1.2}s;animation-delay:-${i*.73}s" d="M${i*131%420} -12l-1 ${weather===3?1:9}"/>`):''}</svg>`}
-  ${weather===4?'<i class="mist"></i>':''}<i class="veil"></i>${Living.sky(k,weather,theme)}
+  ${weather===4?'<i class="mist"></i>':''}<i class="veil"></i>${Living.sky(k,weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
   <small>${esc(longDate(iso).toUpperCase())}</small>
   <h1>${esc(Living.hello())},<br>${esc(ME.name)}.</h1>
   <b>${esc(caption)}</b><span class="skychange">${phase}</span></section>`;

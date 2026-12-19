@@ -102,7 +102,7 @@ function readLink() {
   if (m) { LINK = { kind: m[1], token: m[2] }; history.replaceState(null, '', location.pathname); }  // keep the token out of history
 }
 function showGate(which) {
-  Living.stop();
+  Moments.exit(); Living.stop();
   stopDashboard();
   DWLook.cancel();
   document.body.classList.add('gated'); $('#dock').hidden = true; closeSheet();
@@ -256,7 +256,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { love: [], shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
+const D = { energy: [], favor: [], love: [], shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -387,7 +387,7 @@ function viewHome() {
   };
   const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
   return `${topBar('DayWeaver')}${dashboardSky()}${Living.strip()}${quickRow()}
-    ${current ? inboundCard() + clashCard() : ''}
+    ${current ? Moments.incoming()+inboundCard() + clashCard() : ''}
     ${renderDashboard(cards, picker)}`;
 }
 ACT.day = el => { DAY = Number(el.dataset.arg); show('home'); };
@@ -1311,7 +1311,7 @@ function memoriesSheet() {
   for (const m of list) { const mo = fmtDate(m.date, { month: 'long', year: 'numeric' }); if (mo !== last) { body += `<p class="small" style="margin:16px 2px 8px;color:var(--accent);font-weight:700">${esc(mo)}</p>`; last = mo; } body += memoryCard(m); }
   const otd = onThisDay();
   return `<div class="spread"><h2 style="margin:0">Memories</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="memoryNew">+ Add</button></div>
-  <div class="btns" style="margin-top:12px"><button type="button" class="btn ghost" data-act="openAlbums">${ico('images')} Albums & photos</button></div>
+  <div class="btns" style="margin-top:12px"><button type="button" class="btn ghost" data-act="openAlbums">Albums & photos</button><button class="btn" data-act="scrapbook">Scrapbook</button></div>
   ${otd.length && !MV.q && !MV.y ? `<div class="glass card"><h3>${ico('sparkles')}On this day</h3>${otd.map(m => `<button type="button" class="row" style="width:100%;padding:6px 0;text-align:left" data-act="memoryOpen" data-arg="${esc(m.id)}"><span class="grow">${esc(m.title)}</span><span class="dim small">${new Date().getFullYear() - yearOf(m.date)} yr ago</span></button>`).join('')}</div>` : ''}
   <div class="chips" style="margin:10px 0"><button type="button" class="chip ${!MV.y ? 'on' : ''}" data-act="memYear" data-arg="">All years</button>${years.map(y => `<button type="button" class="chip ${String(MV.y) === String(y) ? 'on' : ''}" data-act="memYear" data-arg="${y}">${y}</button>`).join('')}<button type="button" class="chip ${MV.fav ? 'on' : ''}" data-act="memFav">★ Favorites</button></div>
   <input id="mmQ" placeholder="Search memories" value="${esc(MV.q)}" data-act="memSearch" aria-label="Search memories" style="margin-bottom:4px">
@@ -1343,6 +1343,7 @@ function memoryForm(m, pre = {}) {
   <div class="field"><label for="mfT">Title</label><input id="mfT" maxlength="80" value="${esc(x.title)}" required></div>
   ${grid2(`<div class="field"><label for="mfD">Date</label><input id="mfD" type="date" value="${esc(x.date)}" required></div><div class="field"><label for="mfC">Kind</label><select id="mfC">${MEM_CATS.map(([k, n]) => `<option value="${k}" ${x.category === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>`)}
   <div class="field"><label for="mfL">Where (optional)</label><input id="mfL" maxlength="80" value="${esc(x.location)}"></div>
+  ${Moments.decoration(x)}
   <div class="field"><label for="mfB">What happened</label>${ta('mfB', x.description, 5)}</div>
   <label class="row" style="margin-bottom:8px"><input id="mfM" type="checkbox" ${x.milestone ? 'checked' : ''} style="width:22px;height:22px"><span>Relationship milestone</span></label>
   <label class="row" style="margin-bottom:12px"><input id="mfF" type="checkbox" ${x.fav ? 'checked' : ''} style="width:22px;height:22px"><span>Favorite</span></label>
@@ -1359,7 +1360,7 @@ ACT.memoryEdit = el => { SHEET_LIVE = null; recReset(); openSheet(memoryForm(D.m
 ACT.memorySave = async (el, e) => {
   e.preventDefault(); const old = el.dataset.arg && D.memory.find(x => x.id === el.dataset.arg), link = JSON.parse(el.dataset.link || '{}');
   let voice = old ? old.voice || '' : ''; if (REC.blob) { try { const v = await uploadVoice(); if (voice) await remove('audio', voice).catch(() => {}); voice = v; } catch (x) { return toast(x.message); } }
-  const f = { title: $('#mfT').value, date: $('#mfD').value, category: $('#mfC').value, location: $('#mfL').value, description: $('#mfB').value, milestone: $('#mfM').checked, fav: $('#mfF').checked, photos: MEM_DRAFT, voice, ...link };
+  const f = { caption:$('#bookCaption').value, sticker:$('#bookSticker').value, title: $('#mfT').value, date: $('#mfD').value, category: $('#mfC').value, location: $('#mfL').value, description: $('#mfB').value, milestone: $('#mfM').checked, fav: $('#mfF').checked, photos: MEM_DRAFT, voice, ...link };
   const r = await save('memory', old ? strip(old, f) : f); if (!r) return;
   if (link.bucketId && !old) { const b = D.bucket.find(x => x.id === link.bucketId); if (b) await save('bucket', strip(b, { memoryId: r.id })); }
   toast('Saved'); ACT.memoryOpen({ dataset: { arg: r.id } }); refresh();
@@ -1702,6 +1703,10 @@ function storyCard() {
 function usTiles() {
   const t = todayIso(), nextDate = dateEvents().filter(e => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0], nextTrip = D.travel.filter(x => x.end >= t).sort((a, b) => a.start.localeCompare(b.start))[0];
   return `<div class="tiles">${[
+    ['scrapbook','images','Our scrapbook','Chapters, photos & voice notes'],
+    ['favors','check','Household requests','Ask, accept or check in later'],
+    ['energyOpen','sparkles','Daily energy','Check in and plan together'],
+    ['cinema','palette','Cinematic mode','Open your scenery'],
     ['openDates', 'heart', 'Date nights', nextDate ? `Next: ${whenLabel(nextDate.date)}` : `${D.dateidea.length} ideas saved`],
     ['eatOpen', 'utensils', 'What should we eat?', 'Swipe nearby places together'],
     ['duelOpen', 'utensils', 'Dinner duel', 'Cook at home or go out?'],
@@ -2036,7 +2041,7 @@ const activeStatus = uid => D.status.filter(s => s.owner === uid && (!s.until ||
 function nowCard() {
   const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state], md = moodOf(p.id);
     return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${md ? `<span title="${esc(MOODS[md.weather][1])}" aria-label="Today: ${esc(MOODS[md.weather][1])}">${MOODS[md.weather][0]}</span> ` : ''}${st ? `${st[0]} ${esc(s.text || st[1])}` : (md ? '' : '<span class="dim">—</span>')}</span></div>`; };
-  return `${moodCareCard()}<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}${moodPicker()}
+  return `${moodCareCard()}<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Right now</h3></div>${people().map(row).join('')}${moodPicker()}${Moments.energy()}
   ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? '<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">🏠 I made it home</button>' : ''}
   ${PARTNER ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="pulse" aria-label="Send ${esc(PARTNER.name)} a pulse: thinking of you">💜 Pulse — thinking of you</button>` : ''}
   <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
@@ -3594,7 +3599,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-ThemeGallery.install();Daily.install();Living.install();DWLook.install();
+Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();
