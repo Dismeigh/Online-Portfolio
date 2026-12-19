@@ -4,19 +4,6 @@ const ThemeGallery=(()=>{
   const seasons={Spring:['sakura','shrine','meadow'],Summer:['hawaii','reef','coast'],Autumn:['autumn','library','rooftop','tokyo'],Winter:['train','cabin','aurora','starfall']};
   const keys=()=>[...fresh,...Object.keys(DWLook.themes).filter(k=>!fresh.includes(k))];
   const modern=k=>fresh.includes(k);
-  function layers(k,flakes,lights){
-    switch(k){
-      case 'shrine':return '<i class="ga-lantern"></i>'+lights(14,72,24,true);
-      case 'reef':return '<i class="ga-rays"></i>'+flakes('bubble',18);
-      case 'autumn':return flakes('leaf',15)+lights(12,76,20,true);
-      case 'hawaii':return '<i class="ga-surf"></i>'+lights(22,62,22,true);
-      case 'rooftop':return '<i class="ga-neon"></i>'+lights(22,37,30);
-      case 'meadow':return flakes('seed',14)+lights(10,63,30);
-      case 'library':return '<i class="ga-magic"></i>'+lights(33,8,82);
-      case 'train':return '<i class="ga-steam"></i>'+lights(26,1,24);
-      default:return '';
-    }
-  }
   let dialog,filter='All',selected='',scroll=0,pending=false;
   const fav=k=>ME.prefs.favoriteThemes?.includes(k);
   const list=()=>filter==='Favorites'?keys().filter(fav):filter==='New'?fresh:seasons[filter]||keys();
@@ -143,5 +130,5 @@ const ThemeGallery=(()=>{
       else if(selected&&['ArrowLeft','ArrowRight'].includes(e.key))ACT.gaCycle({dataset:{arg:e.key==='ArrowRight'?1:-1}});
     },true);
   }
-  return {install,close,modern,layers};
+  return {install,close,modern};
 })();

@@ -19,8 +19,8 @@ body{isolation:isolate;background:linear-gradient(155deg,color-mix(in srgb,var(-
 .dw-haze{background:linear-gradient(180deg,var(--bg) 0%,transparent 21%,color-mix(in srgb,var(--bg) 34%,transparent) 60%,var(--bg) 107%),radial-gradient(ellipse at 51% 52%,color-mix(in srgb,var(--bg) 46%,transparent),transparent 90%)}
 .dw-drift{background:radial-gradient(ellipse at 75% 60%,var(--dw-wash),transparent 56%);animation:dw-breathe 13s ease-in-out alternate infinite}
 .dw-specks i{position:absolute;top:var(--y);left:var(--x);background:var(--dw-flare);width:var(--size);height:var(--size);border-radius:50%;animation:dw-flicker var(--speed) var(--delay) infinite ease-in-out;opacity:.28;box-shadow:0 0 7px var(--dw-halo)}
-.world-coast .dw-drift{top:40%;background:repeating-radial-gradient(ellipse 130% 16% at 40% 10%,#7adbec20 0 1px,transparent 2px 23px);mask-image:linear-gradient(transparent,black,transparent);animation:dw-tide 16s ease-in-out infinite alternate}
-.world-coast .dw-specks i{height:1px;width:14px}
+.world-coast .dw-drift{background:radial-gradient(ellipse at 58% 65%,#70cfff17,transparent 42%);animation:dw-breathe 14s ease-in-out infinite alternate}
+.world-coast .dw-specks i{height:1px;width:5px;top:calc(64% + var(--y)*.32)}
 .world-aurora .dw-drift{inset:-12%;background:repeating-linear-gradient(117deg,transparent 0 12%,#33efae36 19%,#30bcfb1c 21%,transparent 27%);mask-image:radial-gradient(ellipse at 55% 45%,black,transparent 76%);filter:blur(10px);animation:dw-veil 17s infinite alternate}
 .world-sakura .dw-specks i,.world-cabin .dw-specks i{top:-5%;animation:dw-leaf var(--speed) var(--delay) linear infinite}
 .world-sakura .dw-specks i{background:linear-gradient(45deg,#f984ab,#ffe7f2);width:calc(var(--size) + 5px);height:calc(var(--size) + 3px);border-radius:100% 8%}

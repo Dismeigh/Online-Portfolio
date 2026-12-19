@@ -244,25 +244,11 @@ html[data-theme="starfall"][data-mode="light"]{--bg:#f6f3ff;--bg2:color-mix(in s
 .dw-art i{position:absolute;display:block}
 .dw-sky:has(.dw-art) .veil{background:linear-gradient(90deg,#081027e8 0%,#091432aa 33%,#09143220 68%,transparent),linear-gradient(0deg,#09142950,transparent 38%)}
 .dw-art .particle{top:-8%;height:var(--size);width:var(--size);border-radius:50%;animation:dw-float linear infinite;background:#fff;opacity:.85}
-.dw-art .petal{background:linear-gradient(120deg,#fff3f2,#ff8bb7);border-radius:95% 6% 85% 10%;animation-name:dw-blossom}
 .dw-art .rain{height:14px;opacity:.33;animation-name:dw-shower;background:linear-gradient(transparent,#c6ebff)}
-.dw-art .beam{left:24.3%;width:54%;top:6%;height:24%;clip-path:polygon(100% 49%,0 0,0 100%,100% 51%);background:linear-gradient(90deg,transparent,#ffefbd38 68%,#ffdc8adb);transform-origin:right center;animation:dw-sweep 10s ease-in-out infinite alternate}
-.dw-art .beacon,.dw-art .hearth{left:78.3%;top:18%;width:4%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(#fffbd9,#ffd37342 42%,transparent 72%);animation:dw-light 5s ease-in-out infinite alternate}
-.dw-art .hearth{left:76%;top:63%;width:17%;background:radial-gradient(#ffa83266,transparent 67%);animation-duration:2.1s}
-.dw-art .ribbons{inset:-15% 8% 49% 21%;background:repeating-linear-gradient(110deg,transparent 0%,#6cffe19c 6%,transparent 15%);filter:blur(10px);mask-image:radial-gradient(ellipse,#000 20%,transparent 70%);mix-blend-mode:screen;animation:dw-stream 9s ease-in-out infinite alternate}
-.dw-art .meteor{left:73%;top:7%;width:13%;height:1.5px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:dw-meteor 8s ease-in infinite}
-.dw-art .meteor.second{top:17%;left:81%;animation-delay:-3s;animation-duration:11s}
-.dw-art .reflection,.dw-art .firefly{background:#ffe8b2;box-shadow:0 0 6px #fff2c4;animation:dw-light 3s infinite alternate;width:2px;height:2px;border-radius:50%}
-.dw-art .reflection{height:1px;width:9px;animation-name:dw-ripple}
 .dw-art .stormlight{inset:0;background:linear-gradient(125deg,transparent,#bbbbff44);animation:dw-light 3s infinite alternate}
 @keyframes dw-float{0%{transform:translateY(0)}50%{transform:translate(var(--drift),125px)}100%{transform:translateY(280px)}}
-@keyframes dw-blossom{0%{transform:rotate(0)}40%{transform:translate(var(--drift),95px) rotate(150deg) scaleX(.5)}100%{transform:translate(-75px,290px) rotate(410deg)}}
 @keyframes dw-shower{from{transform:rotate(12deg)}to{transform:translate(-61px,290px) rotate(12deg)}}
-@keyframes dw-sweep{from{transform:rotate(-8deg) scaleX(.4);opacity:.18}50%{opacity:.96}to{transform:rotate(11deg);opacity:.35}}
-@keyframes dw-stream{to{transform:translateX(12%) skewX(-17deg);opacity:.45}}
 @keyframes dw-light{from{opacity:.08}to{opacity:.89}}
-@keyframes dw-ripple{from{transform:scaleX(.1);opacity:.03}to{transform:translate(6px,2px) scaleX(1.5);opacity:.74}}
-@keyframes dw-meteor{0%,66%{transform:translate(65px,-25px) rotate(-26deg);opacity:0}70%{opacity:1}85%,100%{transform:translate(-115px,63px) rotate(-26deg);opacity:0}}
 .dw-sample{width:100%;height:48px;object-fit:cover;object-position:76% center;border-radius:8px;margin-bottom:4px}
 .theme:has(.dw-sample) .sw i{height:6px}
 .sleep-sub{color:var(--dim);font-size:13px;margin:8px 0}

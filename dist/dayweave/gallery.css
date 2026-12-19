@@ -65,21 +65,17 @@ html[data-theme="train"][data-mode="light"]{--bg:#f2f6ff;--bg2:color-mix(in srgb
 @media(min-width:730px){.ga-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.ga-feature{grid-column:span 2}.ga-feature .ga-tile{aspect-ratio:auto}}
 @media(max-width:360px){.ga-label strong{font-size:14px}.ga-feature strong{font-size:20px}.ga-tabs .chip{padding:7px 9px}.ga-grid{gap:8px}}
 .dw-art:is(.art-reef,.art-autumn,.art-hawaii,.art-meadow,.art-shrine,.art-library,.art-train,.art-rooftop){object-fit:cover}
-.dw-art .bubble{top:100%;border:1px solid #dbffffab;background:radial-gradient(ellipse at 35% 30%,#ffffff85,transparent 38%);animation-name:ga-rise}
 .dw-art .leaf,.world-autumn .dw-specks i{border-radius:95% 10%;background:linear-gradient(45deg,#fa7028,#ffe694);transform:rotate(40deg);animation-name:dw-float}
-.dw-art .seed{background:#ffefab;box-shadow:0 0 8px #ffec88;opacity:.65;animation-name:ga-rise;top:100%;max-width:4px;max-height:4px}
-.ga-lantern,.ga-magic,.ga-neon,.ga-rays,.ga-surf,.ga-steam{inset:0;pointer-events:none;animation:ga-sheen 4s ease-in-out alternate infinite}
-.ga-lantern{background:radial-gradient(ellipse at 73% 59%,#ff9c4969,transparent 18%)}
-.ga-magic{background:radial-gradient(ellipse at 75% 45%,#69fff94f,transparent 30%)}
-.ga-neon{background:radial-gradient(ellipse at 68% 17%,#fb52ff69,transparent 34%);animation-duration:2.1s}
-.ga-rays,.world-reef .dw-drift{background:repeating-linear-gradient(120deg,#7df7ff55,transparent 4%,transparent 10%);mask-image:linear-gradient(#000,transparent 80%);animation:ga-sheen 7s ease-in-out infinite alternate}
-.ga-surf,.world-hawaii .dw-drift{background:repeating-radial-gradient(ellipse at 24% 28%,transparent 0 6%,#fff8dc66 7%,transparent 8%);top:61%;mask-image:linear-gradient(transparent,#0007,transparent);animation:ga-swell 5s infinite alternate}
-.ga-steam{inset:14% 8% 42% 49%;background:radial-gradient(ellipse,#b5ceed99,transparent 65%);animation:ga-steam 6s linear infinite}
+.world-reef .dw-drift{background:repeating-linear-gradient(120deg,#7df7ff55,transparent 4%,transparent 10%);mask-image:linear-gradient(#000,transparent 80%);animation:ga-sheen 7s ease-in-out infinite alternate}
+.world-hawaii .dw-drift{background:radial-gradient(ellipse at 20% 65%,#ffba6c22,transparent 52%);animation:dw-breathe 12s ease-in-out alternate infinite}
 @keyframes ga-rise{from{transform:translate(0,0);opacity:0}23%{opacity:.95}to{transform:translate(var(--drift),-100vh);opacity:0}}
 @keyframes ga-sheen{0%{opacity:.18;transform:translateX(-3%)}100%{opacity:.9;transform:translateX(3%)}}
 @keyframes ga-swell{from{transform:translateY(-8%)}to{transform:translateY(14%)}}
-@keyframes ga-steam{0%{transform:translate(32%,30%) scale(.45);opacity:0}35%{opacity:.55}100%{transform:translate(-70%,-60%) scale(1.4);opacity:0}}
 .dw-no-drift .dw-art i{animation-play-state:paused!important}
 .dw-still .dw-art .particle{display:none}
 #lookBar button[data-act=lookNext]{min-width:0;overflow-wrap:anywhere}
 
+
+.ga-picture .art-coast img,.ga-backdrop .art-coast img{object-position:74% center}
+.ga-picture .art-train img,.ga-backdrop .art-train img{object-position:86% center}
+.ga-picture .art-cabin img,.ga-backdrop .art-cabin img{object-position:76% center}

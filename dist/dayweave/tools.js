@@ -158,7 +158,7 @@ window.DWTools=(()=>{
    }catch{toast('Check the file and passphrase')}
  };
  function dwUpdates(){
-   openSheet(`<h2>Updates</h2>${card('<b>DayWeaver · build '+version+'</b>'+note('Shift screenshots are now read on your device. Review dates and correct scanned text before adding shifts.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
+   openSheet(`<h2>Updates</h2>${card('<b>DayWeaver · build '+version+'</b>'+note('New coastal lighting, moving water, drifting foliage and other scene details. Change motion in Personalize.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
    <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>
    <form data-act="rfReport">${card('<b>Report a problem</b>'+note('Save a report to share manually. It includes the build and connection state. Leave out private details.')+'<textarea id="rf-report" required placeholder="What happened?" aria-label="What happened?"></textarea>'+submit('Save report'))}</form>`);
    ACT.rfCheck();

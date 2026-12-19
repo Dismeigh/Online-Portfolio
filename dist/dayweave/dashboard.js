@@ -263,15 +263,7 @@ function paintedScene(theme,phase,weather,rep,localWeather){
     const duration=(rain?0.75:snow?6:8)+(i%7)*(rain?.075:1.15);
     return `<i class="particle ${type}" style="left:${(i*67+9)%110}%;--size:${rain?1:snow?1.4+i%4*.55:4+i%5}px;--drift:${(i%2?1:-1)*(12+i%7*5)}px;animation-duration:${duration}s;animation-delay:-${duration*((i*47+25)%101)/100}s"></i>`;
   });
-  const lights=(count,top,spread,water=false)=>rep(count,i=>`<i class="${water?'reflection':'firefly'}" style="left:${(i*79+24)%100}%;top:${top+((i*37)%101)*spread/100}%;animation-delay:-${(i*0.619)%4}s;animation-duration:${1.7+i%5*.6}s"></i>`);
-  let effects=ThemeGallery.layers(theme,flakes,lights);
-  if(theme==='shrine'&&!localWeather)effects+=flakes('rain',38);
-  if(theme==='coast')effects='<i class="beam"></i><i class="beacon"></i>'+lights(27,66,30,true);
-  if(theme==='sakura')effects=flakes('petal',22)+lights(15,76,18,true);
-  if(theme==='aurora')effects='<i class="ribbons"></i>'+lights(19,1,32);
-  if(theme==='cabin')effects='<i class="hearth"></i>';
-  if(theme==='tokyo')effects=lights(26,66,18)+lights(23,85,14,true);
-  if(theme==='starfall')effects=lights(40,1,45)+'<i class="meteor"></i><i class="meteor second"></i>';
+  const effects=`<dw-landscape data-scene="${theme}"></dw-landscape>`+(theme==='shrine'&&!localWeather?flakes('rain',36):'');
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
   return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">

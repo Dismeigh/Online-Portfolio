@@ -51,9 +51,9 @@ const Living=(()=>{
   }
   function sky(k,w,theme){
     atmosphere();
-    const m=moon(), sea=theme==='coast';
+    const m=moon();
     return `<button class="moon-info" data-act="skyInfo" aria-label="${m.label}, ${m.pct}% illuminated. Sky details">${m.icon}</button>
-      <i aria-hidden="true" class="season-veil"></i><i class="season-detail" aria-hidden="true"></i>${sea?'<i class="ship-pass"></i>':''}${k===3&&w<2?'<i class="rare-star"></i>':''}${w===5?'<i class="far-storm"></i>':''}`;
+      <i aria-hidden="true" class="season-veil"></i><i class="season-detail" aria-hidden="true"></i>${k===3&&w<2?'<i class="rare-star"></i>':''}${w===5?'<i class="far-storm"></i>':''}`;
   }
   function skyInfo(){
     const m=moon(), area=homeNear(), wx=weather();

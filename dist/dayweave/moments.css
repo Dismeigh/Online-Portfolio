@@ -82,10 +82,8 @@
 .fx-sakura,.fx-rooftop{color:#ffa4da}.fx-reef,.fx-starfall,.fx-hawaii{color:#cdf6ff}
 .fx-starfall i:before{content:'';position:absolute;top:49%;width:72px;height:1px;transform:rotate(-22deg);transform-origin:left;background:linear-gradient(90deg,white,transparent)}
 :is(.fx-coast,.fx-cabin,.fx-shrine,.fx-aurora) i{animation:fx-glow 2.6s ease both;width:210px;height:210px;left:-105px;top:-105px;background:radial-gradient(#ffcf80c9,transparent 67%)}
-.fx-coast i{width:65vw;height:18vh;left:-65vw;top:-9vh;background:linear-gradient(90deg,transparent,#fff4b5dc);clip-path:polygon(0 0,100% 49%,100% 51%,0 100%);transform-origin:right;animation:fx-beam 2.6s ease both}
 .fx-aurora i{background:radial-gradient(#77ffdcab,transparent 70%);width:100vw;left:-50vw}
 @keyframes fx-glow{0%,100%{opacity:0}30%{opacity:1}}
-@keyframes fx-beam{0%{opacity:0;transform:rotate(24deg)}35%{opacity:1}100%{opacity:0;transform:rotate(-30deg)}}
 @keyframes fx-drift{from{opacity:0}16%{opacity:1}to{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--rot))}}
 .fx-starfall i{--rot:0deg!important}
 .dw-no-specks .festival,.dw-economy .festival{display:none}
@@ -99,10 +97,25 @@
 .screen-paint .art-library img{object-position:73% center}
 .screen-paint .art-reef img{object-position:62% center}
 .screen-paint .art-shrine img{object-position:75% center}
-#dwCinema .screen-paint .beam{transform-origin:right center}
 #dwCinema .screen-paint .particle{animation-name:screenFall}
 #dwCinema .screen-paint :is(.bubble,.seed){animation-name:ga-rise}
 @keyframes screenFall{from{transform:translateY(0)}to{transform:translate(var(--drift),112dvh) rotate(180deg)}}
 #dwCinema .screen-paint .rain{animation-name:screenRain;animation-duration:1.5s!important}
 @keyframes screenRain{to{transform:translate(-36px,112dvh)}}
 @media(max-width:360px){#dwCinema .screen-options select,#dwCinema .screen-options button{padding:10px 6px;font-size:13px}.book-nav .chip{padding:7px 10px}}
+
+.moment-fx.on-art{display:none}
+@media (max-aspect-ratio: 4/5){
+  .screen-paint .art-coast{
+    background:radial-gradient(ellipse at 58% 52%,#1e4170 0%,#081733 56%,#050d1d 85%);
+  }
+  .screen-paint .art-coast>img,.screen-paint .art-coast>dw-landscape{
+    position:absolute;inset:auto 0 12%!important;height:min(86vw,62dvh);width:100%;
+    object-position:75.5% center;
+    mask-image:linear-gradient(transparent,#000 13%,#000 79%,transparent);
+  }
+  .screen-paint .art-coast:before{
+    content:'';position:absolute;inset:0;background:url('/dayweave/scenes/coast.webp') 17% 1% / auto 220% no-repeat;
+    mask-image:linear-gradient(black,transparent 51%);
+  }
+}

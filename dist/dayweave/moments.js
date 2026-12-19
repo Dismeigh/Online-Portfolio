@@ -117,6 +117,10 @@ const Moments=(()=>{
     const single=['coast','cabin','shrine','aurora'].includes(k);
     if(single){x=k==='aurora'?50:k==='coast'?78.3:76;y=k==='coast'?18:k==='aurora'?19:61}
     burst.style.left=x+'%';burst.style.top=y+'%';
+    const landscape=layer.querySelector('dw-landscape');
+    if(landscape&&['coast','cabin','shrine'].includes(k)){
+      landscape.illuminate?.();burst.classList.add('on-art');
+    }
     const count=single||dim||root.classList.contains('dw-no-specks')?1:15;
     for(let i=0;i<count;i++){
       const p=document.createElement('i'),a=i*2.4;
