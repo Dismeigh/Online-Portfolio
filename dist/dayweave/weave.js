@@ -65,10 +65,12 @@ const isoAdd = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDat
 const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' });
 const shortDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long' });
 function applyLook(prefs) {
-  const p = prefs || (ME && ME.prefs) || {}; const h = document.documentElement;
+  const p = prefs || DWLook.draft || (ME && ME.prefs) || {}; const h = document.documentElement;
   h.dataset.theme = p.theme || 'slate';
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
+  DWLook.apply(p);
+  if(!prefs && ME && !DWLook.editing) DWLook.remember(p);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(h).getPropertyValue('--bg').trim() || '#0F1B2D';
 }
 matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => applyLook());
@@ -76,11 +78,12 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => a
 // ---------- sheets ----------
 let lockY = null;
 function openSheet(html) {
-  $('#sheetBody').innerHTML = html; $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
+  $('#sheetBody').innerHTML = html; DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
   if (lockY === null) { lockY = scrollY; Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
+  if(DWLook.editing&&!DWLook.previewing)DWLook.cancel();
   NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on');
   if (lockY !== null) { Object.assign(document.body.style, { position: '', top: '', left: '', right: '' }); scrollTo(0, lockY); lockY = null; }
 }
@@ -99,6 +102,7 @@ function readLink() {
 }
 function showGate(which) {
   stopDashboard();
+  DWLook.cancel();
   document.body.classList.add('gated'); $('#dock').hidden = true; closeSheet();
   const head = `<img class="logo" src="/dayweave/icons/icon-192.png" alt=""><h1>DayWeaver</h1><p class="tagline">Your days, connected.</p>`;
   let html = '';
@@ -155,7 +159,7 @@ async function boot() {
   document.body.classList.remove('gated');
   if (!ME.prefs.onboarded) return onboarding(1);
   $('#dock').hidden = false; drawDock();
-  $('#root').innerHTML = '<div class="wrap"><div class="skel" style="height:170px"></div><div class="skel"></div><div class="skel"></div></div>';
+  $('#root').innerHTML = DWLook.loading();
   await loadOut();
   try { await loadData(); } catch (x) { toast(x.message); }
   show(VIEW); pollSync(); flushOut(); startupReveals(); openNotifHash();
@@ -679,7 +683,7 @@ function groceriesSheet() {
 ACT.openGroceries = () => live(() => openSheet(groceriesSheet()));
 const reGroceries = () => { if (SHEET_LIVE) SHEET_LIVE(); };
 ACT.gAdd = async (el, e) => { e.preventDefault(); const raw = $('#gN').value.trim(); if (!raw) return; const p = parseIng(raw); const it = await save('gitem', { name: p.name, qty: p.qty, unit: p.unit, category: guessCat(p.name) }); if (it) { reGroceries(); const i = $('#gN'); if (i) i.focus(); } };
-ACT.gTick = async el => { const i = D.gitem.find(x => x.id === el.dataset.arg); if (!i) return; i.done = !i.done; reGroceries(); try { await api('tick', { id: i.id, done: i.done }); } catch (x) { i.done = !i.done; reGroceries(); toast(x.message); } };
+ACT.gTick = async el => { const i = D.gitem.find(x => x.id === el.dataset.arg); if (!i) return; i.done = !i.done; reGroceries(); try { const r=await api('tick', { id: i.id, done: i.done }); if(!r?.queued && i.done && D.gitem.every(g=>g.done)) DWLook.finish(); } catch (x) { i.done = !i.done; reGroceries(); toast(x.message); } };
 ACT.gHide = () => { HIDE_DONE = !HIDE_DONE; reGroceries(); };
 ACT.gClear = async () => { const done = D.gitem.filter(i => i.done); for (const i of done) await api('remove', { id: i.id }).catch(() => {}); await loadData(['gitem']); reGroceries(); toast('Cleared'); };
 ACT.gEdit = el => { const i = D.gitem.find(x => x.id === el.dataset.arg); if (!i) return; SHEET_LIVE = null; openSheet(`<h2>Edit item</h2><form data-act="gSave" data-arg="${esc(i.id)}"><div class="field"><label for="giN">Item</label><input id="giN" maxlength="50" value="${esc(i.name)}" required></div>
@@ -776,7 +780,7 @@ ACT.taskSave = async (el, e) => {
 };
 ACT.taskDone = async el => {
   const id = el.dataset.arg, t = D.task.find(x => x.id === id);
-  try { const r = await api('task-done', { id }); if (r.queued) { t._hold = true; refresh(); return snack(`“${t.title}” done — will sync when you’re online`); } await loadData(['task']); refresh(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
+  try { const r = await api('task-done', { id }); if (r.queued) { t._hold = true; refresh(); return snack(`“${t.title}” done — will sync when you’re online`); } await loadData(['task']); refresh(); DWLook.finish(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
 };
 ACT.taskUndo = async el => { try { await api('task-undo', { id: el.dataset.arg }); await loadData(['task']); closeSheet(); refresh(); toast('Undone'); } catch (x) { toast(x.message); } };
 ACT.subTick = async el => { const [id, sub] = el.dataset.arg.split('|'); try { await api('subtask', { id, sub, done: el.checked }); await loadData(['task']); } catch (x) { toast(x.message); } };
@@ -1913,7 +1917,7 @@ ACT.noticeChoice=async el=>{
       const r=await api('task-done',{id:i.arg});
       if(r.queued)return toast('Chore will sync when online');
       await loadData(['task']);
-      success='Chore completed';
+      DWLook.finish(); success='Chore completed';
     }else if(key==='cook'){
       await loadData(['meal','recipe']);
       const meal=D.meal.find(m=>m.id===i.arg);
@@ -3525,8 +3529,7 @@ const SHEETS = {
   profile: () => `<h2>Profile</h2><div class="field"><label for="pfN">Display name</label><input id="pfN" value="${esc(ME.name)}" maxlength="40"></div>
     <div class="field"><label>Work schedule color</label><p class="dim tiny" style="margin:-2px 2px 4px">Both of you see your shifts in this color.</p>${swatches(ME.prefs.workColor || '#5F7FA6', 'pfColor')}</div>
     <p class="dim small">Sign-in email: ${esc(ME.email)}</p><button class="btn" data-act="pfSave">Save</button>`,
-  appearance: () => `<h2>Appearance</h2>${themePicker(ME.prefs.theme || 'slate', ME.prefs.mode || 'dark', 'apTheme', 'apMode')}
-    <label class="row glass" style="padding:14px;border-radius:16px"><span class="grow"><span style="display:block;font-weight:600">Reduce motion</span><span class="dim small">Turns off animations</span></span><input type="checkbox" style="width:24px;height:24px" ${ME.prefs.reduceMotion ? 'checked' : ''} data-act="apCalm"></label>`,
+  appearance: () => DWLook.appear(),
   household: () => `<h2>Household</h2><p class="dim small" style="margin:-8px 0 14px">Shared by both of you.</p><div class="field"><label for="hhN">Household name</label><input id="hhN" value="${esc(HH.name)}" maxlength="60" placeholder="e.g. Our place"></div>
     <div class="field"><label for="hhA">Anniversary</label><input id="hhA" type="date" value="${esc(HH.anniversary)}" max="${dayParts().iso}"></div>
     <div class="field"><label for="hhZ">Time zone</label>${tzSelect(HH.timezone)}</div><button class="btn" data-act="hhSave">Save</button>
@@ -3547,10 +3550,6 @@ ACT.pfColor = el => { ME._c = el.dataset.arg; setColorUI(ME._c); };
 ACT.pfColorPick = el => { ME._c = el.value.toUpperCase(); setColorUI(ME._c); };
 ACT.pfColorHex = el => { if (/^#[0-9a-f]{6}$/i.test(el.value)) { ME._c = el.value.toUpperCase(); setColorUI(ME._c); } };
 ACT.pfSave = async () => { try { const r = await api('profile', { name: $('#pfN').value, ...(ME._c ? { workColor: ME._c } : {}) }); ME.prefs = r.prefs; ME.name = r.name; delete ME._c; closeSheet(); show(VIEW); toast('Saved'); } catch (x) { toast(x.message); } };
-ACT.apTheme = async el => { await savePrefs({ theme: el.dataset.arg }); openSheet(SHEETS.appearance()); };
-ACT.apMode = async el => { await savePrefs({ mode: el.dataset.arg }); openSheet(SHEETS.appearance()); };
-ACT.apCalm = async el => { await savePrefs({ reduceMotion: el.checked }); };
-async function savePrefs(p) { try { const r = await api('profile', p); ME.prefs = r.prefs; applyLook(); show(VIEW); } catch (x) { toast(x.message); } }
 ACT.hhSave = async () => { try { const r = await api('household', { name: $('#hhN').value, anniversary: $('#hhA').value, timezone: $('#hhZ').value }); HH = r.household; closeSheet(); show(VIEW); toast('Saved'); } catch (x) { toast(x.message); } };
 ACT.ackReset = async () => { try { await api('profile', { clearResetNote: true }); ME.resetNote = 0; openSheet(SHEETS.security()); loadSecurity(); } catch (x) { toast(x.message); } };
 async function loadSecurity() {
@@ -3594,6 +3593,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
+DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

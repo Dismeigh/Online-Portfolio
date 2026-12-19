@@ -210,7 +210,7 @@ function dashboardSky(){
   const phase=['Sunrise','Daytime','Sunset','Night'][k];
   const caption=wx?.temp!=null ? Math.round(wx.temp)+'°F · '+condition : HH?.name || 'Your days, connected.';
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-  const theme=ME.prefs.theme;
+  const theme=DWLook.draft?.theme || ME.prefs.theme;
   const tint={coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=[['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']][k]
   return `<section class="scene dw-sky" data-key="${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">

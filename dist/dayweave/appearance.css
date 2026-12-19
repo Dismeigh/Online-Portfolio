@@ -1,0 +1,111 @@
+/* Environment surfaces. Personal work, mood and sleep colors belong to the data. */
+:root{--dw-primary:var(--accent);--dw-secondary:var(--accent);--dw-power:19%;--dw-coverage:80%;--dw-hour:var(--bg);--dw-hour-strength:0%;--dw-flare:var(--accent);
+ --dw-fill:color-mix(in srgb,var(--surface),var(--dw-hour) var(--dw-hour-strength));
+ --dw-edge:color-mix(in srgb,var(--dw-primary) 24%,var(--line));
+ --dw-halo:color-mix(in srgb,var(--dw-primary) var(--dw-power),transparent);
+ --dw-wash:color-mix(in srgb,var(--dw-primary) 10%,transparent);
+ --dw-pane:color-mix(in srgb,var(--dw-fill) var(--dw-coverage),transparent);
+ --dw-button:linear-gradient(115deg,var(--dw-primary),var(--dw-secondary));
+ --dw-ink:var(--accent-ink)}
+html{scrollbar-color:var(--dw-primary) var(--bg)}
+*{accent-color:var(--dw-primary);scrollbar-width:thin}
+::-webkit-scrollbar{height:6px;width:6px}
+::-webkit-scrollbar-thumb{background:var(--dw-primary);border-radius:12px}
+body{isolation:isolate;background:linear-gradient(155deg,color-mix(in srgb,var(--bg2),var(--dw-hour) var(--dw-hour-strength)),var(--bg) 72%) fixed}
+.dw-world{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;animation:dw-world-in .58s ease both;background:linear-gradient(160deg,var(--dw-wash),transparent 58%)}
+.dw-world.leaving{animation:dw-world-out .56s ease both}
+.dw-horizon,.dw-haze,.dw-specks,.dw-drift{position:absolute;inset:0}
+.dw-horizon{background-position:76% center;background-size:cover;opacity:.42;mask-image:linear-gradient(180deg,#0006,black 62%,#0009)}
+.dw-haze{background:linear-gradient(180deg,var(--bg) 0%,transparent 21%,color-mix(in srgb,var(--bg) 34%,transparent) 60%,var(--bg) 107%),radial-gradient(ellipse at 51% 52%,color-mix(in srgb,var(--bg) 46%,transparent),transparent 90%)}
+.dw-drift{background:radial-gradient(ellipse at 75% 60%,var(--dw-wash),transparent 56%);animation:dw-breathe 13s ease-in-out alternate infinite}
+.dw-specks i{position:absolute;top:var(--y);left:var(--x);background:var(--dw-flare);width:var(--size);height:var(--size);border-radius:50%;animation:dw-flicker var(--speed) var(--delay) infinite ease-in-out;opacity:.28;box-shadow:0 0 7px var(--dw-halo)}
+.world-coast .dw-drift{top:40%;background:repeating-radial-gradient(ellipse 130% 16% at 40% 10%,#7adbec20 0 1px,transparent 2px 23px);mask-image:linear-gradient(transparent,black,transparent);animation:dw-tide 16s ease-in-out infinite alternate}
+.world-coast .dw-specks i{height:1px;width:14px}
+.world-aurora .dw-drift{inset:-12%;background:repeating-linear-gradient(117deg,transparent 0 12%,#33efae36 19%,#30bcfb1c 21%,transparent 27%);mask-image:radial-gradient(ellipse at 55% 45%,black,transparent 76%);filter:blur(10px);animation:dw-veil 17s infinite alternate}
+.world-sakura .dw-specks i,.world-cabin .dw-specks i{top:-5%;animation:dw-leaf var(--speed) var(--delay) linear infinite}
+.world-sakura .dw-specks i{background:linear-gradient(45deg,#f984ab,#ffe7f2);width:calc(var(--size) + 5px);height:calc(var(--size) + 3px);border-radius:100% 8%}
+.world-cabin .dw-specks i{background:#fffbf3}
+.world-cabin .dw-drift{background:radial-gradient(ellipse at 87% 56%,#ff832341,transparent 41%);animation-duration:4s}
+.world-tokyo .dw-drift{background:linear-gradient(112deg,#52cbff22,transparent 37%,#e048ac25 79%,transparent);animation-duration:7s}
+.world-tokyo .dw-specks i{background:linear-gradient(transparent,#97e2ff);width:1px;height:24px;top:-5%;animation:dw-wet 2.65s var(--delay) infinite linear}
+.world-starfall .dw-specks i{background:#fff;box-shadow:0 0 8px var(--dw-halo)}
+.world-starfall .dw-drift:after{content:'';position:absolute;left:80%;top:32%;height:2px;width:100px;background:linear-gradient(90deg,#fff,transparent);opacity:0;animation:dw-meteor 12s infinite}
+html[data-mode="light"] .dw-horizon{opacity:.27}
+html[data-mode="light"] .dw-specks i{background-color:var(--dw-secondary)}
+html[data-mode="light"] .dw-world .dw-haze{opacity:.7}
+@keyframes dw-world-in{from{opacity:0}to{opacity:1}}
+@keyframes dw-world-out{to{opacity:0}}
+@keyframes dw-breathe{from{opacity:.36}to{opacity:1}}
+@keyframes dw-veil{from{transform:translateX(-5%) skewX(-7deg)}to{transform:translateX(9%) skewX(11deg)}}
+@keyframes dw-tide{to{transform:translate(4%,25px);opacity:.4}}
+@keyframes dw-leaf{0%{transform:translate(0,-15px);opacity:0}16%{opacity:.67}50%{transform:translate(-28px,55vh) rotate(170deg);opacity:.42}100%{transform:translate(19px,114vh) rotate(400deg);opacity:.06}}
+@keyframes dw-wet{to{transform:translate(-15vh,114vh) rotate(9deg)}}
+@keyframes dw-flicker{0%,100%{opacity:.07}50%{opacity:.75}}
+.glass{background:linear-gradient(122deg,var(--dw-wash),transparent 55%),var(--dw-pane);border-color:var(--dw-edge);box-shadow:inset 0 1px 0 #ffffff17,0 10px 26px #0408121c,0 3px 16px -10px var(--dw-halo);transition:background-color .5s,color .4s,border-color .5s,box-shadow .4s}
+.card .ico,.tile>.ico,.top .iconbtn .ico,.dw-notice .ico{color:var(--dw-primary)}
+.top .brand svg,.dw-loading svg{filter:drop-shadow(0 0 7px var(--dw-halo))}
+.dw-scenic .top .brand svg stop:first-child,.dw-scenic .dw-loading svg stop:first-child{stop-color:var(--dw-primary)}
+.dw-scenic .top .brand svg stop:last-child,.dw-scenic .dw-loading svg stop:last-child{stop-color:var(--dw-secondary)}
+.top .iconbtn,.chip:not(.on),.btn.ghost,.tag{background-color:color-mix(in srgb,var(--surface2) 87%,var(--dw-wash));border-color:var(--dw-edge)}
+.btn:not(.ghost):not(.bad):not(:disabled),.chip.on,.dw-notice .chip:first-child,nav.dock .create span.plus{background:var(--dw-button);color:var(--dw-ink);box-shadow:0 4px 18px -5px var(--dw-halo),inset 0 1px 0 #ffffff40}
+.chip.on .ico,nav.dock .create span.plus svg{color:var(--dw-ink);stroke:currentColor}
+button{transition:transform .14s ease,background-color .32s,border-color .35s,box-shadow .32s}
+button:active:not(:disabled){transform:scale(.968)}
+nav.dock{background:linear-gradient(110deg,var(--dw-wash),transparent 70%),color-mix(in srgb,var(--surface) 91%,transparent);border:1px solid var(--dw-edge);box-shadow:0 10px 26px #0003,0 0 25px -10px var(--dw-halo),inset 0 1px #ffffff15}
+nav.dock button[aria-current=page]{color:var(--dw-primary);position:relative;background:var(--dw-wash)}
+nav.dock button[aria-current=page] svg{stroke:var(--dw-primary);filter:drop-shadow(0 0 6px var(--dw-halo))}
+nav.dock button[aria-current=page]:before{content:'';position:absolute;top:0;width:22px;height:3px;background:var(--dw-button);border-radius:3px}
+.cal button{border-color:var(--line);background-color:color-mix(in srgb,var(--surface) 75%,transparent)}
+.cal button.today{outline:1px solid var(--dw-primary);box-shadow:0 0 15px -3px var(--dw-halo);background:color-mix(in srgb,var(--dw-primary) 18%,var(--surface))}
+.cal button.sel,.theme.on{outline-color:var(--dw-primary);border-color:var(--dw-primary);box-shadow:0 0 15px -4px var(--dw-halo)}
+.seg button.on{color:var(--dw-primary);box-shadow:inset 0 0 0 1px var(--dw-edge)}
+#pager .lit{background:var(--dw-primary)}
+.sleep-card{background:radial-gradient(ellipse at 88% 19%,var(--dw-halo),transparent 52%),var(--dw-pane)}
+#root .dw-sky h1{color:#fff}
+@property --dw-arc{syntax:"<percentage>";inherits:false;initial-value:0%}
+@keyframes dw-arc{from{--dw-arc:0%}}
+@keyframes dw-away{to{opacity:0}}
+.dw-art.dw-away{animation:dw-away .42s ease both}
+.moon-ring{--dw-arc:var(--progress);background:conic-gradient(var(--moon) var(--dw-arc),var(--line) 0);box-shadow:0 0 20px var(--dw-halo);animation:dw-ring .65s ease-out,dw-arc .72s ease-out}
+.moon-ring span{background:radial-gradient(ellipse at 70% 30%,var(--dw-wash),transparent),var(--surface);color:var(--dw-primary);font-size:42px}
+.sleep-stats,.rest-track{background:color-mix(in srgb,var(--bg) 78%,transparent)}
+.rest-bars>.rest-track:last-of-type i{background-image:var(--dw-button)}
+.rest-pointer,.rest-pointer:before{background:var(--dw-primary)}
+.rest-now{color:var(--dw-primary)}
+.meter>i{display:block;transform-origin:left;animation:dw-grow .55s ease-out}
+@keyframes dw-ring{from{opacity:.35;transform:scale(.85) rotate(-32deg)}}
+@keyframes dw-grow{from{transform:scaleX(.15)}}
+.sheet{background:linear-gradient(155deg,var(--dw-wash),transparent 36%),color-mix(in srgb,var(--bg2) 97%,transparent);border:1px solid var(--dw-edge);box-shadow:0 -10px 40px #0003,0 0 30px -12px var(--dw-halo)}
+.sheet .bar{background:transparent}
+.sheet .bar i{background:var(--dw-primary)}
+.sheet .x{background:var(--surface2)}
+.scrim.on{background:color-mix(in srgb,var(--bg) 55%,#0003);backdrop-filter:blur(4px)}
+.toast,.snack{border:1px solid var(--dw-edge);box-shadow:0 0 24px -6px var(--dw-halo)}
+[data-swipe]>.grow{color:var(--text)}
+[data-swipe]>.tag{color:var(--dw-primary)}
+.dw-card>.card,.tiles>.tile{animation:dw-lift .35s ease-out backwards}
+.dw-card:nth-child(2n)>.card,.tiles>.tile:nth-child(2n){animation-delay:40ms}
+@keyframes dw-lift{from{opacity:.38;transform:translateY(6px)}}
+.dw-loading{display:grid;justify-items:center;gap:12px;align-content:center;min-height:75dvh;font-size:24px;letter-spacing:-.6px}
+.dw-loading svg{width:78px;height:78px;animation:dw-load 1.9s infinite alternate}
+@keyframes dw-load{to{transform:translateY(-6px);opacity:.65}}
+.dw-burst{position:fixed;inset:0;pointer-events:none;z-index:110;overflow:hidden}
+.dw-burst i{position:absolute;top:50%;left:50%;font-style:normal;font-size:21px;color:var(--dw-primary);opacity:0;animation:dw-done .85s cubic-bezier(.15,.6,.35,1) forwards}
+.dw-burst i:nth-child(even){color:var(--dw-secondary)}
+@keyframes dw-done{0%{opacity:0;transform:scale(.1)}22%{opacity:1}100%{opacity:0;transform:translate(var(--bx),var(--by)) rotate(72deg) scale(.7)}}
+.dw-settings{padding:4px 15px 8px;margin:12px 0}
+.dw-opt,.dw-slider{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;gap:10px}
+.dw-slider{flex-wrap:wrap}
+.dw-slider input{width:100%;padding:0;background:transparent}
+.dw-slider output{color:var(--dw-primary);font-weight:700}
+.dw-apply{position:sticky;bottom:calc(-28px - env(safe-area-inset-bottom));padding:10px 0 calc(18px + env(safe-area-inset-bottom));background:var(--bg2)}
+.dw-apply .btn{font-size:15px;padding-inline:5px}
+#lookBar{position:fixed;z-index:26;bottom:calc(94px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:8px;display:flex;justify-content:space-between;gap:4px;border-radius:25px;width:min(94%,510px);background:var(--bg)}
+#lookBar button{font-size:14px;padding:8px 10px;min-height:40px;white-space:normal}
+body:has(#lookBar){padding-bottom:190px}
+.dw-no-specks .dw-specks,.dw-no-specks .particle,.dw-no-specks .firefly,.dw-no-specks .meteor,.dw-no-specks .star{display:none}
+.dw-no-drift .dw-drift,.dw-no-drift .dw-art i:not(.particle):not(.firefly):not(.meteor),.dw-no-drift .dw-sky .cloud,.dw-no-drift .dw-sky svg>path,.dw-no-drift .dw-sky .drip{animation:none!important}
+.dw-economy .glass,.dw-economy .scrim,.dw-economy .sheet{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.dw-economy .dw-drift,.dw-economy .dw-art i,.dw-still .dw-burst{display:none}
+.dw-still *,.dw-still *::before,.dw-still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.dw-still .leaving{display:none}
