@@ -1,4 +1,4 @@
-// Time projection and day threads are read-only views of the same household calendar.
+// Shared calendar and timeline ribbons.
 const Schedule25=(()=>{
  function forPeople(who=people(),live=false,goal,forId){
    return DWMatch.calendar(D,who.map(p=>{
@@ -39,42 +39,5 @@ const Schedule25=(()=>{
     ${now?`<path stroke="currentColor" d="M${now} 5v68"/><circle cx="${now}" cy="5" r="3" fill="currentColor"/>`:''}</svg>
     <div class="tiny dim">${all.known?'Close together when free · woven during shared plans · dim during sleep':'Add both schedules to confirm free time'}</div></section>`;
  }
- const current=()=>dayParts().hour*60+new Date().getMinutes();
- function clock(){return `<label class="dw-clock"><span>${tfmt(current())}</span><input type="range" aria-label="Preview today by time" min="0" max="1439" value="${current()}"><output>Slide to preview</output></label>`}
- let timer;
- function preview(input,reset=false){
-   const sky=$('#root .dw-sky');if(!sky||!input.isConnected)return;
-   const wrap=input.parentNode,d=todayIso(),m=reset?current():Number(input.value);
-   wrap.firstElementChild.textContent=tfmt(m);input.setAttribute('aria-valuetext',tfmt(m));
-   clearTimeout(timer);
-   if(reset){
-     input.value=m;wrap.lastElementChild.textContent='Slide to preview';sky.classList.remove('fast-time');sky.style.removeProperty('--preview-light');sky.querySelector('.fast-info')?.remove();return;
-   }
-   const phase=m<330||m>=1200?'Night':m<480?'Dawn':m<1020?'Day':'Dusk';
-   const ps=people().map(p=>{
-     const x=forPeople([p]).day(d),at=x.rows.find(([a,b])=>a<=m&&b>m);
-     const entry=Daily.blocks(d).find(r=>r.busy&&r.who.includes(p.id)&&r.a<=m&&r.b>m);
-     return p.name+' · '+(entry?(entry.act==='shiftOpen'?'working':entry.title):at?at[2]:x.known?'free':'unconfirmed');
-   });
-   const solar=(m-330)/870,alt=Math.max(0,Math.sin(solar*Math.PI));
-   sky.style.setProperty('--sun-x',Math.round(16+solar*80)+'%');
-   sky.style.setProperty('--sun-y',Math.round(85-alt*78)+'%');
-   sky.style.setProperty('--sun-color',phase==='Night'?'#99b6ff33':phase==='Day'?'#ffefad59':'#ff9458b0');
-   sky.style.setProperty('--project-filter','brightness('+(.62+alt*.63)+') saturate('+(phase==='Night'?.86:1.14)+')');
-   const upcoming=Daily.blocks(d).filter(a=>a.a>m).sort((a,b)=>a.a-b.a)[0];
-   sky.classList.add('fast-time');
-   sky.style.setProperty('--preview-light',({Night:'#061338a8',Dawn:'#ffa58d61',Day:'#ffedaf20',Dusk:'#cf595e69'})[phase]);
-   let info=sky.querySelector('.fast-info');if(!info){info=document.createElement('div');info.className='fast-info';sky.append(info)}
-   info.innerHTML=`<b>${tfmt(m)} · ${phase}</b>${ps.map(s=>'<span>'+esc(s)+'</span>').join('')}<small>${upcoming?'Next · '+tfmt(upcoming.a)+' · '+esc(upcoming.title):'No later timed plans'}</small>`;
-   wrap.lastElementChild.textContent='Preview · '+phase;
-   timer=setTimeout(()=>preview(input,true),4500);
- }
- function install(){
-   const target=e=>e.target.matches?.('.dw-clock input');
-   document.addEventListener('input',e=>{if(target(e))preview(e.target)});
-   for(const type of ['pointerup','pointercancel','focusout'])document.addEventListener(type,e=>{if(target(e))setTimeout(()=>preview(e.target,true),260)});
-   setInterval(()=>{const input=$('.dw-clock input');if(input&&!$('.fast-info')&&document.activeElement!==input&&!document.hidden)preview(input,true)},30000);
- }
- return {forPeople,ribbons,clock,install};
+ return {forPeople,ribbons};
 })();
-

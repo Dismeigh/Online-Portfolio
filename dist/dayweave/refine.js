@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=80;
- const release='2.1.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=81;
+ const release='2.1.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Uninterrupted scenery',['Removed pet overlays from all themes on Home and in Cinema.']],
+   [version,'A simpler Home screen',['Removed the time preview slider below the scenery.']],
+   [80,'Uninterrupted scenery',['Removed pet overlays from all themes on Home and in Cinema.']],
    [79,'More reliable offline startup',['An unavailable optional script won’t interrupt startup. All the new pet, theme, note and sync features from Build 78 are included.']],
    [78,'Little visits and better sync',[
      'Look for pet visits and seasonal changes. Tap water and books in Cinema. Find 17 downloadable icons in Settings.',

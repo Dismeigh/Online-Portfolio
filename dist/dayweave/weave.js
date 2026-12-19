@@ -378,7 +378,7 @@ function viewHome() {
   <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
   };
   const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
-  return `${topBar('DayWeaver')}${dashboardSky()}${Schedule25.clock()}${Together.summary()}${Living.strip()}${quickRow()}
+  return `${topBar('DayWeaver')}${dashboardSky()}${Together.summary()}${Living.strip()}${quickRow()}
     ${current ? Moments.incoming()+inboundCard() + clashCard() : ''}
     ${renderDashboard(cards, picker)}`;
 }

@@ -17,7 +17,7 @@ document.addEventListener('change', e => fire(e, 'change'));
 $('#scrim').addEventListener('click', closeSheet); $('#sheetX').addEventListener('click', closeSheet);
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 addEventListener('hashchange', () => { if (/^#(invite|reset)=/.test(location.hash)) boot(); });
-HealthPanel.install();Schedule25.install();Planning.install();Assist.install();DWPlus.install();Together.install();Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
+HealthPanel.install();Planning.install();Assist.install();DWPlus.install();Together.install();Refine.install();Moments.install();ThemeGallery.install();Daily.install();Living.install();DWLook.install();
 installSleep();
 bindTimeline();
 installDashboard();

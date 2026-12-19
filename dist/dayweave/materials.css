@@ -8,13 +8,6 @@ html[data-theme=reef]{--finish:radial-gradient(ellipse 75% 66% at 90% -46%,#9cff
 html[data-theme=shrine]{--finish:linear-gradient(175deg,#ffe5bf1c,transparent 15% 92%,#ee713b23),radial-gradient(55% 45% at 4% 0,#ff9e491c,transparent);--rim:#ffac8157}
 .dw-scenic .glass.card,.dw-scenic .glass.tile{background:var(--finish,linear-gradient(transparent,transparent)),linear-gradient(122deg,var(--dw-wash),transparent 60%),var(--dw-pane);box-shadow:inset 0 1px 0 var(--rim,#ffffff29),0 6px 19px #030c1c19,0 3px 15px -12px var(--dw-halo)}
 .dw-scenic[data-mode=light] .glass.card{background-color:var(--surface)}
-.dw-clock{display:flex;align-items:center;gap:10px;color:var(--dw-primary);font-size:13px;font-weight:650;min-height:44px;margin:1px 3px;font-variant-numeric:tabular-nums}
-.dw-clock input[type=range]{padding:0;min-width:32px;flex:1;height:36px;background:none;border:0;accent-color:var(--dw-primary);cursor:ew-resize;touch-action:pan-y}
-.dw-clock output{color:var(--muted);font-size:12px}.dw-clock>span{min-width:61px}
-.dw-sky.fast-time>:is(small,h1,b,.skychange){visibility:hidden}
-.fast-info{display:grid;align-content:center;gap:4px;position:absolute;inset:0;z-index:8;background:linear-gradient(90deg,#041223dc 0%,#04122378 57%,transparent),var(--preview-light);color:white;padding:16px;font-size:14px;pointer-events:none}
-.fast-info b{font-size:21px}.fast-info small{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fast-info span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .strand strong{max-width:48%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
 .strand i{width:10px;height:10px;border-radius:10px;display:inline-block;margin-right:6px}
 .strand svg{display:block;margin:6px 0}.strand{padding:12px 14px}
@@ -48,9 +41,6 @@ html[data-theme=shrine]{--finish:linear-gradient(175deg,#ffe5bf1c,transparent 15
 #root .wrap>.scene{view-transition-name:landscape}
 #root .wrap>.top{view-transition-name:topbar}
 #dock{view-transition-name:day-nav}
-.dw-clock input[type=range]{appearance:auto;-webkit-appearance:auto}
-.fast-time .dw-art{filter:var(--project-filter)!important}
-.fast-info{background:linear-gradient(90deg,#041223dc 0%,#04122378 57%,transparent),radial-gradient(circle at var(--sun-x) var(--sun-y),var(--sun-color) 0%,transparent 36%),var(--preview-light)}
 .pet-art+span{min-width:0}
 .dock button[aria-current=page] svg{animation:iconSpring .36s ease-out}
 @media(prefers-reduced-motion:reduce){.dock button[aria-current=page] svg{animation:none}}
