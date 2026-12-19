@@ -1,6 +1,6 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=65;
+ const root=document.documentElement, key='dw-device-locked', version=66;
  let purged,closing=false,locking=false,last=Date.now(), area='', timer, launch, pop=false, openRecord, checked=0, channel, observer, audio, recent=[],uid, sounded=Date.now();
  const studio=()=>ME?.prefs?.studio||{};
  const chip=(a,t,v='')=>`<button type="button" class="chip" data-act="${a}" data-arg="${esc(v)}">${esc(t)}</button>`;
@@ -166,7 +166,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=1';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=2';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;

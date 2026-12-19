@@ -1746,35 +1746,73 @@ async function shrinkShot(file) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bmp, 0, 0, w, h);
   return new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
 }
-function importStart() {
-  return `<h2>${ico('images')} Add shifts from screenshots</h2><p class="dim small" style="margin:-4px 0 12px">Take screenshots of your work app’s schedule. DayWeaver reads the days and times, then you check them before anything is added.</p>
-  <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Choose screenshots<input type="file" accept="image/*" multiple data-act="impFiles" class="sr"></label>
+function importStart(source='') {
+  return `<h2>${ico('images')} Add shifts from screenshots</h2>
+  <p class="dim small">Include the month, dates and shift times. Crop to your schedule if the image shows several people.</p>
+  <label class="btn" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')} Choose screenshots<input type="file" accept="image/*" multiple data-act="impFiles" class="sr"></label>
   <div id="impMsg" class="dim small" style="margin-top:12px" role="status"></div>
-  <p class="dim tiny" style="margin-top:12px">The screenshot is read once by Cloudflare’s AI (the company that runs this site) and isn’t kept. Each day is added as its own shift — nothing repeats.</p>`;
+  <p class="dim tiny">Read on this device. Your screenshots stay here. The first scan downloads about 6 MB. Review each date before adding it.</p>
+  <details id="impDetails" ${source?'open':''}><summary>Paste or correct schedule text</summary>
+  <p class="dim small">Use one shift per line. Include AM and PM on both times or use a 24-hour clock.</p>
+  <textarea id="impText" aria-label="Schedule text" rows="7" placeholder="12/18/2026 3:00 AM - 11:00 AM&#10;12/19/2026 Off">${esc(source)}</textarea>
+  <button class="btn ghost" type="button" data-act="impParse">Review text</button></details>`;
 }
 ACT.importShots = () => { SHEET_LIVE = null; IMP = []; openSheet(importStart()); };
-ACT.impFiles = async el => {
-  const files = [...el.files].slice(0, 6), msg = t => { const m = $('#impMsg'); if (m) m.textContent = t; }; const errs = [];
-  for (let i = 0; i < files.length; i++) {
-    msg(`Reading screenshot ${i + 1} of ${files.length}…`);
-    try {
-      const fd = new FormData(); fd.append('image', await shrinkShot(files[i]), 'schedule.jpg');
-      const r = await fetch('/api/dw/schedule-read', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
-      if (!r.ok) { errs.push(j.error || 'One screenshot couldn’t be read.'); continue; }
-      for (const d of j.days) if (!IMP.some(x => x.date === d.date && x.start === d.start && x.status === d.status)) IMP.push(d);
-    } catch { errs.push('One screenshot couldn’t be read.'); }
+async function reviewShots(source,errs=[]){
+  const field=$('#impText'), owner=ME;
+  if(!field||!$('#sheet.on'))return;
+  field.value=source;
+  const unique=new Map();
+  for(const block of source.split(/\n---\n/)){
+    const {days,uncertain}=ShiftReader.parse(block,todayIso());
+    if(!days.length||uncertain)errs.push('Some lines were unclear. Compare each day with your screenshot or correct the text.');
+    for(const d of days)unique.set([d.date,d.start,d.end].join('|'),d);
   }
-  if (!IMP.length) return msg(errs[0] || 'No work days found.');
-  IMP.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  await ensureRange(IMP[0].date); await ensureRange(IMP[IMP.length - 1].date);
-  openSheet(importReview(errs));
+  IMP=[...unique.values()].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!IMP.length){
+    $('#impMsg').textContent=errs[0]||'No dates found. Try a clearer crop or paste the dates and times below.';
+    if($('#impDetails'))$('#impDetails').open=true;return;
+  }
+  try{await ensureRange(IMP[0].date);await ensureRange(IMP[IMP.length-1].date)}
+  catch{if(field.isConnected)$('#impMsg').textContent='Reconnect and tap Review text to check against your calendar.';return}
+  if(ME!==owner||!field.isConnected||!$('#sheet.on'))return;
+  openSheet(importReview(errs)+'<details><summary>Correct the scanned text</summary><textarea id="impText" aria-label="Schedule text" rows="7"></textarea><button class="btn ghost" data-act="impParse">Review text</button><div id="impMsg" role="status"></div></details>');
+  $('#impText').value=source;
+}
+ACT.impParse=()=>reviewShots($('#impText').value);
+ACT.impFiles=async el=>{
+  const files=[...el.files].slice(0,6),owner=ME,errors=[],parts=[];
+  if(!files.length)return;
+  if(el.files.length>6)errors.push('Only the first six screenshots were read.');
+  const active=()=>ME===owner&&el.isConnected&&$('#sheet.on');
+  const msg=t=>{if(active())$('#impMsg').textContent=t};
+  let worker,timeout,cancelled=false;
+  function timed(p){
+    clearTimeout(timeout);
+    return Promise.race([p,new Promise((_,fail)=>{timeout=setTimeout(()=>{cancelled=true;fail(Error())},60000)})]);
+  }
+  el.disabled=true;$('#impDetails').inert=true;
+  msg('Loading the on-device reader…');
+  try{
+    worker=await timed(ShiftReader.create().then(w=>{if(cancelled)w.terminate();return w}));
+    for(let i=0;i<files.length&&active();i++){
+      msg('Reading screenshot '+(i+1)+' of '+files.length+'…');
+      try{parts.push(await timed(ShiftReader.read(worker,files[i])))}
+      catch{errors.push('Could not read screenshot '+(i+1)+'. Try a clearer crop or paste the text.');if(cancelled)break}
+    }
+  }catch{errors.push('The reader could not load. Reconnect and retry, or paste schedule text below.')}
+  finally{
+    clearTimeout(timeout);worker?.terminate();
+    if(active()){el.disabled=false;el.value='';$('#impDetails').inert=false}
+  }
+  if(active())await reviewShots(parts.join('\n---\n'),errors);
 };
 function importReview(errs = []) {
   const mine = iso => shiftsOn(iso, ME.id);
   return `<h2>Check your days</h2><p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
   ${errs.length ? `<p class="small" style="color:var(--warn)">${esc(errs[0])}</p>` : ''}
   <div class="glass card" style="padding:4px 12px">${IMP.map((d, i) => { const have = mine(d.date), same = have.some(s => s.status === d.status && s.start === d.start && s.end === d.end), clash = have.length && !same; return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">
-    <label class="row"><input type="checkbox" data-imp="${i}" ${have.length ? '' : 'checked'} ${same ? 'disabled' : ''} style="width:24px;height:24px"><b class="grow">${esc(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }))}</b><select data-ist="${i}" data-act="impStatus" aria-label="Work or day off" style="width:auto"><option value="scheduled" ${d.status !== 'off' ? 'selected' : ''}>Work</option><option value="off" ${d.status === 'off' ? 'selected' : ''}>Day off</option></select></label>
+    <label class="row"><input type="checkbox" data-imp="${i}" ${have.length ? '' : 'checked'} ${same ? 'disabled' : ''} style="width:24px;height:24px"><b class="grow">${esc(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric', year:'numeric' }))}</b><select data-ist="${i}" data-act="impStatus" aria-label="Work or day off" style="width:auto"><option value="scheduled" ${d.status !== 'off' ? 'selected' : ''}>Work</option><option value="off" ${d.status === 'off' ? 'selected' : ''}>Day off</option></select></label>
     <div id="imt${i}" ${d.status === 'off' ? 'hidden' : ''}><div class="row" style="gap:6px;margin-top:8px"><input type="time" data-isa="${i}" value="${esc(d.start)}" aria-label="Start" style="flex:1"><span class="dim">–</span><input type="time" data-isb="${i}" value="${esc(d.end)}" aria-label="End" style="flex:1"></div><input data-isw="${i}" value="${esc(d.workplace)}" maxlength="40" placeholder="Where" aria-label="Where" style="margin-top:6px"></div>
     ${same ? '<p class="dim tiny" style="margin:6px 0 0">Already on your calendar.</p>' : clash ? `<p class="tiny" style="margin:6px 0 0;color:var(--warn)">You already have ${esc(have.map(shiftText).join(', '))} that day — check it to add this too.</p>` : ''}</div>`; }).join('')}</div>
   <button type="button" class="btn" data-act="impSave">Add checked days</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="importShots">Start over</button>`;
