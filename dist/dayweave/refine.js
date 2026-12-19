@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=83;
- const release='2.2.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=84;
+ const release='2.2.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A wider view on Home',['Your landscape now reaches both sides of the screen, with the full width of every theme preserved.']],
+   [version,'More room for your day',['A shorter Home greeting brings the scenery and your first card higher while keeping the full landscape in view.']],
+   [83,'A wider view on Home',['Your landscape now reaches both sides of the screen, with the full width of every theme preserved.']],
    [82,'Handwritten love letters',[
      'Open Us → Love letter to write by hand, choose stationery and break a wax seal.',
      'The bottom navigation now matches each of the 17 themes.',
