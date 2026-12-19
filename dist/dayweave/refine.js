@@ -1,9 +1,12 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=70;
- const release='1.1.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=71;
+ const release='1.1.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'More reliable reminders',[
+   [version,'Version alerts',[
+     'DayWeaver now checks for a new release after deployment, even when both phones have the app closed.'
+   ]],
+   [70,'More reliable reminders',[
      'More frequent reminder checks, retries for temporary push failures and device-specific testing.',
      'Feeding reminders update as pets are marked fed and clear when everyone is done.'
    ]],

@@ -1,0 +1,50 @@
+name: DayWeaver release alert
+on:
+  push:
+    branches: [main]
+    paths: ['dist/dayweave/version.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dayweaver-release
+  cancel-in-progress: true
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: dist/dayweave/version.json
+          sparse-checkout-cone-mode: false
+      - name: Wait for the deployed release and request its alert
+        env:
+          SITE: ${{ vars.SITE_URL }}
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          const target=JSON.parse(readFileSync('dist/dayweave/version.json','utf8'));
+          const site=process.env.SITE || 'https://www.denizen-dismeigh.com';
+          const get=async path=>{
+            const r=await fetch(new URL(path,site),{signal:AbortSignal.timeout(15000),cache:'no-store'});
+            if(!r.ok)throw Error('HTTP '+r.status);
+            return r.json();
+          };
+          for(let i=0;i<40;i++){
+            try{
+              const live=await get('/dayweave/version.json?deployment='+process.env.GITHUB_SHA);
+              if(live.version>target.version)break;
+              if(live.version===target.version&&live.release===target.release){
+                const result=await get('/api/dw/tick?release='+encodeURIComponent(target.release));
+                if(result.ok&&result.release===target.release){
+                  console.log('Release check completed for '+target.release);
+                  break;
+                }
+              }
+            }catch(e){console.log(e.message)}
+            if(i===39)throw Error('Could not confirm the DayWeaver release check');
+            await new Promise(resolve=>setTimeout(resolve,10000));
+          }
+          JS
