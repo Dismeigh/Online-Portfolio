@@ -1,0 +1,35 @@
+name: Deploy DayWeaver clock
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['workers/dayweaver/**']
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Worker deployment access
+        id: access
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if test -n "$TOKEN" && test -n "$ACCOUNT"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Cloudflare deployment credentials unavailable. Existing scheduled checks remain active."
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: steps.access.outputs.ready == 'true'
+        with:
+          persist-credentials: false
+      - name: Deploy minute trigger
+        if: steps.access.outputs.ready == 'true'
+        working-directory: workers/dayweaver
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes wrangler@4 deploy
