@@ -136,3 +136,56 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
  @keyframes seal82{55%{opacity:1}to{opacity:0;visibility:hidden;transform:translateY(30px)}}
  @keyframes raise82{from{opacity:0;transform:translateY(44px)}to{opacity:1;transform:none}}
 }
+
+/* Home only. Keep the landscape and its motion layer in the same native frame. */
+#root:has(>.wrap>.panorama){container-type:inline-size}
+.wrap>.panorama{
+ --safe:env(safe-area-inset-top,0px);--span:100vw;
+ --gutter:max(18px,calc((var(--span) - 560px)/2 + 18px));
+ position:relative;margin:calc(-14px - var(--safe)) 0 0;
+ width:var(--span);left:50%;transform:translateX(-50%);
+}
+@supports(width:100cqw){.wrap>.panorama{--span:100cqw}}
+@media(min-width:900px){.wrap>.panorama{--gutter:max(18px,calc((var(--span) - 760px)/2 + 18px))}}
+.panorama>.top{position:absolute;inset:calc(14px + var(--safe)) var(--gutter) auto;z-index:3;color:white;text-shadow:0 1px 6px #08091e99;view-transition-name:topbar}
+.panorama>.dw-sky{
+ view-transition-name:landscape;border:0;border-radius:0;box-shadow:none;
+ margin:0;padding:calc(98px + var(--safe)) calc(var(--gutter) + 4px) 112px;
+ min-height:max(calc(344px + var(--safe)),calc(var(--span) / var(--ratio,2.22222)));
+ background:var(--sky-top);text-shadow:0 1px 7px #030519cd;
+ mask-image:linear-gradient(#000 89%,transparent);
+}
+.panorama .dw-sky:before{
+ content:"";position:absolute;inset:-38px;z-index:-3;
+ background:var(--sky-art,none) center top/100% 170% no-repeat;filter:blur(32px)
+}
+.panorama .dw-sky>.dw-art{
+ inset:auto 0 0;width:100%;height:auto;transform:none;
+ mask-image:linear-gradient(transparent,#000 14%);
+}
+.panorama .dw-sky>.dw-art img{object-fit:contain}
+.panorama .dw-sky>.veil{
+ background:linear-gradient(180deg,#080d29ab,transparent 78%),linear-gradient(115deg,#080c29a8,transparent 64%);
+ z-index:-1
+}
+.panorama .dw-sky h1{font-size:clamp(30px,8.7vw,40px);line-height:1.1;letter-spacing:-1px;text-shadow:0 2px 12px #02051ac9}
+.panorama .dw-sky b{font-size:16px}
+.panorama .moon-info{top:calc(77px + var(--safe));right:var(--gutter)}
+.panorama .skychange{right:var(--gutter);bottom:max(42px,12%)}
+.panorama .enter-cinema{top:calc(70px + var(--safe));height:calc(100% - 70px - var(--safe))}
+.panorama .season-detail{opacity:.25}
+@media(max-height:520px) and (orientation:landscape){
+ .panorama>.dw-sky{padding-block:calc(82px + var(--safe)) 70px;min-height:max(280px,calc(var(--span) / var(--ratio,2.22222)))}
+}
+.panorama .dw-sky:has(.dw-art) .skychange{bottom:auto;top:calc(164px + var(--safe))}
+html[data-theme=starfall] .panorama .dw-sky:before{
+ background:radial-gradient(ellipse 8% 60% at 50% 45%,#ad6ab66b,transparent),linear-gradient(110deg,#131637,#27215c 52%,#384578);
+ transform:skewX(-42deg) scaleX(2);filter:none
+}
+html[data-theme=starfall] .panorama .dw-sky:after{
+ content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+ background:radial-gradient(circle at 17% 86%,#fff9 .6px,transparent 1px) 0 0/57px 79px,
+ radial-gradient(circle at 68% 22%,#e1ddff99 .8px,transparent 1.4px) 0 0/113px 89px,
+ radial-gradient(circle at 37% 38%,#fff7 .5px,transparent 1.2px) 0 0/37px 31px,
+ radial-gradient(circle at 79% 60%,#ffe9ff66 .6px,transparent 1px) 0 0/71px 43px;
+}
