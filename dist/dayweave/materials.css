@@ -155,19 +155,46 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
  background:var(--sky-top);text-shadow:0 1px 7px #030519cd;
  mask-image:linear-gradient(#000 89%,transparent);
 }
+/* A second view of each scene's upper textures fills the space above the
+   complete panorama. Keep the picture and motion canvas on their native grid. */
 .panorama .dw-sky:before{
- content:"";position:absolute;inset:-38px;z-index:-3;
- background:var(--sky-art,none) center top/100% 170% no-repeat;filter:blur(32px)
+ content:"";position:absolute;inset:0 0 auto;z-index:-3;pointer-events:none;
+ height:calc(100% - var(--span) / var(--ratio,2.22222) * .64);
+ background:var(--sky-art,none) var(--focus,50%) top / auto max(var(--zoom,245%),calc(var(--span) / var(--ratio,2.22222))) no-repeat;
 }
+.panorama .dw-sky:has(.art-starfall){--focus:74%;--zoom:310%}
+.panorama .dw-sky:has(.art-aurora){--focus:56%;--zoom:240%}
+.panorama .dw-sky:has(.art-coast){--focus:34%;--zoom:370%}
+.panorama .dw-sky:has(.art-cabin){--focus:18%;--zoom:330%}
+.panorama .dw-sky:has(.art-sakura){--focus:76%;--zoom:250%}
+.panorama .dw-sky:has(.art-tokyo){--focus:55%;--zoom:450%}
+.panorama .dw-sky:has(.art-reef){--focus:29%;--zoom:215%}
+.panorama .dw-sky:has(.art-rooftop){--focus:61%;--zoom:280%}
+.panorama .dw-sky:has(.art-autumn){--focus:31%}
+.panorama .dw-sky:has(.art-library){--focus:71%}
+.panorama .dw-sky:has(.art-meadow){--focus:38%}
+.panorama .dw-sky:has(.art-hawaii){--focus:54%}
+.panorama .dw-sky:has(.art-shrine){--focus:35%}
+.panorama .dw-sky:has(.art-train){--focus:30%;--zoom:320%}
 .panorama .dw-sky>.dw-art{
  inset:auto 0 0;width:100%;height:auto;transform:none;
- mask-image:linear-gradient(transparent,#000 14%);
+ mask-image:linear-gradient(transparent,#000 28%);
 }
 .panorama .dw-sky>.dw-art img{object-fit:contain}
 .panorama .dw-sky>.veil{
- background:linear-gradient(180deg,#080d29ab,transparent 78%),linear-gradient(115deg,#080c29a8,transparent 64%);
+ background:linear-gradient(180deg,#080d296e,transparent 87%),linear-gradient(115deg,#080c2999,transparent 80%);
  z-index:-1
 }
+.panorama .dw-sky:has(>svg):before{
+ height:max(0px,calc(100% - var(--span) * .45));background:radial-gradient(ellipse at 78% 18%,color-mix(in srgb,var(--sky-light) 65%,transparent),transparent 53%),linear-gradient(180deg,var(--sky-top),var(--sky-mid) 46%,var(--sky-top) 92%);
+}
+.panorama .dw-sky:has(>svg):after{
+ content:"";position:absolute;inset:0 0 auto;height:calc(100% - var(--span) * .45);
+ pointer-events:none;z-index:-2;
+ background-image:radial-gradient(ellipse 32% 10% at 89% 35%,#ffffff38,transparent),radial-gradient(ellipse 42% 8% at 55% 43%,#ffffff30,transparent),radial-gradient(ellipse 50% 9% at 12% 24%,#ffffff32,transparent),radial-gradient(circle at 24% 12%,#fff9 1px,transparent 1.6px),radial-gradient(circle at 79% 26%,#fff9 1px,transparent 1.6px);
+ background-size:auto,auto,auto,71px 63px,113px 41px;
+}
+.panorama .dw-sky>.art-coast{mask-image:linear-gradient(transparent,#000 14%)}
 .panorama .dw-sky h1{max-width:calc(100% - 82px);margin:5px 0 6px;font-size:clamp(24px,7.2vw,34px);line-height:1.1;letter-spacing:-1px;text-shadow:0 2px 12px #02051ac9}
 .panorama .dw-sky small{display:block;max-width:calc(100% - 48px)}
 .panorama .dw-sky b{font-size:15px;max-width:calc(100% - 82px)}
@@ -179,14 +206,3 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
  .panorama>.dw-sky{padding-bottom:58px;min-height:max(212px,calc(var(--span) / var(--ratio,2.22222)))}
 }
 .panorama .dw-sky:has(.dw-art) .skychange{bottom:auto;top:calc(112px + var(--safe))}
-html[data-theme=starfall] .panorama .dw-sky:before{
- background:radial-gradient(ellipse 8% 60% at 50% 45%,#ad6ab66b,transparent),linear-gradient(110deg,#131637,#27215c 52%,#384578);
- transform:skewX(-42deg) scaleX(2);filter:none
-}
-html[data-theme=starfall] .panorama .dw-sky:after{
- content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
- background:radial-gradient(circle at 17% 86%,#fff9 .6px,transparent 1px) 0 0/57px 79px,
- radial-gradient(circle at 68% 22%,#e1ddff99 .8px,transparent 1.4px) 0 0/113px 89px,
- radial-gradient(circle at 37% 38%,#fff7 .5px,transparent 1.2px) 0 0/37px 31px,
- radial-gradient(circle at 79% 60%,#ffe9ff66 .6px,transparent 1px) 0 0/71px 43px;
-}

@@ -223,7 +223,7 @@ function dashboardSky(){
     ['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],
     ['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']
   ])[k];
-  return `<section class="scene dw-sky" style="--sky-top:${colors[0]};${tint?`--sky-art:url('/dayweave/scenes/${theme}.webp');--ratio:${sceneRatio(theme)}`:''}" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
+  return `<section class="scene dw-sky" style="--sky-top:${colors[0]};--sky-mid:${colors[1]};--sky-light:${colors[2]};${tint?`--sky-art:url('/dayweave/scenes/${theme}.webp');--ratio:${sceneRatio(theme)}`:''}" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
 ${tint ? paintedScene(theme,k,weather,rep,c!=null) : `<svg aria-hidden="true" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax meet">
 <defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="${colors[0]}"/><stop offset=".61" stop-color="${colors[1]}"/><stop offset=".82" stop-color="${colors[2]}"/></linearGradient><radialGradient id="halo"><stop stop-color="#fff2bd" stop-opacity=".82"/><stop offset="1" stop-color="#ffdbb0" stop-opacity="0"/></radialGradient></defs>
 <rect width="400" height="180" fill="url(#air)"/>
