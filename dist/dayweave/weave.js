@@ -15,6 +15,7 @@ async function api(path,body){
  finally{if(path!=='diagnostics')HealthPanel.metric(performance.now()-start,failed)}
 }
 async function requestDW(path, body) {
+  if(body&&ME)warnDuplicates(path,body,D,ME);
   const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind));
   if(queueable&&path==='save'&&body.item?.id?.startsWith?.('waiting-'))throw Error('Sync this import before editing it.');
   if(queueable&&path==='remove'&&body.id?.startsWith?.('waiting-'))throw Error('Sync this import before removing it.');

@@ -111,12 +111,13 @@ function handoffCard() {
   return `<section class="glass card"><h3>💌 ${inc.length === 1 ? 'A note for you' : `${inc.length} notes for you`}</h3>${inc.map(h => h.locked ? `<div class="row" style="padding:7px 0">🔒<span class="grow">From ${esc(nameOf(h.owner))}<span class="dim tiny" style="display:block">Unlocks ${esc(h.label || unlockText(h.unlockAt))}</span></span></div>` : `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="handoffOpen" data-arg="${esc(h.id)}">💌<span class="grow"><b>From ${esc(nameOf(h.owner))}</b><span class="dim tiny" style="display:block">Tap to read</span></span>${ico('chev')}</button>`).join('')}</section>`;
 }
 ACT.handoffOpen = async el => { await loadData(['handoff', 'audio']).catch(() => {}); const h = D.handoff.find(x => x.id === el.dataset.arg); if (!h) return toast('That note isn’t here.'); if (h.locked) return toast(`It unlocks ${h.label || unlockText(h.unlockAt)}.`); SHEET_LIVE = null;
+  if(h.letter)return LetterDesk.open(h,voicePlayer(h.voice));
   openSheet(`<div class="envelope" style="text-align:center;padding:10px 0"><p style="font-size:54px;margin:0">💌</p><p class="dim small">From ${esc(nameOf(h.owner))}${h.label ? ` · ${esc(h.label)}` : ''}</p></div>${h.picture?`<img alt="Photo enclosed with the note" style="width:100%;border-radius:18px;max-height:50vh;object-fit:contain" src="${esc(h.picture)}">`:''}${voicePlayer(h.voice)}${h.body ? `<div class="glass card" style="white-space:pre-wrap;font-size:18px;line-height:1.5">${esc(h.body)}</div>` : ''}${h.owner === ME.id ? '' : `<button type="button" class="btn ghost" data-act="handoffNew">Write one back</button>`}`); };
 function handoffForm() {
   if (!PARTNER) return '<h2>Note for later</h2><p class="dim">Your partner needs to join first.</p>';
   const now = Date.now(), ends = D.shift.filter(s => s.owner === PARTNER.id && WORKS.includes(s.status) && s.end).map(s => { return {at:Edition.instant(DWRest.base(s.date)+tmin(s.end)+(s.overnight?1440:0)),s}; }).filter(x => x.at > now && x.at < now + 14 * 864e5).sort((a, b) => a.at - b.at).slice(0, 6);
   const sent = D.handoff.filter(h => h.owner === ME.id).sort((a, b) => b.unlockAt - a.unlockAt).slice(0, 8);
-  return `<h2>💌 A note for ${esc(PARTNER.name)}</h2><form data-act="handoffSave">
+  return `<h2>💌 A note for ${esc(PARTNER.name)}</h2><form data-act="handoffSave">${LetterDesk.compose()}
   <div class="field"><label for="hoB">Your note</label>${ta('hoB', '', 5)}</div>
   <label class="field">Enclose a photo<input id="hoPhoto" type="file" accept="image/*" data-act="notePicture"></label>
   <div id="hoPreview" class="small" role="status"></div>
@@ -127,7 +128,7 @@ function handoffForm() {
     <input id="hoT" type="datetime-local" style="margin-top:8px" aria-label="Unlock time"></div>
   <label class="row" style="margin-bottom:12px"><input id="hoS" type="checkbox"><span class="small">Total surprise — don’t even tell ${esc(PARTNER.name)} a note is waiting</span></label>
   <button class="btn">Seal it</button></form>
-  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${h.picture?'📷 ':''}${h.voice ? '🎙️ ' : ''}${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
+  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${h.letter?'💌 Letter ':''}${h.picture?'📷 ':''}${h.voice ? '🎙️ ' : ''}${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
   <p class="dim tiny" style="margin-top:10px">The server keeps it sealed until then — ${esc(PARTNER.name)} can’t open it early.</p>`;
 }
 ACT.handoffNew = () => { SHEET_LIVE = null; recReset(); openSheet(handoffForm()); };
@@ -137,9 +138,10 @@ ACT.handoffSave = async (el, e) => {
   if (!Number.isFinite(at)||at<=Date.now())return toast('Choose a future time');
   const picture=$('#hoPhoto').picture||'';
   if($('#hoPhoto').files.length&&!picture)return toast('Wait for the photo preview or remove the image.');
-  if (!picture && !$('#hoB').value.trim() && !REC.blob) return toast('Write a note or record one');
+  const letter=LetterDesk.read();
+  if (!letter?.lines.length && !picture && !$('#hoB').value.trim() && !REC.blob) return toast('Write a note or record one');
   let voice = ''; try { voice = await uploadVoice(at); } catch (x) { return toast(x.message); }
-  const sealed=await save('handoff', { picture, body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice });if(sealed) { toast(sealed.pending?'Waiting for connection. Delivery starts after sync.':'Sealed 💌'); openSheet(handoffForm()); }
+  const sealed=await save('handoff', { letter, picture, body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice });if(sealed) { toast(sealed.pending?'Waiting for connection. Delivery starts after sync.':'Sealed 💌'); openSheet(handoffForm()); }
 };
 ACT.handoffDelete = async el => { const h = D.handoff.find(x => x.id === el.dataset.arg); if (await remove('handoff', el.dataset.arg)) { if (h && h.voice) await remove('audio', h.voice).catch(() => {}); openSheet(handoffForm()); } };
 

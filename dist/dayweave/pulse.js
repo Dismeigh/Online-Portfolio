@@ -32,6 +32,7 @@ const DWPlus=(()=>{
        <section class="glass card"><b>${registered?'Phone connected':registered===undefined?'Phone status unavailable':'Reconnect in notification settings'}</b>
        <p class="small">Last background check<br>${b.last?esc(dateTime(b.last))+' · '+(mins>10?'delayed':Math.max(0,mins)+' min ago'):'Waiting for the first check'}</p>
        <p class="small dim">Close DayWeaver after starting a test. The next background check after 60 seconds sends it, even in quiet hours. It may take several minutes.</p>
+       <button type="button" class="btn ghost" data-act="sysTrace">Delivery audit</button>
        ${b.pending?`<p>${wait?'Test due':'Waiting for a check since'} ${esc(dateTime(b.pending))}</p><button class="btn ghost" data-act="dwCancelTest">Cancel test</button>`:registered?'<button class="btn" data-act="dwLaterTest">Start 60-second test</button>':''}</section>
        <section class="glass card"><h3>Upcoming checks</h3><p class="tiny dim">Next three days · household time. Quiet hours can silence phone alerts.</p>
        ${b.upcoming.map(r=>`<p class="small"><b>${esc(shortDay(r.date))} · ${tfmt(r.min)}</b><br>${esc(r.label)}</p>`).join('')||'No scheduled checks to show.'}</section>

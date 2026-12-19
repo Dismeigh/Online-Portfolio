@@ -551,6 +551,7 @@ function usTiles() {
     ['eatOpen', 'utensils', 'What should we eat?', 'Swipe nearby places together'],
     ['duelOpen', 'utensils', 'Dinner duel', 'Cook at home or go out?'],
     ['openDraft', 'heart', 'Date Night Draft', `${D.dateidea.filter(isMatch).length} matches`],
+    ['loveWrite', 'heart', 'Love letter', 'Handwrite a letter and seal it for later'],
     ['handoffNew', 'note', 'Note for later', PARTNER ? `Photo, voice or text at shift end, wake-up or a time you pick` : 'Unlocks at a time you pick'],
     ['openYear', 'sparkles', 'Year in Weave', `${new Date().getMonth() === 0 && new Date().getDate() <= 15 ? new Date().getFullYear() - 1 : new Date().getFullYear()} recap`],
     ['openRestaurants', 'utensils', 'Restaurants', `${restaurants().filter(i => !i.visited).length} to try`],

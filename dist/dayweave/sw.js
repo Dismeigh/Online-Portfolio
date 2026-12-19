@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v81';
-const SHELL = ['/dayweave/edition.js?v=2','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=3','/dayweave/dashboard.js?v=13', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=4', '/dayweave/refine.js?v=18','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=1','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/assist.js?v=1','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=3','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=1', '/dayweave/weave.js?v=71', '/dayweave/calendar.js?v=2', '/dayweave/kitchen.js?v=1', '/dayweave/household.js?v=2', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=2', '/dayweave/notices.js?v=2', '/dayweave/organizer.js?v=2', '/dayweave/moments-tools.js?v=2', '/dayweave/activities.js?v=2', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=5', '/dayweave/coast.js?v=1', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v82';
+const SHELL = ['/dayweave/letters.js?v=1','/dayweave/edition.js?v=2','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=3', '/dayweave/appearance.js?v=3', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=3','/dayweave/dashboard.js?v=13', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=2', '/dayweave/gallery.js?v=2', '/dayweave/moments.css?v=2', '/dayweave/moments.js?v=4', '/dayweave/refine.js?v=19','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=2','/dayweave/pulse.css?v=2','/dayweave/together.js?v=2','/dayweave/assist.js?v=1','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=3','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=2', '/dayweave/weave.js?v=72', '/dayweave/calendar.js?v=2', '/dayweave/kitchen.js?v=1', '/dayweave/household.js?v=2', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=3', '/dayweave/notices.js?v=2', '/dayweave/organizer.js?v=2', '/dayweave/moments-tools.js?v=3', '/dayweave/activities.js?v=2', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=6', '/dayweave/coast.js?v=1', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 // The previous complete shell remains available for automatic recovery.
 const rescue='dw-last-healthy',home='/dayweave/';
 // The v77 worker cached newer navigation HTML under its own key. Re-link that
@@ -13,8 +13,8 @@ async function priorShell(key){
    if(!r)return false;
    const html=await r.text();
    if(html.includes('/dayweave/edition.js?v=')){
-     const old={'materials.css':2,'dashboard.js':11,'moments.js':3,'refine.js':14,'weave.js':69,'calendar.js':1,'household.js':1,'couple.js':1,'notices.js':1,'organizer.js':1,'moments-tools.js':1,'activities.js':1,'start.js':1};
-     const page=html.replace(/<script src="\/dayweave\/(edition|recovery)\.js\?v=\d+"[^>]*><\/script>\s*/g,'')
+     const old={'diagnostics.js':1,'pulse.js':1,'materials.css':2,'dashboard.js':11,'moments.js':3,'refine.js':14,'weave.js':69,'calendar.js':1,'household.js':1,'couple.js':1,'notices.js':1,'organizer.js':1,'moments-tools.js':1,'activities.js':1,'start.js':1};
+     const page=html.replace(/<script src="\/dayweave\/(edition|recovery|letters)\.js\?v=\d+"[^>]*><\/script>\s*/g,'')
        .replace(/\/dayweave\/([-\w]+\.(?:js|css))\?v=\d+/g,(url,file)=>old[file]?home+file+'?v='+old[file]:url);
      const headers=new Headers(r.headers);
      for(const name of ['Content-Encoding','Content-Length','ETag','Vary'])headers.delete(name);
@@ -108,9 +108,9 @@ self.addEventListener('fetch', e => {
 });
 
 // Phone notifications (encrypted end to end by the site; the push service can't read them)
-function receipt(action,token){
+function receipt(action,token,state){
  if(!token)return Promise.resolve();
- return fetch('/api/dw/diagnostics',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token})}).catch(()=>{});
+ return fetch('/api/dw/diagnostics',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,state})}).catch(()=>{});
 }
 self.addEventListener('push', e => {
   e.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>windows.filter(w=>new URL(w.url).pathname.startsWith('/dayweave/')).forEach(w=>w.postMessage({dwChange:true}))));
@@ -118,7 +118,11 @@ self.addEventListener('push', e => {
   const options = { body: d.body || '', tag: d.tag || 'dayweave', icon: '/dayweave/icons/icon-192.png', badge: '/dayweave/icons/badge-96.png', data: { token:d.token, at:d.at, url: d.url || '/dayweave/' } };
   const actions=(Array.isArray(d.actions)?d.actions:[]).slice(0,self.Notification?.maxActions ?? 2);
   const display=opts=>self.registration.showNotification(d.title || 'DayWeaver',opts);
-  e.waitUntil((actions.length ? display({...options,actions}).catch(()=>display(options)) : display(options)).then(()=>receipt('received',d.token)));
+  const state=self.clients.matchAll({type:'window',includeUncontrolled:true}).then(all=>{
+    const pages=all.filter(c=>new URL(c.url).pathname.startsWith('/dayweave/'));
+    return pages.some(c=>c.visibilityState==='visible')?'visible':pages.length?'background':'closed';
+  }).catch(()=>undefined);
+  e.waitUntil((actions.length ? display({...options,actions}).catch(()=>display(options)) : display(options)).then(async()=>receipt('received',d.token,await state)));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

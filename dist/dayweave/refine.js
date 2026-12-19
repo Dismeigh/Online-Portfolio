@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=81;
- const release='2.1.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=82;
+ const release='2.2.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A simpler Home screen',['Removed the time preview slider below the scenery.']],
+   [version,'Handwritten love letters',[
+     'Open Us → Love letter to write by hand, choose stationery and break a wax seal.',
+     'The bottom navigation now matches each of the 17 themes.',
+     'Review phone acknowledgments in Delivery audit and spot delays.',
+     'Check possible duplicate shifts, appointments, groceries and plans before saving.']],
+   [81,'A simpler Home screen',['Removed the time preview slider below the scenery.']],
    [80,'Uninterrupted scenery',['Removed pet overlays from all themes on Home and in Cinema.']],
    [79,'More reliable offline startup',['An unavailable optional script won’t interrupt startup. All the new pet, theme, note and sync features from Build 78 are included.']],
    [78,'Little visits and better sync',[

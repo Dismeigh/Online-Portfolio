@@ -19,7 +19,7 @@ const HealthPanel=(()=>{
    await sync(true);
    const data=el?.dataset?.arg?await call({action:'resolve',id:el.dataset.arg}):await api('diagnostics');
    const {stats:s,devices,tables,reports,last:tick}=data;
-   return '<h2>Developer console</h2>'+strip(chip('sysAdmin','Refresh'),chip('sysTrace','My deliveries'),chip('sysReport','Report a problem'))+
+   return '<h2>Developer console</h2>'+strip(chip('sysAdmin','Refresh'),chip('sysTrace','Delivery audit'),chip('sysReport','Report a problem'))+
     card('<b>Background scheduler</b>'+text('Last check · '+time(tick)+(tick?' · '+Math.max(0,Math.floor((Date.now()-tick)/60000))+' min ago':''))+
     '<b>Delivery attempts · 24h</b>'+text(s.total+' records · '+s.accepted+' accepted · '+s.received+' acknowledged · '+s.opened+' opened · '+(s.failed||0)+' failed'))+
     '<h3>Active sessions</h3>'+devices.map(d=>card('<b>'+esc(d.label||'Browser')+'</b>'+text('Seen '+time(d.seen))+
@@ -30,9 +30,27 @@ const HealthPanel=(()=>{
  }
  async function traces(){
    const {rows}=await call({action:'traces'});
-   return '<h2>My deliveries</h2>'+strip(chip('sysTrace','Refresh'),chip('sysReport','Report a problem'))+
-     text('Each phone attempt is separate. Acknowledgment means the browser reported showing the alert. Missing receipts can also mean the phone was signed out.')+
-     (rows.map(r=>card('<b>'+esc(r.title)+'</b>'+text(r.outcome+' · '+time(r.checked))+'<details><summary>Delivery times</summary>'+['due','checked','submitted','accepted','received','opened'].map((k,i)=>text(['Scheduled','Server check','Submitted','Provider accepted','Device acknowledgment','Opened'][i]+' · '+time(r[k]))).join('')+'</details>')).join('')||text('New delivery attempts will appear here.'));
+   const groups=new Map(),now=Date.now();
+   for(const r of rows){
+     if(!r.submitted)continue;
+     const id=r.device||'Unidentified devices';
+     if(!groups.has(id))groups.set(id,[]);
+     groups.get(id).push(r);
+   }
+   const seconds=n=>Math.max(0,Math.round(n/1000))+'s';
+   const summaries=[...groups].map(([id,list])=>{
+     const ok=list.filter(r=>r.received),late=ok.filter(r=>r.received-r.submitted>60000).length;
+     const missing=list.filter(r=>r.accepted&&!r.received&&now-r.accepted>300000).length;
+     const mean=ok.length?seconds(ok.reduce((n,r)=>n+r.received-r.submitted,0)/ok.length):'—';
+     return card('<b>'+esc(id)+'</b>'+text(ok.length+' of '+list.length+' acknowledged · '+mean+' average · '+ok.filter(r=>r.state==='closed').length+' with app closed')+
+       text((late>=2?'Repeated delays · ':'')+late+' over 60s · '+missing+' unconfirmed after 5 min · '+list.filter(r=>r.outcome.startsWith('Failed')).length+' failed'));
+   }).join('');
+   return '<h2>Delivery audit</h2>'+strip(chip('sysTrace','Refresh'),chip('dwHealth','Test this phone'),chip('sysReport','Report a problem'))+
+     text('Last 7 days, up to 250 attempts. Timing runs from sending to the browser reporting it showed the alert. This cannot confirm when you saw it. Closed means no DayWeaver window was found.')+
+     summaries+'<h3>Recent attempts</h3>'+
+     (rows.slice(0,35).map(r=>card('<b>'+esc(r.nid===-1?'Background test':r.title||'Notification')+'</b>'+text(r.outcome+' · '+time(r.checked))+
+       text([r.device,r.state,r.received&&r.submitted?'Acknowledged in '+seconds(r.received-r.submitted):'',r.due&&r.checked-r.due>60000?'Server checked '+seconds(r.checked-r.due)+' late':''].filter(Boolean).join(' · '))+
+       '<details><summary>Delivery times</summary>'+['due','checked','submitted','accepted','received','opened'].map((k,i)=>text(['Scheduled','Server check','Submitted','Provider accepted','Device acknowledgment','Opened'][i]+' · '+time(r[k]))).join('')+'</details>')).join('')||text('New delivery attempts will appear here.'));
  }
  function report(){
    const s=stats(),body=['What happened?','','DayWeaver '+Refine.label,VIEW+' · '+innerWidth+' × '+innerHeight+' · '+document.documentElement.dataset.theme,
@@ -48,6 +66,6 @@ const HealthPanel=(()=>{
    ACT.sysAdmin=run(admin);ACT.sysTrace=run(traces);ACT.sysReport=run(report);
    ACT.sysSubmit=async(el,e)=>{e.preventDefault();const b=el.querySelector('button');b.disabled=true;try{await call({action:'report',text:$('#problemText').value});closeSheet();toast('Report sent')}catch(err){toast(err.message)}finally{b.disabled=false}};
  }
- return {install,sync,metric,links:()=>strip(...(ME.scheduleAdmin?[chip('sysAdmin','Developer console')]:[]),chip('sysTrace','My deliveries'),chip('sysReport','Report a problem'))};
+ return {install,sync,metric,links:()=>strip(...(ME.scheduleAdmin?[chip('sysAdmin','Developer console')]:[]),chip('sysTrace','Delivery audit'),chip('sysReport','Report a problem'))};
 })();
 
