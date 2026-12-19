@@ -30,7 +30,8 @@
    sw?.controller?.postMessage({type:'dw-ready',build});
  }};
  addEventListener('error',e=>{
-   if(e.target?.tagName==='SCRIPT'||e.target?.rel==='stylesheet'||e.filename?.includes('/dayweave/'))recover();
+   const asset=e.target?.tagName==='SCRIPT'?e.target.src:e.target?.rel==='stylesheet'?e.target.href:e.filename;
+   if(asset?.startsWith(location.origin+'/dayweave/'))recover();
  },true);
  addEventListener('load',()=>{if(!window.dwStarting)recover()},{once:true});
 })();

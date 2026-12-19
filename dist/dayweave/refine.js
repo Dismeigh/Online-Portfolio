@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=78;
+ const root=document.documentElement, key='dw-device-locked', version=79;
  const release='2.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Little visits and better sync',[
+   [version,'More reliable offline startup',['An unavailable optional script won’t interrupt startup. All the new pet, theme, note and sync features from Build 78 are included.']],
+   [78,'Little visits and better sync',[
      'Look for pet visits and seasonal changes. Tap water and books in Cinema. Find 17 downloadable icons in Settings.',
      'Enclose a photo in a note for later, or choose a scheduled wake-up.',
      'See changes while both apps are open. Review offline edits under Sync & offline. A cached previous interface can recover from startup errors.'
