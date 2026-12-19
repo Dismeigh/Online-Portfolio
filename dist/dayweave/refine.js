@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=74;
- const release='1.4.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=75;
+ const release='1.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Ask DayWeaver',[
+   [version,'Plan together',[
+     'Tell me when checks both schedules for shared days off and evening openings while the app is closed.',
+     'Propose an activity, change the time or day, decide later, or agree together to add it to the calendar.',
+     'Ask for dinner and a movie in one sentence. Check the timeline and sleep goal before sharing.'
+   ]],
+   [74,'Ask DayWeaver',[
      'Find shared days off, dinner openings and movie times that account for sleep goals. Unconfirmed schedules are flagged.',
      'Compare feeding coverage and check meal ingredients against your pantry. Follow up with a different date or duration.',
      'Open Ask DayWeaver from Us or Create. Answers use the data on this device and never edit your plans.'
@@ -56,7 +61,7 @@ const Refine=(()=>{
  const strip=(...items)=>`<div class="rf-strip">${items.join('')}</div>`;
  const call=(a,v='')=>ACT[a]?.({dataset:{arg:v}});
  const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
- const us=()=>strip(chip('openAssist','Ask DayWeaver'),chip('dwRoom','Decision room'),chip('dwIdeas','Suggestion box'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
+ const us=()=>strip(chip('openAssist','Ask DayWeaver'),chip('dwOffers','Plan together'),chip('dwWatches','Tell me when'),chip('dwRoom','Decision room'),chip('dwIdeas','Suggestion box'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
  const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwResolve','Resolve conflicts'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
  const directory=q=>{
    const choices={...QUICK,dwText:['','Quick entry'],dwResolve:['','Resolve conflicts'],dwIdeas:['','Suggestion box'],sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwRoom:['','Decision room'],dwRotate:['','Theme rotation & weather'],dwChanges:['','Since your last visit'],dwRollback:['','Roll back shift imports'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};

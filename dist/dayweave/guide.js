@@ -230,6 +230,13 @@ const DayGuide=(()=>{
  function query(q,prior){
    const s=q.trim().toLowerCase().replace(/’/g,"'");
    const kind=intent(s);
+   if(/\b(tell me when|let me know when|alert me when|notify me when)\b/.test(s)){
+     const type=/saturday/.test(s)?'sat':/consecutive|three days|3 days/.test(s)?'run':/movie|film/.test(s)?'movie':/evening|night/.test(s)?'evening':'';
+     return {html:type?label(DWMatch.labels[type])+hint('Review this condition before saving.')+link('plWatchFrom','Set up alert',type):p('I can watch for shared Saturdays, three days off, movie nights and evening openings.')+link('dwWatches','Tell me when'),ctx:{topic:'watch',week:/this week/.test(s)}};
+   }
+   if(typeof Planning!=='undefined'&&kind!=='write'&&(/dinner|supper|plan a|plan us|plan for|find time for/.test(s)&&Planning.activity(s)||prior?.topic==='itinerary'&&(Planning.activity(s)||!kind||/^(what about|how about|make it|instead|skip dinner)/.test(s))))
+      return Planning.parse(s,period(s,'movie')||(prior?.topic==='itinerary'?prior.ds:null)||dates(todayIso(),7),prior?.topic==='itinerary'?prior:null);
+
    if(kind==='write')return {html:p('I can answer questions here. Use Quick entry to review and save changes.')+link('dwText','Quick entry')};
    const duration=s.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/);
    const bound=word=>{const m=s.match(new RegExp(word+' (\\d{1,2})(?::(\\d\\d))?\\s*(am|pm)?\\b'));if(!m)return;
@@ -267,15 +274,21 @@ const DayGuide=(()=>{
  function render(){
    const sample=q=>`<button type="button" class="btn ghost" data-act="askChip" data-arg="${esc(q)}" style="text-align:left;white-space:normal;justify-content:flex-start;margin:5px 0;padding:12px 14px;font-size:15px">${esc(q)}</button>`;
    const c=current?.ctx;
-   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Answers stay on this device. Asking never changes your plans.')}
+   const type=c?.topic==='off'?'sat':c?.topic==='movie'?'movie':['dinner','free'].includes(c?.topic)?'evening':'';
+   const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together')];
+   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Questions stay on this device. Only saved alerts and proposals sync.')}
    ${OFFLINE||OUT.length?hint('Using this device’s copy. Some changes may still be syncing.'):''}
    <form data-act="askGo" class="row" style="gap:8px"><input class="grow" style="min-width:0;width:0" id="askQ" aria-label="Ask DayWeaver" autocomplete="off" maxlength="240" placeholder="${c?'Ask a follow-up…':'Ask about your week…'}" required><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>
-   ${current?`<section aria-live="polite" class="glass card" style="padding:14px;margin:12px 0;overflow-wrap:anywhere">${p(current.q)}${current.html}</section>
-   ${Refine.strip(...(c?['Tomorrow','This weekend','Next week',...(['free','movie','dinner'].includes(c.topic)?['After 6 PM','90 minutes']:[])].map(x=>link('askChip',x,x)):[]),link('openAssist','Start over'))}`:''}
-   <h3 style="margin:16px 0 6px">Try asking</h3>${examples.slice(0,5).map(sample).join('')}
+   ${Refine.strip(...buttons)}
+   ${current?`<section aria-live="polite" class="glass card" style="padding:14px;margin:12px 0;overflow-wrap:anywhere">${p(current.q)}${current.html}${type?link("plWatchFrom","Set up "+DWMatch.labels[type].toLowerCase()+" alert",type):""}</section>
+   ${Refine.strip(...(c&&c.topic!=='watch'?['Tomorrow','This weekend','Next week',...(['free','movie','dinner','itinerary'].includes(c.topic)?['After 6 PM','90 minutes']:[])].map(x=>link('askChip',x,x)):[]),link('openAssist','Start over'))}`:''}
+   <h3 style="margin:16px 0 6px">Try asking</h3>${hint('Type or use keyboard dictation. Try dinner with a movie, bowling, a walk or mini golf.')}${examples.slice(0,5).map(sample).join('')}${sample('Plan dinner and a two-hour movie Friday after 5 PM')}
    <details style="padding:10px 0"><summary>More questions</summary>${examples.slice(5).map(sample).join('')}</details>`);
  }
- function open(){current=null;SHEET_LIVE=null;render()}
+ function open(){
+   ACT.plReview=el=>{if(current?.owner===ME.id)Planning.review(current.ctx.options[+el.dataset.arg])};
+   ACT.plWatchFrom=el=>Planning.watchForm(el.dataset.arg,current?.ctx);
+   current=null;SHEET_LIVE=null;render()}
  function ask(q){q=q.trim();if(!q)return;current={q,owner:ME.id,...query(q,current?.owner===ME.id?current.ctx:null)};render()}
  return {open,ask,query,examples};
 })();
