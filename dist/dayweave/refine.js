@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=85;
- const release='2.2.3', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=86;
+ const release='2.3.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Scenery to the top',['All 17 Home themes extend behind the toolbar while keeping the full landscape and its animations in place.']],
+   [version,'Living landscapes',['All 17 themes now carry motion above the horizon on Home and in Cinema, with drifting mist, shifting light and nearby weather.']],
+   [85,'Scenery to the top',['All 17 Home themes extend behind the toolbar while keeping the full landscape and its animations in place.']],
    [84,'More room for your day',['A shorter Home greeting brings the scenery and your first card higher while keeping the full landscape in view.']],
    [83,'A wider view on Home',['Your landscape now reaches both sides of the screen, with the full width of every theme preserved.']],
    [82,'Handwritten love letters',[

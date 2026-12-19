@@ -206,3 +206,7 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
  .panorama>.dw-sky{padding-bottom:58px;min-height:max(212px,calc(var(--span) / var(--ratio,2.22222)))}
 }
 .panorama .dw-sky:has(.dw-art) .skychange{bottom:auto;top:calc(112px + var(--safe))}
+
+dw-canopy{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden}
+.dw-sky>dw-canopy{z-index:-1}
+dw-canopy canvas{display:block;width:100%;height:100%}

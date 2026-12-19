@@ -41,6 +41,115 @@
  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',schedule);
  reduce.addEventListener('change',schedule);
+ // Distant sky, mid-distance haze and near weather use the same wind and
+ // playback time as the native-resolution landscape, including in Cinema.
+ const climates={
+   starfall:['#cfadff','stars',.52],aurora:['#63f6dc','ribbon',.46],
+   coast:['#98cfff','marine',.74],cabin:['#d6efff','snow',.38],
+   library:['#ffcd85','dust',.19],reef:['#60f6ee','water',.27],
+   shrine:['#9dd5ea','rain',.38],tokyo:['#c1adff','rain',.62],
+   rooftop:['#ec92ff','city',.67],train:['#b9d7ff','steam',.87],
+   meadow:['#fff9a8','grass',.53],autumn:['#ffba62','leaves',.65],
+   sakura:['#ffbfd8','petals',.48],hawaii:['#ffd192','palms',.6],
+   woven:['#badbc1','pines',.42],slate:['#badcff','peaks',.54],
+   evening:['#ffb18d','sunset',.31]
+ };
+ class Canopy extends HTMLElement{
+   connectedCallback(){
+     this.layer=document.createElement('canvas');this.replaceChildren(this.layer);
+     this.ctx=this.layer.getContext('2d');this.size=new ResizeObserver(([entry])=>{
+       const {width,height}=entry.contentRect,r=Math.min(1.6,devicePixelRatio,1050/Math.max(width,height,1));
+       this.w=width;this.h=height;this.layer.width=Math.round(width*r);this.layer.height=Math.round(height*r);
+       this.ctx?.setTransform(r,0,0,r,0,0);
+     });
+     this.size.observe(this);watch.observe(this);
+   }
+   disconnectedCallback(){this.size.disconnect();watch.unobserve(this);active.delete(this);schedule()}
+   draw(t){
+     const c=this.ctx,w=this.w,h=this.h;if(!w||!h||!c)return;
+     if(this.style.visibility)this.style.visibility='';
+     c.clearRect(0,0,w,h);
+     const [color,type,speed]=climates[this.dataset.scene]||climates.slate;
+     const particles=!root.classList.contains('dw-no-specks'),wind=t*speed, gust=sin(wind*2)+.35*sin(wind*4.7);
+     const glass=type==='rain'||type==='city'||type==='steam';
+     const wet=type==='rain'||[2,5].includes(+this.dataset.weather);
+     const forest=['grass','leaves','petals','palms','pines','snow'].includes(type);
+     c.save();c.globalCompositeOperation='screen';
+     // Soft banks crossing at different speeds, fading before the horizon.
+     for(let j=0;j<2;j++){
+       const x=(frac(wind*(.016+j*.012)+.21+j*.58)*1.9-.45)*w;
+       for(let i=0;i<9;i++){
+         const dy=seed(i+50*j)*.036+.015*sin(.39*t+i);
+         glow(c,x+w*(i-4)*.047,h*(.18+j*.21+dy),w*(.1+seed(i)*.1),h*(.022+.05*seed(i+9)),color,(glass?.025:.061)*(.68+.3*sin(t*.3+i)));
+       }
+     }
+     if(type==='ribbon'||type==='water'||type==='dust'){
+       const curtain=type==='ribbon';
+       for(let i=0;i<26;i++){
+         const x=w*(.1+i*.035+.032*sin(wind+i*.24)),y=h*(.16+.08*sin(i*.29+t*.29));
+         const g=c.createLinearGradient(x,0,x,h*.65);g.addColorStop(0,color);g.addColorStop(1,color+'00');
+         c.beginPath();c.moveTo(x,0);c.lineTo(x+w*(curtain?.028:.016),0);
+         c.lineTo(x-w*(curtain?.15:.36),curtain?y:h*.67);c.lineTo(x-w*(curtain?.19:.5),curtain?y:h*.7);
+         c.fillStyle=g;c.globalAlpha=(curtain?.28:.1)*wave(i*.58+wind);c.fill();
+       }
+     }
+     if(particles&&['stars','peaks','ribbon','sunset','marine'].includes(type)){
+       for(let i=0;i<54;i++){
+         const x=seed(i+96)*w,y=seed(i+55)*h*.48,a=pow(wave(t*(.6+seed(i+23))+i),5)*.85;
+         c.fillStyle='#eff7ff';c.globalAlpha=a;c.beginPath();c.arc(x,y,.45+seed(i)*.63,0,tau);c.fill();
+         if(i%9===0)glow(c,x,y,4,4,color,a*.75);
+       }
+       if(type==='stars'){
+         const p=frac(t/19+.08)*14;
+         if(p<1)for(let i=0;i<25;i++){
+           const u=p-i*.004;
+           line(c,w*(.95-.54*u),h*(.03+.31*u),2,-1,'#ffe9ff',sin(Math.PI*p)*(1-i/25),1);
+         }
+       }
+     }
+     c.restore();
+     if(!particles)return;
+     // Wind bends each branch around a fixed root. Leaf tips follow its tangent.
+     if(forest){
+       c.save();c.fillStyle='#101a2a';c.strokeStyle='#121e2b';
+       for(let i=0;i<14;i++){
+         const side=i%2?1:-1,x=side===1?w*seed(i)*.12:w*(1-seed(i)*.12);
+         const low=type==='grass'||type==='pines',y=low?h:0,L=Math.min(w,h)*(.045+.115*seed(i+34));
+         const dx=side*L*.5+(gust+sin(t*1.35+i))*.085*L,dy=L*(low?-1:1);
+         c.globalAlpha=.26+.19*seed(i+94);c.lineWidth=1.1;
+         c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*.12,y+dy*.6,x+dx,y+dy);c.stroke();
+         for(let j=1;j<7;j++){
+           const p=j/7;c.beginPath();
+           c.ellipse(x+dx*p*p,y+dy*p,low?1.2:2.5,L*(type==='palms'?.38:.14),.85*(j%2?1:-1)-dx/L,0,tau);c.fill();
+         }
+       }c.restore();
+     }
+     if(wet||glass){
+       const trail=wet?1:.45;
+       for(let i=0;i<22;i++){
+         const p=frac(seed(i+114)+t*(.035+.065*seed(i))*trail);
+         const x=w*seed(i+36)+sin(p*19+i)*1.6,y=h*(seed(i+51)*.55+pow(p,3)*.59);
+         const r=.55+1.75*seed(i+64),a=.6*sin(p*Math.PI);
+         if(wet){
+           line(c,x,y,0,-p*p*r*10,color,a*.3,r*.68);
+           c.globalAlpha=a;c.strokeStyle='#dfefff';c.lineWidth=.7;c.beginPath();c.ellipse(x,y,r,r*1.36,.1,.3,2.6);c.stroke();c.globalAlpha=1;
+           glow(c,x-r*.4,y-r,r*.65,r*.6,'#ffffff',a);
+         }else glow(c,x,y,r*3,r*3,color,a*.36);
+       }
+     }else if(forest||type==='water'||type==='dust'){
+       for(let i=0;i<22;i++){
+         const p=frac(seed(99+i)+t*(.018+.056*seed(i))),a=sin(p*Math.PI);
+         const y=(type==='water'||type==='dust'?1-p:p)*h,x=frac(seed(i+9)+.13*p+.026*sin(t*.74+i*5))*w,r=.65+seed(i+45)*1.9;
+         if(type==='leaves'||type==='petals'){
+           c.fillStyle=color;c.globalAlpha=a*.73;c.beginPath();c.ellipse(x,y,r*1.6,r*(.12+.74*wave(i+3*t)),i+t*1.6,0,tau);c.fill();c.globalAlpha=1;
+         }else if(type==='water'){
+           c.strokeStyle='#ccffff';c.globalAlpha=a*.56;c.beginPath();c.arc(x,y,r,3.2,5.8);c.stroke();c.globalAlpha=1;
+         }else glow(c,x,y,r*1.45,r*1.45,color,a*(.5+.45*wave(t+i)));
+       }
+     }
+   }
+ }
+ customElements.define('dw-canopy',Canopy);
  class Landscape extends HTMLElement{
    connectedCallback(){
      this.style.cssText='display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none';

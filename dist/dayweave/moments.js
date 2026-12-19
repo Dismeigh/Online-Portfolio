@@ -153,6 +153,7 @@ const Moments=(()=>{
       last=id;
       const art=sky.querySelector('.dw-art,svg');
       target.replaceChildren();if(art)target.append(art);
+      const canopy=sky.querySelector('dw-canopy');if(canopy)target.append(canopy);
       target.insertAdjacentHTML('beforeend',decor(chosen==='auto'?occasion():chosen));
     }
     cinema.querySelector('.screen-clock').innerHTML=`<span>${esc(longDate(iso))}</span><strong>${tfmt(now).replace(/^(\d+) /,'$1:00 ').replace(' ','<small> ')}</small></strong><span>${esc(sky.querySelector('b')?.textContent||'')} · ${esc(sky.querySelector('.skychange')?.textContent||'')}</span>`;
