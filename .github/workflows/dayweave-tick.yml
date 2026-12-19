@@ -1,10 +1,10 @@
-# DayWeave reminders: pings the site's reminder clock every 10 minutes so reminders, the daily digest and the
+# DayWeave reminders: pings the site's reminder clock every 5 minutes so reminders, the daily digest and the
 # weekly planning/recap go out even when nobody has DayWeave open. The endpoint does the due work at most once per
 # 5 minutes, needs no secret and returns nothing private. (GitHub can delay scheduled runs; app use also runs it.)
 name: dayweave-tick
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 permissions: {}
 jobs:
@@ -12,6 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - run: curl -fsS --max-time 30 "${SITE:-https://www.denizen-dismeigh.com}/api/dw/tick" || true
+      - run: curl -fsS --retry 2 --retry-delay 3 --retry-all-errors --max-time 25 "${SITE:-https://www.denizen-dismeigh.com}/api/dw/tick"
         env:
           SITE: ${{ vars.SITE_URL }}
