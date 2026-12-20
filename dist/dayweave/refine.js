@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=92;
- const release='2.7.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=93;
+ const release='2.7.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Moving water and reflected light',[
+   [version,'A closer look at all 25 themes',[
+     'Watch the locomotive round the bend on fixed rails, cherry blossoms sway and the northern lights ripple across the lake.',
+     'Waves break along the shore, waterfalls accelerate over the rocks and raindrops bend the light on café windows.'
+   ]],
+   [92,'Moving water and reflected light',[
      'The four coasts now draw moving water from the horizon to the shore. The same swell drives the wave face, foam and wet sand.',
      'Water reflects the scenery. Watch for light moving through trees, over the reef and across the café table.'
    ]],

@@ -286,19 +286,57 @@ function paintedScene(theme,phase,weather,rep,localWeather){
 }
 // The quieter themes keep the live sky and weather, with their own horizon.
 function quietHorizon(theme,rep){
-  if(theme==='woven')return `<path fill="#648589" d="M0 126Q110 35 240 111T420 76V180H0Z"/>
-    <path fill="#436b6a" d="M0 115Q128 180 278 112Q358 83 410 104V180H0Z"/>
-    <path fill="#2a5157" d="M0 130Q150 74 310 145L400 108V180H0Z"/>
-    <g transform="translate(307 97)"><path fill="#25444c" d="M0 16L19 0L38 16V33H0Z"/><path fill="#193846" d="M-5 16L19 -4L43 16H36L19 3L2 16Z"/><path class="star" fill="#ffdf98" d="M6 18h6v8H6zM25 18h6v8h-6z"/></g>
-    <path fill="#203f48" d="M0 135Q160 173 289 134T420 134V180H0Z"/>`;
-  if(theme==='evening')return `<path fill="#aa6382" d="M0 110Q125 25 291 119L400 80V180H0Z"/>
-    <path fill="#784766" d="M0 145Q86 66 250 129L400 103V180H0Z"/>
-    <path fill="#b67188" d="M0 128H400V180H0Z"/>
-    ${rep(12,i=>`<path class="star" stroke="#ffdeb6" opacity=".65" style="animation-delay:-${i*.62}s" d="M${300+9*Math.sin(i*9)-i} ${130+i*3}h${16+2*i}"/>`)}
-    <path fill="#482e51" d="M0 95Q98 98 307 180H0ZM400 124L327 180H400Z"/>`;
-  return `<path fill="#6284a2" d="M0 124L160 64 215 110 268 66 326 118 382 82 400 88V180H0Z"/>
-    <path fill="#c2e2ed" d="M244 90L268 66L293 89L275 81L270 90L261 81Z"/>
-    <path fill="#345673" d="M0 110L128 81L261 133L355 99L400 118V180H0Z"/>
-    <path fill="#203752" d="M0 111L236 154L400 118V180H0Z"/>
-    ${rep(21,i=>{const x=222+i*9,y=159-Math.abs(x-236)*.22,h=10+i*i%26;return `<path fill="#162e46" d="M${x} ${y-h}l-6 ${h*.6}h3l-6 ${h*.52}h18l-6 -${h*.52}h3z"/>`})}`;
+  // Contours share the same viewBox as the animated canopy. Each stand
+  // is one path, including the gaps between the treetops.
+  const forest=(start,end,count,height,color,ground)=>{
+    const path=rep(count,i=>{
+      const u=i/count,x=Math.round(start+u*(end-start)),y=Math.round(ground(x));
+      const h=height*(.46+.54*Math.abs(Math.sin(i*35.26))),w=h*.20;
+      const point=(a,b)=>Math.round(x+w*a)+' '+Math.round(y-h*b);
+      return 'M'+point(0,1)+[[-.55,.54],[-.26,.61],[-.86,.26],[-.49,.36],[-1,0],[1,0],[.49,.36],[.86,.26],[.26,.61],[.55,.54]].map(v=>'L'+point(...v)).join('')+'Z';
+    });
+    return '<path fill="'+color+'" d="'+path+'"/>';
+  };
+  if(theme==='woven')return `
+    <path fill="#679597" d="M0 96Q33 79 81 96T164 95Q208 73 247 97T342 90L400 70V180H0Z"/>
+    <path fill="#487e7c" d="M0 103Q31 81 125 118T313 115L400 89V180H0Z"/>
+    ${forest(350,412,21,33,'#336666',x=>112-(x-350)*.39)}
+    <path fill="#30595c" d="M0 133Q119 91 187 122T310 128L400 90V180H0Z"/>
+    <path fill="#447569" d="M0 153Q189 166 264 136T410 127V180H0Z"/>
+    ${forest(246,306,13,26,'#254f51',x=>140-(x-246)*.29)}
+    <g transform="translate(307 97)">
+      <path fill="#29404b" d="M26 16V1H31V15M0 16L19 0L38 16V33H0Z"/>
+      <path fill="#172e40" d="M-5 16L19 -4L43 16H36L19 3L2 16ZM16 33V21H22V33Z"/>
+      <path stroke="#ffda93" stroke-width="1" d="M-5 16L19 -4L43 16" fill="none"/>
+      <path fill="#ffd98d" d="M6 18h6v8H6zM25 18h6v8h-6z"/>
+      <path stroke="#673e33" stroke-width=".85" d="M9 18v8m19-8v8M6 22h6m13 0h6"/>
+    </g>
+    <path fill="#d4b97d" d="M323 130Q290 138 315 144T252 176H295Q354 149 321 143T328 130Z"/>
+    <path fill="#244b50" d="M0 129Q86 121 206 155T420 127V180H0Z"/>
+    ${forest(0,102,23,47,'#173345',x=>140+x*.18)}
+    ${forest(359,420,11,52,'#173345',x=>160-(x-359)*.51)}
+    <path fill="#173345" d="M0 130Q80 142 168 180H0ZM400 131Q383 156 308 180H400Z"/>`;
+  if(theme==='evening')return `
+    <path fill="#ac6685" d="M0 112L56 84L72 87L108 71L152 90L186 96L219 111L237 105L282 124L400 76V180H0Z"/>
+    <path fill="#834665" d="M0 115Q70 79 157 112L235 129L400 109V180H0Z"/>
+    <path fill="#bf788c" d="M0 125H400V180H0Z"/>
+    <path fill="#f7b08d" d="M196 125H372L343 129L200 127Z"/>
+    ${rep(42,i=>`<path stroke="${i%3?'#703b67':'#ffcab0'}" opacity=".37" stroke-width=".62" d="M${126+i*77%254} ${128+i*11%51}h${4+i*9%25}"/>`)}
+    <path fill="#5d355b" d="M0 95Q128 97 225 147L152 141L209 156H0ZM400 106L360 123L322 126L400 128Z"/>
+    <path fill="#302342" d="M0 123Q120 137 248 180H0ZM400 135L369 148L343 154L382 153L308 180H400Z"/>
+    ${forest(0,127,24,28,'#302342',x=>126+x*.22)}
+    ${forest(375,415,11,37,'#302342',x=>150-(x-375)*.42)}
+    <g class="still-sail"><path fill="#683d60" d="M247 137H266L262 140H250ZM257 119V136H248Z"/>
+    <path fill="#ffe2ba" d="M258 122L265 136H258Z"/></g>`;
+  return `
+    <path fill="#7295b6" d="M0 106L54 70L99 99L155 48L169 63L177 62L212 94L235 79L257 82L283 59L352 108L400 80V180H0Z"/>
+    <path fill="#395779" d="M155 48L169 63L177 62L215 96L202 113L156 71L133 94ZM283 59L352 108L315 117L279 80L254 99Z"/>
+    <path fill="#d4ebf1" d="M114 86L155 48L169 63L177 62L201 84L176 69L170 73L156 58L151 75L146 67ZM252 88L283 59L313 80L290 72L284 79L279 70L271 82L269 77Z"/>
+    <path fill="#44678a" d="M0 82L137 118L188 101L256 121L382 88L400 96V180H0Z"/>
+    <path fill="#294967" d="M0 108L82 125L131 119L209 140L269 137L345 108L400 118V180H0Z"/>
+    <path fill="#708ea8" d="M102 138H313L227 156Z"/>
+    <path fill="#1c3550" d="M0 119L253 159L400 111V180H0Z"/>
+    ${forest(0,159,36,36,'#162d46',x=>134+x*.26)}
+    ${forest(227,413,43,49,'#162d46',x=>170-(x-227)*.29)}
+    <path fill="#162d46" d="M0 132L179 179L242 164L400 119V180H0Z"/>`;
 }
