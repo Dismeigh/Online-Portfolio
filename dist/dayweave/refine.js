@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=91;
- const release='2.6.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=92;
+ const release='2.7.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Water, wind and light',[
+   [version,'Moving water and reflected light',[
+     'The four coasts now draw moving water from the horizon to the shore. The same swell drives the wave face, foam and wet sand.',
+     'Water reflects the scenery. Watch for light moving through trees, over the reef and across the café table.'
+   ]],
+   [91,'Water, wind and light',[
      'Waves follow the shoreline. Foam spreads and drains as each swell breaks.',
      'Look for steam, flowing streams, softer reflections and weather that fills the screen in Cinema.'
    ]],

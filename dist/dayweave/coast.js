@@ -50,7 +50,7 @@ function ship(t){
  for(let i=0;i<34;i++){let p=(t*1.15+rand(i))%1;glow(x-18+p*12,y-.2-sin(p*PI)*rand(i)*3,1,.6,'#def7ff',.78*(1-p))}
 }
 
-function draw(t,boost,particles){
+function draw(t,boost,particles,surf,rough){
  c.setTransform(1,0,0,1,0,0);c.drawImage(base,0,0);
  clip(()=>{
  c.globalCompositeOperation='screen';
@@ -59,6 +59,11 @@ function draw(t,boost,particles){
  for(let i=0;i<36;i++){let s=i*91;glow((rand(s+1)*940+t*3)%940-110,173+rand(s+2)*19,34+rand(s+21)*69,3+rand(s+9)*10,'#7fb0df',.035+rand(s+77)*.086)}
  for(let i=0;i<20;i++){const x=rand(i)*760+t*3.8-70,y=rand(i+3)*40+64;glow(x,y,83,7,'#8fbbdf',.052)}
  for(let i=0;i<18;i++){let x=69+i*8;glow(x,189+sin(i*12),2.4,1.4,'#ffa35b',.33+.22*sin(i+t));}
+ });
+ // Render the ocean before the ship, lighthouse beam and headland.
+ clip(()=>{
+   c.setTransform(1254/960,0,0,1254/960,-403,0);
+   surf(c,t,rough);
  });
  clip(()=>{
  c.clip(sea);

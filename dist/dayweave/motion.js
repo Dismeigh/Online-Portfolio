@@ -81,7 +81,7 @@ const DWRender=(()=>{
        if(cinema&&!cinema.contains(v))continue;
        if(gallery&&!gallery.contains(v))continue;
        if(v.wall&&ms-v.updated<83)continue;
-       if(v.dataset.scene==='coast'&&!v.wall&&ms-v.updated<30)continue;
+       if(beaches[v.dataset.scene]&&!v.wall&&ms-v.updated<30)continue;
        if(v.preview&&ms-v.updated<110)continue;
        v.draw(elapsed);v.updated=ms;
      }
@@ -297,7 +297,7 @@ customElements.define('dw-sky-paint',PaintedSky);
      if(!this.canvas||this.lite!==DWRender.light){
        this.lite=DWRender.light;
        const scene=this.dataset.scene;
-       this.surf=beaches[scene]?surfLayer(scene,this.lite||this.wall||this.preview):null;
+       this.surf=surface(scene,img,this.lite||this.preview);
        const canvas=this.canvas=document.createElement('canvas');
        const css=getComputedStyle(img);
        canvas.style.cssText='display:block;width:100%;height:100%;object-fit:'+css.objectFit+';object-position:'+css.objectPosition;
@@ -315,6 +315,9 @@ customElements.define('dw-sky-paint',PaintedSky);
     const weather=this.wall?(Math.max(0,['clear','cloud','rain','snow','fog','storm'].indexOf(root.dataset.weather))):+this.dataset.outside||0;
     const local=this.wall?!!root.dataset.weather:this.dataset.local==='true';
     const rough=weather===5?1:weather===2?.55:.06;
+    sceneLight(c,k,t);
+    movingLight(c,k,t);
+    illumination(c,k,t);
     if(k!=='coast'||this.wall)this.surf?.(c,t,rough);
     if(this.wall){
       if(DWRender.light)return;
@@ -325,9 +328,9 @@ customElements.define('dw-sky-paint',PaintedSky);
     if(k==='coast'){
       this.coast??=CoastArt(img);
       c.setTransform(this.canvas.width/1254,0,0,this.canvas.height/304,0,0);
-      c.drawImage(this.coast(t,boost*boost,particles),403,0);
+      c.drawImage(this.coast(t,boost*boost,particles,this.surf,rough),403,0);
       c.setTransform(scale,0,0,scale,0,0);
-      this.surf(c,t,rough);
+
       animatePlace(c,k,t,h,particles,weather,local);
       return;
     }
@@ -370,11 +373,13 @@ customElements.define('dw-sky-paint',PaintedSky);
  }
  // Shore transects in artwork coordinates: [x, offshore, impact, reach].
  // The contact line is measured independently of the camera's crop.
+ // [screen x, open water, break, wet beach, dry beach]. The final two
+ // boundaries include the old whitewater, even at the lowest tide.
  const beaches={
-   hawaii:[[0,319,424,516],[145,318,413,483],[325,318,395,450],[498,316,376,415],[646,313,350,378],[744,311,331,352],[816,308,319,327]],
-   bungalow:[[226,400,463,501],[345,398,449,482],[474,390,426,457],[625,372,399,425],[760,346,367,388],[858,329,345,357]],
-   tide:[[0,279,396,521],[172,277,380,470],[358,277,353,425],[581,274,322,373],[720,272,299,341],[806,270,284,312],[866,268,278,290]],
-   coast:[[199,155,185,197],[290,153,188,209],[394,152,183,221],[476,151,180,203],[524,151,169,188],[586,149,163,177],[613,148,156,162]]
+   hawaii:[[0,292,380,490,536],[130,293,381,465,515],[315,294,377,433,475],[490,295,358,398,435],[640,297,337,367,396],[745,301,320,341,362],[817,309,315,325,337]],
+   bungalow:[[0,237,446,591,640],[250,241,430,500,553],[442,247,406,458,502],[574,251,392,417,468],[602,301,379,409,454],[707,309,353,379,412],[804,311,336,352,381],[874,312,322,330,344]],
+   tide:[[0,246,341,487,544],[172,247,336,469,517],[350,249,323,426,472],[580,250,306,386,423],[723,256,287,344,381],[821,266,279,305,334],[879,268,274,284,303]],
+   coast:[[135,148,193,234,241],[300,146,184,230,238],[414,145,180,228,235],[505,145,173,204,224],[596,145,162,186,201],[636,146,151,168,173]]
  };
  // Periodic multiscale turbulence, made once. Sample it in moving water
  // coordinates, so the foam stays coherent as its leading edge fans out.
@@ -394,84 +399,359 @@ customElements.define('dw-sky-paint',PaintedSky);
  }
  function surfLayer(k,small){
    const chart=beaches[k],night=k==='tide',rocks=k==='coast',lagoon=k==='bungalow';
-   const unit=small?2:1,x0=chart[0][0],y0=chart.at(-1)[1]-17;
+   const unit=small?2.5:1.5,x0=chart[0][0],y0=Math.min(...chart.map(r=>r[1]))-2;
    const W=Math.ceil((chart.at(-1)[0]-x0)/unit),H=Math.ceil(((rocks?233:474)-y0)/unit);
    const buffer=document.createElement('canvas');buffer.width=W;buffer.height=H;
    const pen=buffer.getContext('2d'),frame=pen.createImageData(W,H),rgba=frame.data,noise=froth();
    const columns=Array.from({length:W},(_,i)=>{
      const x=x0+i*unit,b=chart.findIndex(pt=>pt[0]>x),l=chart[b-1],r=chart[b],p=(x-l[0])/(r[0]-l[0]);
-     const [,start,hit,end]=l.map((v,j)=>v+(r[j]-v)*p);
-     return {x,start,hit,end,fade:clamp((W-i)*unit/64)*clamp((i*unit+(!x0?60:0))/55)};
+     const [,start,hit,end,sand]=l.map((v,j)=>v+(r[j]-v)*p);
+     const fade=clamp((W-i)*unit/(rocks?15:34))*clamp((i*unit+(!x0?60:0))/54);
+     const reach=end-start,focus=rocks?563:lagoon?209:night?880:117;
+     const sun=(x-focus)/(rocks?62:lagoon?51:night?33:60);
+     const ledge=rocks?[[135,173],[213,184],[268,205],[313,222],[399,224],[440,213],[472,202],[515,187],[549,196],[575,174],[608,153],[636,145]]:null;
+     let bottom=500;
+     if(rocks){
+       const j=ledge.findIndex(a=>a[0]>x),a=ledge[j-1],b=ledge[j];
+       bottom=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
+     }
+     const hue=lagoon?0:clamp((x-80)/690);
+     return {x,start,hit,end,sand,fade,reach,sun,hue,bottom};
    });
+   const boundary=rocks?new Path2D('M126 145H640L627 151L616 148L604 161L592 162L579 183L561 181L551 199L532 208L514 195L499 198L481 201L459 214L436 225L416 220L394 233H320L285 212L253 211L248 200L207 206L183 186L137 178Z'):null;
+   // Interpolate a continuous periodic field. Two crossing swell systems
+   // travel at different speeds. High-frequency capillaries roughen the normals.
+   function sample(X,Y){
+     const a=Math.floor(X),b=Math.floor(Y),u=X-a,v=Y-b;
+     const i=a&255,j=(a+1)&255,A=(b&255)<<8,B=((b+1)&255)<<8;
+     return (noise[A+i]*(1-u)+noise[A+j]*u)*(1-v)+(noise[B+i]*(1-u)+noise[B+j]*u)*v;
+   }
+   const lut=Float32Array.from({length:4096},(_,i)=>sin(i*.0015339807878856412));
+   const S=x=>lut[(x*651.8986469)&4095];
    let last=-1;
    return (c,t,rough)=>{
-     if(t-last>=(small?.06:.029)||last<0){
+     if(t-last>=(small?.045:.029)||last<0||t<last){
        last=t;rgba.fill(0);
-       const clock=t*(1+.13*rough)/(rocks?6.6:lagoon?7.8:8.8)+.46;
+       const T=t*(1+.15*rough),velocity=rocks?1.48:lagoon?.97:1.2;
        for(let i=0;i<W;i++){
-         const {x,start,hit,end,fade}=columns[i],span=hit-start;
-         const depth=Math.min(1,span/(rocks?28:64)),f=depth*(lagoon?.68:rocks?.79:1);
-         // Successive sets arrive obliquely. Each steepens, spills, runs up
-         // the sand under deceleration, then drains into the next trough.
-         const q=clock+x*.00029+.027*sin(x*.019+t*.31)+.008*sin(x*.061-t*.41);
-         for(let j=1;j>=0;j--){
-           const cycle=Math.floor(q*2)-j,p=(q*2-cycle)*.5;
-           const power=(.81+.2*sin(cycle*1.8)+.12*cos(x*.03+cycle))*(1+.24*rough);
-           const a=clamp(p/.47),run=clamp((p-.47)/.53);
-           const rush=run<.44?1-(1-run/.44)**2:1-((run-.44)/.56)**1.55;
-           const base=start+span*a*(1.28-.28*a)+(end-hit)*rush*power;
-           const height=(rocks?9:18)*f*power*sin(Math.PI*a)*(.6+.72*a);
-           const spill=clamp((p-.22+.055*sin(.039*x+cycle)+.023*cos(.13*x))*5.6);
-           const envelope=fade*clamp(p*8)*clamp((1-p)*3.7);
-           const thick=1.4+f*(2+spill*(8+15*run))*(1-.62*run);
-           const phase=x*.73-cycle*37-t*2.3;
-           const left=Math.floor(phase),dx=left&255,right=(left+1)&255,blend=phase-left;
-           // A shallow film lingers past the retreating foam.
-           if(!rocks&&run>.44){
-             const limit=hit+(end-hit)*power,decay=sin((run-.44)*Math.PI/.56);
-             for(let row=Math.max(0,Math.ceil((base-y0)/unit));row<H&&row*unit+y0<limit;row++){
-               const idx=(row*W+i)*4,shine=sin((row*unit+y0-base)*Math.PI/Math.max(.1,limit-base));
-               rgba[idx]=night?8:132;rgba[idx+1]=night?171:174;rgba[idx+2]=night?224:194;
-               rgba[idx+3]=72*shine*decay*fade;
-             }
+         const {x,start,hit,end,sand,fade,reach,sun,hue,bottom}=columns[i];
+         const depth=clamp(reach/139),slope=(hit-start)/reach;
+         const jitter=S(.043*x+T)*.13+S(.017*x-T*.71)*.24+S(.12*x+T*.43)*.046;
+         const along=x*.0036+jitter,phase=velocity*T-along;
+         const set=.85+.13*S(T*.48+x*.014)+.09*S(T*.84+x*.037);
+         const amp=(rocks?9:lagoon?6.4:14)*depth*set*(1+.35*rough);
+         const tide=phase-13.9,swash=.5+.5*S(tide+.35*S(tide));
+         const front=end+(swash-.5)*depth*42+(sample(x*.33,17+T*1.6)-.5)*19*depth;
+         const limit=Math.min(H,Math.ceil((sand-y0)/unit));
+         const light=1/(1+sun*sun*2.1);
+         // Project displaced water samples from the horizon toward the eye.
+         // Near facets overwrite farther ones when a steep wave folds over.
+         let prev=Math.floor((start-y0)/unit)-1,pr=0,pg=0,pb=0;
+         for(let row=prev+1;row<limit;row++){
+           const y=y0+row*unit,dist=y-start,v=Math.max(0,dist/reach);
+           const d=front-y;
+           const idx=(row*W+i)*4;
+           const fit=fade*clamp(dist/(lagoon?21:9))*clamp((sand-y)/16)*clamp((bottom-y)/16);
+           if(!rocks&&d<0){
+             // Exposed sand retains the sky color. It darkens on retreat
+             // and loses its reflection above the high-water line.
+             const sheen=clamp(1+d/45),grain=noise[(x&255)+((y&255)<<8)]-.5;
+             const sparkle=clamp(1-Math.abs(x-(night?866:lagoon?650:604)+grain*93)/59)*(.67+sheen*.33);
+             const film=sample(x*.41,d*.91+T*.9),residue=clamp(1+d/22)*clamp((film-.57)*9)*.6;
+             const streak=9*S(y*.8+x*.19+grain)*sheen;
+             rgba[idx]=(night?15:lagoon?220:191)+grain*79+sparkle*67+streak+residue*(night?28:74);
+             rgba[idx+1]=(night?48:lagoon?159:120)+grain*62+sheen*12+sparkle*58+streak+residue*97;
+             rgba[idx+2]=(night?82:lagoon?121:111)+grain*50+sheen*18+sparkle*25+streak+residue*121;
+             rgba[idx+3]=fit*254;continue;
            }
-           const edge=base-height+f*(sin(x*.059+t)*2+1.3*sin(.131*x-t*1.58)+(.9+spill*3)*sin(x*.023+cycle));
-           const lo=Math.max(0,Math.floor((edge-y0-2.4*thick-5)/unit));
-           const hi=Math.min(H,Math.ceil((edge-y0+height*1.4+thick+5)/unit));
-           for(let row=lo;row<hi;row++){
-             const d=y0+row*unit-edge;
-             const v=d*1.38+24*p+cycle*41,yA=Math.floor(v),u=v-yA,A=(yA&255)*256,B=((yA+1)&255)*256;
-             const n=(noise[dx+A]*(1-blend)+noise[right+A]*blend)*(1-u)+(noise[dx+B]*(1-blend)+noise[right+B]*blend)*u;
-             const g=d*2.5-p*39,G=Math.floor(g),gx=(x+cycle*41)&255;
-             const grains=noise[gx+256*(G&255)]*(1-g+G)+noise[gx+256*((G+1)&255)]*(g-G);
-             const z=d+(n-.5)*(4+thick*1.85)+(grains-.5)*4;
-             const curl=z/(height+2);
-             const face=clamp(1-Math.abs(curl-.42)*1.48)*(1-run)*clamp(height*.36);
-             const lip=clamp(1-Math.abs(z)/(1.1+spill*thick*.35));
-             const wash=clamp(1-Math.abs(z/thick+.55)*.62)*spill;
-             const lace=clamp((n-.45)*5+(grains-.52)*3);
-             const foam=clamp(lip*(.24+.81*spill)*(.5+grains)+wash*lace*(1-.58*run));
-             const shadow=clamp(1-Math.abs(curl-1.02)*2.2)*clamp(height*.26);
-             const light=clamp(1-curl)*face,film=wash*(.26+.2*n);
-             const opacity=envelope*clamp(.54*face+.29*shadow+film+foam*.91);
-             if(opacity<.018)continue;
-             const idx=(row*W+i)*4,mix=clamp(foam*1.24),back=1-mix;
-             rgba[idx]=(night?43:rocks?189:255)*mix+back*(night?1:lagoon?16:9+21*light);
-             rgba[idx+1]=(night?253:rocks?230:242)*mix+back*((rocks?43:night?63:lagoon?145:78)+light*106+film*50-24*shadow);
-             rgba[idx+2]=(night?255:rocks?251:234)*mix+back*((rocks?70:night?146:lagoon?165:99)+light*67+film*33-17*shadow);
-             rgba[idx+3]=opacity*241;
+           const z=v/(.42+.58*v),q=13.9*z-phase;
+           const chop=S(x*.027+z*31-T*1.82)+.53*S(z*54-.052*x-T*2.65)+.32*S(x*.075+z*130-T*3.76);
+           const swell=S(q+.21*chop),crest=clamp(.5+.5*swell);
+           const shoal=clamp(v*3)*clamp((1-v)*2.7);
+           const height=amp*shoal*(crest*crest+.086*chop-.24);
+           const projected=row-Math.round(height/unit);
+           if(projected<0||projected>=H)continue;
+           const slopeY=S(q+1.571)*crest*1.35+.21*chop;
+           const texU=x*.36+7*S(z*14+T*.5),texV=395*z-T*13;
+           const ripple=sample(texU,texV)-.5;
+           const grain=sample(x*.91+z*14,775*z+4*T)-.5;
+           const normal=slopeY*shoal+3.2*ripple+grain*1.64;
+           const glint=clamp(1-Math.abs(normal-.19)*1.95);
+           const spec=glint*glint*light;
+           const shade=clamp(.49+normal*.47),near=clamp(v*2);
+           const rim=clamp((crest-.78)*4.6)*shoal;
+           const reflected=shade*(.55+.45*near);
+           let R,G,B;
+           if(night){
+             R=1+reflected*13;G=26+reflected*59+near*13+rim*41;B=57+reflected*78+rim*37;
+           }else if(rocks){
+             R=4+reflected*40;G=22+reflected*60+rim*22;B=44+reflected*72+rim*20;
+           }else if(lagoon){
+             R=10+reflected*66;G=94+reflected*74+near*47;B=127+reflected*63+near*15;
+           }else{
+             R=22+reflected*86+18*(1-hue)-rim*25;
+             G=62+reflected*61+near*27+hue*15+rim*17;
+             B=94+reflected*50+near*5+rim*9;
            }
+           const solar=spec*192+light*35+clamp((normal-.63)*3.6)*15;
+           if(lagoon){
+             const net=clamp(1-Math.abs(1.6*ripple+.53*grain+.22*S(x*.084+z*32-T))*13)*near;
+             R+=net*74;G+=net*48;B+=net*39;
+           }
+           R+=solar;G+=solar*(rocks?.97:.74);B+=solar*(rocks?.92:.53);
+           const terrace=clamp((v-slope+.11)*4.6),frothFront=clamp(1-d/(depth*44+2));
+           const eddy=sample(x*.57+4*chop,d*1.06-T*3.3),lace=sample(x*1.27,d*2.12-T*5.2);
+           const turbulent=clamp((eddy-.49)*5.8+(lace-.5)*4.4);
+           const scud=clamp((.053-Math.abs(eddy+.31*lace-.64))*19);
+           const breaking=clamp((crest-.74)*4.6)*clamp((v-slope+.31)*4.8);
+           const lip=clamp(1-d/(1.75+depth*4.8));
+           const bubbles=clamp(turbulent*(.04+.5*terrace+frothFront*.47)+lip*.82+breaking*(turbulent+.17)+scud*.41*terrace);
+           const foam=clamp(bubbles*(.14+.86*clamp(v*2.1))+clamp(8*grain-1.26)*.36);
+           const glow=night?(breaking*.42+frothFront*.26+turbulent*.16):0;
+           R+=((night?37:rocks?161:255)-R)*foam;
+           G+=((night?249:rocks?200:lagoon?255:228)-G)*foam+glow*127;
+           B+=((night?255:rocks?223:lagoon?248:220)-B)*foam+glow*149;
+           // Linearly shade the projected face between adjacent mesh vertices.
+           const gap=projected-prev;
+           for(let m=1;m<gap;m++){
+             const j=((prev+m)*W+i)*4,u=m/gap;
+             rgba[j]=pr+(R-pr)*u;rgba[j+1]=pg+(G-pg)*u;rgba[j+2]=pb+(B-pb)*u;rgba[j+3]=fit*255;
+           }
+           const j=(projected*W+i)*4;
+           rgba[j]=R;rgba[j+1]=G;rgba[j+2]=B;rgba[j+3]=fit*255;
+           prev=projected;pr=R;pg=G;pb=B;
          }
        }
        pen.putImageData(frame,0,0);
      }
-     if(rocks){
-       c.save();
-       c.clip(new Path2D('M190 136H633L626 150L615 146L606 161L594 162L577 182L558 181L553 199L532 208L502 195L482 201L459 214L436 225L416 220L394 233H190Z'));
-     }
+     if(boundary){c.save();c.clip(boundary)}
      c.drawImage(buffer,x0,y0,W*unit,H*unit);
-     if(rocks)c.restore();
+     if(boundary)c.restore();
    };
+ }
+ // Each polygon is a receiving surface. Vertices follow the water, not the
+ // rectangular crop of the whole scene. The last value controls roughness.
+ const mirrors={
+   sakura:[159,231,'M111 186L420 166L687 173L836 212L778 232H198Z',.67],
+   aurora:[222,310,'M187 268L434 230L960 224V313H352Z',.88],
+   starfall:[213,310,'M196 249L492 224L950 218L960 319H312Z',.74],
+   lanterns:[255,474,'M0 282L386 257L873 277L960 309V371L823 377L703 479H0Z M529 304H596V362H529Z M788 300H888V382H788Z',.92],
+   tokyo:[170,232,'M126 180L411 171L854 203L930 236H311Z',1.08],
+   rooftop:[373,473,'M163 386L359 374L710 457L757 475H100Z',.29],
+   shrine:[388,474,'M308 464L582 389L769 396L682 474H340Z',.32],
+   kyoto:[305,473,'M598 311L703 315L890 473H238Z',.18],
+   springs:[326,471,'M87 390L302 337L560 330L820 360L881 454L326 465L267 427Z',.75],
+   autumn:[405,474,'M384 410L791 407L950 474H564Z',1.3]
+ };
+ function mirrorWater(img,k){
+   const [top,end,path,chop]=mirrors[k],shape=new Path2D(path);
+   const W=720,H=Math.ceil((end-top)*.75);
+   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+   const b=canvas.getContext('2d',{willReadFrequently:true});
+   const height=img.naturalHeight*W/img.naturalWidth;
+   // Recover a local map of incoming light. Isolate reflected light from
+   // the baked ripples by integrating several neighboring rows.
+   b.drawImage(img,0,-top*.75,W,height);
+   const ref=b.getImageData(0,0,W,H),src=ref.data,out=b.createImageData(W,H),dst=out.data;
+   const map=new Uint8ClampedArray(src.length);
+   for(let i=0;i<src.length;i++){
+     const up=Math.max(i-8*W,0),down=Math.min(i+8*W,src.length-1);
+     map[i]=(src[i]*2+src[up]+src[down])*.25;
+   }
+   const n=froth();let last=-1;
+   return (c,t,rough)=>{
+     if(t-last>.046||t<last){
+       last=t;
+       for(let y=0;y<H;y++){
+         const v=y/H,z=v/(.39+.61*v),strength=chop*(.6+v*1.27)*(1+rough*.5);
+         const q=z*59-2.8*t,shift=t*8.6-z*516;
+         const a=Math.floor(shift),f=shift-a,A=(a&255)*256,B=((a+1)&255)*256;
+         const long=sin(q),across=cos(q);
+         for(let x=0;x<W;x++){
+           const i=x+y*W,j=x>>2&255,h=x>>1&255;
+           const slope=((n[A+j]*(1-f)+n[B+j]*f)-.5)*6.7;
+           const capillary=n[((x+23)&255)+((y&255)<<8)]-.5;
+           const tilt=long*(n[256+h]-.5)+across*(n[768+h]-.5)+slope;
+           const u=Math.max(0,Math.min(W-1,x+strength*(slope*2+capillary)));
+           const r=Math.max(0,Math.min(H-1,y+strength*(tilt*6+capillary*8)));
+           const index=((u|0)+(r|0)*W)*4,next=Math.min(index+4*W,map.length-4);
+           const blend=r%1,gain=1+strength*.23*tilt,glitter=clamp((tilt-.63)*2.8)*38*strength;
+           for(let ch=0;ch<3;ch++)dst[i*4+ch]=gain*(map[index+ch]*(1-blend)+map[next+ch]*blend)+glitter;
+           dst[4*i+3]=Math.min(1,4*v)*Math.min(1,10*(1-v))*(chop>.5?225:129);
+         }
+       }
+       b.putImageData(out,0,0);
+     }
+     c.save();c.clip(shape,'evenodd');c.drawImage(canvas,0,top,960,end-top);c.restore();
+   };
+ }
+ // Cache per material rather than per element. The wallpaper and foreground
+ // see the same clock and use one raster. Release the old pair on rotation.
+ const surfaceCache=new Map();
+ function surface(k,img,small){
+   if(!beaches[k]&&!mirrors[k])return null;
+   const id=k+':'+small;
+   if(!surfaceCache.has(id)){
+     if(surfaceCache.size>=3)surfaceCache.delete(surfaceCache.keys().next().value);
+     surfaceCache.set(id,beaches[k]?surfLayer(k,small):mirrorWater(img,k));
+   }
+   return surfaceCache.get(id);
+ }
+ // Source light and its receiving surfaces change together. Coordinates
+ // are in the painting's own perspective, before screen cropping.
+ const lighting={
+   cabin:[[725,148,87,42,710,191,129,28],[794,150,33,23,832,177,81,20]],
+   library:[[763,367,34,47,746,419,114,35],[79,361,42,52,145,418,112,40],[921,290,34,43,894,339,62,45]],
+   cafe:[[683,54,73,72,638,320,176,89],[937,297,38,48,866,388,87,41]],
+   kyoto:[[804,255,41,48,786,418,30,98],[454,270,29,37,432,397,23,66]],
+   shrine:[[886,224,40,52,846,362,82,78],[568,297,21,27,530,425,23,67]],
+   lanterns:[[565,343,37,38,565,412,28,74],[835,357,62,52,845,418,31,54]],
+   bungalow:[[772,203,54,57,753,344,48,29]],
+   train:[[877,161,32,37,887,239,46,83]],
+   tokyo:[[684,147,37,29,689,212,28,33],[487,146,44,33,491,206,41,36]],
+   rooftop:[[148,182,32,42,215,423,31,48],[728,99,156,58,604,438,45,72]],
+   observatory:[[767,288,38,45,737,343,78,32]],
+   orbit:[[818,296,18,23,818,347,35,15]]
+ };
+ function illumination(c,k,t){
+   if(!lighting[k])return;
+   c.save();
+   const neon=k==='tokyo'||k==='rooftop';
+   for(const [x,y,w,h,X,Y,W,H] of lighting[k]){
+     const intensity=neon?wave(t*.85+x)*.72+.26*wave(t*2.34+y):.51+.21*sin(t*2.06+x)+.14*sin(t*4.38+y)+.07*sin(t*7+x);
+     c.globalCompositeOperation='multiply';
+     glow(c,x,y,w*1.43,h*1.38,'#312033',.61*(1-intensity));
+     glow(c,X,Y,W,H,'#261728',.43*(1-intensity));
+     c.globalCompositeOperation='screen';
+     const tint=neon?(x>600?'#e357ff':'#57cbff'):'#ffac4a';
+     glow(c,x,y,w,h,tint,.55*intensity);
+     glow(c,X,Y,W,H,tint,.36*intensity);
+   }
+   c.restore();
+ }
+ // Wind and water cast travelling bands of light and shadow on the
+ // terrain. Fade both ends of the path before the bank repeats.
+ const windLight={
+   meadow:[340,56,-.135],autumn:[224,172,-.29],sakura:[57,43,-.1],
+   springs:[111,132,-.33],shrine:[104,173,-.45],hawaii:[198,74,-.16],
+   bungalow:[142,72,.12],kyoto:[124,96,-.18],cabin:[88,63,.05],
+   observatory:[345,49,-.27],train:[167,41,-.16],starfall:[176,45,-.12],
+   aurora:[178,48,-.09],tide:[145,87,-.14]
+ };
+ // Render material-specific lighting at the scene's native coordinates.
+ // Columns of falling water gain speed under gravity. A rough lip fans
+ // them apart and the same flux drives the spray at the foot of the fall.
+ const falls={
+   springs:[[396,127,-42,117,29],[827,334,-23,67,55]],
+   autumn:[[361,270,7,28,71],[384,354,36,45,147],[539,338,23,24,79]],
+   train:[[139,295,4,61,16]]
+ };
+ function stream(c,t,x,y,dx,dy,width){
+   const strands=DWRender.light?24:59;
+   c.save();
+   for(let i=0;i<strands;i++){
+     const u=i/strands,jitter=seed(i+66),off=width*(u-.5);
+     const speed=.85+.3*seed(i+24);
+     const flux=.53+.21*sin(11*u+2.4*t)+.16*sin(u*27-1.4*t);
+     const lipX=x+off,lipY=y+3*sin(u*14)+jitter*4;
+     for(let j=0;j<4;j++){
+       const p=frac(t*speed+j*.25+seed(i+21)),s=p*(.21+.79*p);
+       const X=lipX+dx*p+off*.22*p+2.7*sin(7*p+13*u+t)*p;
+       const Y=lipY+dy*s;
+       const foam=wave(i*3.1+11*p-t*5);
+       const size=width/strands;
+       line(c,X,Y,.18*dx,.18*dy*(.21+1.58*p),foam>.44?'#f6fbff':'#6196b4',
+         (.16+.57*foam)*flux*sin(p*Math.PI)**.5,size*(1.33+.91*p));
+     }
+     if(i%4===0){
+       const q=frac(t*1.54+jitter);
+       glow(c,lipX+dx+sin(i)*11*q,y+dy-35*q*(1-q),4+7*q,2+4*q,'#f1faff',.28*flux*(1-q));
+     }
+   }
+   c.restore();
+ }
+ function causticField(c,t){
+   // Refracted beams meet and separate on the seabed. Fade the pattern
+   // across open water, away from the coral and the right-hand arches.
+   c.save();c.globalCompositeOperation='screen';
+   for(let i=0;i<37;i++){
+     const x=i*26+31*sin(.69*t+i*.5),s=wave(.92*t+.83*i);
+     const g=c.createLinearGradient(x,0,x+94,446);
+     g.addColorStop(0,'#90ffff');g.addColorStop(.63,'#03dee88a');g.addColorStop(1,'#79fff600');
+     c.globalAlpha=.025+.098*s*s;
+     c.beginPath();c.moveTo(x-5,0);c.lineTo(x+13,0);c.lineTo(x+168+27*s,445);c.lineTo(x+60+65*s,445);c.fillStyle=g;c.fill();
+   }
+   c.strokeStyle='#8fffed';
+   for(let j=0;j<11;j++){
+     const Y=300+j*17;
+     for(let i=0;i<14;i++){
+       const x=23+i*65,y=Y+16*sin(i*.91+t*.81+j);
+       const tilt=sin(x*.05+j+t*.8);
+       c.globalAlpha=.026+.18*wave(t*1.35+j*3+i)*wave(i*.84+j);
+       c.lineWidth=.7+wave(t*.76+i+j);
+       c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+28,y-15*tilt,x+64,y+11*sin(t+i));c.stroke();
+     }
+   }
+   c.restore();
+ }
+ function airglow(c,t){
+   c.save();c.globalCompositeOperation='screen';
+   for(let j=0;j<2;j++){
+     for(let x=129;x<873;x+=DWRender.light?8:4){
+       const u=(x-129)/744,phase=x*.015+t*.39+j*2.1;
+       const fold=sin(phase+1.6*sin(.42*phase+.31*t));
+       const y=66+28*fold+14*sin(x*.032-t*.6)+21*j;
+       const g=c.createLinearGradient(x,0,x,y+4);
+       g.addColorStop(0,'#914dff00');g.addColorStop(.56,'#42d6e24a');
+       g.addColorStop(.91,j?'#63ffc5':'#4ff7b4');g.addColorStop(1,'#0ca6d100');
+       line(c,x,y+4,22+29*fold,-y-4,g,(.09+.26*wave(phase*2.1+t*.45))*sin(u*Math.PI),DWRender.light?10:6);
+     }
+   }
+   c.restore();
+ }
+ function sceneLight(c,k,t){
+   if(falls[k])for(const fall of falls[k])stream(c,t,...fall);
+   if(k==='reef')causticField(c,t);
+   if(k==='aurora')airglow(c,t);
+   if(['meadow','autumn','sakura','shrine','springs','kyoto','cabin'].includes(k)){
+     c.save();c.globalCompositeOperation='multiply';
+     const near=k==='sakura'||k==='cabin';
+     const wind=sin(.91*t)+.41*sin(1.43*t);
+     for(let i=0;i<45;i++){
+       const x=960*seed(i+9),y=(near?210:441)*seed(i+41);
+       const p=x*.023+t*1.34,flutter=sin(p)*.62+wind;
+       c.save();c.translate(x+flutter*18,y+6*cos(p+wind));c.rotate(.71+.12*wind);
+       glow(c,0,0,16+52*seed(i+5),5+16*seed(i),'#192b40',.14+.084*sin(p*.8));c.restore();
+     }
+     c.restore();
+   }
+   if(k==='orbit'){
+     // Sunlight sweeps over the hull and the floor together.
+     const a=wave(t*.128-1.1),x=136+458*a;
+     c.save();c.globalCompositeOperation='screen';
+     glow(c,x,194+.00019*(x-136)**2,150,61,'#90dbff',.45*a);
+     c.translate(802-309*a,408);c.rotate(-.16);
+     glow(c,0,0,188,18,'#64b6ff',a*.49);c.restore();
+   }
+   if(k==='cafe'||k==='library'){
+     // Passing light is visible through the window, then reaches the table.
+     const coffee=k==='cafe',p=frac(t/(coffee?15:34)+.22),a=sin(p*Math.PI)**3;
+     c.save();c.globalCompositeOperation='screen';
+     glow(c,coffee?400*p:660+p*136,coffee?216:166,coffee?105:77,128,coffee?'#ffd49c':'#4de6ff',a*.42);
+     glow(c,coffee?419+194*p:672+114*p,412,167,32,coffee?'#ffa240':'#40b9d9',a*.29);c.restore();
+   }
+ }
+ function movingLight(c,k,t){
+   const spec=windLight[k];if(!spec)return;
+   const [y,h,slope]=spec;
+   c.save();c.globalCompositeOperation='multiply';
+   for(let i=0;i<5;i++){
+     const p=frac(i*.213+t*(.014+.002*seed(i))),x=p*1580-310;
+     c.save();c.translate(x,y+sin(i+t*.34)*h*.29);c.rotate(slope);
+     glow(c,0,0,187+92*seed(i+3),h,'#253953',.24*sin(Math.PI*p));
+     c.restore();
+   }
+   c.restore();
  }
  // A reflection breaks across facets. The same travelling phase drives
  // neighboring facets, with more angular spread closer to the viewer.
@@ -486,18 +766,6 @@ customElements.define('dw-sky-paint',PaintedSky);
      line(c,X-len/2,Y,len,.34*glint,color,amount*(.09+.45*wave(phase+seed(i+5)*3))*(1-v*v),.65+v*.95);
    }
  }
- function cascade(c,t,x,y,width,dx,dy){
-   for(let i=0;i<(DWRender.light?16:54);i++){
-     const p=frac(seed(i+6)+t*(.88+seed(i+11)*.33)),q=p*.28+p*p*.72;
-     const X=x+width*seed(i)+dx*p+sin(i+p*9)*1.3,Y=y+q*dy;
-     line(c,X,Y,dx*.046,dy*(.012+.071*p),'#ecfbff',.48*sin(Math.PI*p),.62+seed(i+33));
-   }
-   for(let i=0;i<12;i++){
-     const p=frac(seed(i)+t*.64);
-     glow(c,x+dx+width*seed(i+5)+12*p*sin(i),y+dy-11*p,7+17*p,4+10*p,'#edfaff',.19*sin(Math.PI*p));
-   }
- }
- // A rising plume widens, shears downwind and loses opacity with height.
  function plume(c,t,x,y,dx,dy,r,rate,color){
    const count=DWRender.light?14:33;
    for(let i=0;i<count;i++){
@@ -614,11 +882,7 @@ customElements.define('dw-sky-paint',PaintedSky);
          const x=frac(t*.021+i*.115)*905-190;
          glow(c,x,355-.08*x,126,18,'#484539',.102*wave(i+t*.43));
        }break;
-     case 'autumn':
-       cascade(c,t,366,270,77,4,29);cascade(c,t,393,354,156,30,46);
-       cascade(c,t,532,336,85,21,23);break;
      case 'springs':
-       cascade(c,t,389,128,31,-39,119);cascade(c,t,823,337,59,-25,63);
        for(let i=0;i<4;i++)plume(c,t+i,223+i*123,365+i*5,38,72,41,.089,'#d6f3f6');break;
      case 'cafe':
        plume(c,t,646,262,-21,113,27,.235,'#ffead2');
@@ -631,7 +895,7 @@ customElements.define('dw-sky-paint',PaintedSky);
        plume(c,t,858,116,-270,69,51,.16,'#c7d4e9');
        plume(c,t+.6,866,117,-135,62,32,.205,'#e2edff');
        glow(c,881,158,28,22,'#ffe8a9',.42+.03*sin(t*17));
-       cascade(c,t,135,295,14,6,60);break;
+       break;
      case 'shrine':
        if(fine)for(const [x,y] of [[646,122],[745,179],[883,230]]){
          const p=frac(t*.41+seed(x));if(p<.34)line(c,x,y+161*(p/.34)**2,0,-2-13*p,'#e4eeff',.59*sin(p/.34*Math.PI),1.14);
@@ -1055,14 +1319,6 @@ customElements.define('dw-sky-paint',PaintedSky);
          const p=frac(seed(i)+t*.025),x=520+245*seed(i+40)+13*sin(p*6+i);
          glow(c,x,360-291*p,1.7,1.7,'#ffe1aa',.61*sin(p*Math.PI)*wave(i+t*.65));
        }break;
-     case 'aurora':
-       for(let i=0;i<154;i++){
-         const x=105+i*4.6,v=sin(x*.012+t*.47)+.42*sin(x*.033+t*.74);
-         const y=76+v*21,gradient=c.createLinearGradient(x,0,x,y);
-         gradient.addColorStop(0,'#57f8dc00');gradient.addColorStop(.72,'#5cffe3');gradient.addColorStop(1,'#5cffe300');
-         line(c,x,y,31+v*8,-y,gradient,.065*wave(x*.031+t*.48),8);
-       }
-       break;
      case 'starfall':
        if(particles){
          for(let i=0;i<70;i++)glow(c,seed(i)*960,seed(i+8)*144,1.6,1.6,'#e3f7ff',pow(wave(t*(.6+seed(i))+i),4));

@@ -168,21 +168,34 @@ test('Surf advances and retreats inside each painted shoreline at both render sc
  const code=readFileSync(new URL('../dist/dayweave/motion.js',import.meta.url),'utf8');
  let pixels;
  const pen={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:f=>{pixels=f.data}};
- const build=runInNewContext(code.slice(code.indexOf('const beaches='),code.indexOf(' // A reflection breaks'))+'\nsurfLayer',{
+ const build=runInNewContext('const Math=globalThis.Math;'+code.slice(code.indexOf('const beaches='),code.indexOf(' // A reflection breaks'))+'\nsurfLayer',{
    document:{createElement:()=>({getContext:()=>pen})},Path2D:class{},
    clamp:x=>Math.min(1,Math.max(0,x)),sin:Math.sin,cos:Math.cos,
    seed:i=>Math.abs(Math.sin(i*127.1+31)*43758.5453)%1
  });
  for(const key of ['hawaii','tide','bungalow','coast'])for(const small of [true,false]){
    const render=build(key,small),positions=[];
+   let prior,changed=0;
    const ctx={save(){},restore(){},clip(){},drawImage(canvas,x,y,w,h){
      assert(x>=0&&y>=0&&x+w<=960&&y+h<=476);
+     // The renderer now covers exposed sand too. Track the foam color,
+     // since the outer alpha edge is the fixed boundary of the beach.
+     const x0=Math.floor(canvas.width*.55);
      let last=-1;
-     for(let i=0;i<canvas.height;i++)if(pixels[4*(i*canvas.width+Math.floor(canvas.width*.55))+3]>16)last=i;
-     positions.push(last);
+     for(let i=0;i<canvas.height;i++){
+       const j=4*(i*canvas.width+x0);
+       if(pixels[j+3]>128&&pixels[j+1]>(key==='tide'?159:key==='coast'?115:202))last=i;
+     }
+     if(prior)for(let i=1;i<pixels.length;i+=4){
+       if(prior[i+2]>150&&pixels[i+2]>150&&Math.abs(prior[i]-pixels[i])>12)changed++;
+     }
+     prior=pixels.slice();positions.push(last);
    }};
    for(let i=0;i<=12;i++)render(ctx,i*.73,.1);
-   assert(positions.some((p,i)=>i&&p>positions[i-1]+1),key);
-   assert(positions.some((p,i)=>i&&p<positions[i-1]-1),key);
+   assert(changed>10000,key+' must relight the water between frames');
+   assert(positions.filter(p=>p>=0).length>=10,key+' foam must remain visible');
+   const valid=positions.filter(p=>p>=0);
+   assert(valid.some((p,i)=>i&&p>valid[i-1]+1),key);
+   assert(valid.some((p,i)=>i&&p<valid[i-1]-1),key);
  }
 });
