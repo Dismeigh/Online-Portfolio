@@ -199,3 +199,24 @@ test('Surf advances and retreats inside each painted shoreline at both render sc
    assert(valid.some((p,i)=>i&&p<valid[i-1]-1),key);
  }
 });
+
+test('Rain scales with forecast and viewport without thinning to a trickle on lighter graphics',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/motion.js',import.meta.url),'utf8');
+ const frac=x=>x-Math.floor(x);
+ const {rainField,rainLevel}=runInNewContext(source.slice(source.indexOf('function rainField('),source.indexOf('function snowfall('))+'\n({rainField,rainLevel})',{
+   frac,sin:Math.sin,seed:i=>frac(Math.sin(i*127.1+31)*43758.5453),
+   line(c,x,y,dx,dy,color){if(color==='#d2eaff')c.drops.push({x,y,dy})}
+ });
+ const sample=(code,h=260,light=false,t=1)=>{
+   const c={save(){},restore(){},drops:[]};
+   rainField(c,t,430,h,rainLevel(code,code>=95),light);
+   return c.drops.filter(d=>d.y>0&&d.y<h);
+ };
+ for(const light of [false,true]){
+   const sizes=[51,61,65,95].map(code=>sample(code,260,light).length);
+   assert(sizes[1]>65);
+   assert(sizes.every((n,i)=>!i||n>sizes[i-1]));
+   assert(sample(61,850,light).length>sizes[1]*2);
+ }
+ assert.notDeepEqual(sample(61),sample(61,260,false,1.04));
+});

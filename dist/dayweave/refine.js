@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=93;
- const release='2.7.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=94;
+ const release='2.7.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A closer look at all 25 themes',[
+   [version,'Rain across the scenery',[
+     'Rain is easier to see on Home and in Cinema, even with lighter graphics. Drizzle, showers and thunderstorms fall at different speeds.',
+     'Watch the rain through the café and library windows. Rainy Japanese Shrine keeps a steady shower even on a clear day.'
+   ]],
+   [93,'A closer look at all 25 themes',[
      'Watch the locomotive round the bend on fixed rails, cherry blossoms sway and the northern lights ripple across the lake.',
      'Waves break along the shore, waterfalls accelerate over the rocks and raindrops bend the light on café windows.'
    ]],

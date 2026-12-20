@@ -286,8 +286,10 @@ customElements.define('dw-sky-paint',PaintedSky);
      const k=this.dataset.scene,wx=Number(this.dataset.weather);
      const fallback=this.dataset.local==='false';
      if(!this.wall&&!root.classList.contains('dw-no-specks')){
-       if(wx===3||(fallback&&k==='cabin'))precipitation(c,t,w,h,true,false);
-       if(wx===2||wx===5||(fallback&&(k==='shrine'||k==='tokyo')))precipitation(c,t,w,h,false,wx===5);
+       if(wx===3||(fallback&&k==='cabin'))snowfall(c,t,w,h);
+       if(wx===2||wx===5||k==='shrine'||(fallback&&k==='tokyo')){
+         rainField(c,t,w,h,rainLevel(+this.dataset.code,wx===5),DWRender.light);
+       }
      }
      if(this.dataset.scene==='evening'){
        const sail=this.parentElement.querySelector('.still-sail');if(sail)sail.style.display='none';
@@ -413,8 +415,14 @@ customElements.define('dw-sky-paint',PaintedSky);
    }
    c.restore();
  }
- function cafeWindow(c,img,t){
+ function cafeWindow(c,img,t,level){
    c.save();c.beginPath();c.moveTo(0,0);c.lineTo(449,0);c.lineTo(448,291);c.lineTo(0,468);c.clip();
+   const rain=!root.classList.contains('dw-no-specks');
+   if(rain){
+     c.save();c.scale(1.55,1.55);
+     rainField(c,t,290,303,level,DWRender.light);
+     c.restore();
+   }
    // Travelling headlights and the longer reflected path on the wet road.
    const p=frac(.09+t/13.2),x=10+430*p,y=246-64*p,a=sin(p*Math.PI);
    for(const dx of [-9,9]){
@@ -422,8 +430,8 @@ customElements.define('dw-sky-paint',PaintedSky);
      glow(c,x+dx,y,7,6,'#fffaca',a);
      glow(c,x+dx,y+52,14,65,'#fb9557',a*.48);
    }
-   for(let i=0;i<42;i++){
-     const u=frac(seed(i)+t*(.065+.063*seed(i+85))),r=1.6+2.3*seed(i+2);
+   for(let i=0;rain&&i<(DWRender.light?30:52+level*6);i++){
+     const u=frac(seed(i)+t*(.10+.093*seed(i+85))),r=1.6+2.3*seed(i+2);
      const fall=Math.max(0,(u-.29)/.71);
      const X=8+430*seed(i+99)+1.7*sin(fall*9+i),Y=18+124*seed(i+14)+267*fall*fall;
      const h=r*(1.08+fall*.9),length=Math.min(37,267*fall*fall);
@@ -1131,7 +1139,7 @@ customElements.define('dw-sky-paint',PaintedSky);
     if(['springs','sakura','autumn','meadow'].includes(k))valley(c,k,t,particles);
     if(k==='cabin')snowyPine(c,t,particles);
     if(k==='tokyo')cityFerry(c,t);
-    if(k==='cafe')cafeWindow(c,img,t);
+    if(k==='cafe')cafeWindow(c,img,t,rainLevel(+this.dataset.code,weather===5));
     if(['shrine','kyoto','rooftop'].includes(k))cityMotion(c,k,t,weather===2||weather===5);
     if((k==='observatory'||k==='starfall')&&particles)starlight(c,t,k);
     if(k!=='starfall'&&k!=='observatory')relight(c,this.lightMap,t);
@@ -2192,27 +2200,45 @@ customElements.define('dw-sky-paint',PaintedSky);
      if(i%3===0){c.fillStyle=i%2?'#e1bd74':'#ffe8ad';c.beginPath();c.ellipse(X+dx,Y-L+.3*Math.abs(dx),1.2,3.6,dx/L,0,tau);c.fill()}
    }c.globalAlpha=1;
  }
- // Use the viewport of the scene, independent of how much of the artwork
- // is cropped on a phone. Wind is shared by both depth layers.
- function precipitation(c,t,w,h,snow,storm){
+ // Physical fall speed stays independent of the viewport. Wrap above
+ // and below the frame, so longer drops never blink into existence.
+ function rainField(c,t,w,h,level,light){
+   const storm=level===3;
+   const count=Math.round(Math.min(520,Math.max(95,w*h/810))*[.67,1,1.36,1.66][level]*(light?.72:1));
+   const slope=(storm?.27:.105)+.032*sin(.94*t)+.014*sin(1.72*t);
+   const pace=[.82,1,1.16,1.28][level];
+   c.save();c.lineCap='round';
+   for(let i=0;i<count;i++){
+     const z=seed(i+34),v=(395+448*z)*pace;
+     const y=frac(seed(i+49)+t*v/(h+68))*(h+68)-23;
+     const tilt=slope+.025*(seed(i+218)-.5);
+     const x=frac(seed(i+82)-y*tilt/w)*w;
+     const len=v*(.014+.014*z),width=.65+.67*z;
+     const alpha=(.27+.31*z)*(.82+.18*seed(i+320));
+     if(z>.72)line(c,x+.8,y,tilt*len,-len,'#16365b',.31,width+.45);
+     line(c,x,y,tilt*len,-len,'#d2eaff',alpha*.68,width);
+     if(z>.45)line(c,x,y,tilt*len*.35,-len*.35,'#f3fbff',alpha*.67,width);
+   }
+   c.restore();
+ }
+ function rainLevel(code,storm){
+   if(storm)return 3;
+   if([65,67,82].includes(code))return 2;
+   return [51,53,56].includes(code)?0:1;
+ }
+ function snowfall(c,t,w,h){
    const gust=.62*sin(.83*t)+.32*sin(1.49*t+.7);
-   const n=Math.round(Math.min(200,Math.max(43,w*h/1850))*(storm?1.45:1)*(DWRender.light?.48:1));
+   const n=Math.round(Math.min(200,Math.max(43,w*h/1850))*(DWRender.light?.48:1));
    c.save();
    for(let i=0;i<n;i++){
-     const z=seed(i+34),speed=snow?(18+42*z):(335+405*z)*(storm?1.26:1);
-     const p=frac(seed(i+49)+t*speed/(h+50)),y=p*(h+50)-25;
-     const tilt=(storm?.27:.09)+gust*.035;
-     const drift=snow?18*sin(t*.59+i)+11*gust:0;
-     const x=frac(seed(i+82)+(drift-y*tilt)/w)*w;
-     if(snow){
-       const r=.4+1.37*z;
-       c.fillStyle='#f6faff';c.globalAlpha=.27+.51*z;
-       c.beginPath();c.arc(x,y,r,0,tau);c.fill();
-       if(z>.86)glow(c,x,y,r*2.6,r*2.6,'#eaf7ff',.23);
-     }else{
-       const len=speed*(.011+.013*z);
-       line(c,x,y,tilt*len,-len,'#cddff4',.14+.22*z,.44+.67*z);
-     }
+     const z=seed(i+34),speed=18+42*z;
+     const y=frac(seed(i+49)+t*speed/(h+50))*(h+50)-25;
+     const drift=18*sin(t*.59+i)+11*gust;
+     const x=frac(seed(i+82)+(drift-y*(.09+gust*.035))/w)*w;
+     const r=.4+1.37*z;
+     c.fillStyle='#f6faff';c.globalAlpha=.27+.51*z;
+     c.beginPath();c.arc(x,y,r,0,tau);c.fill();
+     if(z>.86)glow(c,x,y,r*2.6,r*2.6,'#eaf7ff',.23);
    }c.restore();
  }
  // Hinges, outlines and page turns share each book's local frame.
@@ -2489,7 +2515,13 @@ customElements.define('dw-sky-paint',PaintedSky);
    }else if(k==='library'){
      if(weather){
        glow(c,740,149,154,222,'#13234c',weather===5?.53:.27);
-       if(wet&&particles)glassRain(c,t,644,84,188,228,34);
+       if(wet&&!root.classList.contains('dw-no-specks')){
+         c.save();c.clip(new Path2D('M644 310V119Q660 54 741 30Q818 47 832 118V310Z'));
+         c.translate(644,30);c.scale(1.35,1.35);
+         rainField(c,t,140,209,weather===5?3:1,DWRender.light);
+         c.restore();
+         if(particles)glassRain(c,t,644,84,188,224,45);
+       }
      }
    }else if(k==='reef'){
      if(weather)glow(c,398,49,740,423,'#032043',wet?.55:.27);

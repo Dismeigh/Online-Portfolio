@@ -38,7 +38,7 @@ const Together=(()=>{
      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
      ${order.map(k=>`<label class="glass" style="padding:8px;border-radius:14px"><img alt="" loading="lazy" class="dw-sample" src="/dayweave/scenes/${k}.webp"><span class="row small"><input type="checkbox" style="width:20px;height:20px;flex:none" data-act="twPick" value="${k}" ${selected.includes(k)?'checked':''}>${esc(DWLook.art(k)[0])}</span></label>`).join('')}</div>
      <button class="btn" style="margin-top:14px">Save appearance</button></form>
-     ${card('<b>Weather preview</b>'+note('Snow appears only on winter themes. The snow preview uses Cozy Cabin when your theme has no snow. Tap to disturb the rain or snow. Motion and battery settings apply.')+strip(...['Cloud','Rain','Snow','Fog','Storm'].map((s,i)=>chip('twWeather',s,String(i+1))))+'<div id="twSky" style="isolation:isolate;position:relative;overflow:hidden;height:165px;border-radius:14px"></div>'+strip(chip('sheet','Home area','household')))}`);
+     ${card('<b>Weather preview</b>'+note('Snow appears only on winter themes. The snow preview uses Cozy Cabin when your theme has no snow. Motion and battery settings apply.')+strip(...['Cloud','Rain','Snow','Fog','Storm'].map((s,i)=>chip('twWeather',s,String(i+1))))+'<div id="twSky" style="isolation:isolate;position:relative;overflow:hidden;height:165px;border-radius:14px"></div>'+strip(chip('sheet','Home area','household')))}`);
    picks=selected.filter(k=>order.includes(k));drawOrder();preview(2);
  }
  let picks=[];
@@ -52,6 +52,13 @@ const Together=(()=>{
    $('#twSky').innerHTML=paintedScene(key,2,n,(len,fn)=>Array.from({length:len},(_,i)=>fn(i)).join(''),true);
    $('#twSky .dw-art').style.cssText='position:absolute;inset:0;height:100%;width:100%';
    $('#twSky img').style.objectFit='cover';
+   if((n===2||n===5)&&!['cafe','library','reef','orbit'].includes(key)){
+     const panel=$('#twSky');
+     panel.querySelectorAll('.particle.rain').forEach(drop=>drop.remove());
+     const sky=document.createElement('dw-canopy');
+     sky.dataset.scene=key;sky.dataset.weather=n;sky.dataset.local='true';
+     panel.append(sky);
+   }
  }
  function summary(){
    const rows=digest && digest.uid===ME?.id?digest.items:[];
