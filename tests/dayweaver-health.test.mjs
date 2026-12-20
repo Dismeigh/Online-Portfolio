@@ -163,3 +163,26 @@ test('Cinema and weather have no tap particles and installed shell versions matc
  for(const [url] of get('index.html').matchAll(/\/dayweave\/[\w-]+\.(?:css|js)\?v=\d+/g))assert(shell.includes("'"+url+"'"),url);
  assert(shell.includes('dayweave-v'+JSON.parse(get('version.json')).version));
 });
+
+test('Surf advances and retreats inside each painted shoreline at both render scales',()=>{
+ const code=readFileSync(new URL('../dist/dayweave/motion.js',import.meta.url),'utf8');
+ let pixels;
+ const pen={createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:f=>{pixels=f.data}};
+ const build=runInNewContext(code.slice(code.indexOf('const beaches='),code.indexOf(' // A reflection breaks'))+'\nsurfLayer',{
+   document:{createElement:()=>({getContext:()=>pen})},Path2D:class{},
+   clamp:x=>Math.min(1,Math.max(0,x)),sin:Math.sin,cos:Math.cos,
+   seed:i=>Math.abs(Math.sin(i*127.1+31)*43758.5453)%1
+ });
+ for(const key of ['hawaii','tide','bungalow','coast'])for(const small of [true,false]){
+   const render=build(key,small),positions=[];
+   const ctx={save(){},restore(){},clip(){},drawImage(canvas,x,y,w,h){
+     assert(x>=0&&y>=0&&x+w<=960&&y+h<=476);
+     let last=-1;
+     for(let i=0;i<canvas.height;i++)if(pixels[4*(i*canvas.width+Math.floor(canvas.width*.55))+3]>16)last=i;
+     positions.push(last);
+   }};
+   for(let i=0;i<=12;i++)render(ctx,i*.73,.1);
+   assert(positions.some((p,i)=>i&&p>positions[i-1]+1),key);
+   assert(positions.some((p,i)=>i&&p<positions[i-1]-1),key);
+ }
+});

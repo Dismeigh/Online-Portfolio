@@ -281,3 +281,10 @@ html:not(.rf-contrast) :is(.art-sakura,.art-shrine,.art-cabin,.art-springs,.art-
 }
 @media(prefers-reduced-motion:reduce){.dw-wall :is(dw-landscape,dw-canopy){display:none}}
 @media(forced-colors:active){.dw-wall{display:none}}
+
+/* Render precipitation once across the entire visible scene. Keep the
+   independent fallback for gallery tiles without a canopy. */
+:is(.dw-sky,.screen-paint):has(>dw-canopy) :is(.particle.rain,.particle.snow,svg .drip){display:none}
+.dw-art .season-layer i,.dw-art .edge78:after,.dw-sky .season-detail{display:none}
+.dw-art .edge78{opacity:.27}
+html[data-graphics=light] .dw-art .season-layer{backdrop-filter:none}

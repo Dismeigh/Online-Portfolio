@@ -62,12 +62,8 @@ function draw(t,boost,particles){
  });
  clip(()=>{
  c.clip(sea);
- for(let y=190;y<=303;y+=1){
- let r=(y-190)/114,dy=(.18+r*1.8)*sin(12*Math.sqrt(r+.01)-t*1.88)+.5*sin(48*r-t*2.3),dx=(1+5*r)*sin(39*r-t*1.8)+.65*cos(y*4-t*3);
- c.drawImage(base,6+dx,Math.max(190,Math.min(303,y+dy)),474,1,6,y,474,1);
- }
  c.globalCompositeOperation='screen';
- for(let i=0;i<(particles?390:75);i++){
+ for(let i=0;i<(particles?157:44);i++){
  let z=rand(i+40),X=rand(i*3+5)*460,Y=191+z*z*100+sin(t*2+i)*z;
  let scale=Math.exp(-(((X-328)/(19+z*54))**2));
  let v=pow((1+sin(X*.17+Y*1.1+t*(2.3+z)))*.5,3);
@@ -99,15 +95,15 @@ function draw(t,boost,particles){
  c.clip(sea);c.globalCompositeOperation='screen';
  let pos=579-310*h/Math.max(.18,f);
  if(f>.15){glow(pos,206,83,14,'#ffc260',.33*f);
- for(let i=0;i<185;i++){let x=pos+(rand(i)-.5)*113,y=192+rand(i+3)*37;stroke(x,y,x+7,y,.95,'#ffca7c',f*rand(i+1)*(.42+.42*sin(i+t*4)))}}});
+ for(let i=0;i<86;i++){let x=pos+(rand(i)-.5)*113,y=192+rand(i+3)*37;stroke(x,y,x+7,y,.95,'#ffca7c',f*rand(i+1)*(.42+.42*sin(i+t*4)))}}});
  for(let i=0;i<4;i++){let x=634+i*13;glow(x,150,14,10,'#ffb44d',.4+.13*sin(t*.75+i))}
- for(let i=0;i<(particles?110:0);i++){
+ for(let i=0;i<(particles?58:0);i++){
  let x=392+rand(i+748)*343,y=322-(x-392)*.225+rand(i*3)*27,H=10+rand(i+12)*32,
  end=x+H*(.21+.2*sin(t*1.5+x*.027)+.05*sin(t*4+i));
  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x-3,y-H*.72,end,y-H);c.lineWidth=rand(i+22)*1.3+.4;c.strokeStyle=['#17383b','#315248','#153031','#617747'][i%4];c.stroke();
  if(i%5===0){c.fillStyle=i%2?'#e8d3cd':'#dfa0a7';for(let j=0;j<5;j++){c.beginPath();c.ellipse(end+cos(j*1.257)*2.1,y-H+sin(j*1.257)*1.7,1.8,1.5,j*1.257,0,7);c.fill()}glow(end,y-H,2,2,'#ffbe49',1)}
  }
- for(let i=1;i<(particles?39:0);i++){let x=414+rand(i+22)*301+sin(t*.64+i)*11,y=261-(x-414)*.25+rand(i+3)*58+sin(t*.84+i)*6;let a=pow(.5+.5*sin(t*1.6+i),2);glow(x,y,5,5,'#ffc359',a*.39);glow(x,y,1.6,1.6,'#fff7a5',a)}
+ for(let i=1;i<(particles?12:0);i++){let x=414+rand(i+22)*301+sin(t*.64+i)*11,y=261-(x-414)*.25+rand(i+3)*58+sin(t*.84+i)*6;let a=pow(.5+.5*sin(t*1.6+i),2);glow(x,y,5,5,'#ffc359',a*.39);glow(x,y,1.6,1.6,'#fff7a5',a)}
  clip(()=>{
    const fade=c.createLinearGradient(0,0,720,0);
    fade.addColorStop(0,'#0000');fade.addColorStop(.08,'#000');fade.addColorStop(.93,'#000');fade.addColorStop(1,'#0000');

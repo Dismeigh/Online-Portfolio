@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=90;
- const release='2.6.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=91;
+ const release='2.6.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Eight new landscapes',[
+   [version,'Water, wind and light',[
+     'Waves follow the shoreline. Foam spreads and drains as each swell breaks.',
+     'Look for steam, flowing streams, softer reflections and weather that fills the screen in Cinema.'
+   ]],
+   [90,'Eight new landscapes',[
      'Find all eight in Theme gallery under New. Adjust Wallpaper visibility separately from card transparency.',
      'Seasonal colors, reflected light and themed navigation follow your scene. Taps and swipes no longer create visual effects.'
    ]],
