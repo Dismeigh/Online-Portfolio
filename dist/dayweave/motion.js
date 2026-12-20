@@ -287,9 +287,8 @@ customElements.define('dw-sky-paint',PaintedSky);
      const fallback=this.dataset.local==='false';
      if(!this.wall&&!root.classList.contains('dw-no-specks')){
        if(wx===3||(fallback&&k==='cabin'))snowfall(c,t,w,h);
-       if(wx===2||wx===5||k==='shrine'||(fallback&&k==='tokyo')){
-         rainField(c,t,w,h,rainLevel(+this.dataset.code,wx===5),DWRender.light);
-       }
+       const level=sceneRain(k,wx,+this.dataset.code);
+       if(level>=0)rainField(c,t,w,h,level,DWRender.light);
      }
      if(this.dataset.scene==='evening'){
        const sail=this.parentElement.querySelector('.still-sail');if(sail)sail.style.display='none';
@@ -466,6 +465,22 @@ customElements.define('dw-sky-paint',PaintedSky);
        line(c,X+dx,Y+sin(4*u+i)*1.6,-dx*.58,0,tint,.68*(1-u),.96);
      }
    }
+ }
+ const wetStreets=new Map();
+ function streetRain(c,k,t,level){
+   if(!wetStreets.has(k))wetStreets.set(k,new Path2D(mirrors[k][2]));
+   const top=mirrors[k][0],n=(DWRender.light?24:51)+level*11;
+   c.save();c.clip(wetStreets.get(k));
+   for(let i=0;i<n;i++){
+     const z=seed(i+251),age=frac(t*(1.7+.94*seed(i+71))+seed(i+31));
+     const x=170+668*seed(i+142),y=top+z*(473-top);
+     const r=(2+10*z)*Math.sqrt(age),fade=(1-age)**2;
+     c.strokeStyle=k==='kyoto'&&i%3===0?'#ffdbab':'#d4eaff';
+     c.globalAlpha=.67*fade;c.lineWidth=.65+.52*z;
+     c.beginPath();c.ellipse(x,y,r,r*.21,0,0,tau);c.stroke();
+     if(age<.23)line(c,x,y,1,-(2+6*z)*sin(age*13),c.strokeStyle,.75*fade,1);
+   }
+   c.restore();
  }
  function cityMotion(c,k,t,wet){
    c.save();
@@ -1098,7 +1113,8 @@ customElements.define('dw-sky-paint',PaintedSky);
      const k=this.dataset.scene,particles=!root.classList.contains('dw-no-specks')&&!DWRender.light;
     const weather=this.wall?(Math.max(0,['clear','cloud','rain','snow','fog','storm'].indexOf(root.dataset.weather))):+this.dataset.outside||0;
     const local=this.wall?!!root.dataset.weather:this.dataset.local==='true';
-    const rough=weather===5?1:weather===2?.55:.06;
+    const rain=sceneRain(k,weather,+this.dataset.code);
+    const rough=weather===5?1:weather===2?.55:rain>=0&&!root.classList.contains('dw-no-specks')?.55:.06;
     if(k==='train'){this.rail??=viaduct(img);this.rail(c,t)}
     if(k==='library'){
       this.books??=readingRoom(img);this.books(c,t);
@@ -1137,16 +1153,17 @@ customElements.define('dw-sky-paint',PaintedSky);
       return;
     }
     if(['springs','sakura','autumn','meadow'].includes(k))valley(c,k,t,particles);
+    if(rain>=0&&['kyoto','shrine','rooftop'].includes(k)&&!root.classList.contains('dw-no-specks'))streetRain(c,k,t,rain);
     if(k==='cabin')snowyPine(c,t,particles);
     if(k==='tokyo')cityFerry(c,t);
     if(k==='cafe')cafeWindow(c,img,t,rainLevel(+this.dataset.code,weather===5));
-    if(['shrine','kyoto','rooftop'].includes(k))cityMotion(c,k,t,weather===2||weather===5);
+    if(['shrine','kyoto','rooftop'].includes(k))cityMotion(c,k,t,rain>=0);
     if((k==='observatory'||k==='starfall')&&particles)starlight(c,t,k);
     if(k!=='starfall'&&k!=='observatory')relight(c,this.lightMap,t);
     if(!this.preview&&!DWRender.light)closeDetail(c,k,t);
     if(k!=='orbit'&&k!=='cafe')atmosphere(c,k,t,h,particles);
     paint(c,k,t,h,boost*boost,particles);
-    details(c,k,t,h,particles,boost,weather===2||weather===5||(!local&&k==='shrine'));
+    details(c,k,t,h,particles,boost,rain>=0);
     if(particles&&k==='meadow')foreground(c,k,t,h);
     animatePlace(c,k,t,h,particles,weather,local);
    }
@@ -2225,6 +2242,12 @@ customElements.define('dw-sky-paint',PaintedSky);
    if(storm)return 3;
    if([65,67,82].includes(code))return 2;
    return [51,53,56].includes(code)?0:1;
+ }
+ // Theme rain is independent of the household forecast and its caption.
+ function sceneRain(scene,weather,code){
+   if(weather===3)return -1;
+   const baseline=['kyoto','shrine','rooftop','tokyo'].includes(scene)?1:-1;
+   return weather===2||weather===5?Math.max(baseline,rainLevel(code,weather===5)):baseline;
  }
  function snowfall(c,t,w,h){
    const gust=.62*sin(.83*t)+.32*sin(1.49*t+.7);

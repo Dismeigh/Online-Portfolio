@@ -220,3 +220,17 @@ test('Rain scales with forecast and viewport without thinning to a trickle on li
  }
  assert.notDeepEqual(sample(61),sample(61,260,false,1.04));
 });
+
+test('City rain continues with a clear forecast, without changing dry or snowy scenes',()=>{
+ const src=readFileSync(new URL('../dist/dayweave/motion.js',import.meta.url),'utf8');
+ const level=runInNewContext(src.slice(src.indexOf('function rainLevel('),src.indexOf('function snowfall('))+'\nsceneRain');
+ for(const scene of ['kyoto','tokyo','shrine','rooftop']){
+   assert.equal(level(scene,0,0),1);
+   assert.equal(level(scene,2,51),1);
+   assert.equal(level(scene,2,65),2);
+   assert.equal(level(scene,5,95),3);
+ }
+ for(const scene of ['hawaii','cabin','reef','orbit','meadow','cafe','library'])assert.equal(level(scene,0,0),-1);
+ assert.equal(level('hawaii',2,51),0);
+ assert.equal(level('cabin',3,71),-1);
+});
