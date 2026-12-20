@@ -86,7 +86,7 @@ const Edition=(()=>{
    if(k==='library')layer.querySelector('dw-landscape')?.illuminate();
    return true;
  }
- function controls(){return `<div class="row" style="flex-wrap:wrap;margin:10px 0"><button class="tag" data-act="homeIcons">Home screen icons</button><button class="tag" data-act="openSync">Sync &amp; offline</button></div>`}
+ function controls(){return `<div class="row" style="flex-wrap:wrap;margin:10px 0"><button class="tag" data-act="graphics">Graphics</button><button class="tag" data-act="homeIcons">Home screen icons</button><button class="tag" data-act="openSync">Sync &amp; offline</button></div>`}
  async function icon(key){
    const art=DWLook.art(key),c=document.createElement('canvas');c.width=c.height=512;
    const g=c.getContext('2d'),shade=g.createLinearGradient(0,0,512,512);
@@ -136,9 +136,15 @@ const Edition=(()=>{
 
 // Foreground signals are only hints. The normal sync route remains authoritative.
 const LiveChanges=(()=>{
- let source,owner,retry,timer;
+ let source,owner,retry,timer,failures=0,last=0;
+ function status(){
+   const text=!navigator.onLine||OFFLINE?'Offline':!PARTNER?'Waiting for partner':source?.readyState===1?'Live connection':failures?'Reconnecting · periodic checks active':'Checking for changes';
+   return text+(last?' · Last sync '+new Date(last).toLocaleTimeString():'');
+ }
+ function display(){const el=document.getElementById('live87');if(el)el.textContent=status()}
+ function synced(){last=Date.now();display()}
  function stop(){
-   clearTimeout(timer);clearTimeout(retry);source?.close();source=owner=null;
+   clearTimeout(timer);clearTimeout(retry);source?.close();source=owner=null;if(!ME)last=0;display();
  }
  function wake(){
    if(!ME||document.hidden)return;
@@ -151,14 +157,15 @@ const LiveChanges=(()=>{
    if(owner===ME.id&&source)return;
    stop();owner=ME.id;
    const stream=source=new EventSource('/api/dw/changes?since='+SEQ);
+   stream.onopen=()=>{if(stream===source){failures=0;display()}};
    stream.onmessage=e=>{if(stream===source&&ME?.id===owner&&Number(e.data)>SEQ)wake()};
    stream.onerror=()=>{
      if(stream!==source)return;
-     const delay=stream.readyState===2?10000:900;stop();retry=setTimeout(start,delay);
+     const delay=Math.min(30000,900*2**Math.min(5,failures++));stop();retry=setTimeout(start,delay+Math.random()*300);
    };
  }
  document.addEventListener('visibilitychange',start);
  addEventListener('pagehide',stop);addEventListener('pageshow',start);
  addEventListener('offline',stop);addEventListener('online',()=>{start();wake()});
- return {start,stop};
+ return {start,stop,status,synced};
 })();

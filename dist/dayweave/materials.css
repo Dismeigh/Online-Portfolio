@@ -155,30 +155,15 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
  background:var(--sky-top);text-shadow:0 1px 7px #030519cd;
  mask-image:linear-gradient(#000 89%,transparent);
 }
-/* A second view of each scene's upper textures fills the space above the
-   complete panorama. Keep the picture and motion canvas on their native grid. */
-.panorama .dw-sky:before{
+/* Original, full-width panorama below a separately rendered sky. */
+.panorama dw-sky-paint,.panorama .dw-sky:has(>svg):before{
  content:"";position:absolute;inset:0 0 auto;z-index:-3;pointer-events:none;
- height:calc(100% - var(--span) / var(--ratio,2.22222) * .64);
- background:var(--sky-art,none) var(--focus,50%) top / auto max(var(--zoom,245%),calc(var(--span) / var(--ratio,2.22222))) no-repeat;
+ height:max(0px,calc(100% - var(--span) / var(--ratio,2.22222) * .81));
 }
-.panorama .dw-sky:has(.art-starfall){--focus:74%;--zoom:310%}
-.panorama .dw-sky:has(.art-aurora){--focus:56%;--zoom:240%}
-.panorama .dw-sky:has(.art-coast){--focus:34%;--zoom:370%}
-.panorama .dw-sky:has(.art-cabin){--focus:18%;--zoom:330%}
-.panorama .dw-sky:has(.art-sakura){--focus:76%;--zoom:250%}
-.panorama .dw-sky:has(.art-tokyo){--focus:55%;--zoom:450%}
-.panorama .dw-sky:has(.art-reef){--focus:29%;--zoom:215%}
-.panorama .dw-sky:has(.art-rooftop){--focus:61%;--zoom:280%}
-.panorama .dw-sky:has(.art-autumn){--focus:31%}
-.panorama .dw-sky:has(.art-library){--focus:71%}
-.panorama .dw-sky:has(.art-meadow){--focus:38%}
-.panorama .dw-sky:has(.art-hawaii){--focus:54%}
-.panorama .dw-sky:has(.art-shrine){--focus:35%}
-.panorama .dw-sky:has(.art-train){--focus:30%;--zoom:320%}
+.panorama dw-sky-paint canvas{display:block;width:100%;height:100%}
 .panorama .dw-sky>.dw-art{
  inset:auto 0 0;width:100%;height:auto;transform:none;
- mask-image:linear-gradient(transparent,#000 28%);
+ mask-image:linear-gradient(transparent,#000 17%);
 }
 .panorama .dw-sky>.dw-art img{object-fit:contain}
 .panorama .dw-sky>.veil{
@@ -210,3 +195,36 @@ html:is([data-theme=woven],[data-theme=slate],[data-theme=cabin]){--rail-radius:
 dw-canopy{position:absolute;inset:0;display:block;pointer-events:none;overflow:hidden}
 .dw-sky>dw-canopy{z-index:-1}
 dw-canopy canvas{display:block;width:100%;height:100%}
+
+/* Reflections ride the card border. Never intercept controls or lighten text. */
+html:not(.rf-contrast,.dw-economy) #root .glass:is(.card,.tile,.little-row):not(.rf-away){
+ border-top-color:var(--rim,var(--dw-edge));
+ box-shadow:inset 0 1px 1px #fff1,inset 0 -1px 1px #080a1930,0 8px 24px #04091b21;
+}
+html:not(.rf-contrast,.dw-economy) #root .glass:is(.card,.tile,.little-row):not(.rf-away){
+ background-image:radial-gradient(ellipse 48% 42px at var(--shine-x,75%) 0%,color-mix(in srgb,var(--shine-tint,var(--dw-primary)) calc(var(--dw-power) * var(--shine-power,.4)),transparent),transparent),var(--finish,linear-gradient(transparent,transparent)),linear-gradient(115deg,var(--dw-wash),transparent 65%);
+}
+html:is(.calm,.rf-battery,.dw-no-drift,.dw-still) #root .wrap{--shine-power:0!important}
+html[data-graphics=light] #root .glass{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+html[data-graphics=light] .dw-art i.particle:nth-child(odd){display:none}
+@media(prefers-reduced-motion:reduce){#root .wrap{--shine-power:0!important}}
+@media(forced-colors:active){#root .glass{background-image:none!important}}
+.month87{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;background:linear-gradient(130deg,var(--dw-primary),var(--dw-secondary));min-height:86px;padding:0 6px;color:white}
+.month87>svg,.month87>img,.month87:before{position:absolute;inset:0;width:100%;height:100%;z-index:-1;object-fit:cover;pointer-events:none}
+.month87>img{z-index:-3}
+.month87:before{content:"";z-index:-2;background:linear-gradient(90deg,#0711294a,#081029a8 48%,#07112930)}
+.month87 h2{color:white!important;text-shadow:0 1px 6px #04091b}
+.month87 button.iconbtn{color:white;background:#10172f99;border-color:#ffffff55}
+html:not(.dw-lit) #root .wrap{--shine-power:0!important}
+
+/* Keep the winter flecks off water and indoors. */
+.dw-art:is(.art-reef,.art-library,.art-hawaii,.art-meadow,.art-tokyo,.art-rooftop,.art-coast,.art-cabin,.art-shrine) .season-layer i{display:none}
+.dw-art .season-layer i{opacity:.45;scale:.54}
+
+html:not(.rf-contrast,.dw-economy) #root .glass:is(.card,.tile,.little-row):not(.rf-away){
+ border-top-color:color-mix(in srgb,var(--shine-tint,var(--dw-primary)) calc(var(--dw-power) * var(--shine-power,.4)),var(--rim,var(--dw-edge)));
+}
+
+.art-coast.phase-0 dw-landscape canvas{filter:sepia(.17) brightness(1.08)}
+.art-coast.phase-1 dw-landscape canvas{filter:brightness(1.12)}
+.art-coast.phase-3 dw-landscape canvas{filter:brightness(.82) saturate(.92)}

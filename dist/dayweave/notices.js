@@ -157,14 +157,28 @@ window.addEventListener('hashchange', openNotifHash);
 // ---------- notification settings ----------
 const b64uToBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - s.length % 4) % 4)), c => c.charCodeAt(0));
 async function deviceSub() { try { const r = await navigator.serviceWorker.getRegistration('/dayweave/'); return r && await r.pushManager.getSubscription(); } catch { return null; } }
+function rememberPhone(id,on){
+  try{if(on)localStorage.setItem('dw-alerts-'+id,'1');else localStorage.removeItem('dw-alerts-'+id)}catch{}
+}
 async function checkPhone(sub) {
   const owner=ME;
   try {
     const s=sub || await deviceSub();
-    if(!s||!owner||owner!==ME)return;
+    if(!owner||owner!==ME)return;
+    if(!s){
+      if(localStorage.getItem('dw-alerts-'+owner.id)&&!sub)toast('Phone disconnected. Open Notification reliability.');
+      return false;
+    }
     const result=await api('push',{sub:s.toJSON(),refresh:true});
     if(owner!==ME)return;
-    if(!result.registered && !sub)toast('Reconnect phone alerts in Notification settings');
+    if(result.registered)rememberPhone(owner.id,true);
+    if(!sub&&(!result.registered||result.trouble||s.expirationTime&&s.expirationTime<=Date.now())){
+      const label=!result.registered?'Phone disconnected':result.trouble||'Subscription expired';
+      const key='dw-alert-check-'+owner.id;
+      if(Date.now()-Number(sessionStorage.getItem(key)||0)>1800000){
+        toast(label+'. Open Notification reliability.');sessionStorage.setItem(key,Date.now());
+      }
+    }
     return result.registered;
   }catch{return undefined}
 }
@@ -173,9 +187,9 @@ async function notifySheet() {
   const registered=sub?await checkPhone(sub):false;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
-  return `<h2>Notifications</h2>${Refine.chip('sysTrace','My deliveries')}${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
+  return `<h2>Notifications</h2>${Refine.chip('sysTrace','Delivery audit')}${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
   <p class="small dim">On supported phones, expand an alert to complete a task, snooze for 15 minutes, acknowledge a delay or accept a date. Private previews hide buttons. If a change needs review, tap the alert to open DayWeaver.</p>
-  <button type="button" class="btn ghost" data-act="dwHealth">Notification health</button>
+  <button type="button" class="btn ghost" data-act="dwHealth">Notification reliability</button>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>
     ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (Us → Settings → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
       : sub ? `<p class="small" style="margin:6px 0">${registered===true?'This phone is connected.':registered===false?'This phone needs to reconnect. Tap Send a test to register it again.':'Could not verify this phone. Try Send a test.'} A test goes only to this phone, even during quiet hours.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
@@ -200,16 +214,17 @@ ACT.notifySave = async () => {
   try { const r = await api('profile', { notify }); ME.prefs = r.prefs; INBOX = null; toast('Saved'); closeSheet(); } catch (x) { toast(x.message); }
 };
 ACT.pushOn = async () => {
+  const owner=ME;
   try {
     if ((await Notification.requestPermission()) !== 'granted') return toast('Notifications weren’t allowed.');
     const reg = await navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }); await navigator.serviceWorker.ready;
     const key = (INBOX || await loadInbox()).key; if (!key) return toast('Notifications aren’t set up on the server yet.');
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) });
-    await api('push', { sub: sub.toJSON(), test: true }); toast('Notifications are on'); openSheet(await notifySheet());
+    if(owner!==ME)return;await api('push', { sub: sub.toJSON(), test: true });if(owner!==ME)return;rememberPhone(owner.id,true); toast('Test accepted. Check this phone.'); openSheet(await notifySheet());
   } catch (x) { toast(x.message || 'Couldn’t turn notifications on.'); }
 };
 ACT.pushTest = async () => { const s = await deviceSub(); if (!s) return toast('Turn notifications on for this phone first'); try { await api('push', { sub: s.toJSON(), test: true }); toast('Push service accepted the test. Check this phone.');if($('#sheet.on [data-act=pushTest]'))openSheet(await notifySheet()); } catch (x) { toast(x.message); } };
-ACT.pushOff = async () => { const s = await deviceSub(); if (s) { await api('push', { off: true, endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); } toast('Turned off on this phone'); openSheet(await notifySheet()); };
+ACT.pushOff = async () => { rememberPhone(ME.id,false); const s = await deviceSub(); if (s) { await api('push', { off: true, endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe().catch(() => {}); } toast('Turned off on this phone'); openSheet(await notifySheet()); };
 ACT.autoLog = async () => { try { const r = await api('automations'); openSheet(`<h2>Automation history</h2><p class="dim small" style="margin:-6px 0 12px">Reminders and suggestions DayWeaver sent you in the last 60 days.</p><div class="glass card list" style="padding:2px 12px">${r.log.map(l => `<div class="li small"><span class="grow">${esc(l.result)}<span class="dim tiny" style="display:block">${esc(l.rule)} · ${esc(new Date(l.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing yet.</div>'}</div><button type="button" class="btn ghost" data-act="openNotifySettings">Back</button>`); } catch (x) { toast(x.message); } };
 
 // ---------- calendar subscription ----------
@@ -225,3 +240,35 @@ ACT.icsNew = async () => { try { const r = await api('ics-token', {}); const url
 ACT.icsCopy = async () => { try { await navigator.clipboard.writeText($('#icsUrl').value); toast('Copied'); } catch { $('#icsUrl').select(); } };
 ACT.icsOff = async () => { await api('ics-token', { off: true }).catch(() => {}); toast('Turned off'); ACT.openCalSub(); };
 
+
+function phoneAdvice(sub,registered,b){
+ const issues=[],can='Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+ const ios=/iPhone|iPad/.test(navigator.userAgent);
+ if(!can)issues.push(ios?'Open DayWeaver from the Home Screen after adding it in Safari.':'Open DayWeaver in a browser with push support.');
+ else if(Notification.permission==='denied')issues.push('Allow DayWeaver in your phone or browser notification settings, then return here.');
+ else if(!sub||sub.expirationTime&&sub.expirationTime<=Date.now())issues.push('No active subscription on this phone. Reconnect to receive alerts.');
+ else if(registered===false)issues.push('The server no longer recognizes this subscription. Reconnect this phone.');
+ else if(registered===undefined)issues.push('Could not check the phone registration. Refresh when online.');
+ if(!b.last||Date.now()-b.last>600000)issues.push('Background checks are late. Reconnecting your phone will not restart the scheduler.');
+ const action=can&&Notification.permission!=='denied'?'<button class="btn ghost" data-act="pushRepair">Reconnect and send a test</button>':'';
+ return '<section class="glass card"><h3>Notification reliability</h3>'+issues.map(x=>'<p class="small">'+esc(x)+'</p>').join('')+
+ '<p class="small">'+(b.retries||0)+' pending retries · temporary failures can retry for up to five minutes.</p>'+
+ '<p class="small">If a test is accepted but stays silent, check Focus, scheduled summaries and battery restrictions. Run the closed-app test after reconnecting.</p>'+action+'</section>';
+}
+ACT.pushRepair=async()=>{
+ const owner=ME;
+ if(!confirm('Reconnect DayWeaver on this phone and send one test notification?'))return;
+ try{
+   if(await Notification.requestPermission()!=='granted'||ME!==owner)return toast('Allow alerts on this phone first.');
+   const sub=await deviceSub();
+   if(ME!==owner)return;
+   if(sub){
+     const known=await checkPhone(sub);
+     if(ME!==owner)return;
+     if(known===false||sub.expirationTime&&sub.expirationTime<=Date.now())await sub.unsubscribe();
+   }
+   if(ME===owner)await ACT.pushOn();
+ }catch(e){toast(e.message)}
+};
+
+setInterval(()=>{if(ME&&!document.hidden&&navigator.onLine&&!document.body.classList.contains('gated'))checkPhone()},300000);

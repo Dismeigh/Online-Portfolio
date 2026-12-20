@@ -256,7 +256,7 @@ window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(
 window.addEventListener('offline', () => { OFFLINE = true; drawSync(); });
 function syncSheet() {
   const when = t => new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  return `<h2>Sync &amp; offline</h2>
+  return `<h2>Sync &amp; offline</h2><p class="small" id="live87" role="status">${esc(LiveChanges.status())}</p>
   <p class="dim small">${ME.prefs.studio?.idle?'Auto-lock keeps snapshots off this device.':snapshotError?'Could not update the offline copy. Check device storage.':lastSnapshot?'Last saved on this device · '+esc(when(lastSnapshot)):'Preparing an offline copy…'}</p>
   ${RANGE?`<p class="dim tiny">Work, meals and calendar from ${esc(RANGE.from)} through ${esc(RANGE.to)}. Manual plans and pet care are included. Uploads need a connection.</p>`:''}<p class="small">${OFFLINE ? 'You’re offline. DayWeaver shows what this phone last saw, and saves your changes here until you’re back online.' : 'You’re online.'}</p>
   ${ISSUES.length ? `<h3 style="font-size:16px;margin:14px 2px 6px">Needs you</h3>${ISSUES.map((x, i) => `<div class="glass card"><b>${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</b><p class="small" style="margin:4px 0">${esc(x.error)}</p><p class="dim tiny" style="margin:0 0 8px">Made ${esc(when(x.at))}</p>

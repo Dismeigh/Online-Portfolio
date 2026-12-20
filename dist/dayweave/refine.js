@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=86;
- const release='2.3.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=87;
+ const release='2.4.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Living landscapes',['All 17 themes now carry motion above the horizon on Home and in Cinema, with drifting mist, shifting light and nearby weather.']],
+   [version,'Lighting, calendars and live updates',[
+     'Themed glass reflects scene lighting. Month artwork grows through the season.',
+     'Settings → Graphics lets each device choose adaptive or maximum detail.',
+     'Partner changes update in place. Check the connection under Sync & offline.',
+     'Notification health now checks for repeated problems and offers guided repairs.']],
+   [86,'Living landscapes',['All 17 themes now carry motion above the horizon on Home and in Cinema, with drifting mist, shifting light and nearby weather.']],
    [85,'Scenery to the top',['All 17 Home themes extend behind the toolbar while keeping the full landscape and its animations in place.']],
    [84,'More room for your day',['A shorter Home greeting brings the scenery and your first card higher while keeping the full landscape in view.']],
    [83,'A wider view on Home',['Your landscape now reaches both sides of the screen, with the full width of every theme preserved.']],
@@ -249,6 +254,7 @@ const Refine=(()=>{
    return launch;
  }
  function install(){
+   DWRender.install();
    for(const a of ['dwStudio','dwPrivacy','dwReview','dwUpdates','dwBackup','dwPrevious','dwSounds']){
      ACT[a]=async el=>{
        SHEET_LIVE=null;
@@ -300,14 +306,7 @@ const Refine=(()=>{
    if(window.IntersectionObserver)observer=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('rf-away',!e.isIntersecting)));
    if(navigator.connection?.saveData)root.classList.add('rf-low');
    navigator.getBattery?.().then(b=>{const run=()=>root.classList.toggle('rf-battery',!b.charging&&b.level<.2);run();b.addEventListener('levelchange',run);b.addEventListener('chargingchange',run)}).catch(()=>{});
-   let frames=0,start=performance.now();
-   function sample(t){
-     if(document.hidden)return;
-     frames++;
-     if(t-start<2500)requestAnimationFrame(sample);
-     else if(frames<58)root.classList.add('rf-low');
-   }
-   requestAnimationFrame(sample);
+
  }
  return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,release,channel:releaseChannel,label,about,check,purge,
    tonesLink:()=>strip(chip('dwSounds','In-app sounds')),backupLink:()=>strip(chip('dwBackup','Encrypted backup'))};

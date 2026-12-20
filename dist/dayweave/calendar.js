@@ -14,7 +14,7 @@ function viewCalendar() {
     const cells = []; for (let i = 0; i < lead; i++) cells.push('<span aria-hidden="true"></span>');
     for (let d = 1; d <= n; d++) { const iso = `${CALM_M}-${String(d).padStart(2, '0')}`; cells.push(`<button type="button" class="${iso === today ? 'today' : ''}" data-act="dayOpen" data-arg="${iso}" aria-label="${esc(longDate(iso))}${iso === today ? ', today' : ''}"><span>${d}</span>${calendarMarks(iso)}</button>`); }
     const label = first.toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' });
-    body = `<section class="glass card"><div class="spread"><button type="button" class="iconbtn" data-act="calMove" data-arg="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 style="font-size:19px">${esc(label)}</h2><button type="button" class="iconbtn" data-act="calMove" data-arg="1" aria-label="Next month">${ico('chev', '')}</button></div>
+    body = `<section class="glass card"><div class="spread month87">${monthScene(CALM_M,n,today)}<button type="button" class="iconbtn" data-act="calMove" data-arg="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 style="font-size:19px">${esc(label)}</h2><button type="button" class="iconbtn" data-act="calMove" data-arg="1" aria-label="Next month">${ico('chev', '')}</button></div>
       <div class="cal" style="margin-top:12px">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>${calendarKey()}
       ${CALM_M !== today.slice(0, 7) ? `<button type="button" class="btn ghost" style="margin-top:12px" data-act="calToday">Today</button>` : ''}</section>`;
   } else {
@@ -136,3 +136,32 @@ ACT.eventSave = async (el, e) => {
 };
 ACT.eventDelete = async el => { if (await remove('event', el.dataset.arg)) { closeSheet(); refresh(); toast('Deleted'); } };
 
+
+// Progress is based on the household day. Past months show the completed
+// illustration and future months open on their first day.
+function monthScene(month,total,today){
+ const theme=document.documentElement.dataset.theme,m=+month.slice(-2);
+ const p=month<today.slice(0,7)?1:month>today.slice(0,7)?0:(+today.slice(-2)-1)/(total-1);
+ const winter=m===12||m<=2,fall=m>=9&&m<=11,spring=m>=3&&m<=5;
+ const shade=winter?'#e6f5ff':fall?'#ffa35b':spring?'#ffcadf':'#b7eda3';
+ const rand=i=>Math.abs(Math.sin(i*31.41+m)*991)%1;
+ let art='';
+ const tree=(x,y,len,a,depth,id)=>{
+   const u=x+Math.sin(a)*len,v=y-Math.cos(a)*len;
+   art+='<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="#161631" stroke-width="'+(depth*.72+.65)+'"/>';
+   if(depth){
+     tree(u,v,len*.74,a-.54,depth-1,id*2);tree(u,v,len*.79,a+.6,depth-1,id*2+1);
+   }else{
+     const leaf=fall&&rand(id)<p?'#f47842':shade;
+     art+='<circle cx="'+u+'" cy="'+v+'" r="'+(winter?1+p*3:2+p*4+rand(id)*2)+'" fill="'+leaf+'" opacity=".84"/>';
+   }
+ };
+ tree(307,99,30,-.24,4,1);
+ for(let i=0;i<8+Math.floor(p*35);i++){
+   const x=Math.round(rand(i+120)*360),y=rand(i)*76+3;
+   art+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(winter?1:1.9)+'" ry="1" transform="rotate('+i*31+' '+x+' '+y+')" fill="'+shade+'" opacity=".72"/>';
+ }
+ const rise=93-p*(winter?11:5);
+ const bg=DWLook.art(theme)?'<img alt="" src="/dayweave/scenes/'+esc(theme)+'.webp">':'';
+ return bg+'<svg aria-hidden="true" viewBox="0 0 360 96" preserveAspectRatio="none"><circle cx="'+(50+p*50)+'" cy="'+(33-16*Math.sin(p*Math.PI))+'" r="9" fill="#fff4cc"/>'+art+'<path d="M0 '+rise+' Q80 '+(rise-15)+' 190 '+(rise+1)+' T360 '+(rise-5)+' V96H0Z" fill="'+(winter?shade:'#142339')+'" opacity=".85"/></svg>';
+}

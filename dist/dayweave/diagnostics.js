@@ -31,6 +31,12 @@ const HealthPanel=(()=>{
  async function traces(){
    const {rows}=await call({action:'traces'});
    const groups=new Map(),now=Date.now();
+   const endpoint=(await deviceSub())?.endpoint;
+   let current='';
+   if(endpoint){
+     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint));
+     current=Array.from(new Uint8Array(hash,0,3),x=>x.toString(16).padStart(2,'0')).join('');
+   }
    for(const r of rows){
      if(!r.submitted)continue;
      const id=r.device||'Unidentified devices';
@@ -42,13 +48,16 @@ const HealthPanel=(()=>{
      const ok=list.filter(r=>r.received),late=ok.filter(r=>r.received-r.submitted>60000).length;
      const missing=list.filter(r=>r.accepted&&!r.received&&now-r.accepted>300000).length;
      const mean=ok.length?seconds(ok.reduce((n,r)=>n+r.received-r.submitted,0)/ok.length):'—';
-     return card('<b>'+esc(id)+'</b>'+text(ok.length+' of '+list.length+' acknowledged · '+mean+' average · '+ok.filter(r=>r.state==='closed').length+' with app closed')+
+     const failed=list.filter(r=>r.outcome.startsWith('Failed')).length;
+     const repair=failed>=2||late>=2||missing>=2;
+     return card('<b>'+esc(id)+(current&&id.endsWith(current)?' · This phone':'')+'</b>'+
+       (repair?text('Repeated delivery problems. Check registration and scheduler health on this device.')+strip(chip('dwHealth','Troubleshoot')):'')+text(ok.length+' of '+list.length+' acknowledged · '+mean+' average · '+ok.filter(r=>r.state==='closed').length+' with app closed')+
        text((late>=2?'Repeated delays · ':'')+late+' over 60s · '+missing+' unconfirmed after 5 min · '+list.filter(r=>r.outcome.startsWith('Failed')).length+' failed'));
    }).join('');
    return '<h2>Delivery audit</h2>'+strip(chip('sysTrace','Refresh'),chip('dwHealth','Test this phone'),chip('sysReport','Report a problem'))+
      text('Last 7 days, up to 250 attempts. Timing runs from sending to the browser reporting it showed the alert. This cannot confirm when you saw it. Closed means no DayWeaver window was found.')+
      summaries+'<h3>Recent attempts</h3>'+
-     (rows.slice(0,35).map(r=>card('<b>'+esc(r.nid===-1?'Background test':r.title||'Notification')+'</b>'+text(r.outcome+' · '+time(r.checked))+
+     (rows.slice(0,35).map(r=>card('<b>'+esc(r.nid===-2?'Phone test':r.nid===-1?'Background test':r.title||'Notification')+'</b>'+text(r.outcome+' · '+time(r.checked))+
        text([r.device,r.state,r.received&&r.submitted?'Acknowledged in '+seconds(r.received-r.submitted):'',r.due&&r.checked-r.due>60000?'Server checked '+seconds(r.checked-r.due)+' late':''].filter(Boolean).join(' · '))+
        '<details><summary>Delivery times</summary>'+['due','checked','submitted','accepted','received','opened'].map((k,i)=>text(['Scheduled','Server check','Submitted','Provider accepted','Device acknowledgment','Opened'][i]+' · '+time(r[k]))).join('')+'</details>')).join('')||text('New delivery attempts will appear here.'));
  }
@@ -66,6 +75,6 @@ const HealthPanel=(()=>{
    ACT.sysAdmin=run(admin);ACT.sysTrace=run(traces);ACT.sysReport=run(report);
    ACT.sysSubmit=async(el,e)=>{e.preventDefault();const b=el.querySelector('button');b.disabled=true;try{await call({action:'report',text:$('#problemText').value});closeSheet();toast('Report sent')}catch(err){toast(err.message)}finally{b.disabled=false}};
  }
- return {install,sync,metric,links:()=>strip(...(ME.scheduleAdmin?[chip('sysAdmin','Developer console')]:[]),chip('sysTrace','Delivery audit'),chip('sysReport','Report a problem'))};
+ return {install,sync,metric,links:()=>strip(...(ME.scheduleAdmin?[chip('sysAdmin','Developer console')]:[]),chip('sysTrace','Delivery audit'),chip('dwHealth','Notification reliability'),chip('sysReport','Report a problem'))};
 })();
 

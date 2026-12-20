@@ -73,3 +73,30 @@ test('Duplicate review respects ownership, edits, list, date, and bulk entry',()
  save('gitem',{name:'Salt'});
  assert.throws(()=>warn('bulk-groceries',{items:[{name:'Eggs'},{name:'eggs'}]},data,me),/canceled/);
 });
+
+test('An idle sync cannot advance past a change written just after the read',async()=>{
+ const source=readFileSync(new URL('../lib/dayweave-data.js',import.meta.url),'utf8');
+ const sync=runInNewContext(source.slice(source.indexOf('export async function sync('),source.indexOf('// Create or update one record')).replace('export ','')+'\nsync',{json:v=>v,dataTables:async()=>{}});
+ const env={ARCADE:{prepare:()=>({bind(){return this},all:async()=>({results:[]}),first:async()=>({s:22})})}};
+ const response=await sync(env,new URLSearchParams('since=21'));
+ assert.equal(response.seq,21);
+});
+test('Month illustrations progress with household date and finish at month end',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/calendar.js',import.meta.url),'utf8');
+ const render=runInNewContext(source.slice(source.indexOf('function monthScene('))+'\nmonthScene',{document:{documentElement:{dataset:{theme:'woven'}}},DWLook:{art:()=>null}});
+ const art=d=>render('2026-12',31,d);
+ assert.notEqual(art('2026-12-01'),art('2026-12-19'));
+ assert.equal(art('2026-12-31'),art('2027-01-01'));
+ assert.equal(art('2026-12-01'),art('2026-11-09'));
+});
+test('Render detail adapts over sustained frame samples and respects maximum',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/motion.js',import.meta.url),'utf8');
+ const make=mode=>runInNewContext(source.slice(0,source.indexOf('// One clock'))+'\nDWRender',{
+   document:{documentElement:{dataset:{}},addEventListener(){}},localStorage:{getItem:()=>mode},navigator:{},dispatchEvent(){},Event:class{}
+ });
+ const adaptive=make('auto'),max=make('max');
+ for(let t=1;t<5500;t+=60){adaptive.sample(t);max.sample(t)}
+ assert(adaptive.light);assert.equal(max.interval,15);
+ for(let t=5500;t<23000;t+=16)adaptive.sample(t);
+ assert.equal(adaptive.interval,15);
+});

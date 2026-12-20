@@ -24,9 +24,9 @@ const sea=new Path2D('M0 190L449 190 440 200 424 194 416 211 403 210 386 241 358
 const headland=new Path2D('M720 145L692 148 676 119 665 116 651 127 627 128 602 143 596 85 608 78 607 67 599 66 599 48 601 47 593 39 585 34 580 18 575 34 565 39 557 47 560 48 560 67 551 68 551 80 564 89 555 159 526 163 485 175 470 187 455 185 441 200 424 194 416 211 403 210 386 241 358 237 345 263 321 274 285 255 254 262 223 281 194 297 141 290 114 304 720 304Z');
 const terrain=cv(720,304),tc=terrain.getContext('2d');tc.clip(headland);tc.drawImage(base,0,0);
 function ship(t){
- const x=393-(t*6+19)%432, y=204+.83*sin(t*2.15)+.36*sin(t*3.2);
+ const x=485-(t*5+119)%548, y=204+.65*sin(t*1.52)+.3*sin(t*2.47);
  clip(()=>{
- c.globalCompositeOperation='screen';
+ c.clip(sea);c.globalCompositeOperation='screen';
  for(let i=0;i<95;i++){
  let z=rand(i+11),dx=(z*77+t*11)%77,F=dx/77,dy=(rand(i+100)-.5)*(4+12*F);
  stroke(x+13+dx,y+dy,x+14+dx+rand(i)*6,y+dy+.24,.45+rand(i+9)*.6,'#d7f9ff',(1-F)*(.39+.32*sin(t*3+i)));
@@ -37,7 +37,7 @@ function ship(t){
  }
  });
  clip(()=>{
- c.translate(x,y);c.rotate(.049*sin(t*2.15+.7)+.018*sin(t*3.2));
+ c.translate(x,y);c.rotate(.032*sin(t*1.52+.7)+.011*sin(t*2.47));
  path('M-23 -7Q-8 -4 20 -5L18 -1Q12 2 -15 1Z','#06182c');
  path('M-21 -5Q0 -3 19 -4L18 -2Q-5 -1 -19 -4Z','#ae4a30');
  path('M-14 -6L-10 -10H-6L-4 -15H6L7 -9H13L15 -5Z','#163044');
@@ -76,7 +76,8 @@ function draw(t,boost,particles){
  }
  for(let i=0;i<5;i++){let x=95+i*66+sin(t*1.4+i)*5;glow(x,230+i*2,33,3,'#93ecff',.18+.15*sin(t*2+i))}
  });
- if(393-(t*6+19)%432>-25)clip(()=>{c.clip(sea);ship(t)});
+ // The headland occludes the hull. Only the wake is clipped to the sea.
+ ship(t);
  c.drawImage(terrain,0,0,720,304);
  const angle=t*2*PI/13+.12,h=cos(angle),f=sin(angle),flash=Math.min(1,boost+pow(Math.max(0,f),16));
  clip(()=>{
@@ -107,6 +108,11 @@ function draw(t,boost,particles){
  if(i%5===0){c.fillStyle=i%2?'#e8d3cd':'#dfa0a7';for(let j=0;j<5;j++){c.beginPath();c.ellipse(end+cos(j*1.257)*2.1,y-H+sin(j*1.257)*1.7,1.8,1.5,j*1.257,0,7);c.fill()}glow(end,y-H,2,2,'#ffbe49',1)}
  }
  for(let i=1;i<(particles?39:0);i++){let x=414+rand(i+22)*301+sin(t*.64+i)*11,y=261-(x-414)*.25+rand(i+3)*58+sin(t*.84+i)*6;let a=pow(.5+.5*sin(t*1.6+i),2);glow(x,y,5,5,'#ffc359',a*.39);glow(x,y,1.6,1.6,'#fff7a5',a)}
+ clip(()=>{
+   const fade=c.createLinearGradient(0,0,720,0);
+   fade.addColorStop(0,'#0000');fade.addColorStop(.08,'#000');fade.addColorStop(.93,'#000');fade.addColorStop(1,'#0000');
+   c.globalCompositeOperation='destination-in';c.fillStyle=fade;c.fillRect(0,0,720,304);
+ });
  return scene;
 }
 return draw;

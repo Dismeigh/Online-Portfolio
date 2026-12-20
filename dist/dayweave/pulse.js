@@ -15,7 +15,7 @@ const DWPlus=(()=>{
  function seasonal(theme){
    return '<div class="season-layer">'+Array.from({length:22},(_,i)=>{
      const city=['tokyo','rooftop'].includes(theme);
-     const x=(i*47+7)%100,y=city?35+Math.sin(x/11)*9+i%3:22+i*37%76;
+     const x=(i*61.803+3)%100,y=city?35+Math.sin(x/11)*9+i%3:8+(i*i*17+i*29)%85;
      return `<i style="left:${x}%;top:${y}%;animation-delay:-${i*.74}s;animation-duration:${5+i%7}s;--dot:${2+i%4}px"></i>`;
    }).join('')+'</div>';
  }
@@ -23,12 +23,12 @@ const DWPlus=(()=>{
  async function health(action){
    const owner=ME;
    try{
-     const sub=await deviceSub(),registered=sub&&await checkPhone(sub);
+     const sub=await deviceSub(),registered=sub?await checkPhone(sub):false;
      if(!owner||ME!==owner)return;
      const b=await api('health',action?{action,sub:sub?.toJSON()}:undefined);
      if(owner!==ME)return;
      const wait=b.pending>Date.now(),mins=Math.floor((Date.now()-b.last)/60000);
-     openSheet(`<h2>Notification health</h2>
+     openSheet(`<h2>Notification health</h2>${phoneAdvice(sub,registered,b)}
        <section class="glass card"><b>${registered?'Phone connected':registered===undefined?'Phone status unavailable':'Reconnect in notification settings'}</b>
        <p class="small">Last background check<br>${b.last?esc(dateTime(b.last))+' · '+(mins>10?'delayed':Math.max(0,mins)+' min ago'):'Waiting for the first check'}</p>
        <p class="small dim">Close DayWeaver after starting a test. The next background check after 60 seconds sends it, even in quiet hours. It may take several minutes.</p>

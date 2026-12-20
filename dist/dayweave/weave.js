@@ -34,6 +34,7 @@ async function requestDW(path, body) {
     if(!ME)throw Object.assign(Error('Signed out'),{status:401});
     ME = null; showGate('signin'); throw new Error('You were signed out.'); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Try again.'), { status: r.status, data: j });
+  if(queueable&&actor===ME)writeSerial++;
   Refine.sent(path,body,j); return j;
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
@@ -252,14 +253,30 @@ const D = { energy: [], favor: [], love: [], shift: [], event: [], meal: [], rec
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
+let readSerial=0,writeSerial=0;
+const readVersions=new WeakMap();
 async function loadData(kinds = ALL_KINDS, around) {
   if (kinds.some(k => ['shift', 'event', 'plan', 'surprise'].includes(k)) && typeof CLASH !== 'undefined') CLASH.at = 0;  // re-check schedule clashes
   if (around || !RANGE) RANGE = wantRange(around);
-  const reader=ME;let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
+  const reader=ME,serial=++readSerial,writes=writeSerial,range=RANGE;
+  if(!reader)return;
+  if(!readVersions.has(reader))readVersions.set(reader,new Map());
+  const versions=readVersions.get(reader);
+  let r; try { r = await api(`data?kinds=${kinds.join(',')}&from=${RANGE.from}&to=${RANGE.to}`); } catch (x) { if (x.offline) return; throw x; }
   if(!reader||reader!==ME)return;
-  if(r.seq!=null&&r.seq<SEQ&&kinds!==ALL_KINDS)return;
-  for (const k of kinds) if (r[k]) D[k] = r[k];
-  DWPlus.overlay();if(kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();
+  if(writes!==writeSerial||r.seq!=null&&r.seq<SEQ){setTimeout(()=>{if(reader===ME)pollSync()},350);return false}
+  let complete=true;
+  for(const k of kinds)if(r[k]){
+    const prior=versions.get(k);
+    if((prior&&prior.serial>serial&&prior.seq>=(r.seq||0))||(range!==RANGE&&['shift','event','meal'].includes(k))){
+      if(!prior||prior.seq<(r.seq||0))complete=false;
+      continue;
+    }
+    const local=new Map(D[k].map(v=>[v.id,v]));
+    D[k]=r[k].map(v=>{const old=local.get(v.id);return old&&!old.pending&&old.version>v.version?old:v});
+    versions.set(k,{seq:r.seq||0,serial});
+  }
+  DWPlus.overlay();if(complete&&kinds===ALL_KINDS)SEQ = Math.max(SEQ, r.seq || 0); saveSnap();return complete;
 }
 async function ensureRange(iso) { if (!RANGE || iso < RANGE.from || iso > RANGE.to) { await loadData(['shift', 'event', 'meal'], iso); } }
 async function pollSync() {
@@ -284,9 +301,13 @@ async function pollSync() {
       if(s.kinds?.includes('suggestion')&&$('#sheet.on #dwIdeaList'))ACT.dwIdeas();
       if(s.kinds?.includes('decision'))Together.refreshRoom();
       const kinds=(s.kinds||[]).filter(k=>ALL_KINDS.includes(k));
-      if (kinds.length) { await loadData(kinds); if(OFFLINE)throw Error('Retry when online'); refresh(); }
+      if(kinds.length){
+        if(!await loadData(kinds)||OFFLINE||reader!==ME)throw Error('Retry when online');
+        patchPartnerView();
+      }
+      if(reader!==ME)throw Error('Account changed');
       if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) { checkPulse().then(()=>Refine.sound()); } }
-      SEQ = Math.max(SEQ, s.seq || 0);
+      SEQ = Math.max(SEQ, s.seq || 0);LiveChanges.synced();
     } catch {}
   }
   Refine.syncing=false; SYNC_T = setTimeout(pollSync, Refine.interval());
@@ -390,3 +411,46 @@ function eventRow(e) {
   return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="eventOpen" data-arg="${esc(e.id)}"><span class="dot" style="background:${esc(colorOf(e.owner))}"></span><span class="grow">${esc(e.title)}${e.visibility === 'private' ? ' 🔒' : ''}${e.location ? `<span class="dim tiny" style="display:block">${esc(e.location)}</span>` : ''}</span><span class="dim small">${when}</span></button>${mine ? '' : ''}`;
 }
 
+
+// Reconcile only changed sections. Never remount the landscape, close a form
+// or discard a typed draft because the other person changed an item.
+function patchPartnerView(){
+ const wrap=$('#root>.wrap'),render={home:viewHome,calendar:viewCalendar,lists:viewLists,us:viewUs}[VIEW];
+ if(!wrap||!ME||document.body.classList.contains('gated'))return;
+ const input='input,textarea,select,[contenteditable=true]';
+ if(wrap.contains(document.activeElement)&&document.activeElement.matches(input)){
+   document.activeElement.addEventListener('blur',()=>queueMicrotask(patchPartnerView),{once:true});return;
+ }
+ if(render){
+   const tpl=document.createElement('template');
+   tpl.innerHTML=render().replace(/<h3\b/g,'<h2 class="h3"').replace(/<\/h3>/g,'</h2>');
+   const key=n=>n.id||n.dataset?.arg&&n.dataset?.act+'-'+n.dataset.arg||n.tagName+':'+n.classList[0];
+   const reconcile=(parent,fresh)=>{
+     let at=parent.firstElementChild;
+     for(const node of [...fresh.children]){
+       let match=at;
+       while(match&&key(match)!==key(node))match=match.nextElementSibling;
+       if(!match){parent.insertBefore(node,at);continue}
+       while(at!==match){const next=at.nextElementSibling;at.remove();at=next}
+       at=match.nextElementSibling;
+       if(match.matches('.panorama,#quickStrip')||match.isEqualNode(node))continue;
+       if(match.matches('.top'))continue;
+       if(match.contains(document.activeElement)&&document.activeElement.matches(input))continue;
+       if(match.matches('.tiles,.cal')&&match.className===node.className){reconcile(match,node);continue}
+       const x=match.scrollLeft,y=match.scrollTop;
+       match.replaceWith(node);if(x)node.scrollLeft=x;if(y)node.scrollTop=y;
+     }
+     while(at){const next=at.nextElementSibling;at.remove();at=next}
+   };
+   reconcile(wrap,tpl.content);Refine.mounted();
+ }
+ if(SHEET_LIVE){
+   const field=document.activeElement;
+   if(field.matches(input)&&field.closest('#sheet')){
+     const refreshList=SHEET_LIVE;
+     field.addEventListener('blur',()=>setTimeout(()=>{if(SHEET_LIVE===refreshList&&!field.value&&!document.activeElement.matches(input))refreshList()},200),{once:true});
+   }else if(![...document.querySelectorAll('#sheetBody input[type=text],#sheetBody input:not([type]),#sheetBody textarea')].some(n=>n.value!==n.defaultValue)){
+     const box=$('#sheetBody'),pos=box.scrollTop;SHEET_LIVE();box.scrollTop=pos;
+   }
+ }
+}
