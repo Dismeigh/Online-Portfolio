@@ -1,6 +1,7 @@
 // DayWeaver atmosphere. Only visual preferences are cached for the first paint.
 const DWLook = (() => {
   const themes = {
+    ...{"kyoto": ["Kyoto After Rain", "#ffae73", "#ffdbac", "#8a3518", "#8a3518", "\u706f"], "bungalow": ["Overwater Bungalow", "#6ce5db", "#ffe2ae", "#00615d", "#00615d", "\u2600"], "observatory": ["Celestial Observatory", "#bfafff", "#80dfff", "#523693", "#523693", "\u2727"], "cafe": ["Rainy Coffee Shop", "#f5be84", "#ffd7ac", "#723920", "#723920", "\u2615"], "lanterns": ["Floating Lantern Festival", "#ffb36c", "#ffa6cc", "#8e3443", "#8e3443", "\u2726"], "springs": ["Mountain Hot Springs", "#8ce2c7", "#f8d5ad", "#116256", "#116256", "\u2668"], "orbit": ["Space Station", "#81cbff", "#c1b9ff", "#144f99", "#144f99", "\u25c9"], "tide": ["Bioluminescent Beach", "#57f6ed", "#7cbfff", "#005c77", "#005c77", "\u224b"]},
     ...{"shrine": ["Rainy Japanese Shrine", "#ff9980", "#fffdce", "#963222", "#963222", "\u2727"], "reef": ["Underwater Sanctuary", "#65f4e2", "#8edcff", "#005e70", "#005e70", "\u2727"], "autumn": ["Autumn Forest", "#ffad5d", "#ffe597", "#903910", "#903910", "\u2727"], "hawaii": ["Hawaiian Paradise", "#ffae98", "#83ebe1", "#994334", "#994334", "\u2727"], "rooftop": ["Cyberpunk Rooftop", "#cf95ff", "#74f7ff", "#5d2899", "#5d2899", "\u2727"], "meadow": ["Cozy Countryside", "#d3eb96", "#ffe299", "#365b10", "#365b10", "\u2727"], "library": ["Enchanted Library", "#f4ce85", "#85f7e4", "#754020", "#754020", "\u2727"], "train": ["Midnight Train Ride", "#aacaff", "#ffc57e", "#204b91", "#204b91", "\u2727"]},
     coast:['Midnight Coast','#7adbec','#c6e2ff','#12648a','#17416b','≋'],
     sakura:['Sakura','#ffb9d3','#ffdfa3','#9a365b','#c05a74','✿'],
@@ -9,7 +10,7 @@ const DWLook = (() => {
     tokyo:['Tokyo Nights','#ff8ad0','#69e7ff','#8d236c','#3466ad','✶'],
     starfall:['Starfall','#ceaeff','#a4c8ff','#613a9f','#474da9','✧']
   };
-  const defaults={dynamic:true,animation:true,particles:true,transparency:20,glow:44,saver:false};
+  const defaults={dynamic:true,animation:true,particles:true,wallpaper:48,transparency:20,glow:44,saver:false};
   const root=document.documentElement;
   let draft=null, preview=null, busy=false, current, lastKey='', sectionY=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,10 +44,11 @@ const DWLook = (() => {
     if(meta)meta.content=getComputedStyle(root).getPropertyValue('--bg').trim();
   }
   function landscape(id){
-    const marks=Array.from({length:16},(_,i)=>`<i style="--x:${(i*67+11)%100}%;--y:${(i*43+19)%100}%;--delay:-${i*1.63}s;--speed:${9+i%7*1.4}s;--size:${2+i%4}px"></i>`).join('');
+    if(!art(id))return `<div class="dw-world world-${id}" aria-hidden="true"><div class="dw-wall quiet-wall"><svg viewBox="0 0 400 180" preserveAspectRatio="xMidYMax slice">${quietHorizon(id,(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''))}</svg><dw-canopy data-scene="${id}"></dw-canopy></div></div>`;
+
     return `<div class="dw-world world-${id}" aria-hidden="true">
-      <div class="dw-horizon" style="background-image:url('/dayweave/scenes/${id}.webp')"></div>
-      <div class="dw-haze"></div><div class="dw-drift"></div><div class="dw-specks">${marks}</div></div>`;
+      <div class="dw-wall"><img src="/dayweave/scenes/${id}.webp" alt="" decoding="async"><dw-landscape data-scene="${id}"></dw-landscape></div>
+      <div class="dw-haze"></div></div>`;
   }
   function apply(p){
     current=settings(p);
@@ -64,12 +66,13 @@ const DWLook = (() => {
     root.style.setProperty('--dw-power',(o.saver?0:o.glow*.48)+'%');
     tint();
     Living.theme(theme);
-    const key=colors?theme:'plain';
+    root.style.setProperty('--wall-opacity',String(o.wallpaper*.006));
+    const key=o.wallpaper>0&&(colors||['woven','slate','evening'].includes(theme))?theme:'plain';
     if(key!==lastKey){
       document.querySelectorAll('.dw-world.leaving').forEach(x=>x.remove());
       const old=document.querySelector('.dw-world');
       if(old){old.classList.add('leaving');if(quiet)old.remove();else setTimeout(()=>old.remove(),620);}
-      if(colors)document.body.insertAdjacentHTML('afterbegin',landscape(theme));
+      if(key!=='plain')document.body.insertAdjacentHTML('afterbegin',landscape(theme));
       lastKey=key;
     }
   }
@@ -93,6 +96,7 @@ const DWLook = (() => {
         ${toggle('dynamic','Time-of-day colors',o.dynamic)}
         ${toggle('animation','Animated backgrounds',o.animation)}
         ${toggle('particles','Environmental particles',o.particles)}
+        ${slider('wallpaper','Wallpaper visibility',100)}
         ${slider('transparency','Card transparency',40)}
         ${slider('glow','Accent glow',100)}
         ${toggle('saver','Battery saver',o.saver)}

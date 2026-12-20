@@ -1,12 +1,13 @@
 // Scenic themes use the same artwork and animation layers in the gallery and home.
 const ThemeGallery=(()=>{
-  const fresh=['shrine','reef','autumn','hawaii','rooftop','meadow','library','train'];
-  const seasons={Spring:['sakura','shrine','meadow'],Summer:['hawaii','reef','coast'],Autumn:['autumn','library','rooftop','tokyo'],Winter:['train','cabin','aurora','starfall']};
+  const fresh=['kyoto','bungalow','observatory','cafe','lanterns','springs','orbit','tide'];
+  const wide=[...fresh,'shrine','reef','autumn','hawaii','rooftop','meadow','library','train'];
+  const seasons={Spring:['kyoto','springs','sakura','shrine','meadow'],Summer:['bungalow','tide','hawaii','reef','coast'],Autumn:['cafe','lanterns','autumn','library','rooftop','tokyo'],Winter:['train','cabin','aurora','starfall'],Cosmic:['orbit','observatory']};
   // The forecast stays accurate even when snow is inappropriate for the scene.
-  const snowy=theme=>seasons.Winter.includes(theme);
+  const snowy=theme=>['train','cabin','aurora','starfall'].includes(theme);
   const sceneWeather=(theme,code)=>code===3&&!snowy(theme)?0:code;
   const keys=()=>[...fresh,...Object.keys(DWLook.themes).filter(k=>!fresh.includes(k))];
-  const modern=k=>fresh.includes(k);
+  const modern=k=>wide.includes(k);
   let dialog,filter='All',selected='',scroll=0,pending=false;
   const fav=k=>ME.prefs.favoriteThemes?.includes(k);
   const list=()=>filter==='Favorites'?keys().filter(fav):filter==='New'?fresh:seasons[filter]||keys();

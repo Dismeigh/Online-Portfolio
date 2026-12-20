@@ -28,7 +28,7 @@ const Together=(()=>{
    open(`<h2>Rotation & weather</h2>
      ${note('Your theme changes on this account only. Choose Off to return to your manually selected theme.')}
      <form data-act="twSave">
-     <label class="field">Season<select id="dwSeason">${['auto','winter','spring','summer','autumn','off'].map(s=>`<option value="${s}" ${(ME.prefs.season||'auto')===s?'selected':''}>${s==='auto'?'Automatic · Northern Hemisphere':s[0].toUpperCase()+s.slice(1)}</option>`).join('')}</select></label>
+     <label class="field">Season<select id="dwSeason">${['auto','winter','spring','summer','autumn','off'].map(s=>`<option value="${s}" ${(ME.prefs.season||'auto')===s?'selected':''}>${s==='auto'?'Automatic · Home location':s[0].toUpperCase()+s.slice(1)}</option>`).join('')}</select></label>
      <label class="row rf-check"><input type="checkbox" id="dwLight" ${ME.prefs.lighting===false?'':'checked'}>Adjust lighting through the day</label>
      <label class="field">Change theme<select id="twMode">
      ${[['off','Off'],['daily','Each midnight'],['weekly','Every Monday'],['period','By time of day']].map(([v,l])=>`<option value="${v}" ${r.mode===v?'selected':''}>${l}</option>`).join('')}</select></label>
@@ -182,12 +182,6 @@ const Together=(()=>{
  }
  new MutationObserver(update).observe(root,{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',update);reduced.addEventListener('change',update);
- document.addEventListener('pointerdown',e=>{
-   const w=e.target.closest('.dw-sky,#dwCinema,#twSky')?.querySelector('dw-weather');
-   if(!w||calm())return;
-   const box=w.getBoundingClientRect();
-   w.touch={x:(e.clientX-box.left)/box.width,y:(e.clientY-box.top)/box.height,time:w.t};
- },true);
  class Weather extends HTMLElement{
    connectedCallback(){
      this.style.cssText='pointer-events:none;position:absolute;inset:0;display:block;overflow:hidden';
@@ -205,7 +199,6 @@ const Together=(()=>{
      if(!W||!H)return;
      this.style.visibility='visible';this.t+=dt;
      const t=this.t,m=this.mode,wet=m===2||m===5,snow=m===3,particles=!root.classList.contains('dw-no-specks');
-     const age=t-(this.touch?.time??-10),x=this.touch?.x*W,y=this.touch?.y*H;
      c.clearRect(0,0,W,H);
      for(let i=0;i<9;i++){
        const u=frac(i*.39+t*(.005+rand(i)*.008))*1.8-.4;
@@ -221,25 +214,18 @@ const Together=(()=>{
        for(let i=0;i<34;i++){
          const z=frac(rand(i+11)+t*(.046+rand(i)*.105));
          const xx=W*rand(i+1)+3*Math.sin(z*11+i),yy=H*(z*z*1.3-.04),r=1.3+rand(i+7)*3;
-         const fall=Math.max(0,Math.min(1,1-age/1.4))*H*.42;
-         const drop=age<1.4&&Math.abs(x-xx)<W*.13&&Math.abs(y-yy)<H*.3?fall*Math.sin(age*2):0;
-         c.strokeStyle='#e1f4ff42';c.lineWidth=r*.44;c.beginPath();c.moveTo(xx,yy+drop);c.lineTo(xx-1,yy+drop-z*27);c.stroke();
-         c.fillStyle='#bfeaff66';c.beginPath();c.ellipse(xx,yy+drop,r*.82,r*1.26,0,0,Math.PI*2);c.fill();
-         c.fillStyle='#ffffffbc';c.fillRect(xx-r*.45,yy+drop-r*.72,1.2,1.3);
+         c.strokeStyle='#e1f4ff42';c.lineWidth=r*.44;c.beginPath();c.moveTo(xx,yy);c.lineTo(xx-1,yy-z*27);c.stroke();
+         c.fillStyle='#bfeaff66';c.beginPath();c.ellipse(xx,yy,r*.82,r*1.26,0,0,Math.PI*2);c.fill();
+         c.fillStyle='#ffffffbc';c.fillRect(xx-r*.45,yy-r*.72,1.2,1.3);
        }
      }
      if(snow&&particles){
        const depth=H*.062*(1-Math.exp(-t/24));
        c.fillStyle='#e3f4ffad';c.beginPath();c.moveTo(0,H);
        for(let i=0;i<=W;i+=2){
-         const cleared=age<6?Math.exp(-Math.pow((i-x)/(.11*W),2))*(1-age/6):0;
-         c.lineTo(i,H-depth*(1-cleared)*(.78+.17*Math.sin(i*.032)+.07*Math.cos(i*.11)+.09*rand(i)));
+         c.lineTo(i,H-depth*(.78+.17*Math.sin(i*.032)+.07*Math.cos(i*.11)+.09*rand(i)));
        }
        c.lineTo(W,H);c.fill();
-     }
-     if(age<1&&particles){
-       c.strokeStyle='rgba(225,244,255,'+.55*(1-age)+')';c.lineWidth=1.7;c.beginPath();
-       c.arc(x,y,age*W*.13,0,Math.PI*2);c.stroke();
      }
    }
  }

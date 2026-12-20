@@ -45,7 +45,9 @@ const longDate = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefine
 const shortDay = iso => new Date(iso + 'T12:00:00Z').toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long' });
 function applyLook(prefs) {
   const p = prefs || DWLook.draft || (ME ? Together.look(ME.prefs) : {}); const h = document.documentElement;
+  const oldTheme=h.dataset.theme;
   h.dataset.theme = p.theme || 'slate';
+  if(oldTheme!==h.dataset.theme&&ME&&$('#dock')?.childElementCount)drawDock();
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
   DWPlus.light(p); DWLook.apply(p); Refine.style(p);if(ME)Edition.matchIcon();
@@ -185,7 +187,7 @@ function onboarding(step) {
   $('#root').innerHTML = `<div class="gate fade">${dots}<div class="glass card">${body}</div></div>`;
 }
 function themePicker(theme, mode, actT, actM) {
-  const T = [...[["shrine", "Rainy Japanese Shrine", ["#161a2a", "#41485a", "#ff9980", "#fff3eb"]], ["reef", "Underwater Sanctuary", ["#031e30", "#115269", "#65f4e2", "#ebfbff"]], ["autumn", "Autumn Forest", ["#261513", "#67402b", "#ffad5d", "#fff5df"]], ["hawaii", "Hawaiian Paradise", ["#162335", "#3a525c", "#ffae98", "#fff6eb"]], ["rooftop", "Cyberpunk Rooftop", ["#100e25", "#392e63", "#cf95ff", "#f7f1ff"]], ["meadow", "Cozy Countryside", ["#142521", "#425a44", "#d3eb96", "#f9ffeb"]], ["library", "Enchanted Library", ["#231727", "#5a3d48", "#f4ce85", "#fff6df"]], ["train", "Midnight Train Ride", ["#0c132a", "#324363", "#aacaff", "#f2f6ff"]]],...[["coast", "Midnight Coast", ["#081b33", "#234b68", "#7adbec", "#edf8fc"]], ["sakura", "Sakura", ["#29192e", "#674058", "#f9b6cf", "#fff3f7"]], ["aurora", "Northern Lights", ["#081c24", "#205054", "#7eebc0", "#ecfaf6"]], ["cabin", "Cozy Cabin", ["#241911", "#604537", "#f7c181", "#fff6e8"]], ["tokyo", "Tokyo Nights", ["#100f2b", "#42346b", "#fb97d3", "#f7f1ff"]], ["starfall", "Starfall", ["#16102e", "#49356c", "#c6afff", "#f6f3ff"]]], ['slate', 'Modern Slate', ['#0F1B2D', '#5F7FA6', '#C9D6E8', '#B8A5D9']], ['woven', 'Woven Home', ['#2F3F46', '#4F8E8B', '#A8BBA3', '#C98B91']], ['evening', 'Soft Evening', ['#3A1438', '#7A5167', '#C8A197', '#F3D6D5']]];
+  const T = [...[["kyoto", "Kyoto After Rain", ["#131c35", "#36435e", "#ffae73", "#fff4ef"]], ["bungalow", "Overwater Bungalow", ["#0b2734", "#185566", "#6ce5db", "#f1ffff"]], ["observatory", "Celestial Observatory", ["#151534", "#383763", "#bfafff", "#f5f3ff"]], ["cafe", "Rainy Coffee Shop", ["#27191a", "#594037", "#f5be84", "#fff6eb"]], ["lanterns", "Floating Lantern Festival", ["#241536", "#533353", "#ffb36c", "#fff2ec"]], ["springs", "Mountain Hot Springs", ["#102826", "#345652", "#8ce2c7", "#f1fcf7"]], ["orbit", "Space Station", ["#07172f", "#244473", "#81cbff", "#eef6ff"]], ["tide", "Bioluminescent Beach", ["#061b30", "#124964", "#57f6ed", "#e6ffff"]]],...[["shrine", "Rainy Japanese Shrine", ["#161a2a", "#41485a", "#ff9980", "#fff3eb"]], ["reef", "Underwater Sanctuary", ["#031e30", "#115269", "#65f4e2", "#ebfbff"]], ["autumn", "Autumn Forest", ["#261513", "#67402b", "#ffad5d", "#fff5df"]], ["hawaii", "Hawaiian Paradise", ["#162335", "#3a525c", "#ffae98", "#fff6eb"]], ["rooftop", "Cyberpunk Rooftop", ["#100e25", "#392e63", "#cf95ff", "#f7f1ff"]], ["meadow", "Cozy Countryside", ["#142521", "#425a44", "#d3eb96", "#f9ffeb"]], ["library", "Enchanted Library", ["#231727", "#5a3d48", "#f4ce85", "#fff6df"]], ["train", "Midnight Train Ride", ["#0c132a", "#324363", "#aacaff", "#f2f6ff"]]],...[["coast", "Midnight Coast", ["#081b33", "#234b68", "#7adbec", "#edf8fc"]], ["sakura", "Sakura", ["#29192e", "#674058", "#f9b6cf", "#fff3f7"]], ["aurora", "Northern Lights", ["#081c24", "#205054", "#7eebc0", "#ecfaf6"]], ["cabin", "Cozy Cabin", ["#241911", "#604537", "#f7c181", "#fff6e8"]], ["tokyo", "Tokyo Nights", ["#100f2b", "#42346b", "#fb97d3", "#f7f1ff"]], ["starfall", "Starfall", ["#16102e", "#49356c", "#c6afff", "#f6f3ff"]]], ['slate', 'Modern Slate', ['#0F1B2D', '#5F7FA6', '#C9D6E8', '#B8A5D9']], ['woven', 'Woven Home', ['#2F3F46', '#4F8E8B', '#A8BBA3', '#C98B91']], ['evening', 'Soft Evening', ['#3A1438', '#7A5167', '#C8A197', '#F3D6D5']]];
   return `<div class="themes" role="radiogroup" aria-label="Theme">${T.map(([id, n, c]) => `<button type="button" class="theme glass ${id === theme ? 'on' : ''}" role="radio" aria-checked="${id === theme}" data-act="${actT}" data-arg="${id}">${DWLook.art(id)?`<img class="dw-sample" loading="lazy" alt="" src="/dayweave/scenes/${id}.webp">`:''}<div class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</div><div class="small" style="font-weight:700">${n}</div></button>`).join('')}</div>
   <div class="seg" role="radiogroup" aria-label="Appearance">${[['dark', 'Dark'], ['light', 'Light'], ['auto', 'Automatic']].map(([id, n]) => `<button type="button" class="${id === mode ? 'on' : ''}" role="radio" aria-checked="${id === mode}" data-act="${actM}" data-arg="${id}">${n}</button>`).join('')}</div>`;
 }
@@ -214,10 +216,31 @@ ACT.obDone = async () => { try { const r = await api('profile', { onboarded: tru
 
 // ---------- navigation ----------
 const NAV = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'calendar'], ['create', 'Create', 'plus'], ['lists', 'Lists', 'list'], ['us', 'Us', 'users']];
+// Keep the destination recognizable and give its icon a scene-specific detail.
+function sceneIcon(name){
+ const key=document.documentElement.dataset.theme;
+ const group=({coast:'sea',hawaii:'sea',reef:'sea',tide:'sea',bungalow:'sea',springs:'sea',shrine:'lantern',kyoto:'lantern',lanterns:'lantern',orbit:'sky',observatory:'sky',starfall:'sky',aurora:'sky',evening:'sky',library:'book',cafe:'book',train:'city',rooftop:'city',tokyo:'city',slate:'city'})[key]||'leaf';
+ const mark={
+   sea:'M1 5 Q3 2 5 4 T9 4 M2 8 Q4 6 6 7 T10 7',
+   lantern:'M3 1h4M5 1v1M2 4Q2 2 5 2T8 4V6Q8 8 5 8T2 6ZM5 8v2',
+   sky:'M5 0Q5 5 10 5Q5 5 5 10Q5 5 0 5Q5 5 5 0Z',
+   leaf:'M2 8Q0 1 9 1Q9 9 2 8ZM1 9L6 4',
+   city:'M1 9V6H4V9M4 9V1H7V9M7 9V4H10V9',
+   book:'M1 2Q3 1 5 3Q7 1 9 2V8Q7 7 5 9Q3 7 1 8ZM5 3V9'
+ }[group];
+ const shapes={
+  home:'M2 11L12 2L21 10M5 9V21H12V14H15',
+  calendar:'M20 12V7Q20 5 18 5H6Q4 5 4 7V19Q4 21 6 21H12M4 10H20M8 3V7M16 3V7M8 14H10M8 17H10',
+  list:'M3 5L5 7L8 3M11 5H21M3 12L5 14L8 10M11 12H18M3 19L5 21L8 17M11 19H13',
+  users:'M12 21C8 18 2 14 2 9A5 5 0 0 1 12 7A5 5 0 0 1 22 9Q22 10 21 12'
+ };
+ if(!shapes[name])return ico(name,'');
+ return `<svg viewBox="0 0 24 24" data-motif="${group}" aria-hidden="true"><path d="${shapes[name]}"/><g transform="translate(14 14) scale(.9)"><path class="nav-detail" d="${mark}"/></g></svg>`;
+}
 function drawDock() {
   $('#dock').innerHTML = NAV.map(([id, n, i]) => id === 'create'
     ? `<button type="button" class="create" data-act="create" aria-label="Create"><span class="plus">${ico('plus', '')}</span><span>${n}</span></button>`
-    : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${ico(i, '')}<span>${n}</span></button>`).join('');
+    : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${sceneIcon(i)}<span>${n}</span></button>`).join('');
 }
 ACT.go = el => {
  const v=el.dataset.arg,owner=ME;

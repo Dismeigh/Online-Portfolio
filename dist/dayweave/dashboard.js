@@ -213,7 +213,7 @@ function dashboardSky(){
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const theme=DWLook.draft?.theme || document.documentElement.dataset.theme || ME.prefs.theme;
   const weather=ThemeGallery.sceneWeather(theme,forecast);
-  const sheltered=theme==='reef'||theme==='library';
+  const sheltered=['reef','library','orbit','cafe'].includes(theme);
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=(theme==='evening' ? [
     ['#71476f','#f29f9f','#ffdb9b'],['#825c9f','#ffa997','#ffe5b6'],
@@ -269,7 +269,7 @@ function sceneRatio(theme){
 function paintedScene(theme,phase,weather,rep,localWeather){
   weather=ThemeGallery.sceneWeather(theme,weather);
   const outside=weather;
-  if(theme==='reef'||theme==='library')weather=0;
+  if(['reef','library','orbit','cafe'].includes(theme))weather=0;
   const wide=sceneRatio(theme);
   const flakes=(type,count)=>rep(count,i=>{
     const snow=type==='snow', rain=type==='rain';

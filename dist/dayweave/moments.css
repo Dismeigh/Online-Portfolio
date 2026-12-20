@@ -41,7 +41,7 @@
 .screen-paint,.screen-touch,.screen-paint>.dw-art,.screen-paint>svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .screen-paint .dw-art img{object-fit:cover;object-position:69% center}
 .screen-paint:after{content:'';position:absolute;inset:0;background:linear-gradient(#040b1e90,transparent 58%,#060d21d9);transition:opacity .3s}
-.screen-touch{background:transparent;touch-action:none}
+.screen-touch{background:transparent;touch-action:manipulation}
 #dwCinema header,#dwCinema footer,.screen-clock{position:relative;display:flex;justify-content:space-between;gap:10px;width:min(100%,690px);padding:16px}
 #dwCinema header{padding-top:max(16px,env(safe-area-inset-top))}
 #dwCinema footer{flex-direction:column;padding-bottom:max(18px,env(safe-area-inset-bottom))}
@@ -77,17 +77,8 @@
 @keyframes fest-light{to{opacity:.48}}
 @keyframes fest-mist{from{transform:translateX(-18%)}to{transform:translateX(18%)}}
 @keyframes fest-blossom{0%,52%{transform:scale(.01);opacity:0}60%{opacity:1}90%,100%{transform:scale(2.4);opacity:0}}
-.moment-fx{position:absolute;pointer-events:none;z-index:2;color:var(--dw-flare)}
-.moment-fx i{display:block;position:absolute;font-size:var(--size);font-style:normal;text-shadow:0 0 7px currentColor;animation:fx-drift 1.5s var(--delay) ease-out both}
-.fx-sakura,.fx-rooftop{color:#ffa4da}.fx-reef,.fx-starfall,.fx-hawaii{color:#cdf6ff}
-.fx-starfall i:before{content:'';position:absolute;top:49%;width:72px;height:1px;transform:rotate(-22deg);transform-origin:left;background:linear-gradient(90deg,white,transparent)}
-:is(.fx-coast,.fx-cabin,.fx-shrine,.fx-aurora) i{animation:fx-glow 2.6s ease both;width:210px;height:210px;left:-105px;top:-105px;background:radial-gradient(#ffcf80c9,transparent 67%)}
-.fx-aurora i{background:radial-gradient(#77ffdcab,transparent 70%);width:100vw;left:-50vw}
-@keyframes fx-glow{0%,100%{opacity:0}30%{opacity:1}}
-@keyframes fx-drift{from{opacity:0}16%{opacity:1}to{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--rot))}}
-.fx-starfall i{--rot:0deg!important}
 .dw-no-specks .festival,.dw-economy .festival{display:none}
-.dw-no-drift .festival *,.dw-no-drift .moment-fx *{animation:none!important}
+.dw-no-drift .festival *{animation:none!important}
 .dw-still .valentine i,.dw-no-drift .valentine i{top:12%}
 
 .screen-paint .art-coast img{object-position:78.3% center}
@@ -104,7 +95,7 @@
 @keyframes screenRain{to{transform:translate(-36px,112dvh)}}
 @media(max-width:360px){#dwCinema .screen-options select,#dwCinema .screen-options button{padding:10px 6px;font-size:13px}.book-nav .chip{padding:7px 10px}}
 
-.moment-fx.on-art{display:none}
+
 @media (max-aspect-ratio: 4/5){
   .screen-paint .art-coast{
     background:radial-gradient(ellipse at 58% 52%,#1e4170 0%,#081733 56%,#050d1d 85%);

@@ -8,11 +8,30 @@ const DWPlus=(()=>{
    const gold=ease(1-Math.min(Math.abs(minute-rise),Math.abs(minute-set))/85);
    return {day,gold,progress:Math.max(0,Math.min(1,(minute-rise)/Math.max(1,set-rise)))};
  }
+ // Calendar position within a season. Blend adjacent months across the boundary.
+ function seasonLight(p,iso){
+   const [y,m,d]=iso.split('-').map(Number);
+   const south=homeNear()?.lat<0;
+   const year=((m%12)+(south?6:0)+(d-1)/new Date(y,m,0).getDate())%12;
+   const names=['winter','spring','summer','autumn'];
+   const automatic=!p.season||p.season==='auto';
+   const season=automatic?names[Math.floor(year/3)]:p.season;
+   const s=automatic?year/3:names.indexOf(season)+.5;
+   root.dataset.season=season;
+   const weight=i=>season==='off'?0:Math.max(0,Math.cos((s-i-.5)*Math.PI/2))**2;
+   const [cold,bloom,green,amber]=names.map((_,i)=>weight(i));
+   root.style.setProperty('--season-tone',season==='off'?'transparent':
+     'rgba('+[0,1,2].map(j=>Math.round([131,176,240][j]*cold+[255,161,187][j]*bloom+[154,221,114][j]*green+[255,128,47][j]*amber)).join(',')+',.18)');
+   root.style.setProperty('--leaf-hue',(amber*-38+cold*16+green*6)+'deg');
+   root.style.setProperty('--leaf-rich',String(1+amber*.32+green*.18-cold*.4));
+   root.style.setProperty('--bloom',String(bloom));
+   root.style.setProperty('--rust',String(amber));
+ }
  function light(p=ME?.prefs){
    if($('#dwSeason')&&$('#sheet.on'))p={...p,season:$('#dwSeason').value,lighting:$('#dwLight').checked};
    if(!p)return;
-   const {iso,hour}=dayParts(),month=+iso.slice(5,7);
-   root.dataset.season=(!p.season||p.season==='auto')?['winter','spring','summer','autumn'][Math.floor(month%12/3)]:p.season;
+   const {iso,hour}=dayParts();
+   seasonLight(p,iso);
    root.classList.toggle('dw-lit',p.lighting!==false);
    const wx=HH?.near===skyArea&&WXD?.days?.[iso];
    const {day,gold,progress}=daylight(hour*60+new Date().getMinutes(),wx?.sunrise?tmin(wx.sunrise):390,wx?.sunset?tmin(wx.sunset):1080);

@@ -134,3 +134,32 @@ test('Library and reef retain outside weather without open-air precipitation',()
  }
  assert.match(paint('hawaii',1,2,rep,true),/particle rain/);
 });
+
+test('New scenes have image assets, selectable profiles and no snow',()=>{
+ const get=file=>readFileSync(new URL('../dist/dayweave/'+file,import.meta.url),'utf8');
+ const gallery=runInNewContext(get('gallery.js')+'\nThemeGallery');
+ const backend=readFileSync(new URL('../lib/dayweave.js',import.meta.url),'utf8');
+ const ids=runInNewContext(backend.match(/const THEMES = (\[.*?\])/)[1]);
+ for(const key of ['kyoto','bungalow','observatory','cafe','lanterns','springs','orbit','tide']){
+   assert(ids.includes(key));
+   assert(gallery.modern(key));assert.equal(gallery.sceneWeather(key,3),0);
+   assert(get('appearance.js').includes('"'+key+'"'));
+   const bytes=readFileSync(new URL('../dist/dayweave/scenes/'+key+'.webp',import.meta.url));
+   assert.equal(bytes.toString('ascii',8,12),'WEBP');
+ }
+});
+test('Season follows home hemisphere and respects manual selection and off',()=>{
+ const code=readFileSync(new URL('../dist/dayweave/pulse.js',import.meta.url),'utf8');
+ const root={dataset:{},style:{setProperty(k,v){this[k]=v}}};
+ const season=runInNewContext(code.slice(code.indexOf('function seasonLight('),code.indexOf('function light('))+'\nseasonLight',{root,homeNear:()=>({lat:-34})});
+ season({},'2026-12-21');assert.equal(root.dataset.season,'summer');
+ season({season:'spring'},'2026-12-21');assert.equal(root.style['--bloom'],'1');
+ season({season:'off'},'2026-12-21');assert.equal(root.style['--season-tone'],'transparent');
+});
+test('Cinema and weather have no tap particles and installed shell versions match',()=>{
+ const get=file=>readFileSync(new URL('../dist/dayweave/'+file,import.meta.url),'utf8');
+ for(const file of ['moments.js','edition.js','together.js'])assert.doesNotMatch(get(file),/sceneEffect|sceneTouch|tap78|w\.touch=|moment-fx/);
+ const shell=get('sw.js');
+ for(const [url] of get('index.html').matchAll(/\/dayweave\/[\w-]+\.(?:css|js)\?v=\d+/g))assert(shell.includes("'"+url+"'"),url);
+ assert(shell.includes('dayweave-v'+JSON.parse(get('version.json')).version));
+});

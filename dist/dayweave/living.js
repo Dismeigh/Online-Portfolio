@@ -44,10 +44,10 @@ const Living=(()=>{
   function atmosphere(){
     if(!ME||!HH)return;
     const root=document.documentElement;
-    root.dataset.season=season();
+    DWPlus.light();
     const local=weather();
     const theme=root.dataset.theme;
-    root.dataset.weather=['library','reef'].includes(theme)||local==='snow'&&!ThemeGallery.snowy(theme)?'':local;
+    root.dataset.weather=['library','reef','orbit','cafe'].includes(theme)||local==='snow'&&!ThemeGallery.snowy(theme)?'':local;
     const world=$('.dw-world:not(.leaving)');
     if(world&&!world.querySelector('.weather-layer'))world.insertAdjacentHTML('beforeend','<div class="weather-layer"></div>');
   }

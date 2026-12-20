@@ -47,7 +47,7 @@ const Edition=(()=>{
    }catch{if(file===input.files[0])panel.innerHTML='Try a smaller JPEG or PNG. <button type="button" class="tag" data-act="unpinPicture">Remove</button>'}
    finally{bitmap?.close()}
  }
- const iconFocus={cabin:72,rooftop:62,library:60,meadow:62,shrine:67,train:70,autumn:64,hawaii:65,sakura:76,coast:78,starfall:66,aurora:69,tokyo:72,reef:69};
+ const iconFocus={kyoto:73,bungalow:77,cafe:68,observatory:75,orbit:52,tide:60,springs:57,lanterns:63,cabin:72,rooftop:62,library:60,meadow:62,shrine:67,train:70,autumn:64,hawaii:65,sakura:76,coast:78,starfall:66,aurora:69,tokyo:72,reef:69};
  function animal(i,sleep){
    const dog=i===3,fur=['#777b87','#201d32','#9b785e','#643d34'][i],chest=['#fff9e8','#393149','#e7cca1','#fef3dc'][i];
    return `<svg viewBox="0 0 100 80" aria-hidden="true" style="--fur:${fur};--bib:${chest}" class="visitor v${i} ${sleep?'nap':''}">
@@ -69,22 +69,6 @@ const Edition=(()=>{
  }
  function land(k){
    return `<div aria-hidden="true" class="year78 y-${k}"><div class="edge78"></div></div>`;
- }
- function touch(layer,k,x,y){
-   if(quiet())return true;
-   const water=['coast','shrine','reef','hawaii','sakura','aurora','starfall','autumn','tokyo','rooftop'].includes(k)&&y>57;
-   if(!water&&k!=='library'&&k!=='train'&&k!=='meadow')return false;
-   layer.querySelector('.tap78')?.remove();
-   const fx=document.createElement('div');fx.className='tap78';fx.style.cssText='left:'+x+'%;top:'+y+'%';
-   const count=root.classList.contains('dw-no-specks')?1:water?4:14;
-   for(let n=0;n<count;n++){
-     const p=document.createElement('i');p.className=water?'ring78':k==='train'?'puff78':'spark78';
-     p.style.cssText='--dx:'+Math.sin(n*2.4)*(26+4*n)+'px;--dy:'+(-45-n*6)+'px;animation-delay:'+n*(water?150:38)+'ms';
-     fx.append(p);
-   }
-   layer.append(fx);setTimeout(()=>fx.remove(),2300);
-   if(k==='library')layer.querySelector('dw-landscape')?.illuminate();
-   return true;
  }
  function controls(){return `<div class="row" style="flex-wrap:wrap;margin:10px 0"><button class="tag" data-act="graphics">Graphics</button><button class="tag" data-act="homeIcons">Home screen icons</button><button class="tag" data-act="openSync">Sync &amp; offline</button></div>`}
  async function icon(key){
@@ -131,7 +115,7 @@ const Edition=(()=>{
    const summary=x=>[x.title||x.name||x.body,x.date,x.start,x.end,x.time,x.status,x.notes,x.location].filter(Boolean).join(' · ').slice(0,350);
    return `<p class="small"><b>On this phone</b> ${esc(summary(mine))}</p><p class="small"><b>Shared version</b> ${esc(summary(theirs))}</p>`;
  }
- return {matchIcon,compare,install,wakeChoices,instant,land,empty,touch,controls};
+ return {matchIcon,compare,install,wakeChoices,instant,land,empty,controls};
 })();
 
 // Foreground signals are only hints. The normal sync route remains authoritative.

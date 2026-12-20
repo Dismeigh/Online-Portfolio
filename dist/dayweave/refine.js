@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=89;
- const release='2.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=90;
+ const release='2.6.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Scenes through the day',[
+   [version,'Eight new landscapes',[
+     'Find all eight in Theme gallery under New. Adjust Wallpaper visibility separately from card transparency.',
+     'Seasonal colors, reflected light and themed navigation follow your scene. Taps and swipes no longer create visual effects.'
+   ]],
+   [89,'Scenes through the day',[
      'Light follows sunrise and sunset. Watch for passing gulls, distant trains and shooting stars.',
      'Weather changes the surf, library windows and underwater light on Home and in Cinema.'
    ]],

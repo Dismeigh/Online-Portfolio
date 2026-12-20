@@ -101,39 +101,7 @@ const Moments=(()=>{
     const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
     return `<div class="festival ${k}" aria-hidden="true">${rep(n,i=>`<i style="--j:${i};--x:${k==='christmas'?(i+.5)*100/n:((i*37+14)%91)+3}%;--delay:-${(i*1.63+.4)%8}s;--shade:${['#ffadb5','#ffe7aa','#79e3ff','#e0b2ff'][i%4]}">${symbols[k]}${k==='newyear'?rep(12,j=>`<b style="--angle:${j*30}deg"></b>`):''}</i>`)}${k==='halloween'?'<span></span>':''}${k==='birthday'?rep(20,i=>`<u style="left:${i*5}%;animation-delay:-${i*.43}s"></u>`):''}</div>`;
   }
-  let cinema=null,timer,swipe,chosen='auto',last='';
-  const touch={
-    coast:['Light the lighthouse','✦'],sakura:['Scatter petals','✿'],reef:['Release bubbles','○'],cabin:['Warm the fireplace','✧'],starfall:['Send shooting stars','✦'],library:['Cast a spell','✧'],
-    aurora:['Light the sky','✧'],tokyo:['Ripple the neon','◇'],shrine:['Light the lanterns','✦'],autumn:['Scatter leaves','🍂'],hawaii:['Send sea spray','○'],rooftop:['Send a neon pulse','◇'],meadow:['Scatter seeds','✧'],train:['Send up steam','◌']
-  };
-  const theme=()=>document.documentElement.dataset.theme||'slate';
-  const prompt=()=>touch[theme()]||['Scatter starlight','✧'];
-  function effect(layer,x,y){
-    if(!layer||!ME)return;
-    const k=theme(),root=document.documentElement;
-    if(Edition.touch(layer,k,x,y))return;
-    layer.querySelector('.moment-fx')?.remove();
-    const burst=document.createElement('span');burst.className='moment-fx fx-'+k;
-    const dim=root.classList.contains('dw-still')||root.classList.contains('dw-no-drift');
-    const single=['coast','cabin','shrine','aurora'].includes(k);
-    if(single){x=k==='aurora'?50:k==='coast'?78.3:76;y=k==='coast'?18:k==='aurora'?19:61}
-    burst.style.left=x+'%';burst.style.top=y+'%';
-    const landscape=layer.querySelector('dw-landscape');
-    if(landscape&&['coast','cabin','shrine'].includes(k)){
-      landscape.illuminate?.();burst.classList.add('on-art');
-    }
-    const count=single||dim||root.classList.contains('dw-no-specks')?1:15;
-    for(let i=0;i<count;i++){
-      const p=document.createElement('i'),a=i*2.4;
-      p.textContent=single?'':prompt()[1];
-      const dx=k==='starfall'?-190-i*6:Math.cos(a)*(68+i*6);
-      const dy=k==='starfall'?80+i*3:k==='reef'||k==='train'?-100-i*14:Math.sin(a)*(64+i*5);
-      p.style.cssText=`--fx:${dx}px;--fy:${dy}px;--delay:${i*.025}s;--size:${14+(i*7)%17}px;--rot:${i*31}deg`;
-      burst.append(p);
-    }
-    layer.appendChild(burst);
-    setTimeout(()=>burst.remove(),dim?700:2700);
-  }
+  let cinema=null,timer,chosen='auto',last='';
   function next(){
     const now=restNow()%1440;
     for(let i=0;i<8;i++){
@@ -160,30 +128,30 @@ const Moments=(()=>{
     cinema.querySelector('.screen-next').innerHTML=next();
   }
   function exit(){
-    clearInterval(timer);last='';swipe=null;
+    clearInterval(timer);last='';
     if(cinema){cinema.close();cinema.remove();cinema=null}
     $('#bookPrint')?.remove();
   }
   function toggle(){
     if(!cinema)return;
     const hidden=cinema.classList.toggle('bare');
-    cinema.querySelector('.screen-touch').setAttribute('aria-label',hidden?'Show controls':prompt()[0]);
+    cinema.querySelector('.screen-touch').setAttribute('aria-label',hidden?'Show controls':'Hide controls');
     if(hidden)cinema.querySelector('.screen-touch').focus();
   }
   function launch(){
     exit();chosen='auto';
     cinema=document.createElement('dialog');cinema.id='dwCinema';cinema.setAttribute('aria-label','Cinematic mode');
     cinema.innerHTML=`<div class="screen-paint" aria-hidden="true"></div>
-    <button class="screen-touch" aria-label="${prompt()[0]}" data-act="sceneTouch"></button>
+    <button class="screen-touch" aria-label="Hide controls" data-act="cinemaHide"></button>
     <header><button data-act="cinemaExit">‹ Back</button><button data-act="cinemaHide">Hide details</button></header>
     <div class="screen-clock"></div>
     <footer><div class="screen-next"></div><div class="screen-options">
       <select aria-label="Special occasion preview" data-act="celebrate"><option value="auto">Today’s scene</option><option value="">No decorations</option>${Object.entries(occasions).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
-      <button data-act="sceneEffect">${prompt()[0]}</button></div></footer>`;
+      </div></footer>`;
     document.body.appendChild(cinema);cinema.addEventListener('cancel',e=>{e.preventDefault();exit()});
     cinema.showModal();syncSky();update(true);timer=setInterval(()=>{if(!document.hidden)update()},10000);
     if(homeNear())loadWx().then(()=>update());
-    if(['coast','cabin','shrine'].includes(theme()))ACT.sceneEffect();
+
   }
   function install(){
     Object.assign(ACT,{
@@ -209,29 +177,7 @@ const Moments=(()=>{
       bookPage:el=>{page+=+el.dataset.arg;openSheet(book(+el.dataset.arg))},
       bookChapter:el=>{chapter=el.value;page=0;openSheet(book())},bookPrint:printBook,
       cinema:launch,cinemaHide:toggle,cinemaExit:exit,celebrate:el=>{chosen=el.value;update(true)},
-      sceneEffect:()=>effect(cinema?.querySelector('.screen-paint'),50,50),
-      sceneTouch:(el,e)=>{
-        if(cinema?.classList.contains('bare'))return toggle();
-        const rect=el.getBoundingClientRect();
-        effect(cinema?.querySelector('.screen-paint'),e.detail?(e.clientX-rect.left)*100/rect.width:50,e.detail?(e.clientY-rect.top)*100/rect.height:50);
-      }
     });
-    document.addEventListener('pointerdown',e=>{
-      if(e.target.closest('.screen-touch,.enter-cinema'))swipe=[e.clientX,e.clientY];
-    });
-    document.addEventListener('pointerup',e=>{
-      if(!swipe)return;
-      const [x,y]=swipe;swipe=null;
-      if(Math.abs(e.clientX-x)<34||Math.abs(e.clientY-y)>Math.abs(e.clientX-x))return;
-      const layer=cinema?.querySelector('.screen-paint')||e.target.closest('.dw-sky');
-      if(layer){
-        const block=ev=>{if(ev.target.closest('.screen-touch,.enter-cinema')){ev.preventDefault();ev.stopImmediatePropagation()}};
-        document.addEventListener('click',block,{capture:true,once:true});
-        setTimeout(()=>document.removeEventListener('click',block,true),300);
-      }
-      if(layer){const r=layer.getBoundingClientRect();effect(layer,(x-r.left)*100/r.width,(y-r.top)*100/r.height)}
-    });
-    document.addEventListener('pointercancel',()=>{swipe=null});
     document.addEventListener('keydown',e=>{if(cinema&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();exit()}},true);
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cinema)update()});
   }

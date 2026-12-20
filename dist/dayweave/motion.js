@@ -24,7 +24,7 @@ const DWRender=(()=>{
    if(fast>=3&&tier<2&&!navigator.connection?.saveData&&!(navigator.deviceMemory<=2)){apply(tier+1);fast=0}
    frames=0;start=ms;
  }
- const warm=['coast','cabin','library','autumn','evening','train','shrine'];
+ const warm=['kyoto','lanterns','cafe','springs','coast','cabin','library','autumn','evening','train','shrine'];
  function illuminate(t){
    if(t-lit<(tier ? .125 : .3))return;
    lit=t;
@@ -32,10 +32,12 @@ const DWRender=(()=>{
    if(!html.classList.contains('dw-lit'))return;
    const k=html.dataset.theme,angle=t*2*Math.PI/13+.12,beam=k==='coast',city=['tokyo','rooftop'].includes(k);
    const wave=.5+.5*Math.sin(t*(city?1.1:.52)),lamp=warm.includes(k);
-   const storm=wrap.querySelector('dw-canopy[data-weather="5"]')&&Math.pow(Math.max(0,Math.sin(t*.64)),80);
+   const storm=html.dataset.weather==='storm'&&Math.pow(Math.max(0,Math.sin(t*.64)),80);
+   const water=['tide','bungalow','reef','hawaii','springs'].includes(k);
    const intensity=storm ? .85 : beam ? .34+.64*Math.pow(Math.max(0,Math.sin(angle)),8):.35+.32*wave+(lamp ? .08*Math.sin(t*4) : 0);
-   wrap.style.setProperty('--shine-x',Math.round(beam?50-53*Math.cos(angle):10+wave*80)+'%');
-   wrap.style.setProperty('--shine-tint',storm?'#d6e9ff':lamp?'#ffd598':city?'#fa9cef':'var(--dw-primary)');
+   wrap.style.setProperty('--glint-y',(water?62+32*Math.cos(t*.41):20+15*Math.sin(t*.39))+'%');
+   wrap.style.setProperty('--shine-x',Math.round(beam?50-53*Math.cos(angle):water?50+38*Math.sin(.66*t)+8*Math.sin(1.63*t):10+wave*80)+'%');
+   wrap.style.setProperty('--shine-tint',storm?'#d6e9ff':water?'var(--dw-secondary)':lamp?'#ffd598':city?'#fa9cef':'var(--dw-primary)');
    wrap.style.setProperty('--shine-power',intensity.toFixed(2));
  }
  function panel(){
@@ -77,6 +79,7 @@ const DWRender=(()=>{
      if(!cinema)DWRender.illuminate(elapsed);
      for(const v of active){
        if(cinema&&!cinema.contains(v))continue;
+       if(v.wall&&(ms-v.updated<83||document.querySelector('#themeStudio[open]')))continue;
        if(v.preview&&ms-v.updated<110)continue;
        v.draw(elapsed);v.updated=ms;
      }
@@ -101,6 +104,7 @@ const DWRender=(()=>{
  // Distant sky, mid-distance haze and near weather use the same wind and
  // playback time as the native-resolution landscape, including in Cinema.
  const climates={
+kyoto:['#ffae73','kyoto',.35],bungalow:['#6ce5db','bungalow',.35],observatory:['#bfafff','observatory',.35],cafe:['#f5be84','cafe',.35],lanterns:['#ffb36c','lanterns',.35],springs:['#8ce2c7','springs',.35],orbit:['#81cbff','orbit',.35],tide:['#57f6ed','tide',.35],
    starfall:['#cfadff','stars',.52],aurora:['#63f6dc','ribbon',.46],
    coast:['#98cfff','marine',.74],cabin:['#d6efff','snow',.38],
    library:['#ffcd85','dust',.19],reef:['#60f6ee','water',.27],
@@ -114,6 +118,7 @@ const DWRender=(()=>{
 // Paint a separate sky at the actual width of the header. Sample only the
 // colors at the join. No enlarged or repeated part of the landscape is used.
 const skies={
+kyoto:['#131c35','#36435e','#ffdbac'],bungalow:['#0b2734','#185566','#ffe2ae'],observatory:['#151534','#383763','#80dfff'],cafe:['#27191a','#594037','#ffd7ac'],lanterns:['#241536','#533353','#ffa6cc'],springs:['#102826','#345652','#f8d5ad'],orbit:['#07172f','#244473','#c1b9ff'],tide:['#061b30','#124964','#7cbfff'],
  starfall:['#0a0f33','#553987','#efa9eb'],aurora:['#030f28','#084968','#6dfcce'],
  coast:['#06132e','#29509c','#b6ddff'],train:['#080e22','#304468','#8eacde'],
  cabin:['#101632','#584e80','#e7e8ff'],tokyo:['#080e2b','#602e65','#fa8acd'],
@@ -151,7 +156,7 @@ class PaintedSky extends HTMLElement{
        c.drawImage(noise,0,0,W,H);
      }
      c.restore();
-     const stars=['starfall','coast','aurora','train','cabin','rooftop'].includes(k);
+     const stars=['observatory','orbit','tide','starfall','coast','aurora','train','cabin','rooftop'].includes(k);
      if(stars){
        c.fillStyle='#eef4ff';
        for(let i=0;i<(k==='starfall'?1650:460);i++){
@@ -218,6 +223,7 @@ class PaintedSky extends HTMLElement{
 customElements.define('dw-sky-paint',PaintedSky);
  class Canopy extends HTMLElement{
    connectedCallback(){
+     this.wall=!!this.closest('.dw-wall');
      this.layer=document.createElement('canvas');this.replaceChildren(this.layer);
      this.ctx=this.layer.getContext('2d');this.resize=()=>{this.size.unobserve(this);this.size.observe(this)};addEventListener('dw-resolution',this.resize);this.size=new ResizeObserver(([entry])=>{
        const {width,height}=entry.contentRect,r=Math.min(1.6*DWRender.scale,devicePixelRatio,1050*DWRender.scale/Math.max(width,height,1));
@@ -237,6 +243,7 @@ customElements.define('dw-sky-paint',PaintedSky);
      const wet=(type==='rain'&&this.dataset.local!=='true')||[2,5].includes(+this.dataset.weather);
      const forest=['grass','leaves','petals','palms','pines','snow'].includes(type);
      c.save();c.globalCompositeOperation='screen';
+     if(type==='orbit'||type==='cafe'){c.restore();return}
      // Soft banks crossing at different speeds, fading before the horizon.
      for(let j=0;j<2;j++){
        const x=(frac(wind*(.016+j*.012)+.21+j*.58)*1.9-.45)*w;
@@ -319,6 +326,7 @@ customElements.define('dw-sky-paint',PaintedSky);
    connectedCallback(){
      this.style.cssText='display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none';
      this.image=this.parentElement.querySelector('img');
+     this.wall=!!this.closest(".dw-wall");
      this.preview=!!this.closest('.ga-picture');
      this.updated=-200;this.flash=-10;
      fit.observe(this);watch.observe(this);
@@ -332,7 +340,7 @@ customElements.define('dw-sky-paint',PaintedSky);
        const canvas=this.canvas=document.createElement('canvas');
        const css=getComputedStyle(img);
        canvas.style.cssText='display:block;width:100%;height:100%;object-fit:'+css.objectFit+';object-position:'+css.objectPosition;
-       const factor=this.preview ? .5 : this.lite?.7:1;
+       const factor=this.wall?.62:this.preview ? .5 : this.lite?.7:1;
        canvas.width=Math.round(img.naturalWidth*factor);canvas.height=Math.round(img.naturalHeight*factor);
        this.replaceChildren(canvas);
        this.ctx=canvas.getContext('2d');
@@ -342,8 +350,15 @@ customElements.define('dw-sky-paint',PaintedSky);
      const scale=this.canvas.width/960,h=this.canvas.height/scale;
      c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,961,h+1);
      const boost=clamp(1-(elapsed-this.flash)/2.45);
-     const k=this.dataset.scene,particles=!root.classList.contains('dw-no-specks');
-    const weather=+this.dataset.outside||0, local=this.dataset.local==='true';
+     const k=this.dataset.scene,particles=!root.classList.contains('dw-no-specks')&&!DWRender.light;
+    const weather=this.wall?(Math.max(0,['clear','cloud','rain','snow','fog','storm'].indexOf(root.dataset.weather))):+this.dataset.outside||0;
+    const local=this.wall?!!root.dataset.weather:this.dataset.local==='true';
+    if(this.wall){
+      if(DWRender.light)return;
+      if(k!=='coast')paint(c,k,t,h,0,false);
+      animatePlace(c,k,t,h,particles,weather,local);
+      return;
+    }
     if(k==='coast'&&!this.preview){
       this.coast??=CoastArt(img);
       c.setTransform(this.canvas.width/1254,0,0,this.canvas.height/304,0,0);
@@ -352,7 +367,7 @@ customElements.define('dw-sky-paint',PaintedSky);
       animatePlace(c,k,t,h,particles,weather,local);
       return;
     }
-    atmosphere(c,k,t,h,particles);
+    if(k!=='orbit'&&k!=='cafe')atmosphere(c,k,t,h,particles);
     paint(c,k,t,h,boost*boost,particles);
     details(c,k,t,h,particles,boost);
     if(particles&&(!local||weather===3||!['cabin','train'].includes(k)))foreground(c,k,t,h);
@@ -365,7 +380,7 @@ customElements.define('dw-sky-paint',PaintedSky);
  // Occasional flights share the visible scene clock, so switching to Cinema
  // keeps the same bird, aircraft or meteor on its path.
  function flyby(c,t,h,k){
-   const marine=k==='hawaii'||k==='coast',city=k==='tokyo'||k==='rooftop'||k==='slate';
+   const marine=k==='bungalow'||k==='hawaii'||k==='coast',city=k==='tokyo'||k==='rooftop'||k==='slate';
    const meteor=k==='aurora'||k==='cabin'||k==='evening'||k==='train';
    const period=marine?47:73,cycle=Math.floor(t/period),delay=cycle?seed(cycle+k.length)*28:4;
    const p=(t%period-delay)/(meteor?1.9:marine?17:23);
@@ -389,10 +404,118 @@ customElements.define('dw-sky-paint',PaintedSky);
      c.beginPath();c.moveTo(-r,-b);c.quadraticCurveTo(-r*.35,-5,0,0);c.quadraticCurveTo(r*.4,-5,r,-b);c.stroke();c.restore();
    }
  }
+ // A wave front changes height and foam density along the shore. Break it
+ // into soft dashes so it follows the painted water without a hard outline.
+ function breakers(c,t,x,y,length,slope,color,force,depth){
+   const steps=DWRender.light?36:85;
+   for(let i=0;i<3;i++){
+     const p=frac(t*(.087+force*.033)+i/3),fade=sin(p*Math.PI);
+     const crest=u=>y+slope*length*u+depth*p+4*sin(u*13+t*.7)+2.4*sin(u*27-t*.87+p*2);
+     for(let j=0;j<steps;j++){
+       const u=j/steps,a=fade*sin(u*Math.PI)*(.21+.68*wave(u*41+t*1.7+i));
+       const X=x+u*length,Y=crest(u),dy=crest(u+1/steps)-Y;
+       line(c,X,Y,length/steps,dy,color,a*.29,8+7*force);
+       line(c,X,Y-1,length/steps,dy,color,a*.91,1.45+force);
+       if(j%4===0)glow(c,X,Y-2,18,6+force*7,color,a*.4);
+     }
+   }
+ }
+ function placeDetails(c,k,t,h,fine,wet,rough,weather){
+   const flame=(x,y,r)=>glow(c,x,y,r,r*1.2,'#ffb54d',.17+.22*wave(t*1.65+x)+.038*sin(t*7+y));
+   if(k==='kyoto'){
+     for(const [x,y] of [[455,270],[805,253],[731,270],[348,271],[543,279]]){
+       flame(x,y,30);glow(c,x,382,14,89,'#ff944d',.14+.09*wave(t*2+x));
+       if(fine)shimmer(c,t,x,378,19,59,'#ffb862',13);
+     }
+     if(fine)for(let i=0;i<17;i++){
+       const p=frac(seed(i)+t*(wet?.9:.33)),x=360+451*seed(i+6),y=343+109*seed(i+71);
+       line(c,x-10*p,y,20*p,0,'#ffdcb2',.55*sin(p*Math.PI),1);
+     }
+   }else if(k==='cafe'||k==='springs'){
+     const coffee=k==='cafe';
+     const count=DWRender.light?14:38;
+     for(let i=0;i<count;i++){
+       const p=frac(i/count+t*(coffee?.18:.1)),r=sin(Math.PI*p);
+       const x=coffee?656+13*sin(p*9+t*.92)+19*sin(i*3+p*4)*p:150+635*seed(i)+48*p*sin(t*.37+i);
+       const y=coffee?265-145*p:405+26*seed(i*14)-132*p;
+       glow(c,x,y,coffee?6+23*p:45+63*p,coffee?12+9*p:13+26*p,'#fff6e3',r*(coffee?.094:.128));
+     }
+     if(coffee){
+       flame(684,51,52);flame(929,303,33);
+       if(fine)for(let i=0;i<(wet?39:14);i++){
+         const p=frac(seed(i)+t*(.036+.14*seed(i+53))),x=18+406*seed(i+33),y=380*p*p;
+         line(c,x,y,1,-6-26*p,'#d6f4ff',.36*sin(p*Math.PI),1.1);
+         glow(c,x,y,2,4,'#fff4d9',.89*sin(p*Math.PI));
+       }
+     }else{
+       shimmer(c,t,533,410,208,49,'#aaffff',fine?46:13);
+       for(let i=0;i<20;i++){
+         const p=frac(seed(i)+t*.7);
+         line(c,396+seed(i+24)*34-p*46,130+117*p,-5,19,'#e8ffff',.41*sin(p*Math.PI),2);
+       }
+     }
+   }else if(k==='lanterns'){
+     for(const [x,y] of [[568,338],[839,355],[332,298]]){
+       flame(x,y,53);shimmer(c,t,x,410,31,54,'#ffb853',fine?24:6);
+     }
+     if(fine)for(let i=0;i<12;i++){
+       const p=frac(i*.618+t*(.021+.016*seed(i))),x=245+453*seed(i+71)+34*sin(p*3+i),y=253-p*280;
+       const s=.38+.75*seed(i+9),a=clamp(6*Math.min(p,1-p));
+       c.save();c.translate(x,y);c.scale(s,s);c.rotate(.1*sin(i+t));
+       glow(c,0,0,30,34,'#ff7128',.5*a);
+       c.globalAlpha=a;c.fillStyle='#ff9d43';c.beginPath();c.moveTo(-8,-10);c.quadraticCurveTo(0,-14,8,-10);c.lineTo(5,9);c.lineTo(-5,9);c.fill();
+       glow(c,0,5,7,11,'#fff4ac',a);c.restore();
+     }
+   }else if(k==='bungalow'||k==='tide'){
+     const night=k==='tide';
+     breakers(c,t,night?28:195,night?310:462,night?825:634,night?-.035:-.21,night?'#12fafa':'#fffde5',rough,night?109:49);
+     if(night){
+       for(let i=0;i<19;i++)glow(c,150+i*38,317+14*sin(i+t),44,11,'#08dfff',.36*wave(i*.66+t*1.34));
+       if(fine)shimmer(c,t,571,363,307,68,'#67ffff',68);
+     }else{
+       flame(777,218,64);shimmer(c,t,204,320,42,74,'#ffe8b2',36);
+       if(fine&&weather<2)flyby(c,t,h,k);
+     }
+   }else if(k==='orbit'||k==='observatory'){
+     const space=k==='orbit';
+     if(fine)for(let i=0;i<61;i++){
+       const x=88+seed(i)*539,y=seed(i+10)*(space?176:245);
+       glow(c,x,y,2.6,2.4,'#ddeaff',pow(wave(t*.92+i),4));
+     }
+     if(space){
+       for(let i=0;i<26;i++){
+         const x=114+556*seed(i),y=254+94*seed(i+8);
+         glow(c,x,y,5,2,'#ffc46f',.67*pow(wave(t*.83+i),4));
+       }
+       const p=frac(t/38);
+       glow(c,90+p*638,184+76*p*p,73,14,'#c1ffff',.53*sin(p*Math.PI));
+       line(c,863,191+51*wave(t),44,0,'#60cfff',.64,1.6);
+     }else{
+       flame(771,285,53);flame(681,272,30);
+       for(let i=0;i<11;i++)glow(c,165+i*43+42*sin(t*.2+i),343+13*sin(i*3+t*.22),95,24,'#c3cbff',.125);
+       if(fine&&weather<2)flyby(c,t,h,'aurora');
+     }
+   }
+ }
  function animatePlace(c,k,t,h,particles,weather,local){
    const wet=weather===2||weather===5, rough=weather===5?1:wet?.6:.15;
    const fine=particles&&!DWRender.light,wind=sin(t*1.16)+.35*sin(t*2.9);
    c.save();
+   placeDetails(c,k,t,h,fine,wet,rough,weather);
+   if(['sakura','autumn','meadow','shrine','kyoto','springs','cabin'].includes(k)&&root.dataset.season!=='off'){
+     const spring=root.dataset.season==='spring',fall=root.dataset.season==='autumn';
+     if(spring||fall){
+       const anchor=({meadow:[590,74],sakura:[813,28],autumn:[283,59],shrine:[785,78],kyoto:[556,175],springs:[564,192],cabin:[867,81]})[k];
+       const strength=Number(root.style.getPropertyValue(spring?'--bloom':'--rust'))||0;
+       for(let i=0;i<47;i++){
+         const x=anchor[0]+(seed(i)-.5)*201,y=anchor[1]+(seed(i+17)-.5)*65;
+         c.fillStyle=spring?(i%2?'#ffdae8':'#f78fa5'):(i%2?'#ff982c':'#d24722');
+         c.globalAlpha=strength*.68;c.beginPath();
+         c.ellipse(x+1.5*wind,y,1+4*strength,1+2*strength,i+.15*wind,0,tau);c.fill();
+       }
+       c.globalAlpha=1;
+     }
+   }
    if(fine&&weather<2&&['hawaii','coast','tokyo','rooftop','aurora','cabin','train','meadow','sakura'].includes(k))flyby(c,t,h,k);
    if(k==='hawaii'||k==='coast'){
      const beach=k==='hawaii';
@@ -403,14 +526,7 @@ customElements.define('dw-sky-paint',PaintedSky);
        c.fillStyle='#5b3854';c.fillRect(-12,-2,24,3);c.restore();
        glow(c,x,y+8,6,10,'#ffebce',.27*sin(Math.PI*p));
      }
-     for(let j=0;j<3;j++){
-       const p=frac(t*(.14+.04*rough)+j/3),x=beach?90+152*j:301+87*j,y=beach?385-.15*x+46*p:162+9*j+28*p;
-       for(let i=0;i<(fine?30:14);i++){
-         const u=i/(fine?30:14),X=x+u*143,Y=y+(beach?-26:5)*u+(2+rough*3)*sin(u*11+t);
-         line(c,X,Y,7,beach?-1:0,'#d7faff',sin(p*Math.PI)*sin(u*Math.PI)*(.35+.45*rough),1.8);
-         if(fine)line(c,X,Y-(5+15*rough)*seed(i)*sin(p*Math.PI),1,1,'#edffff',sin(p*Math.PI)*.62,1.3);
-       }
-     }
+     breakers(c,t,beach?40:235,beach?400:159,beach?689:352,beach?-.149:.054,'#d7faff',rough,beach?47:33);
      if(beach){
        // Segmented fronds pivot at the crown, with a delayed tip.
        c.translate(811,23);
@@ -836,13 +952,7 @@ customElements.define('dw-sky-paint',PaintedSky);
        steam(c,t);glow(c,881,159,55,48,'#ffac52',.2+.08*sin(t*2.3));break;
      case 'hawaii':
        if(particles)shimmer(c,t,114,293,94,134,'#ffe39a',78);
-       for(let i=0;i<3;i++){
-         const p=frac(t*.125+i/3);
-         for(let j=0;j<76;j++){
-           const x=3+j*9,y=428-x*.183+24*p+3*sin(j*.31+t*.63);
-           line(c,x,y,8,-1.4,'#fff5de',sin(p*Math.PI)*.36*wave(j*.47+t*1.2),.8+1.8*p);
-         }
-       }break;
+       break;
      case 'shrine':
        for(const [x,y] of [[903,228],[828,310],[563,287]]){
          glow(c,x,y,47,52,'#ffbe61',.23+.08*sin(t*2+x)+.04*sin(t*4.5)+boost*.68);
