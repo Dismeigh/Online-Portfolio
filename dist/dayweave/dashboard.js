@@ -213,6 +213,7 @@ function dashboardSky(){
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const theme=DWLook.draft?.theme || document.documentElement.dataset.theme || ME.prefs.theme;
   const weather=ThemeGallery.sceneWeather(theme,forecast);
+  const sheltered=theme==='reef'||theme==='library';
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=(theme==='evening' ? [
     ['#71476f','#f29f9f','#ffdb9b'],['#825c9f','#ffa997','#ffe5b6'],
@@ -236,7 +237,7 @@ ${k===3||k===2?rep(45,i=>`<circle class="star" cx="${i*137%400}" cy="${i*i*7%83}
 ${quietHorizon(theme,rep)}
 ${weather===5?'<path d="M340 18l-28 41h17l-25 42 48-53h-20z" fill="#fff" class="star"/>':''}
 ${[2,3,5].includes(weather)?rep(34,i=>`<path class="drip" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="${weather===3?3:1}" style="animation-duration:${weather===3?5:1.2}s;animation-delay:-${i*.73}s" d="M${i*131%420} -12l-1 ${weather===3?1:9}"/>`):''}</svg>`}
-  ${!tint?Edition.land(theme):''}${weather===4?'<i class="mist"></i>':''}<dw-canopy aria-hidden="true" data-scene="${esc(theme)}" data-weather="${weather}"></dw-canopy><i class="veil"></i>${Living.sky(k,weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
+  ${!tint?Edition.land(theme):''}${!sheltered&&weather===4?'<i class="mist"></i>':''}<dw-canopy aria-hidden="true" data-scene="${esc(theme)}" data-local="${c!=null}" data-weather="${sheltered?0:weather}"></dw-canopy><i class="veil"></i>${Living.sky(k,sheltered?1:weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
   <small>${esc(longDate(iso).toUpperCase())}</small>
   <h1>${esc(Living.hello())}, ${esc(ME.name)}.</h1>
   <b>${esc(caption)}</b><span class="skychange">${phase}</span></section>`;
@@ -267,13 +268,15 @@ function sceneRatio(theme){
 }
 function paintedScene(theme,phase,weather,rep,localWeather){
   weather=ThemeGallery.sceneWeather(theme,weather);
+  const outside=weather;
+  if(theme==='reef'||theme==='library')weather=0;
   const wide=sceneRatio(theme);
   const flakes=(type,count)=>rep(count,i=>{
     const snow=type==='snow', rain=type==='rain';
     const duration=(rain?0.75:snow?6:8)+(i%7)*(rain?.075:1.15);
     return `<i class="particle ${type}" style="left:${(i*67+9)%110}%;--size:${rain?1:snow?1.4+i%4*.55:4+i%5}px;--drift:${(i%2?1:-1)*(12+i%7*5)}px;animation-duration:${duration}s;animation-delay:-${duration*((i*47+25)%101)/100}s"></i>`;
   });
-  const effects=`<dw-landscape data-scene="${theme}"></dw-landscape>`+(theme==='shrine'&&!localWeather?flakes('rain',36):'');
+  const effects=`<dw-landscape data-local="${localWeather}" data-outside="${outside}" data-scene="${theme}"></dw-landscape>`+(theme==='shrine'&&!localWeather?flakes('rain',36):'');
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
   return `<div aria-hidden="true" data-snow="${ThemeGallery.snowy(theme)}" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">

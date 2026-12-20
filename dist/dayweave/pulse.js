@@ -1,16 +1,27 @@
 // Local presentation, import review and account-scoped offline previews.
 const DWPlus=(()=>{
  const root=document.documentElement;
+ // Use the same household sunrise and sunset as the sky caption.
+ function daylight(minute,rise,set){
+   const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+   const day=ease((minute-rise+48)/112)*ease((set+52-minute)/118);
+   const gold=ease(1-Math.min(Math.abs(minute-rise),Math.abs(minute-set))/85);
+   return {day,gold,progress:Math.max(0,Math.min(1,(minute-rise)/Math.max(1,set-rise)))};
+ }
  function light(p=ME?.prefs){
    if($('#dwSeason')&&$('#sheet.on'))p={...p,season:$('#dwSeason').value,lighting:$('#dwLight').checked};
    if(!p)return;
    const {iso,hour}=dayParts(),month=+iso.slice(5,7);
    root.dataset.season=(!p.season||p.season==='auto')?['winter','spring','summer','autumn'][Math.floor(month%12/3)]:p.season;
    root.classList.toggle('dw-lit',p.lighting!==false);
-   const t=hour+new Date().getMinutes()/60;
-   const stops=[[0,83,108,185],[5,103,112,182],[7,255,171,124],[11,255,237,195],[15,160,222,255],[18,255,151,90],[20,166,116,216],[24,83,108,185]];
-   const k=stops.findIndex(x=>x[0]>t),a=stops[k-1],b=stops[k];
-   root.style.setProperty('--sunlight','rgb('+a.slice(1).map((v,i)=>Math.round(v+(b[i+1]-v)*(t-a[0])/(b[0]-a[0]))).join(' ')+')');
+   const wx=HH?.near===skyArea&&WXD?.days?.[iso];
+   const {day,gold,progress}=daylight(hour*60+new Date().getMinutes(),wx?.sunrise?tmin(wx.sunrise):390,wx?.sunset?tmin(wx.sunset):1080);
+   const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+   const tint=mix(mix([93,114,192],mix([255,238,200],[154,219,255],progress),day),[255,155,93],gold);
+   root.style.setProperty('--sunlight','rgb('+tint.map(Math.round).join(' ')+')');
+   root.style.setProperty('--solar-bright',(.79+.32*day+.075*gold).toFixed(4));
+   root.style.setProperty('--solar-warm',(.24*gold).toFixed(4));
+   root.style.setProperty('--solar-x',(10+80*progress)+'%');
  }
  function seasonal(theme){
    return '<div class="season-layer">'+Array.from({length:22},(_,i)=>{

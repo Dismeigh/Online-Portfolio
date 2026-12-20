@@ -233,3 +233,16 @@ html:not(.rf-contrast,.dw-economy) #root .glass:is(.card,.tile,.little-row):not(
 .art-coast.phase-0 dw-landscape canvas{filter:sepia(.17) brightness(1.08)}
 .art-coast.phase-1 dw-landscape canvas{filter:brightness(1.12)}
 .art-coast.phase-3 dw-landscape canvas{filter:brightness(.82) saturate(.92)}
+
+/* Match the continuous household light across the painted sky, panorama and Cinema. */
+html.dw-lit:not(.rf-contrast) :is(.dw-sky,.screen-paint) :is(.dw-art img,.art-coast dw-landscape canvas,dw-sky-paint canvas),
+html.dw-lit:not(.rf-contrast) :is(.dw-sky,.screen-paint)>svg{
+ filter:brightness(var(--solar-bright,1)) sepia(var(--solar-warm,0));
+ transition:filter 12s linear
+}
+html.dw-lit:not(.rf-contrast) :is(.dw-sky,.screen-paint) .dw-art:after{
+ background:radial-gradient(ellipse at var(--solar-x,50%) 0%,color-mix(in srgb,var(--sunlight) 24%,transparent),transparent 75%)
+}
+@media(prefers-reduced-motion:reduce){
+ html.dw-lit :is(.dw-sky,.screen-paint) :is(img,canvas,svg){transition:none!important}
+}

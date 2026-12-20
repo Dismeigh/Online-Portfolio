@@ -110,3 +110,27 @@ test('Snow visuals are restricted to the winter gallery without suppressing rain
  }
  for(const k of ['train','starfall','cabin','aurora'])assert.equal(gallery.sceneWeather(k,3),3,k);
 });
+
+test('Daylight follows household dawn and dusk continuously',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/pulse.js',import.meta.url),'utf8');
+ const light=runInNewContext(source.slice(source.indexOf('function daylight('),source.indexOf('function light('))+'\ndaylight');
+ for(const [rise,set] of [[300,1240],[435,990]]){
+   assert.equal(light(0,rise,set).day,0);
+   assert.equal(light(720,rise,set).day,1);
+   for(const t of [rise,set])assert.equal(light(t,rise,set).gold,1);
+   for(let m=1;m<1440;m++)assert(Math.abs(light(m,rise,set).day-light(m-1,rise,set).day)<.014);
+ }
+});
+test('Library and reef retain outside weather without open-air precipitation',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/dashboard.js',import.meta.url),'utf8');
+ const paint=runInNewContext(source.slice(source.indexOf('function sceneRatio('),source.indexOf('function quietHorizon('))+'\npaintedScene',{
+   ThemeGallery:{modern:()=>true,snowy:()=>false,sceneWeather:(_,n)=>n},Edition:{land:()=>''},DWPlus:{seasonal:()=>''}
+ });
+ const rep=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+ for(const k of ['library','reef'])for(const n of [1,2,4,5]){
+   const scene=paint(k,1,n,rep,true);
+   assert(scene.includes('data-outside="'+n+'"'));
+   assert.doesNotMatch(scene,/dw-weather|particle rain/);
+ }
+ assert.match(paint('hawaii',1,2,rep,true),/particle rain/);
+});

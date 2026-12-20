@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=88;
- const release='2.4.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=89;
+ const release='2.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Snow stays in winter scenes',['Only Cozy Cabin, Northern Lights, Midnight Train Ride and Starfall show snow. Your local weather reading stays accurate.']],
+   [version,'Scenes through the day',[
+     'Light follows sunrise and sunset. Watch for passing gulls, distant trains and shooting stars.',
+     'Weather changes the surf, library windows and underwater light on Home and in Cinema.'
+   ]],
+   [88,'Snow stays in winter scenes',['Only Cozy Cabin, Northern Lights, Midnight Train Ride and Starfall show snow. Your local weather reading stays accurate.']],
    [87,'Lighting, calendars and live updates',[
      'Themed glass reflects scene lighting. Month artwork grows through the season.',
      'Settings → Graphics lets each device choose adaptive or maximum detail.',

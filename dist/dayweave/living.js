@@ -46,7 +46,8 @@ const Living=(()=>{
     const root=document.documentElement;
     root.dataset.season=season();
     const local=weather();
-    root.dataset.weather=local==='snow'&&!ThemeGallery.snowy(root.dataset.theme)?'':local;
+    const theme=root.dataset.theme;
+    root.dataset.weather=['library','reef'].includes(theme)||local==='snow'&&!ThemeGallery.snowy(theme)?'':local;
     const world=$('.dw-world:not(.leaving)');
     if(world&&!world.querySelector('.weather-layer'))world.insertAdjacentHTML('beforeend','<div class="weather-layer"></div>');
   }
