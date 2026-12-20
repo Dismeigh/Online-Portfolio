@@ -2,6 +2,9 @@
 const ThemeGallery=(()=>{
   const fresh=['shrine','reef','autumn','hawaii','rooftop','meadow','library','train'];
   const seasons={Spring:['sakura','shrine','meadow'],Summer:['hawaii','reef','coast'],Autumn:['autumn','library','rooftop','tokyo'],Winter:['train','cabin','aurora','starfall']};
+  // The forecast stays accurate even when snow is inappropriate for the scene.
+  const snowy=theme=>seasons.Winter.includes(theme);
+  const sceneWeather=(theme,code)=>code===3&&!snowy(theme)?0:code;
   const keys=()=>[...fresh,...Object.keys(DWLook.themes).filter(k=>!fresh.includes(k))];
   const modern=k=>fresh.includes(k);
   let dialog,filter='All',selected='',scroll=0,pending=false;
@@ -130,5 +133,5 @@ const ThemeGallery=(()=>{
       else if(selected&&['ArrowLeft','ArrowRight'].includes(e.key))ACT.gaCycle({dataset:{arg:e.key==='ArrowRight'?1:-1}});
     },true);
   }
-  return {install,close,modern};
+  return {install,close,modern,snowy,sceneWeather};
 })();

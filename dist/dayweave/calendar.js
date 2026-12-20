@@ -142,7 +142,7 @@ ACT.eventDelete = async el => { if (await remove('event', el.dataset.arg)) { clo
 function monthScene(month,total,today){
  const theme=document.documentElement.dataset.theme,m=+month.slice(-2);
  const p=month<today.slice(0,7)?1:month>today.slice(0,7)?0:(+today.slice(-2)-1)/(total-1);
- const winter=m===12||m<=2,fall=m>=9&&m<=11,spring=m>=3&&m<=5;
+ const winter=(m===12||m<=2)&&ThemeGallery.snowy(theme),fall=m>=9&&m<=11,spring=m>=3&&m<=5;
  const shade=winter?'#e6f5ff':fall?'#ffa35b':spring?'#ffcadf':'#b7eda3';
  const rand=i=>Math.abs(Math.sin(i*31.41+m)*991)%1;
  let art='';

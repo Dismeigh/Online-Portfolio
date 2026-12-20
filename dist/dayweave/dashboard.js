@@ -204,14 +204,15 @@ function updateSky(){
 }
 function dashboardSky(){
   const {iso,hour}=dayParts(), day=HH?.near===skyArea && WXD?.days?.[iso], wx=day?.hours?.[hour];
-  const c=wx?.code, weather=c>=95?5:c>=85 || (c>=71 && c<=77)?3:c>=51?2:c>=45?4:c>=2?1:0;
+  const c=wx?.code, forecast=c>=95?5:c>=85 || (c>=71 && c<=77)?3:c>=51?2:c>=45?4:c>=2?1:0;
   const now=hour*60+new Date().getMinutes(), rise=day?.sunrise?tmin(day.sunrise):390, set=day?.sunset?tmin(day.sunset):1080;
   const k=now<rise-40||now>=set+45?3:now<rise+50?0:now>=set-55?2:1;
-  const condition=['Clear','Cloudy','Rain','Snow','Fog','Thunderstorms'][weather];
+  const condition=['Clear','Cloudy','Rain','Snow','Fog','Thunderstorms'][forecast];
   const phase=['Sunrise','Daytime','Sunset','Night'][k];
   const caption=wx?.temp!=null ? Math.round(wx.temp)+'°F · '+condition : HH?.name || 'Your days, connected.';
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
   const theme=DWLook.draft?.theme || document.documentElement.dataset.theme || ME.prefs.theme;
+  const weather=ThemeGallery.sceneWeather(theme,forecast);
   const tint=DWLook.art(theme)?.[1]||{coast:'#176499',sakura:'#fa90b3',aurora:'#118976',cabin:'#a65a46',tokyo:'#b82bb8',starfall:'#6732b9'}[theme];
   const colors=(theme==='evening' ? [
     ['#71476f','#f29f9f','#ffdb9b'],['#825c9f','#ffa997','#ffe5b6'],
@@ -223,7 +224,7 @@ function dashboardSky(){
     ['#6966b7','#ffb89b','#ffda98'],['#377bc1','#92d3fc','#ffefce'],
     ['#41468d','#ed89a0','#ffbd7e'],['#0a1539','#353875','#937eba']
   ])[k];
-  return `<section class="scene dw-sky" style="--sky-top:${colors[0]};--sky-mid:${colors[1]};--sky-light:${colors[2]};${tint?`--ratio:${sceneRatio(theme)}`:''}" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
+  return `<section class="scene dw-sky" data-snow="${ThemeGallery.snowy(theme)}" style="--sky-top:${colors[0]};--sky-mid:${colors[1]};--sky-light:${colors[2]};${tint?`--ratio:${sceneRatio(theme)}`:''}" data-key="${Moments.occasion()}-${theme}-${iso}-${hour}-${k}-${weather}-${wx?.temp??'na'}">
 ${tint?`<dw-sky-paint aria-hidden="true" data-scene="${esc(theme)}"></dw-sky-paint>`:''}
 ${tint ? paintedScene(theme,k,weather,rep,c!=null) : `<svg aria-hidden="true" viewBox="0 0 400 180" preserveAspectRatio="xMidYMax meet">
 <defs><linearGradient id="air" x2="0" y2="1"><stop stop-color="${colors[0]}"/><stop offset=".61" stop-color="${colors[1]}"/><stop offset=".82" stop-color="${colors[2]}"/></linearGradient><radialGradient id="halo"><stop stop-color="#fff2bd" stop-opacity=".82"/><stop offset="1" stop-color="#ffdbb0" stop-opacity="0"/></radialGradient></defs>
@@ -265,6 +266,7 @@ function sceneRatio(theme){
   return ThemeGallery.modern(theme)?873/430:['aurora','starfall'].includes(theme)?1240/404:1254/304;
 }
 function paintedScene(theme,phase,weather,rep,localWeather){
+  weather=ThemeGallery.sceneWeather(theme,weather);
   const wide=sceneRatio(theme);
   const flakes=(type,count)=>rep(count,i=>{
     const snow=type==='snow', rain=type==='rain';
@@ -273,7 +275,7 @@ function paintedScene(theme,phase,weather,rep,localWeather){
   });
   const effects=`<dw-landscape data-scene="${theme}"></dw-landscape>`+(theme==='shrine'&&!localWeather?flakes('rain',36):'');
   const precipitation=weather===3?'snow':weather===2||weather===5?'rain':localWeather?'':theme==='cabin'?'snow':theme==='tokyo'?'rain':'';
-  return `<div aria-hidden="true" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
+  return `<div aria-hidden="true" data-snow="${ThemeGallery.snowy(theme)}" class="dw-art phase-${phase} art-${theme}" style="aspect-ratio:${wide}">
     <img src="/dayweave/scenes/${theme}.webp" alt="" fetchpriority="high">
     ${effects}${Edition.land(theme)}${DWPlus.seasonal(theme)}${precipitation?flakes(precipitation,precipitation==='rain'?57:42):''}
     ${weather>0?`<dw-weather data-condition="${weather}"></dw-weather>`:''}

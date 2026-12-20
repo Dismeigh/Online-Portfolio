@@ -83,7 +83,7 @@ test('An idle sync cannot advance past a change written just after the read',asy
 });
 test('Month illustrations progress with household date and finish at month end',()=>{
  const source=readFileSync(new URL('../dist/dayweave/calendar.js',import.meta.url),'utf8');
- const render=runInNewContext(source.slice(source.indexOf('function monthScene('))+'\nmonthScene',{document:{documentElement:{dataset:{theme:'woven'}}},DWLook:{art:()=>null}});
+ const render=runInNewContext(source.slice(source.indexOf('function monthScene('))+'\nmonthScene',{document:{documentElement:{dataset:{theme:'woven'}}},ThemeGallery:{snowy:()=>false},DWLook:{art:()=>null}});
  const art=d=>render('2026-12',31,d);
  assert.notEqual(art('2026-12-01'),art('2026-12-19'));
  assert.equal(art('2026-12-31'),art('2027-01-01'));
@@ -99,4 +99,14 @@ test('Render detail adapts over sustained frame samples and respects maximum',()
  assert(adaptive.light);assert.equal(max.interval,15);
  for(let t=5500;t<23000;t+=16)adaptive.sample(t);
  assert.equal(adaptive.interval,15);
+});
+
+test('Snow visuals are restricted to the winter gallery without suppressing rain',()=>{
+ const source=readFileSync(new URL('../dist/dayweave/gallery.js',import.meta.url),'utf8');
+ const gallery=runInNewContext(source+'\nThemeGallery');
+ for(const k of ['coast','hawaii','reef','shrine','meadow','rooftop','library','autumn','sakura','tokyo','slate','evening','woven']){
+   assert.equal(gallery.sceneWeather(k,3),0,k);
+   for(const n of [0,1,2,4,5])assert.equal(gallery.sceneWeather(k,n),n);
+ }
+ for(const k of ['train','starfall','cabin','aurora'])assert.equal(gallery.sceneWeather(k,3),3,k);
 });

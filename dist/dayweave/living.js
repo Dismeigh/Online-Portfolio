@@ -45,7 +45,8 @@ const Living=(()=>{
     if(!ME||!HH)return;
     const root=document.documentElement;
     root.dataset.season=season();
-    root.dataset.weather=weather();
+    const local=weather();
+    root.dataset.weather=local==='snow'&&!ThemeGallery.snowy(root.dataset.theme)?'':local;
     const world=$('.dw-world:not(.leaving)');
     if(world&&!world.querySelector('.weather-layer'))world.insertAdjacentHTML('beforeend','<div class="weather-layer"></div>');
   }

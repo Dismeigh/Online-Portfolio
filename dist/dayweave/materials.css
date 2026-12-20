@@ -217,7 +217,12 @@ html[data-graphics=light] .dw-art i.particle:nth-child(odd){display:none}
 .month87 button.iconbtn{color:white;background:#10172f99;border-color:#ffffff55}
 html:not(.dw-lit) #root .wrap{--shine-power:0!important}
 
-/* Keep the winter flecks off water and indoors. */
+/* Seasonal flakes and snow banks belong only to the winter collection.
+   Scope by individual scene so mixed gallery thumbnails work too. */
+[data-season=winter] .dw-art[data-snow=false] .season-layer{display:none}
+[data-season=winter] [data-snow=false] .edge78{background:none}
+[data-season=winter] .dw-sky[data-snow=false] .season-detail{background:none}
+
 .dw-art:is(.art-reef,.art-library,.art-hawaii,.art-meadow,.art-tokyo,.art-rooftop,.art-coast,.art-cabin,.art-shrine) .season-layer i{display:none}
 .dw-art .season-layer i{opacity:.45;scale:.54}
 

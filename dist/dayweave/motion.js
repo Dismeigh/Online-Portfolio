@@ -298,7 +298,7 @@ customElements.define('dw-sky-paint',PaintedSky);
            glow(c,x-r*.4,y-r,r*.65,r*.6,'#ffffff',a);
          }else glow(c,x,y,r*3,r*3,color,a*.36);
        }
-     }else if(forest||type==='water'||type==='dust'){
+     }else if(['snow','leaves','petals','water','dust'].includes(type)){
        for(let i=0;i<22;i++){
          const p=frac(seed(99+i)+t*(.018+.056*seed(i))),a=sin(p*Math.PI);
          const y=(type==='water'||type==='dust'?1-p:p)*h,x=frac(seed(i+9)+.13*p+.026*sin(t*.74+i*5))*w,r=.65+seed(i+45)*1.9;
