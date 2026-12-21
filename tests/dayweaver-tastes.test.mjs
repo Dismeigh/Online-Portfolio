@@ -12,13 +12,13 @@ function setup(prefs = {}) {
   const D = { meal: [], recipe: [], dateidea: [], plan: [], eatround: [] };
   const env = { ME: { id: 'a', prefs: { tastes: prefs } }, PARTNER: { id: 'b', name: 'Sam' }, D, ACT: {}, todayIso: () => '2026-12-21', esc: String, Math };
   runInNewContext(source + '\nthis.T=DWTastes;', env);
-  return { D, T: env.T };
+  return { D, T: env.T, env };
 }
 
 test('cooking a recipe often makes it, and its cuisine, a learned like with a reason', () => {
   const { D, T } = setup();
   D.recipe.push({ id: 'r1', name: 'Green curry', cuisine: 'Thai' }, { id: 'r2', name: 'Plain toast', cuisine: '' });
-  for (const n of [2, 9, 16]) D.meal.push({ date: day(n), recipeId: 'r1', name: 'Green curry', kind: 'homemade' });
+  for (const n of [2, 9, 16]) D.meal.push({ date: day(n), done:true, who:['a'], recipeId: 'r1', name: 'Green curry', kind: 'homemade' });
   const t = T.learn(), curry = t.likes.find(x => x.key === 'recipe:r1');
   assert.ok(curry, 'learned the recipe');
   assert.equal(T.because(curry), 'cooked 3 times lately');
@@ -47,9 +47,9 @@ test('dislikes keep things from coming up; hidden lines and "off" are respected'
   D.recipe.push({ id: 'r1', name: 'Mushroom risotto', cuisine: 'Italian' }, { id: 'r2', name: 'Tacos', cuisine: 'Mexican' });
   let r1 = 0; for (let i = 0; i < 400; i++) if (T.pick(D.recipe, 'recipe').item.id === 'r1') r1++;
   assert.equal(r1, 0, 'a disliked dish doesn’t come up while there’s anything else');
-  assert.equal(T.pick([D.recipe[0]], 'recipe').item.id, 'r1', 'unless it’s the only one left');
+  assert.equal(T.pick([D.recipe[0]], 'recipe'), null, 'never bypass an exclusion');
   const hid = setup({ hide: ['recipe:r1'] }); hid.D.recipe.push({ id: 'r1', name: 'Curry', cuisine: '' });
-  for (const n of [1, 2, 3]) hid.D.meal.push({ date: day(n), recipeId: 'r1', name: 'Curry', kind: 'homemade' });
+  for (const n of [1, 2, 3]) hid.D.meal.push({ date: day(n), done:true, who:['a'], recipeId: 'r1', name: 'Curry', kind: 'homemade' });
   assert.ok(!hid.T.learn().likes.some(x => x.key === 'recipe:r1'), 'a hidden line stays hidden');
   const off = setup({ off: true }); assert.equal(off.T.learn().off, true); assert.equal(off.T.summary(), '');
 });
@@ -58,10 +58,47 @@ test('your taste edits are saved to your own profile only, never sent to your pa
   const { saveProfile } = await import('../lib/dayweave.js');
   let saved;
   const db = { prepare: sql => ({ bind: (...a) => ({ run: async () => { if (/UPDATE dw_users/.test(sql)) saved = JSON.parse(a[1]); return {}; }, first: async () => null }) }) };
-  const res = await saveProfile({ ARCADE: db }, { id: 'a', name: 'TJ', prefs: {} }, { tastes: { off: false, like: ['spicy', '<b>x</b>'], dislike: ['mushroom'], hide: ['recipe:abc', 'evil:<script>'] } });
+  const res = await saveProfile({ ARCADE: db }, { id: 'a', name: 'TJ', prefs: {} }, { tastes: { off: false, like: ['spicy', '<b>x</b>'], avoid: ['beans'], dislike: ['mushroom'], hide: ['recipe:abc', 'evil:<script>'] } });
   assert.equal(res.status, 200);
-  assert.deepEqual(saved.tastes, { off: false, hide: ['recipe:abc'], like: ['spicy', 'b x /b'], dislike: ['mushroom'] });
+  assert.deepEqual(saved.tastes, { off: false, hide: ['recipe:abc'], like: ['spicy', 'b x /b'], avoid:['beans'], dislike: ['mushroom'] });
   const meSrc = readFileSync(new URL('../lib/dayweave.js', import.meta.url), 'utf8');
   const partnerLine = meSrc.split('\n').find(l => l.includes('partner: partner ?'));
   assert.ok(partnerLine && !partnerLine.includes('tastes') && !/\.\.\.pp[,}\s]/.test(partnerLine), 'the partner view lists its fields and leaves tastes out');
+});
+
+test('only completed meals I attended count, with shared meals labelled',()=>{
+ const {D,T}=setup();
+ for(let i=1;i<5;i++)for(const [done,who,name] of [[false,['a'],'Skipped'],[true,['b'],'Partner only'],[true,[],'Unknown'],[true,['a','b'],'Pasta']]){
+   D.meal.push({date:day(i),name,kind:'homemade',done,who});
+ }
+ assert.equal(T.learn().likes.length,1);
+ assert.match(T.summary(),/Pasta/);
+ assert.match(T.because(T.learn().likes[0]),/together 4 times/);
+ assert.doesNotMatch(T.summary(),/Skipped|Partner only|Unknown/);
+});
+
+test('hard exclusions cover ingredients, dates and learning-off mode. A soft avoid remains eligible',()=>{
+ for(const off of [true,false]){
+  const {T}=setup({off,dislike:['mushroom','Sushi'],avoid:['taco'],like:['curry']});
+  assert.equal(T.pick([{name:'Soup',ingredients:[{name:'Sliced mushrooms'}]}],'recipe'),null);
+  assert.equal(T.pick([{title:'SUSHI date'}],'idea'),null);
+  assert.equal(T.pick([{name:'Tacos'}],'recipe').item.name,'Tacos');
+  assert.ok(T.score({name:'Tacos'},'recipe',T.learn()).score<0);
+  assert.ok(T.score({name:'Curry'},'recipe',T.learn()).score>0);
+ }
+});
+test('forget, negative feedback and changing a preference are separate actions',async()=>{
+ const {T,env}=setup();
+ env.saveSnap=()=>{};env.openSheet=()=>{};env.toast=msg=>assert.fail(msg);
+ env.api=async(p,b)=>({prefs:b});
+ await env.ACT.tasteHide({dataset:{arg:'recipe:1'}});
+ assert.equal(env.ME.prefs.tastes.hide[0],'recipe:1');
+ assert.equal(env.ME.prefs.tastes.avoid,undefined);
+ await env.ACT.tasteReject({dataset:{arg:'Ramen'}});
+ assert.equal(env.ME.prefs.tastes.avoid[0],'Ramen');
+ env.$=q=>({value:q==='#tasteWord'?'ramen':'dislike'});
+ await env.ACT.tasteAdd(null,{preventDefault(){}});
+ assert.equal(env.ME.prefs.tastes.avoid.length,0);
+ assert.equal(T.pick([{name:'Ramen'}],'recipe'),null);
+ assert.equal(env.ME.prefs.tastes.hide.length,1);
 });

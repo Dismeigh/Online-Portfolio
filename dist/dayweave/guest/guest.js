@@ -28,12 +28,22 @@
     clearTimeout(poll); const root = $('#root');
     if (!R) return;
     const win = R.match || R.best;
-    if (win) { root.innerHTML = `<div style="text-align:center;padding:20px 0 6px"><p style="font-size:56px;margin:0">${R.match ? '🎉' : '🏆'}</p><h1 style="margin:6px 0;font-size:22px">${R.match ? 'Everyone picked' : 'Most picked'}</h1><p class="head" style="font-size:30px;margin:4px 0">${esc(win.name)}</p>${win.addr ? `<p class="small">📍 ${esc(win.addr)}</p>` : ''}<p class="dim">${esc([win.cuisine, win.dist != null ? `${win.dist} mi` : '', R.best && !R.match ? `${R.best.yes} of ${R.best.of} said yes` : ''].filter(Boolean).join(' · '))}</p></div><a class="btn" href="${esc(mapUrl(win))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a><p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeaver. This link stops working when the round ends.</p>`; return; }
+    if (win) { root.innerHTML = `<div style="text-align:center;padding:20px 0 6px"><p style="font-size:56px;margin:0">${R.match ? '🎉' : '🏆'}</p><h1 style="margin:6px 0;font-size:22px">${R.match ? (R.ballot?'Winning pick':'Everyone picked') : 'Most picked'}</h1><p class="head" style="font-size:30px;margin:4px 0">${esc(win.name)}</p>${win.addr ? `<p class="small">📍 ${esc(win.addr)}</p>` : ''}<p class="dim">${esc([win.cuisine, win.dist != null ? `${win.dist} mi` : '', R.best && !R.match ? `${R.best.yes} of ${R.best.of} said yes` : ''].filter(Boolean).join(' · '))}</p></div><a class="btn" href="${esc(mapUrl(win))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a><p class="dim tiny" style="text-align:center;margin-top:14px">Made with DayWeaver. This link stops working when the round ends.</p>`; return; }
     if (!R.joined) {
-      root.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><p style="font-size:52px;margin:0">🍔</p><h1 style="margin:8px 0 4px;font-size:24px">${esc(R.by)} wants your vote</h1><p class="dim small" style="margin:0 0 18px">Swipe through ${R.deck.length} places within ${R.radius} miles. The first one everyone says yes to wins. Nobody sees your answers.</p></div>
-      <form id="join" class="glass card"><label for="nm" class="small" style="font-weight:700">Your first name</label><input id="nm" maxlength="20" autocomplete="given-name" required style="margin:8px 0 12px"><button class="btn">Start swiping</button></form><p class="dim tiny" style="margin-top:10px">No account needed. Your name is shown to ${esc(R.by)} and anyone else in this round, and is deleted with the round within a week.</p>`;
+      root.innerHTML = `<div style="text-align:center;padding:10px 0 4px"><p style="font-size:52px;margin:0">🍔</p><h1 style="margin:8px 0 4px;font-size:24px">${esc(R.by)} wants your vote</h1><p class="dim small" style="margin:0 0 18px">Swipe through ${R.deck.length} places within ${R.radius} miles. ${R.ballot?.mode==='best'?'Vote privately, then pick from the finalists.':'The first agreement wins.'} Nobody sees your answers.</p></div>
+      <form id="join" class="glass card"><label for="nm" class="small" style="font-weight:700">Your first name</label><input id="nm" maxlength="20" autocomplete="given-name" required style="margin:8px 0 12px"><button class="btn">Start swiping</button></form><p class="dim tiny" style="margin-top:10px">No account needed. ${R.ballot?.anonymous?'Anonymous progress. Use a nickname.':'The household can see your first name.'}</p>`;
       $('#join').addEventListener('submit', async e => { e.preventDefault(); if (busy) return; busy = true; try { set(await call('guest-join', { name: $('#nm').value })); } catch (x) { toast(x.message); } busy = false; });
       $('#nm').focus(); return;
+    }
+    if(R.ballot){
+      root.innerHTML=DWBallot.render(R.ballot,R.deck,R.swipes);
+      DWBallot.bind(root,R.ballot,R.deck,R.swipes,async payload=>{
+        busy=true;
+        try{set(await call('guest-swipe',payload))}
+        catch(e){if(e.status===409){toast(e.message);set(await call('guest-round'))}else throw e}
+        finally{busy=false}
+      });
+      if(!R.match)poll=setTimeout(refresh,6000);return;
     }
     const p = R.deck.find(d => !R.swipes[d.id]), done = Object.keys(R.swipes).length;
     const head = `<div class="spread"><h1 style="margin:0;font-size:22px">🍔 Where should we eat?</h1><span class="dim small">${done}/${R.deck.length}</span></div><p class="dim tiny" style="margin:4px 2px 12px">Hi ${esc(R.name)} · ${R.people} people swiping · within ${R.radius} mi</p>`;
@@ -51,9 +61,15 @@
     poll = setTimeout(refresh, 15000);  // notice if someone else's swipe settled it
   }
   async function swipe(id, v) { if (busy) return; busy = true; R.swipes[id] = v; try { set(await call('guest-swipe', { place: id, value: v })); } catch (x) { delete R.swipes[id]; toast(x.message); draw(); } busy = false; }
-  async function refresh() { if (document.hidden) return; if (busy) { wait(); return; } try { set(await call('guest-round')); } catch (x) { if (x.status === 404) gone(x.message); } }
+  async function refresh() { if (document.hidden) return; if (busy) { poll=setTimeout(refresh,2000); return; }
+    const old=R;
+    try { const next=await call('guest-round');
+      if(old!==R||busy)return;
+      if(R.ballot&&JSON.stringify(next)===JSON.stringify(R)){poll=setTimeout(refresh,6000);return}
+      set(next);
+    } catch (x) { if (x.status === 404) gone(x.message);else poll=setTimeout(refresh,10000); } }
   const gone = m => { $('#root').innerHTML = `<div style="text-align:center;padding:30px 0"><p style="font-size:48px;margin:0">🍽️</p><h1 style="font-size:22px">This link isn’t working</h1><p class="dim">${esc(m)}</p></div>`; };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && R && R.joined) { since = 0; refresh(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && R && R.joined) { clearTimeout(poll);refresh(); } });
   if (!S.t && !S.r) return gone('Open the link your friend sent you.');
   call('guest-round').then(set).catch(x => gone(x.message));
 })();

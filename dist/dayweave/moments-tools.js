@@ -277,7 +277,7 @@ let EM = 'eat', EAT = EATS.eat;
 const setMode = m => { EM = m === 'duel' ? 'duel' : 'eat'; EAT = EATS[EM]; };
 const modeOf = r => r && ['duel', 'roll'].includes(r.mode) ? r.mode : 'eat';
 const eatRound = (m = EM) => D.eatround.find(r => modeOf(r) === m);
-const EAT_TITLE = { eat: '🍔 What should we eat?', duel: '🥘 Dinner duel' };
+const EAT_TITLE = { eat: 'Where should we eat?', duel: '🥘 Dinner duel' };
 function homeAreaBox() {
   const n = homeNear();
   return `<h3 style="font-size:17px;margin:22px 0 6px">Home area</h3><p class="dim small" style="margin:0 2px 10px">Used for your dashboard forecast, restaurants and nearby places. A rough area (about half a mile), never your address.</p>
@@ -292,7 +292,8 @@ const placeUrl = p => `https://www.google.com/maps/search/?api=1&query=${encodeU
 const eatOthers = r => [PARTNER, ...(r.guests || []).map(g => ({ name: g.name }))].filter(Boolean);
 function eatStartSheet() {
   const near = homeNear(), duel = EM === 'duel';
-  return `<h2>${EAT_TITLE[EM]}</h2><p class="dim small" style="margin:-6px 0 12px">${duel ? `Cook at home or go out? Your recipes — ranked by what’s in the pantry — go up against real places nearby. The first card you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.` : `You each swipe through real places nearby. The first one you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.`}</p>
+  return `<h2>${EAT_TITLE[EM]}</h2><p class="dim small" style="margin:-6px 0 12px">${duel ? `Cook at home or go out? Your recipes — ranked by what’s in the pantry — go up against real places nearby. The first card you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.` : `Vote privately. Best Match gives you up to three finalists for a second vote. Quick Match stops at the first agreement.`}</p>
+  ${duel?'':diningSetup()+((ME.prefs.dining||[]).length?Refine.chip('diningHistory','My restaurant visits'):'')}
   ${duel && !D.recipe.length && !D.leftover.some(x => x.status === 'open') ? `<div class="glass card" style="border-color:var(--warn)"><p class="small" style="margin:0">Add a few recipes first — they’re the “cook at home” side.</p><button type="button" class="btn ghost" style="margin-top:8px" data-act="recipeNew">Add a recipe</button></div>` : ''}
   <div class="field"><label>${duel ? 'Going out means' : 'Kinds of places'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${Object.entries(EAT_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${EAT.kinds.includes(k) ? 'on' : ''}" data-act="eatKind" data-arg="${k}" aria-pressed="${EAT.kinds.includes(k)}">${em} ${n}</button>`).join('')}</div></div>
   <div class="field"><label for="eatR">Within <b id="eatRv">${EAT.radius}</b> mile${EAT.radius === 1 ? '' : 's'}</label><input id="eatR" type="range" min="1" max="25" step="1" value="${EAT.radius}" data-act="eatRadius" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${EAT.radius} miles"><div class="spread tiny dim"><span>1 mi</span><span>25 mi</span></div></div>
@@ -303,10 +304,10 @@ function eatStartSheet() {
     <div id="eatHomeBox" ${EAT.where === 'home' && !near ? '' : 'hidden'}><form data-act="eatHomeSave" class="row" style="gap:8px;margin-top:8px"><input id="eatHq" maxlength="80" placeholder="Your town or ZIP" class="grow" aria-label="Home town or ZIP"><button class="btn" style="width:auto;padding:12px 16px">Save</button></form><p class="dim tiny" style="margin:4px 2px 0">Saved for both of you as a rough area (about half a mile), not your address.</p></div>
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
-  <button type="button" class="btn" data-act="eatGo">Start swiping</button>
+  <button type="button" class="btn" data-act="eatGo" id="eatGo105">Start swiping</button>
   <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap: your phone asks their free servers directly, sending only the search area (like visiting any website, they see your phone’s internet address). Never your name or anything else in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
 }
-ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
+ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.ballot || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
 ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
 ACT.eatNew = () => { SHEET_LIVE = null; openSheet(eatStartSheet()); };
 // end the round for both of you (a new one also ends the old one); "Start over" ends it and opens the settings
@@ -318,7 +319,7 @@ ACT.eatRadius = el => { EAT.radius = Number(el.value); $('#eatRv').textContent =
 ACT.eatWhere = el => { EAT.where = el.value; $('#eatElse').hidden = EAT.where !== 'else'; $('#eatHomeBox').hidden = !(EAT.where === 'home' && !homeNear()); if (EAT.where === 'else') $('#eatElse').focus(); };
 ACT.eatHomeEdit = e => { $('#eatHomeBox').hidden = false; $('#eatHq').focus(); };
 ACT.eatHomeSave = async (el, e) => { e.preventDefault(); try { const r = await api('eat-home', { q: $('#eatHq').value }); HH = { ...HH, near: JSON.stringify(r.near) }; syncSky(); toast(`Home area: ${r.near.label}`); openSheet(eatStartSheet()); } catch (x) { toast(x.message); } };
-const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 15000 }); });
+const here = () => new Promise((res, rej) => { if (!navigator.geolocation) return rej(new Error('This phone can’t share its location.')); navigator.geolocation.getCurrentPosition(p => res({ lat: Math.round(p.coords.latitude * 100) / 100, lon: Math.round(p.coords.longitude * 100) / 100 }), () => rej(new Error('Location wasn’t allowed. Use your home area or type a town instead.')), { enableHighAccuracy: false, maximumAge: 600000, timeout: 6000 }); });
 // OpenStreetMap's public search servers refuse requests from Cloudflare's network (where DayWeaver's server runs), so the
 // phone asks them itself: the main server first, a backup if it's slow or says no, and whichever answers first wins.
 function osmFromPhone(query, servers, { stagger = 3000, deadline = 30000 } = {}) {
@@ -340,34 +341,56 @@ const milesApart = (a, b) => { const r = x => x * Math.PI / 180, dA = r(b.lat - 
 // tab-separated rows -> [type, id, lat, lon, name, amenity, shop, craft, cuisine, hours], the nearest 300 inside the distance
 function osmRows(text, center, radius) {
   const rows = [];
-  for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 10 || !/^(node|way|relation)$/.test(c[0]) || !c[2] || !c[3] || !c[4]) continue; const lat = Number(c[2]), lon = Number(c[3]); const d = milesApart(center, { lat, lon }); if (d > radius * 1.05) continue; rows.push([d, [c[0], c[1], lat, lon, ...c.slice(4, 24).map((x, i) => (x || '').slice(0, i === 18 ? 160 : i >= 13 && i <= 15 ? 200 : 80))]]); }
+  for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 10 || !/^(node|way|relation)$/.test(c[0]) || !c[2] || !c[3] || !c[4]) continue; const lat = Number(c[2]), lon = Number(c[3]); const d = milesApart(center, { lat, lon }); if (d > radius * 1.05) continue; rows.push([d, [c[0], c[1], lat, lon, ...c.slice(4, 28).map((x, i) => (x || '').slice(0, i === 18 ? 160 : i >= 13 && i <= 15 ? 200 : 80))]]); }
   return rows.sort((a, b) => a[0] - b[0]).slice(0, 200).map(r => r[1]);
 }
 ACT.eatGo = async el => {
   EAT.open = $('#eatO').checked; if (!EAT.kinds.length) return toast('Pick at least one kind of place');
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
   const body = { mode: EM, kinds: EAT.kinds, radius: EAT.radius, openNow: EAT.open }, where = {};
+  if(EM==='eat'){
+    body.ballot=diningOptions();
+    if(el.dataset.expand){
+      const active=eatRound();if(!active||active.id!==el.dataset.expand)return toast('Reopen this round.');
+      body.expand=active.id;body.ballot=active.filters;body.kinds=active.kinds;body.openNow=active.openNow;
+    }
+    if(body.ballot.filter==='late')body.openNow=false;
+    if(body.ballot.mode==='quick'&&body.ballot.rule==='ranked')return toast('Choose Best Match for a ranked final.');
+  }
   const label = t => { el.textContent = t; };
+  const owner=ME;
+  const launch=async data=>{
+    if(owner!==ME)return;
+    const res=await api('eat-start',data);
+    if(owner!==ME)return;
+    if(res.round){
+      D.eatround=D.eatround.filter(x=>modeOf(x)!=='eat'||x.id===res.id);
+      acceptDining(res.round);
+    }else await loadData(['eatround']);
+    if(el.isConnected&&$('#sheet.on'))showEat();
+  };
   try {
     if (EAT.where === 'here') Object.assign(where, await here());
     else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); where.where = w; }
     else if (!homeNear()) { $('#eatHomeBox').hidden = false; return toast('Set your home area first'); }
     el.disabled = true; label('Finding the area…');
-    const area = await api('eat-area', { ...where, kinds: EAT.kinds, radius: EAT.radius });
-    if (area.cached) { label('Shuffling the deck…'); await api('eat-start', { ...body, center: area.center, cached: true }); await loadData(['eatround']); return showEat(); }
-    label('Asking OpenStreetMap…');
+    const area = await api('eat-area', { ...where, kinds: body.kinds, radius: EAT.radius });
+    if (area.cached) { label('Shuffling the deck…'); return await launch({ ...body, center: area.center, cached: true }); }
+    label('Finding nearby places…');
     let osm = null, why = '';
     if (area.osmDown) why = 'skipped: down in the last 15 minutes';
-    else try { osm = await osmFromPhone(area.query, area.servers); }
+    else try { osm = await osmFromPhone(area.query, area.servers,{stagger:1800,deadline:6500}); }
     catch (e) {
       why = e.why || e.message;
-      // their servers say to retry when they're full: one more go at the first two after a short wait
-      if (!/no answer in/.test(why)) { label('OpenStreetMap is busy, retrying…'); await new Promise(r => setTimeout(r, 3000)); try { osm = await osmFromPhone(area.query, area.servers.slice(0, 2), { stagger: 2000, deadline: 15000 }); } catch (e2) { why += ' || retry: ' + (e2.why || e2.message); } }
     }
-    if (osm) { label('Shuffling the deck…'); await api('eat-start', { ...body, center: area.center, places: osmRows(osm.text, area.center, EAT.radius), from: osm.host, ms: osm.ms }); }
-    else { label('Using the backup place finder…'); await api('eat-start', { ...body, center: area.center, finder: true, why: area.osmDown ? '' : why.slice(0, 600) }); }
-    await loadData(['eatround']); showEat();
-  } catch (x) { toast(x.message); el.disabled = false; el.textContent = 'Start swiping'; }
+    if (osm) {
+      label('Shuffling the deck…');
+      const places=osmRows(osm.text,area.center,EAT.radius);
+      while(places.length&&JSON.stringify(places).length>112000)places.splice(-10);
+      await launch({ ...body, center: area.center, places, from: osm.host, ms: osm.ms });
+    }
+    else { label('Using the backup place finder…'); await launch({ ...body, center: area.center, finder: true, why: area.osmDown ? '' : why.slice(0, 600) }); }
+  } catch (x) { toast(x.message); el.disabled = false; el.textContent = el.dataset.expand?'Add places and keep votes':'Start swiping'; }
 };
 // the top of a card: the place's own photo when OpenStreetMap links one, else an illustrated band in its kind's colors
 const HERO = { fast: ['#F2994A', '#EB5757'], sit: ['#6C5CE7', '#A29BFE'], sweet: ['#B07A57', '#E6C29A'], bar: ['#D4A017', '#8E5B1A'], mine: ['#9B51E0', '#F06292'], cook: ['#27AE60', '#6FCF97'], leftover: ['#E67E22', '#F2C94C'] };
@@ -390,7 +413,7 @@ const cardMeta = p => p.kind === 'leftover' ? `${p.servings} serving${p.servings
 const cardLine = p => p.kind === 'leftover' ? (p.daysLeft <= 0 ? '⏰ Eat it today' : p.daysLeft === 1 ? '⏰ Good until tomorrow' : `Good for ${p.daysLeft} more days`) : p.kind === 'cook' ? (p.need ? (p.missing.length ? `🥫 You have ${p.have} of ${p.need} · need ${esc(p.missing.slice(0, 3).join(', '))}${p.missing.length > 3 ? '…' : ''}` : `🥫 You have everything (${p.need} of ${p.need})`) : '🥫 No ingredients listed') : p.open === true ? '🟢 Open now' : p.open === false ? '🔴 Closed now' : p.mine ? '' : 'Hours unknown';
 function guestBox(r) {
   if (modeOf(r) !== 'eat' || r.match) return '';
-  const gs = r.guests || [];
+  const gs = r.ballot?.anonymous?[]:r.guests || [];
   return `<div class="glass card" style="padding:12px 14px;margin:0 0 12px"><div class="row" style="gap:10px"><span style="font-size:22px" aria-hidden="true">👥</span><span class="grow"><b class="small">${gs.length ? `With ${esc(gs.map(g => `${g.name} (${g.n})`).join(', '))}` : 'Eating with friends?'}</b><span class="dim tiny" style="display:block">${r.guestLink ? `Link works until ${esc(new Date(r.guestExp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))} · they only see these places` : 'Send a link — they swipe without an account and only see this round'}</span></span></div>
   <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn ${r.guestLink ? 'ghost' : ''}" style="padding:10px 12px" data-act="eatInvite">${r.guestLink ? 'New link' : 'Invite friends'}</button>${r.guestLink ? '<button type="button" class="btn ghost" style="padding:10px 12px" data-act="eatInviteOff">Turn off link</button>' : ''}</div>${EAT_LINK && EAT_LINK.id === r.id ? `<input class="tiny" readonly value="${esc(EAT_LINK.url)}" aria-label="Guest link" style="margin-top:8px" data-act="eatLinkSel">` : ''}</div>`;
 }
@@ -423,7 +446,7 @@ function matchSheet(r, m, best) {
     <div class="btns">${saved || m.kind === 'mine' ? '' : `<button type="button" class="btn ghost" data-act="eatSave" data-arg="${esc(m.name)}">💜 Save to our restaurants</button>`}<button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
 }
 function eatSheet() {
-  const r = eatRound(); if (!r) return eatStartSheet();
+  const r = eatRound(); if (!r) return eatStartSheet(); if(r.ballot)return diningView(r);
   const mine = (r.swipes || {})[ME.id] || {}, done = Object.keys(mine).length, theirs = PARTNER ? ((r.others || {})[PARTNER.id] || 0) : 0, p = r.deck.find(d => !mine[d.id]);
   if (r.match) return matchSheet(r, r.deck.find(d => d.id === r.match));
   if (r.best) { const b = r.deck.find(d => d.id === r.best.id); if (b) return matchSheet(r, b, r.best); }
@@ -445,11 +468,109 @@ function bindEatCard() {
   const end = () => { if (x0 == null) return; x0 = null; c.style.transition = 'transform .25s'; if (Math.abs(dx) > 90) { c.style.transform = `translateX(${dx > 0 ? 600 : -600}px) rotate(${dx / 10}deg)`; eatSwipe(c.dataset.id, dx > 0 ? 'yes' : 'no'); } else { c.style.transform = ''; $('#eatStamp').style.opacity = 0; } };
   c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
 }
-function showEat() { live(() => { openSheet(eatSheet()); bindEatCard(); }); }
+ACT.diningHistory=()=>{
+ SHEET_LIVE=null;
+ const entries=ME.prefs.dining||[];
+ openSheet(`<h2>My restaurant visits</h2>${entries.length?entries.map(v=>`<section class="glass card" style="overflow-wrap:anywhere"><b>${esc(v.name)}</b><p class="small">${esc(new Date(v.at).toLocaleDateString())} · Food ${v.food}/5 · Value ${v.value}/5</p><p class="small">Return? ${esc(v.again)}${v.order?' · '+esc(v.order):''}</p>${Refine.chip('diningForget','Forget visit',v.round)}</section>`).join(''):'<p>Rate a winning restaurant after you visit.</p>'}${Refine.chip('eatOpen','Back to restaurant voting')}`);
+};
+ACT.diningForget=async el=>{
+ if(!confirm('Remove this visit and its rating from your profile?'))return;
+ const owner=ME;
+ try{const r=await api('profile',{forgetDining:el.dataset.arg});if(owner===ME){ME.prefs=r.prefs;saveSnap();ACT.diningHistory()}}catch(e){toast(e.message)}
+};
+function diningSetup(){
+ const choice=(id,label,items)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${items.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
+ const toggle=(id,label)=>`<label class="row small" style="min-height:42px"><input id="${id}" type="checkbox">${label}</label>`;
+ return `<section class="glass card" style="padding:14px">
+ ${choice('eatMode','How to decide',[['best','Best Match · vote on finalists'],['quick','Quick Match · first agreement']])}
+ ${choice('eatFilter','Tonight feels like',[['any','Surprise us'],['new','Something new'],['favorites','Our favorites'],['budget','Cheap eats · $ or fast food'],['date','Date night · restaurants & bars'],['fast','Fast food'],['sit','Sit-down'],['late','Late night · 10 PM instead of now']])}
+ ${choice('eatSize','Places to compare',[10,6,15,20].map(n=>[n,'Up to '+n]))}
+ <details><summary>Travel & preferences</summary>
+ ${choice('eatDrive','Max estimated drive',[['0','Any drive'],...[10,15,20,30,45].map(n=>[n,n+' minutes'])])}
+ ${toggle('eatChains','Hide tagged chains')}${toggle('eatRecent','Skip my visits from the past 30 days')}
+ <p class="dim tiny">Drive times use 3 min per straight-line mile. Check Directions for a route. Prices and opening hours may be incomplete.</p></details>
+ <details style="margin-top:14px"><summary>Group rules & timer</summary>
+ ${choice('eatRule','Voting rule',[['all','Everyone · a pass rules it out'],['majority','Majority · more than half say yes'],['ranked','Ranked · order the finalists']])}
+ ${choice('eatTimer','Voting deadline',[['0','No deadline'],...[5,15,30,60].map(n=>[n,n+' minutes'])])}
+ ${toggle('eatAnon','Anonymous progress · hide names and individual counts')}
+ <p class="dim tiny">Best Match requires at least one yes or love and no passes unless majority is selected. Ranked requires Best Match. When time runs out, the host can count submitted votes or add time.</p></details></section>`;
+}
+function diningOptions(){
+ return {mode:$('#eatMode').value,rule:$('#eatRule').value,filter:$('#eatFilter').value,size:+$('#eatSize').value,minutes:+$('#eatTimer').value,drive:+$('#eatDrive').value,hideChains:$('#eatChains').checked,recent:$('#eatRecent').checked,anonymous:$('#eatAnon').checked};
+}
+function diningReason(p){
+ const rating=ME.prefs.dining?.find(x=>x.name.toLowerCase()===p.name.toLowerCase());
+ if(rating)return 'Your visit · '+rating.food+'/5 food · '+rating.value+'/5 value · '+(rating.again==='yes'?'would return':rating.again==='no'?'would skip':'maybe again')+(rating.order?' · '+rating.order:'');
+ const saved=restaurants().find(x=>x.title.toLowerCase()===p.name.toLowerCase());
+ if(saved)return saved.favs?.includes(ME.id)?'One of your favorites':saved.visited?'Visited before':'On your saved list';
+ const result=DWTastes.score({...p,title:p.name,category:'restaurant'},'idea',DWTastes.learn());
+ if(result.excluded||result.avoid)return 'Matches a preference you avoid';
+ if(result.why)return 'Because '+result.why;
+ const cuisine=(p.cuisine||'').split(',')[0].toLowerCase();
+ if(cuisine&&DWTastes.learn().likes.some(x=>x.key==='cuisine:'+cuisine))return 'You often choose '+cuisine;
+ return '';
+}
+function diningView(r){
+ const a=r.ballot,winner=r.deck.find(p=>p.id===r.match);
+ if(winner)return `<h2>Tonight’s pick</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${DWBallot.info(winner,diningReason(winner))}</div>
+ <button class="btn" data-act="eatReview" data-arg="${esc(r.id)}">Rate your visit</button>
+ <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
+ const progress=a.anonymous?'':[PARTNER&&PARTNER.name+' '+(r.others?.[PARTNER.id]||0)+'/'+a.total,...(r.guests||[]).map(g=>g.name+' '+g.n+'/'+a.total)].filter(Boolean).join(' · ');
+ return DWBallot.render(a,r.deck,r.swipes?.[ME.id]||{},diningReason,progress)+
+ `<div class="chips" style="flex-wrap:wrap">${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
+ (a.finals.length?'':`<details><summary>Invite friends</summary>${guestBox(r)}</details>`)+
+ '<p class="dim tiny">Places © OpenStreetMap contributors</p>';
+}
+ACT.eatRefresh=async()=>{try{await loadData(['eatround']);showEat()}catch(x){toast(x.message)}};
+function acceptDining(item){
+ const old=D.eatround.find(x=>x.id===item.id);
+ if(!old||old.version<=item.version){upsert('eatround',item);saveSnap()}
+}
+function bindDining(r){
+ const owner=ME,here=SHEET_LIVE;
+ if(r.ballot.deadline>Date.now()){
+   const marker=$('[data-ballot-root]');
+   setTimeout(()=>{if(marker?.isConnected&&SHEET_LIVE===here&&owner===ME)here()},r.ballot.deadline-Date.now()+100);
+ }
+ DWBallot.bind($('#sheetBody'),r.ballot,r.deck,r.swipes?.[ME.id]||{},async payload=>{
+   if(owner!==ME)throw Object.assign(Error('Reopen the round.'),{status:409});
+   let res;
+   try{res=await api('eat-swipe',{id:r.id,...payload})}
+   catch(e){if(e.status===409){toast(e.message);await loadData(['eatround']);if(SHEET_LIVE===here)here();return}throw e}
+   if(owner!==ME)return;
+   if(res.round)acceptDining(res.round);else try{await loadData(['eatround'])}catch{toast('Vote saved. Refresh for current results.');return}
+   if(SHEET_LIVE===here&&ME===owner){if(res.match){heartsBurst();buzz()}here()}
+ },()=>{
+   if(r.radius>=25||r.deck.length>=60)return toast('This round is at its search limit.');
+   EAT.radius=Math.min(25,r.radius+5);EAT.kinds=r.kinds.slice();EAT.open=r.openNow;
+   SHEET_LIVE=null;openSheet(eatStartSheet());
+   $('#eatGo105').dataset.expand=r.id;
+   $('#eatGo105').textContent='Add places and keep votes';
+   $('#eatGo105').insertAdjacentHTML('beforebegin',`<p class="small">Choose the same area (${esc(r.center.label)}) and more than ${r.radius} miles. Your existing votes stay in place.</p>`);
+   $('#eatMode').closest('section').hidden=true;
+ });
+}
+ACT.eatReview=el=>{
+ const r=eatRound('eat'),p=r?.deck.find(x=>x.id===r.match);if(!p||r.id!==el.dataset.arg)return;
+ SHEET_LIVE=null;
+ const rate=(k,t)=>`<div class="field"><label for="${k}">${t}</label><select required id="${k}"><option value="">Choose a rating</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${n} / 5</option>`).join('')}</select></div>`;
+ openSheet(`<h2>${esc(p.name)}</h2><form data-act="eatReviewSave" data-arg="${esc(r.id)}">${rate('rvFood','Food')}${rate('rvValue','Value for money')}
+ <div class="field"><label for="rvAgain">Go back?</label><select id="rvAgain"><option value="yes">Yes</option><option value="maybe">Maybe</option><option value="no">No</option></select></div>
+ <div class="field"><label for="rvOrder">What did you order? (optional)</label><input id="rvOrder" maxlength="100"></div>
+ <p class="small dim">Private to you. Your last 40 visit ratings personalize suggestions. Order notes stay out of AI requests.</p><button class="btn">Save my visit</button></form>`)
+};
+ACT.eatReviewSave=async(el,e)=>{
+ e.preventDefault();const owner=ME;
+ try{const r=await api('profile',{diningReview:{id:el.dataset.arg,food:+$('#rvFood').value,value:+$('#rvValue').value,again:$('#rvAgain').value,order:$('#rvOrder').value}});
+ if(owner===ME){ME.prefs=r.prefs;saveSnap();toast('Visit saved');showEat()}}catch(x){toast(x.message)}
+};
+
+
+function showEat() { live(() => { openSheet(eatSheet());const r=eatRound();if(r?.ballot&&!r.match)bindDining(r);else bindEatCard(); }); }
 async function eatSwipe(place, v) {
-  const r = eatRound(); r.swipes = { ...(r.swipes || {}), [ME.id]: { ...((r.swipes || {})[ME.id] || {}), [place]: v } };
-  try { const res = await api('eat-swipe', { id: r.id, place, value: v }); if (res.match) { r.match = res.match.id; heartsBurst(); buzz(); } else if (!r.deck.some(d => !r.swipes[ME.id][d.id])) await loadData(['eatround']).catch(() => {}); } catch (x) { toast(x.message); }
-  setTimeout(() => { if (SHEET_LIVE) SHEET_LIVE(); }, 160);
+  const r = eatRound(); if(!r||r.sending)return;r.sending=true;
+  try { const res = await api('eat-swipe', { id: r.id, place, value: v }); r.swipes = { ...(r.swipes || {}), [ME.id]: { ...((r.swipes || {})[ME.id] || {}), [place]: v } };if (res.match) { r.match = res.match.id; heartsBurst(); buzz(); } else if (!r.deck.some(d => !r.swipes[ME.id][d.id])) await loadData(['eatround']).catch(() => {}); } catch (x) { toast(x.message); }
+  r.sending=false;setTimeout(() => { if (SHEET_LIVE) SHEET_LIVE(); }, 160);
 }
 ACT.eatSwipe = el => { const [id, v] = el.dataset.arg.split('|'); eatSwipe(id, v); };
 ACT.eatSave = async el => { try { const r = await api('bulk-ideas', { items: [{ title: el.dataset.arg, category: 'restaurant' }] }); await loadData(['dateidea']); toast(r.added ? 'Saved to your restaurants 💜' : 'Already on your list'); if (SHEET_LIVE) SHEET_LIVE(); } catch (x) { toast(x.message); } };
@@ -461,7 +582,8 @@ function eatHomeCard() {
     const r = eatRound(mode); if (!r || r.started < Date.now() - 12 * 3600000) return '';
     const arg = mode === 'duel' ? 'duel' : '', win = r.match ? r.deck.find(d => d.id === r.match) : r.best ? r.deck.find(d => d.id === r.best.id) : null;
     if (win) return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${win.kind === 'leftover' ? '🥡' : win.kind === 'cook' ? '🍳' : r.match ? '🎉' : '🏆'}</span><span class="grow"><b>${win.kind === 'leftover' ? `Leftover ${esc(win.name)} tonight` : win.kind === 'cook' ? `Cooking ${esc(win.name)} tonight` : `${r.match ? ((r.guests || []).length ? 'You all picked' : 'You both picked') : 'Most picked:'} ${esc(win.name)}`}</b><span class="dim tiny" style="display:block">${esc(cardMeta(win))}</span></span>${ico('chev')}</button>`;
-    const mine = Object.keys((r.swipes || {})[ME.id] || {}).length; if (mine >= r.deck.length) return '';
+    const mine = Object.keys((r.swipes || {})[ME.id] || {}).length; if(r.ballot&&mine>=r.deck.length)return `<button class="chip" data-act="eatOpen">${r.ballot.finals.length?'Open final vote':'Check restaurant votes'}</button>`;
+    if (mine >= r.deck.length) return '';
     return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${mode === 'duel' ? '🥘' : '🍔'}</span><span class="grow"><b>${r.by === ME.id ? (mode === 'duel' ? 'Your Dinner duel' : 'Your food round') : `${esc(nameOf(r.by))} ${mode === 'duel' ? 'started a Dinner duel' : 'wants to pick a place to eat'}`}</b><span class="dim tiny" style="display:block">${r.deck.length - mine} cards left to swipe</span></span>${ico('chev')}</button>`;
   }).join('');
 }

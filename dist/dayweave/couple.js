@@ -86,7 +86,7 @@ ACT.dnCat = el => { DNC = el.dataset.arg; live(() => openSheet(datesSheet())); }
 ACT.ideaFav = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg), on = !(i.favs || []).includes(ME.id); i.favs = on ? [...(i.favs || []), ME.id] : (i.favs || []).filter(x => x !== ME.id); if (SHEET_LIVE) SHEET_LIVE(); try { await api('fav', { id: i.id, on }); } catch (x) { toast(x.message); } };
 // Random picks lean toward what you both enjoy (DWTastes in tastes.js); the idea shows why it came up.
 let IDEA_WHY = null;
-ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)); const list = pool.length ? pool : D.dateidea; if (!list.length) return; const got = DWTastes.pick(list, 'idea'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
+ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)); const list = pool.length ? pool : D.dateidea; if (!list.length) return; const got = DWTastes.pick(list, 'idea'); if(!got)return toast('No date ideas match your preferences.'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
 function ideaView(i) {
   return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>${IDEA_WHY && IDEA_WHY.id === i.id ? `<p class="small" style="margin:-4px 0 10px">${ico('sparkles')} Picked because ${esc(IDEA_WHY.why)}</p>` : ''}
   ${havePhoto(i.photo) ? `<img src="${photoSrc(i.photo)}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px">` : ''}${i.description ? `<p style="white-space:pre-wrap">${esc(i.description)}</p>` : ''}${i.notes ? `<p class="dim small" style="white-space:pre-wrap">${esc(i.notes)}</p>` : ''}
@@ -690,7 +690,7 @@ function restaurantsSheet() {
 }
 ACT.openRestaurants = () => { RV = 'try'; live(() => openSheet(restaurantsSheet())); };
 ACT.rView = el => { RV = el.dataset.arg; live(() => openSheet(restaurantsSheet())); };
-ACT.rPick = () => { const pool = restaurants().filter(i => !i.visited), fav = pool.filter(i => (i.favs || []).length), from = fav.length && Math.random() < 0.6 ? fav : pool; if (!from.length) return; const got = DWTastes.pick(from, 'idea'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
+ACT.rPick = () => { const pool = restaurants().filter(i => !i.visited && DWTastes.eligible(i)), fav = pool.filter(i => (i.favs || []).length), from = fav.length && Math.random() < 0.6 ? fav : pool; const got = DWTastes.pick(from, 'idea'); if(!got)return toast('No unvisited restaurants match your preferences.'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
 ACT.rAdd = async (el, e) => { e.preventDefault(); const n = $('#rN').value.trim(); if (!n) return; if (restaurants().some(i => i.title.toLowerCase() === n.toLowerCase())) return toast('That one’s already on the list'); if (await save('dateidea', { title: n, category: 'restaurant' })) { toast('Added'); if (SHEET_LIVE) SHEET_LIVE(); const i = $('#rN'); if (i) i.focus(); } };
 ACT.rAddMany = async () => {
   const items = $('#rMany').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const been = /^(✓|✔|☑|\[x\]|~)/i.test(l); return { title: l.replace(/^(✓|✔|☑|☐|\[[ x]?\]|[-*•~]|\d+[.)])\s*/i, '').trim(), category: 'restaurant', visited: been }; }).filter(x => x.title);
@@ -709,4 +709,3 @@ function rateSheet(i, fresh) {
 ACT.rRate = async el => { const [id, v] = el.dataset.arg.split('|'); try { await api('idea-rate', { id, value: v }); await loadData(['dateidea']); openSheet(rateSheet(D.dateidea.find(x => x.id === id))); } catch (x) { toast(x.message); } };
 ACT.rRateOpen = el => { SHEET_LIVE = null; openSheet(rateSheet(D.dateidea.find(x => x.id === el.dataset.arg))); };
 ACT.rUnvisit = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg); if (await save('dateidea', strip(i, { visited: false }))) { toast('Moved back to “want to try”'); if (SHEET_LIVE) SHEET_LIVE(); } };
-

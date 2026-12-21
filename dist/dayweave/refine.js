@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=104;
- const release='3.5.3', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=105;
+ const release='3.6.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Tidier settings and search',[
+   [version,'Where should we eat?',[
+     'Love, say yes, mark maybe or pass. Best Match gives everyone a private final vote. Choose Quick Match to stop at the first agreement.',
+     'Invite friends, undo votes, revisit maybes, search farther or rate the winning spot after your visit.',
+     'Weaver learns from meals you actually shared or ate. Forget a suggestion or choose Love it, Prefer to avoid or Never suggest.'
+   ]],
+   [104,'Tidier settings and search',[
      'Weaver learns what you both enjoy from what you cook, rate and pick. What should we eat? and Date night lean toward it and say why. See or edit it in Settings → What Weaver has learned.',
      'Settings is one organized list. Search and Ask DayWeaver are now one box: find things or ask a question in the same place.',
      'Setup reminders on Home are combined into one card, quick access is edited from Edit dashboard, and Settings → This phone shows when this phone last synced.',
