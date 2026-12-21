@@ -109,3 +109,8 @@ html.calm .fit-mic.on,.fit-gym *{transition:none}
 .fit-list{margin:4px 0 0;padding-left:20px}.fit-list li{margin:0 0 6px}
 .fit-list.ok li::marker{content:'✓  ';color:var(--dw-primary,var(--accent))}
 .fit-next{border-left:4px solid var(--dw-primary,var(--accent))}
+.fit-plate{aspect-ratio:3/4}
+.fit-plate-ring{position:absolute;inset:auto 0 16px 0;margin:auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;border:4px solid var(--dw-primary,var(--accent));background:rgba(0,0,0,.45);color:#fff;font:700 24px/1 var(--font-head,inherit)}
+.fit-plate-ring[hidden]{display:none}
+.fit-best{border-left:4px solid var(--dw-primary,var(--accent))}
+.fit-swaps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.fit-swaps span{padding:3px 8px;border-radius:99px;background:var(--surface2)}

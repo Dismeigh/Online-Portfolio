@@ -339,3 +339,20 @@ test('weekly report: the coach gets only the report’s numbers, kept to known f
     assert.equal((await her.post('/api/dw/fit-coach', { stats: { logged: 6 } })).status, 404);
   } finally { S.env.AI = keep; }
 });
+
+test('plate scan (several views in one picture) and restaurant menus: read once, nothing saved, only for him', async () => {
+  const { cleanMenu } = await import('../lib/dayweave-fit.js');
+  assert.deepEqual(cleanMenu({ dishes: [{ name: 'Salmon bowl', kcal: 720, p: 45, swaps: ['Dressing on the side', 'Double protein', 'third'] }, { name: 'salmon bowl', kcal: 700 }, { name: 'Water', kcal: 0 }] }).map(d => [d.name, d.swaps.length]), [['Salmon bowl', 2]]);
+  const keep = S.env.AI; let prompt = '';
+  try {
+    const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+    const send = (cookie, mode) => { const fd = new FormData(); fd.append('image', new Blob([webp], { type: 'image/webp' }), 'x'); fd.append('mode', mode); return fetch(S.url + '/api/dw/fit-read', { method: 'POST', headers: { Origin: S.url, Cookie: cookie, 'x-fake-ip': '203.0.113.61' }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+    S.env.AI = { run: async (m, o) => { prompt = JSON.stringify(o.messages); return { response: prompt.includes('restaurant menu') ? '{"dishes":[{"name":"Grilled chicken plate","section":"Mains","price":"$15","kcal":650,"p":55,"c":50,"f":22,"swaps":["Sauce on the side"]},{"name":"Fettuccine Alfredo","kcal":1400,"p":40,"c":120,"f":80}]}' : '{"items":[{"name":"Steak","portion":"8 oz","kcal":560,"p":60,"c":0,"f":34}],"ask":{"item":0,"question":"How thick was it?","options":[{"label":"1 inch","factor":1},{"label":"2 inches","factor":1.8}]}}' }; } };
+    const plate = await send(himCookie, 'plate');
+    assert.equal(plate.status, 200, JSON.stringify(plate.json)); assert.match(prompt, /several angles/); assert.equal(plate.json.items[0].name, 'Steak'); assert.equal(plate.json.ask.options[1].factor, 1.8);
+    const menu = await send(himCookie, 'menu');
+    assert.equal(menu.status, 200, JSON.stringify(menu.json)); assert.deepEqual(menu.json.dishes.map(d => d.name), ['Grilled chicken plate', 'Fettuccine Alfredo']); assert.equal(menu.json.dishes[0].swaps[0], 'Sauce on the side');
+    assert.equal((await send(herCookie, 'menu')).status, 404);
+    assert.ok(!(await him.get('/api/dw/data?' + KINDS)).text.includes('Fettuccine'), 'reading a menu saves nothing');
+  } finally { S.env.AI = keep; }
+});

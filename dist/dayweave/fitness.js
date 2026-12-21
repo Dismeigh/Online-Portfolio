@@ -338,7 +338,8 @@ const Fitness=(()=>{
    const rec=recent.filter(f=>!q||f.name.toLowerCase().includes(q)).slice(0,12);
    const tile=(mode,icon,title,sub)=>`<label class="glass fit-card fit-tile">${ico(icon)}<b>${title}</b><span class="dim tiny">${sub}</span><input type="file" accept="image/*" capture="environment" class="sr" data-act="fitPhoto" data-arg="${mode}"></label>`;
    return `<p class="dim small" style="margin:0 0 10px">Adding to ${esc(label(day).toLowerCase()==='today'?'today':label(day))}.</p>
-   <div class="fit-tiles">${tile('meal','images','Snap a meal','AI estimates it')}${tile('label','note','Scan a label','Reads Nutrition Facts')}<button type="button" class="glass fit-card fit-tile" data-act="fitLiveScan">${ico('list')}<b>Scan barcode</b><span class="dim tiny">Point the camera at it</span></button><button type="button" class="glass fit-card fit-tile" data-act="fitManual">${ico('plus')}<b>Quick add</b><span class="dim tiny">Type the numbers</span></button></div>
+   <div class="fit-tiles"><button type="button" class="glass fit-card fit-tile" data-act="fitPlate">${ico('images')}<b>Scan my plate</b><span class="dim tiny">Move around it, AI estimates</span></button>${tile('label','note','Scan a label','Reads Nutrition Facts')}<button type="button" class="glass fit-card fit-tile" data-act="fitLiveScan">${ico('list')}<b>Scan barcode</b><span class="dim tiny">Point the camera at it</span></button><button type="button" class="glass fit-card fit-tile" data-act="fitManual">${ico('plus')}<b>Quick add</b><span class="dim tiny">Type the numbers</span></button></div>
+   <button type="button" class="glass fit-card fit-due" data-act="fitMenu">${ico('note')}<span class="grow"><b>Eating out?</b><small class="dim tiny">Photo the menu: dishes ranked by what fits your day</small></span>${ico('chev')}</button>
    <button type="button" class="glass fit-card fit-due" data-act="fitPantry">${ico('box')}<span class="grow"><b>What can I make right now?</b><small class="dim tiny">From the pantry and your recipes, sorted by protein</small></span>${ico('chev')}</button>
    <div id="fitMsg" class="small" role="status" style="min-height:20px;margin:2px 0 8px"></div>
    <form class="row" data-act="fitCode" style="gap:8px;margin-bottom:14px"><label for="fitCodeIn" class="sr">Barcode number</label><input id="fitCodeIn" inputmode="numeric" pattern="[0-9 ]{6,16}" placeholder="Or type the numbers under the barcode" class="grow"><button class="chip">Look up</button></form>
@@ -460,7 +461,7 @@ const Fitness=(()=>{
  }
 
  function draw(){
-   if(!F)return;stopCam();
+   if(!F)return;stopCam();stopPlate();
    const body=!F.plan||tab==='setup'?setupHtml():tab==='food'?foodHtml():tab==='train'?trainHtml():tab==='progress'?progressHtml():todayHtml();
    const note=F.offline||F.queued?`<p class="fit-off small" role="status">${F.offline?'Offline. ':''}${F.queued?`${F.queued} change${F.queued===1?'':'s'} saved on this phone, waiting to sync.`:'Showing the copy on this phone; changes sync when you’re back online.'}</p>`:'';
    show(F.plan&&tab!=='setup'?'':(F.plan?'Targets':'Set up'),note+(F.plan&&tab!=='setup'?tabs():'')+body,'tab:'+tab);
@@ -476,6 +477,76 @@ const Fitness=(()=>{
    shown=key;if(y)sh.scrollTop=y;
  }
  const hideKeep=()=>{for(const k of document.querySelectorAll('#sheetBody input[name=keep]'))k.closest('label').style.display='none'};
+ // ---------- plate scanner: a slow move around the plate, the sharpest views side by side, read once ----------
+ function sharp(g,w,h){const d=g.getImageData(0,0,w,h).data;let s=0,n=0;for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,c=d[i]+d[i+1]+d[i+2],gx=c-(d[i+4]+d[i+5]+d[i+6]),gy=c-(d[i+w*4]+d[i+w*4+1]+d[i+w*4+2]);s+=gx*gx+gy*gy;n++}return s/n}
+ let plateCam=null;
+ function stopPlate(){if(!plateCam)return;plateCam.stop=true;clearInterval(plateCam.t);plateCam.stream?.getTracks().forEach(t=>t.stop());plateCam=null}
+ ACT.fitPlate=async()=>{
+   stopCam();stopPlate();
+   show('Scan my plate',`<div class="fit-live fit-plate"><video id="fitPlateVid" playsinline muted autoplay aria-label="Camera view"></video><div class="fit-plate-ring" id="fitPlateRing" hidden><span id="fitPlateLeft">4</span></div></div>
+   <p class="small" id="fitPlateMsg" role="status" style="text-align:center;margin:10px 0">Starting the camera…</p>
+   <ol class="small fit-steps"><li>Start above the plate, then tap <b>Scan</b>.</li><li>Slowly move down and around to the side for 4 seconds, like you’re filming it.</li><li>A fork, can or your hand in the shot helps it judge size.</li></ol>
+   <button type="button" class="btn" id="fitPlateGo" data-act="fitPlateGo" disabled>Scan</button>
+   <div class="btns" style="margin-top:10px"><label class="btn ghost">${ico('images')} One photo instead<input type="file" accept="image/*" capture="environment" class="sr" data-act="fitPhoto" data-arg="meal"></label><button type="button" class="btn ghost" data-act="fitTab" data-arg="food">Back</button></div>
+   <div id="fitMsg" class="small" role="status"></div>`,'plate');
+   const say=t=>{const m=$('#fitPlateMsg');if(m)m.textContent=t};
+   try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}},audio:false});const v=$('#fitPlateVid');if(!v){stream.getTracks().forEach(t=>t.stop());return}plateCam={stream};v.srcObject=stream;try{await v.play()}catch{}say('Point it at your plate from above.');const b=$('#fitPlateGo');if(b)b.disabled=false}
+   catch(x){say(x?.name==='NotAllowedError'?'Camera access is off for DayWeaver. Use one photo instead, or allow it in Settings.':'The camera isn’t available. Use one photo instead.')}
+ };
+ ACT.fitPlateGo=el=>{
+   const v=$('#fitPlateVid');if(!plateCam||!v?.videoWidth)return;el.disabled=true;
+   const W=640,H=Math.round(v.videoHeight*W/v.videoWidth),frames=[],t0=Date.now(),ring=$('#fitPlateRing'),left=$('#fitPlateLeft');if(ring)ring.hidden=false;
+   const probe=document.createElement('canvas');probe.width=160;probe.height=Math.round(160*H/W);const pg=probe.getContext('2d',{willReadFrequently:true});
+   plateCam.t=setInterval(()=>{
+     if(!plateCam||!$('#sheet.on #fitPlateVid')){stopPlate();return}
+     const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,0,0,W,H);pg.drawImage(c,0,0,probe.width,probe.height);
+     frames.push({c,at:Date.now()-t0,s:sharp(pg,probe.width,probe.height)});
+     const secs=Math.ceil((4000-(Date.now()-t0))/1000);if(left)left.textContent=Math.max(0,secs);
+     if(Date.now()-t0>=4000){clearInterval(plateCam.t);stopPlate();finishPlate(frames,W,H)}
+   },160);
+   const m=$('#fitPlateMsg');if(m)m.textContent='Keep moving slowly around the plate…';navigator.vibrate?.(30);
+ };
+ async function finishPlate(frames,W,H){
+   const m=$('#fitPlateMsg');if(m)m.textContent='Picking the clearest views…';
+   // the sharpest frame from each quarter of the move: top-down at the start, side views at the end
+   const pick=[0,1,2,3].map(q=>frames.filter(f=>f.at>=q*1000&&f.at<(q+1)*1000).sort((a,b)=>b.s-a.s)[0]).filter(Boolean);
+   if(pick.length<2)return msg('That was too quick. Try again, or use one photo.');
+   const cols=2,rows=Math.ceil(pick.length/2),out=document.createElement('canvas');out.width=W*cols;out.height=H*rows;const g=out.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,out.width,out.height);
+   pick.forEach((f,i)=>g.drawImage(f.c,(i%cols)*W,Math.floor(i/cols)*H));
+   const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',0.82));
+   ACT.fitPhoto(null,null,{ready:true,blob,mode:'plate'});
+ }
+ // ---------- restaurant mode: photo the menu, dishes ranked by what fits the rest of today ----------
+ let menu=null;
+ function ranked(){
+   const g=target(todayIso()),t=total(dayOf(todayIso())?.foods),remK=g?Math.max(0,g.kcal-t.kcal):800,remP=g?Math.max(0,g.p-t.p):40;
+   return (menu?.dishes||[]).map(d=>{
+     const pS=Math.min(d.p,Math.max(remP,1))/Math.max(remP,25),kS=d.kcal<=remK?1-(remK-d.kcal)/(remK+1)*0.3:Math.max(0,1-(d.kcal-remK)/400),dens=Math.min(1,(d.p*4/Math.max(d.kcal,1))/0.4);
+     const why=d.kcal<=remK?`Fits: leaves ${fmt(remK-d.kcal)} cal${remP?` · ${fmt(Math.min(d.p,remP))} of your ${fmt(remP)} g protein left`:''}`:`${fmt(d.kcal-remK)} over today’s calories${d.kcal>remK*1.4?' · eat half, box the rest':''}`;
+     return {...d,score:0.45*pS+0.35*kS+0.2*dens,why,fits:d.kcal<=remK*1.05};
+   }).sort((a,b)=>b.score-a.score);
+ }
+ function menuHtml(){
+   const g=target(todayIso()),t=total(dayOf(todayIso())?.foods),remK=g?Math.max(0,g.kcal-t.kcal):null,remP=g?Math.max(0,g.p-t.p):null;
+   const list=ranked(),best=list.slice(0,3),rest=list.slice(3);
+   const card=(d,i,top)=>`<section class="glass fit-card ${top?'fit-best':''}"><div class="spread"><b>${esc(d.name)}</b>${d.price?`<span class="dim small">${esc(d.price)}</span>`:''}</div>
+     <p class="small" style="margin:4px 0">${fmt(d.kcal)} cal · P ${fmt(d.p)} · C ${fmt(d.c)} · F ${fmt(d.f)}</p><p class="dim tiny" style="margin:0 0 ${d.swaps.length?6:8}px">${esc(d.why)}</p>
+     ${d.swaps.length?`<p class="tiny fit-swaps">${d.swaps.map(w=>`<span>Ask: ${esc(w)}</span>`).join('')}</p>`:''}
+     <button type="button" class="chip" data-act="fitMenuLog" data-arg="${i}">Log this</button></section>`;
+   return `${remK!==null?`<p class="small"><b>${fmt(remK)} cal</b> and <b>${fmt(remP)} g protein</b> left today.</p>`:''}
+   <div class="btns"><label class="btn">${ico('images')} ${menu?'Add another page':'Photo the menu'}<input type="file" accept="image/*" capture="environment" class="sr" data-act="fitMenuShot"></label>${menu?'<button type="button" class="btn ghost" data-act="fitMenuClear">New menu</button>':''}</div>
+   <div id="fitMsg" class="small" role="status" style="min-height:18px;margin:6px 0"></div>
+   ${menu?`<h3>Best fits</h3>${best.map((d,i)=>card(d,i,true)).join('')}${rest.length?`<h3>Everything else</h3>${rest.map((d,i)=>card(d,i+3,false)).join('')}`:''}<p class="dim tiny">Restaurant numbers are estimates from the menu. Big portions and butter vary; when in doubt, log a bit more.</p>`:'<p class="dim small">One page at a time, flat and in good light. Add more pages if the menu has them.</p>'}
+   <button type="button" class="btn ghost" data-act="fitTab" data-arg="food">Back</button>`;
+ }
+ ACT.fitMenu=()=>show('Eating out',menuHtml(),'menu');
+ ACT.fitMenuClear=()=>{menu=null;show('Eating out',menuHtml(),'menu')};
+ ACT.fitMenuShot=async el=>{
+   const f=el.files&&el.files[0];if(!f)return;el.value='';msg('Reading the menu… this can take 10–20 seconds');
+   try{const j=await readPhoto(f,'menu');const have=new Set((menu?.dishes||[]).map(d=>d.name.toLowerCase()));menu={dishes:[...(menu?.dishes||[]),...j.dishes.filter(d=>!have.has(d.name.toLowerCase()))]};show('Eating out',menuHtml(),'menu')}
+   catch(x){msg(x.offline||!navigator.onLine?'Reading a menu needs a connection.':x.message)}
+ };
+ ACT.fitMenuLog=el=>{const d=ranked()[Number(el.dataset.arg)];if(!d)return;draft={items:[{name:d.name,serving:'restaurant serving',kcal:d.kcal,p:d.p,c:d.c,f:d.f,qty:1,src:'photo',keep:false}]};show('Check and add',draftHtml(draft.items,'manual').replace('Make sure these match what you’re eating.','Estimated from the menu. Ate half? Change “How many” to 0.5.'))};
  // ---------- live barcode scanner ----------
  // The camera feeds frames to FitScan (or the phone's own reader where there is one) until two frames agree.
  let cam=null;
@@ -587,7 +658,7 @@ const Fitness=(()=>{
    toast(add.length>1?`Added ${add.length} foods`:'Added');draft=null;tab='today';draw();
  };
  async function readPhoto(file,mode){
-   const fd=new FormData();fd.append('image',await shrinkShot(file),'fit.jpg');fd.append('mode',mode);
+   const fd=new FormData();fd.append('image',file.ready?file.blob:await shrinkShot(file),'fit.jpg');fd.append('mode',mode);
    const r=await fetch('/api/dw/fit-read',{method:'POST',credentials:'same-origin',body:fd}),j=await r.json().catch(()=>({}));
    if(!r.ok)throw new Error(j.error||'That photo couldn’t be read.');
    return j;
@@ -601,16 +672,17 @@ const Fitness=(()=>{
    try{const j=await api('fit-barcode',{code});draft={items:[{...j.food,qty:1,src:'barcode',keep:!j.saved,savedId:j.saved?F.food.find(f=>f.barcode===code)?.id:''}]};show('Add food',draftHtml(draft.items,'barcode'))}
    catch(x){msg(x.message)}
  }
- ACT.fitPhoto=async el=>{
-   const f=el.files&&el.files[0],mode=el.dataset.arg;if(!f)return;el.value='';
+ ACT.fitPhoto=async (el,e,given)=>{
+   const f=given||(el.files&&el.files[0]),mode=given?given.mode:el.dataset.arg;if(!f)return;if(el?.value)el.value='';
    if(mode==='barcode'){msg('Reading the barcode…');let code=await detectCode(f);if(!code){try{code=(await readPhoto(f,'barcode')).code}catch(x){return msg(x.message)}}return lookup(code)}
-   msg(mode==='meal'?'Looking at your plate… this takes a few seconds':'Reading the label…');
+   msg(mode==='meal'||mode==='plate'?'Looking at your plate… this takes a few seconds':'Reading the label…');
    try{
      const j=await readPhoto(f,mode);
-     draft={items:mode==='meal'?j.items.map(x=>{const k=FitMath.portion(F.plan,x.name),sc=v=>k===1?v:Math.round(v*k*10)/10;return {...x,kcal:Math.round(sc(x.kcal)),p:sc(x.p),c:sc(x.c),f:sc(x.f),est:x.kcal,k,qty:1,src:'photo',keep:false}}):[{...j.food,qty:1,src:'label',keep:true}]};
-     show('Check and add',draftHtml(draft.items,mode==='meal'?'photo':'label'));
+     const meal=mode==='meal'||mode==='plate';
+     draft={items:meal?j.items.map(x=>{const k=FitMath.portion(F.plan,x.name),sc=v=>k===1?v:Math.round(v*k*10)/10;return {...x,kcal:Math.round(sc(x.kcal)),p:sc(x.p),c:sc(x.c),f:sc(x.f),est:x.kcal,k,qty:1,src:'photo',keep:false}}):[{...j.food,qty:1,src:'label',keep:true}]};
+     show('Check and add',draftHtml(draft.items,meal?'photo':'label'));
      if(draft.items.some(x=>x.k&&x.k!==1))$('#sheetBody form[data-act=fitDraftAdd]')?.insertAdjacentHTML('afterbegin','<p class="small fit-learned">Adjusted for how big your portions usually are, from your past corrections.</p>');
-     if(mode==='meal'&&j.ask&&draft.items[j.ask.item]){const it=draft.items[j.ask.item];draft.ask={...j.ask,base:{kcal:it.kcal,p:it.p,c:it.c,f:it.f}};
+     if(meal&&j.ask&&draft.items[j.ask.item]){const it=draft.items[j.ask.item];draft.ask={...j.ask,base:{kcal:it.kcal,p:it.p,c:it.c,f:it.f}};
        $('#sheetBody form[data-act=fitDraftAdd]')?.insertAdjacentHTML('afterbegin',`<section class="glass fit-card fit-ask"><b>${esc(j.ask.question)}</b><div class="row" style="gap:8px;margin-top:8px">${j.ask.options.map((o,i)=>`<button type="button" class="chip" data-act="fitAsk" data-arg="${i}" aria-pressed="false">${esc(o.label)}</button>`).join('')}</div><p class="dim tiny" style="margin:6px 0 0">Changes ${esc(it.name)} below.</p></section>`)}
    }catch(x){msg(x.message)}
  };
@@ -851,5 +923,5 @@ const Fitness=(()=>{
  ACT.fitEstimate=async el=>{el.disabled=true;el.textContent='Counting…';try{const j=await api('fit-recipe',{recipeId:el.dataset.arg});await put('fitfood',{name:j.food.name,serving:'1 serving',kcal:j.food.kcal,p:j.food.p,c:j.food.c,f:j.food.f,recipeId:el.dataset.arg});show('What can I make?',pantryHtml(),'pantry')}catch(x){toast(x.offline?'Counting needs a connection.':x.message);el.disabled=false;el.textContent='Count protein'}};
  // ---------- sign-out: nothing of Fitness stays on the phone ----------
  if(typeof ACT.signout==='function'){const out=ACT.signout;ACT.signout=async(...a)=>{const id=ME?.id;if(id&&on()){const n=await store.pending(id);if(n&&!confirm(`${n} Fitness change${n===1?' hasn’t':'s haven’t'} synced yet. Signing out deletes ${n===1?'it':'them'} from this phone. Sign out anyway?`))return}await out(...a);if(id&&!ME){await store.wipe(id);F=null;lift=null;gym=null}}}
- return {on,load,suggest,total,e1rm,heard,liftBurn,wipe:id=>store.wipe(id),reset:()=>{F=null;lift=null;draft=null;coach=null;take=null;gym=null;stopRest();stopCam();day='';tab='today'}};
+ return {on,load,suggest,total,e1rm,heard,liftBurn,wipe:id=>store.wipe(id),reset:()=>{F=null;lift=null;draft=null;coach=null;take=null;gym=null;menu=null;stopRest();stopCam();stopPlate();day='';tab='today'}};
 })();
