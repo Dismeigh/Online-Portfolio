@@ -4,7 +4,8 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { site } from './helpers.mjs';
-import { weekStats, fromOff, cleanMeal, cleanLabel, FIT_KINDS } from '../lib/dayweave-fit.js';
+import { weekStats, fromOff, cleanMeal, cleanLabel, FIT_KINDS, FIT_CAN, understandFit } from '../lib/dayweave-fit.js';
+import { understand, CAN } from '../lib/dayweave-hooks.js';
 import { installedRelease } from '../lib/dayweave-notify.js';
 
 let S, A, him, her, himCookie, herCookie, himId, herId;
@@ -156,4 +157,52 @@ test('helpers: weekly numbers, Open Food Facts, AI answers cleaned', () => {
   assert.equal(fromOff({ nutriments: {} }, '12345678'), null);
   assert.equal(cleanMeal({ items: [{ name: '' }, { name: 'Egg', kcal: 70, p: 6 }] }).length, 1);
   assert.equal(cleanLabel({ kcal: null }), null); assert.equal(cleanLabel({ name: 'Oats', serving: '40 g', kcal: '150', p: 5 }).kcal, 150);
+});
+
+test('progress photos: owner only, no camera data, keys never shown, files gone on delete', async () => {
+  const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+  const send = (cookie, full = webp, pose = 'front') => { const fd = new FormData(); fd.append('full', new Blob([full], { type: 'image/webp' }), 'p.webp'); fd.append('thumb', new Blob([full], { type: 'image/webp' }), 't.webp'); fd.append('pose', pose); fd.append('date', today); return fetch(S.url + '/api/dw/fit-photo', { method: 'POST', headers: { Origin: S.url, Cookie: cookie, 'x-fake-ip': '203.0.113.61' }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+  assert.equal((await send(herCookie)).status, 404, 'not hers to have');
+  const exif = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, 0x45, 0x78, 0x69, 0x66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xd9]);
+  assert.equal((await send(himCookie, exif)).status, 400, 'camera/location data refused');
+  const r = await send(himCookie, webp, 'side');
+  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.equal(r.json.item.pose, 'side');
+  assert.ok(!('rkey' in r.json.item) && !('tkey' in r.json.item));
+  const id = r.json.item.id;
+  const list = (await him.get('/api/dw/data?' + KINDS)).json.fitphoto; assert.equal(list.length, 1); assert.ok(!JSON.stringify(list).includes('private/'));
+  assert.equal((await him.get('/api/dw/fit-photo?id=' + id)).status, 200);
+  assert.equal((await her.get('/api/dw/fit-photo?id=' + id)).status, 404, 'she can’t open it even with the id');
+  assert.equal((await her.get('/api/dw/photo?id=' + id)).status, 404, 'nor through the shared photo route');
+  assert.deepEqual((await her.get('/api/dw/data?kinds=fitphoto,photo')).json.fitphoto, []);
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitphoto', item: { date: today } })).status, 400, 'only through the photo button');
+  const keys = JSON.parse((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(id).first()).data);
+  assert.equal((await him.post('/api/dw/remove', { id })).status, 200);
+  assert.equal((await him.get('/api/dw/fit-photo?id=' + id)).status, 404);
+  if (S.env.UPLOADS?.get) assert.equal(await S.env.UPLOADS.get(keys.rkey), null, 'file removed from storage');
+  assert.equal((await S.rawDb.prepare('SELECT data FROM dw_items WHERE id = ?').bind(id).first()).data, '{}', 'details wiped');
+});
+
+test('deloads ride on the plan, and lifts remember a deload session', async () => {
+  const p = (await him.get('/api/dw/data?' + KINDS)).json.fitplan[0];
+  const r = await him.post('/api/dw/save', { kind: 'fitplan', item: { ...p, deloads: [{ name: 'Bench press', from: today }, { name: '', from: today }, { name: 'X', from: 'nope' }] } });
+  assert.equal(r.status, 200, r.text); assert.deepEqual(r.json.item.deloads, [{ name: 'Bench press', from: today }]);
+  const l = await him.post('/api/dw/save', { kind: 'fitlift', item: { id: 'fitlift000002', date: today, exercises: [{ name: 'Bench press', deload: true, sets: [{ w: 165, r: 7, done: true }] }] } });
+  assert.equal(l.json.item.exercises[0].deload, true);
+});
+
+test('Siri: log food and weigh in, only on the owner’s key; listed only for him', async () => {
+  for (const c of FIT_CAN) for (const x of c.say) assert.equal(understand(x)?.do, c.do, x);
+  for (const c of CAN) for (const x of c.say) assert.ok(!understandFit(x.replace(/’/g, "'").toLowerCase()), 'never takes over: ' + x);
+  assert.ok((await him.get('/api/dw/hook-keys')).json.can.some(c => c.do === 'fitlog'));
+  assert.ok(!(await her.get('/api/dw/hook-keys')).json.can.some(c => /^fit/.test(c.do)), 'not on her Siri screen');
+  const hk = (await him.post('/api/dw/hook-key-new', { name: 'His phone' })).json.key, sk = (await her.post('/api/dw/hook-key-new', { name: 'Her phone' })).json.key;
+  const hook = (key, body) => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'x-fake-ip': '203.0.113.151' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, json: await r.json() }));
+  const r1 = await hook(hk, { do: 'say', text: 'log two greek yogurts' });
+  assert.equal(r1.status, 200, JSON.stringify(r1.json)); assert.match(r1.json.say, /Logged 2 × Greek yogurt: 260 calories, 46 g protein/);
+  const r2 = await hook(hk, { do: 'say', text: 'weigh in 173.2' }); assert.match(r2.json.say, /Saved 173.2 lb/);
+  const r3 = await hook(hk, { do: 'say', text: 'log a unicorn steak' }); assert.match(r3.json.say, /couldn’t find/);
+  for (const t of ['log a protein shake', 'weigh in 120']) { const x = await hook(sk, { do: 'say', text: t }); assert.equal(x.status, 400); assert.match(x.json.say, /didn’t catch/, 'for her it’s as if Fitness doesn’t exist'); }
+  assert.equal((await hook(sk, { do: 'fitweigh', weight: 120 })).status, 400);
+  const after = (await him.get('/api/dw/data?' + KINDS)).json.fitday;
+  assert.ok(after.some(d => d.weight === 173.2)); assert.ok(!(await her.get('/api/dw/inbox')).text.includes('yogurt'));
 });

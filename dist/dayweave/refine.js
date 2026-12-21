@@ -1,6 +1,6 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=111;
+ const root=document.documentElement, key='dw-device-locked', version=112;
  const release='3.6.5', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
    [110,'What should we eat? What should we do?',[

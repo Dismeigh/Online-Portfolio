@@ -5,9 +5,9 @@
 // Looks: only theme variables and the shared classes (glass, card, seg, chip, btn, field), so every theme carries it.
 const Fitness=(()=>{
  Object.assign(P,{dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'});
- const KINDS=['fitday','fitlift','fitfood','fitroutine','fitplan'];
+ const KINDS=['fitday','fitlift','fitfood','fitroutine','fitplan','fitphoto'];
  const SLOTS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
- let F=null,tab='today',day='',draft=null,lift=null,liftT=null,rest=null,coach=null,loading=null;
+ let F=null,tab='today',day='',draft=null,lift=null,liftT=null,rest=null,coach=null,loading=null,gym=null,hidden=new Set();
  const on=()=>ME?.fitness===true;
  const r0=n=>Math.round(Number(n)||0), r1=n=>Math.round((Number(n)||0)*10)/10;
  const fmt=n=>r0(n).toLocaleString();
@@ -24,15 +24,25 @@ const Fitness=(()=>{
    if(F&&!force)return F;
    if(loading)return loading;
    loading=(async()=>{
-     const r=await api('data?kinds='+KINDS.join(',')+'&from=0000-01-01&to=9999-12-31');
-     F={owner:ME.id,day:r.fitday||[],lift:r.fitlift||[],food:r.fitfood||[],routine:r.fitroutine||[],plan:(r.fitplan||[])[0]||null};
+     const who=ME.id;
+     try{await store.flush()}catch{}
+     let r;
+     try{r=await api('data?kinds='+KINDS.join(',')+'&from=0000-01-01&to=9999-12-31')}
+     catch(x){  // no signal: the encrypted copy on this phone, plus anything logged since
+       const c=await store.read(who);if(!c)throw x;
+       F={...c,owner:who,offline:true};await store.replay(F);return F;
+     }
+     if(ME?.id!==who)throw Error('Account changed');
+     F={owner:who,day:r.fitday||[],lift:r.fitlift||[],food:r.fitfood||[],routine:r.fitroutine||[],plan:(r.fitplan||[])[0]||null,photo:r.fitphoto||[]};
+     await store.replay(F);store.keep(F);
      return F;
    })();
    try{return await loading}finally{loading=null}
  }
- const list={fitday:'day',fitlift:'lift',fitfood:'food',fitroutine:'routine'};
+ const list={fitday:'day',fitlift:'lift',fitfood:'food',fitroutine:'routine',fitphoto:'photo'};
  async function put(kind,item){
    if(!item.id)item={...item,id:newId()};
+   if(F.offline||!navigator.onLine)return store.save(kind,item);
    try{
      const r=await api('save',{kind,item});
      if(kind==='fitplan')F.plan=r.item;
@@ -45,12 +55,77 @@ const Fitness=(()=>{
        if(kind==='fitplan')return put(kind,{...item,id:cur.id,version:cur.version});
        const a=F[list[kind]];if(a){const i=a.findIndex(y=>y.id===cur.id);if(i>=0)a[i]=cur;else a.push(cur)}
      }
+     if(x.offline)return store.save(kind,item);
      toast(x.message);return null;
    }
  }
  async function drop(kind,id){
-   try{await api('remove',{id,kind});F[list[kind]]=F[list[kind]].filter(x=>x.id!==id);return true}catch(x){toast(x.message);return false}
+   const gone=()=>{F[list[kind]]=F[list[kind]].filter(x=>x.id!==id);store.keep(F);return true};
+   if(kind!=='fitphoto'&&(F.offline||!navigator.onLine)){await store.queue({op:'remove',kind,id});return gone()}
+   try{await api('remove',{id,kind});return gone()}catch(x){if(x.offline&&kind!=='fitphoto'){await store.queue({op:'remove',kind,id});return gone()}toast(x.message);return false}
  }
+ // ---------- offline: an encrypted copy of the last 8 weeks, and changes made without signal ----------
+ // IndexedDB "dw-fit", one key per account: data:<id> and queue:<id>, each AES-GCM encrypted with a key made on this
+ // phone that can't be exported (key:<id>). Wiped on sign-out. Photos are never kept here.
+ const store=(()=>{
+   let dbp=null;
+   const db=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open('dw-fit',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+   const kv=async(mode,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error)})};
+   async function key(id){let k=await kv('readonly',s=>s.get('key:'+id));if(!k){k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await kv('readwrite',s=>s.put(k,'key:'+id))}return k}
+   async function seal(id,v){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv,ct:await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(id),new TextEncoder().encode(JSON.stringify(v)))}}
+   async function unseal(id,r){if(!r)return null;try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},await key(id),r.ct)))}catch{return null}}
+   const get=async(id,name)=>unseal(id,await kv('readonly',s=>s.get(name+':'+id)).catch(()=>null));
+   const set=async(id,name,v)=>{try{const r=await seal(id,v);await kv('readwrite',s=>s.put(r,name+':'+id))}catch{}};
+   let keepT;
+   function keep(f){clearTimeout(keepT);const id=f.owner;keepT=setTimeout(()=>{const from=isoAdd(todayIso(),-56);set(id,'data',{day:f.day.filter(d=>d.date>=from),lift:f.lift.filter(l=>l.date>=from),food:f.food,routine:f.routine,plan:f.plan,photo:[]})},300)}
+   async function queue(op){
+     const id=ME.id,q=(await get(id,'queue'))||[],at=q.findIndex(x=>x.kind===op.kind&&(x.item?.id||x.id)===(op.item?.id||op.id));
+     if(at>=0){if(q[at].known)op.known=q[at].known;q.splice(at,1)}q.push(op);await set(id,'queue',q);if(F)F.queued=q.length;return q.length;
+   }
+   async function save(kind,item){
+     const before=kind==='fitday'?F.day.find(d=>d.id===item.id||d.date===item.date):null;
+     const local={...item,kind,owner:ME.id,version:(item.version||0),local:true};
+     if(kind==='fitplan')F.plan=local;else{const a=F[list[kind]],i=a.findIndex(x=>x.id===item.id);if(i>=0)a[i]=local;else a.push(local)}
+     const n=await queue({op:'save',kind,item,...(before?{known:(before.foods||[]).map(f=>f.id)}:{})});keep(F);
+     if(n===1||!F.told){F.told=true;toast('Saved on this phone. It syncs when you’re back online.')}
+     return local;
+   }
+   // changes not sent yet, laid over what the server or the copy says
+   async function replay(f){
+     const q=(await get(f.owner,'queue'))||[];f.queued=q.length;
+     for(const o of q){const a=o.kind==='fitplan'?null:f[list[o.kind]];
+       if(o.op==='remove'){if(a)f[list[o.kind]]=a.filter(x=>x.id!==o.id);continue}
+       if(o.kind==='fitplan'){f.plan={...(f.plan||{}),...o.item,local:true};continue}
+       const i=a.findIndex(x=>x.id===o.item.id||(o.kind==='fitday'&&x.date===o.item.date));if(i>=0)a[i]={...a[i],...o.item,local:true};else a.push({...o.item,local:true})}
+   }
+   let flushing=false;
+   async function flush(){
+     if(flushing||!ME||!navigator.onLine)return;const id=ME.id,q=(await get(id,'queue'))||[];if(!q.length)return;flushing=true;
+     try{
+       const r=await api('data?kinds='+KINDS.join(',')+'&from=0000-01-01&to=9999-12-31');let left=[];
+       for(let i=0;i<q.length;i++){
+         const o=q[i];
+         try{
+           if(o.op==='remove'){await api('remove',{id:o.id,kind:o.kind});continue}
+           let it={...o.item};const now=(r[o.kind]||[]);
+           if(o.kind==='fitplan'){const cur=now[0];if(cur)it={...it,id:cur.id,version:cur.version};else delete it.version}
+           else if(o.kind==='fitday'){  // keep foods added on another device; drop the ones deleted here
+             const cur=now.find(x=>x.date===it.date);
+             if(cur){const mine=new Set((it.foods||[]).map(f=>f.id)),known=new Set(o.known||[]);it={...it,id:cur.id,version:cur.version,foods:[...(it.foods||[]),...(cur.foods||[]).filter(f=>!mine.has(f.id)&&!known.has(f.id))],weight:it.weight??cur.weight}}
+             else delete it.version}
+           else{const cur=now.find(x=>x.id===it.id);if(cur)it.version=cur.version;else delete it.version}
+           await api('save',{kind:o.kind,item:it});
+         }catch(x){if(x.offline){left=q.slice(i);break}}  // the server refusing one change drops it; no signal keeps the rest waiting
+       }
+       await set(id,'queue',left);
+       if(!left.length)toast('Fitness synced');
+     }catch{}finally{flushing=false}
+   }
+   async function wipe(id){try{await kv('readwrite',s=>{for(const n of ['data','queue','key'])s.delete(n+':'+id)})}catch{}}
+   async function pending(id){return ((await get(id,'queue'))||[]).length}
+   addEventListener('online',()=>{if(F&&ME?.fitness===true)flush().then(()=>{if($('#sheet.on .fit')&&F){F=null;ACT.openFit()}})});
+   return {read:id=>get(id,'data'),keep,save,queue,replay,flush,wipe,pending};
+ })();
  async function saveDay(iso,change){
    const d=dayOf(iso)||{date:iso,foods:[]};
    const next=change({...d,foods:[...(d.foods||[])]});
@@ -106,6 +181,7 @@ const Fitness=(()=>{
    ${bar('Calories',t.kcal,g.kcal,'k')}${bar('Protein',t.p,g.p,'p')}${bar('Carbs',t.c,g.c,'c')}${bar('Fat',t.f,g.f,'f')}
    <p class="small" style="margin:10px 0 0">${pLeft>0?`${fmt(pLeft)} g protein to go${pLeft>=25?` — about ${Math.ceil(pLeft/30)} more high-protein serving${Math.ceil(pLeft/30)>1?'s':''}`:''}.`:'Protein target hit.'}</p></section>
    ${mine.length?`<section class="glass fit-card"><h3>From your meal plan</h3>${mine.map(m=>`<div class="spread fit-row"><span class="grow">${esc(m.name)}<small class="dim tiny" style="display:block">${esc(m.slot[0].toUpperCase()+m.slot.slice(1))}${m.recipeId&&F.food.some(f=>f.recipeId===m.recipeId)?' · macros saved':m.recipeId?' · counts from the recipe':''}</small></span><button type="button" class="chip" data-act="fitPlanMeal" data-arg="${esc(m.id)}">Log my serving</button></div>`).join('')}</section>`:''}
+   ${photoDue()&&day===todayIso()?`<button type="button" class="glass fit-card fit-due" data-act="fitPhotos">${ico('images')}<span class="grow"><b>Monthly progress photos</b><small class="dim tiny">${F.photo?.length?'Time for this month’s set: front, side and back.':'Take your first set to see how much you grow.'}</small></span>${ico('chev')}</button>`:''}
    <div class="btns"><button type="button" class="btn" data-act="fitTab" data-arg="food">Add food</button><button type="button" class="btn ghost" data-act="fitWeigh">${d?.weight?`${r1(d.weight)} ${unit()}`:'Weigh in'}</button></div>
    ${groups.length?groups.map(([n,a])=>{const s=total(a);return `<section class="glass fit-card"><div class="spread"><h3>${n}</h3><span class="dim small">${fmt(s.kcal)} cal · ${fmt(s.p)} g protein</span></div>${a.map(f=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitEdit" data-arg="${esc(f.id)}">${esc(f.name)}<small class="dim tiny">${f.qty!==1?r1(f.qty)+' × ':''}${esc(f.serving||'serving')} · ${fmt(f.kcal*f.qty)} cal · P ${fmt(f.p*f.qty)} · C ${fmt(f.c*f.qty)} · F ${fmt(f.f*f.qty)}</small></button><button type="button" class="tag" data-act="fitDel" data-arg="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join('')}</section>`}).join(''):`<p class="dim small" style="text-align:center;margin:18px 0">Nothing logged ${day===todayIso()?'yet today':'this day'}.</p>`}`;
  }
@@ -118,6 +194,7 @@ const Fitness=(()=>{
    const tile=(mode,icon,title,sub)=>`<label class="glass fit-card fit-tile">${ico(icon)}<b>${title}</b><span class="dim tiny">${sub}</span><input type="file" accept="image/*" capture="environment" class="sr" data-act="fitPhoto" data-arg="${mode}"></label>`;
    return `<p class="dim small" style="margin:0 0 10px">Adding to ${esc(label(day).toLowerCase()==='today'?'today':label(day))}.</p>
    <div class="fit-tiles">${tile('meal','images','Snap a meal','AI estimates it')}${tile('label','note','Scan a label','Reads Nutrition Facts')}${tile('barcode','list','Barcode','Photo of the barcode')}<button type="button" class="glass fit-card fit-tile" data-act="fitManual">${ico('plus')}<b>Quick add</b><span class="dim tiny">Type the numbers</span></button></div>
+   <button type="button" class="glass fit-card fit-due" data-act="fitPantry">${ico('box')}<span class="grow"><b>What can I make right now?</b><small class="dim tiny">From the pantry and your recipes, sorted by protein</small></span>${ico('chev')}</button>
    <div id="fitMsg" class="small" role="status" style="min-height:20px;margin:2px 0 8px"></div>
    <form class="row" data-act="fitCode" style="gap:8px;margin-bottom:14px"><label for="fitCodeIn" class="sr">Barcode number</label><input id="fitCodeIn" inputmode="numeric" pattern="[0-9]{8,14}" placeholder="Or type barcode digits" class="grow"><button class="chip">Look up</button></form>
    <div class="field"><label for="fitQ">Search your foods</label><input id="fitQ" type="search" value="${esc(draft?.q||'')}" data-act="fitSearch" placeholder="Chicken, shake, rice…"></div>
@@ -158,9 +235,11 @@ const Fitness=(()=>{
  function trainHtml(){
    const open=F.lift.find(l=>!l.done&&l.date>=isoAdd(todayIso(),-1));
    if(open&&(!lift||lift.id!==open.id))lift=structuredClone(open);
-   if(lift&&!lift.done)return workoutHtml();
+   if(lift&&!lift.done)return gym?gymHtml():workoutHtml();
    const recent=[...F.lift].filter(l=>l.done).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
-   return `<section class="glass fit-card"><h3>Start a workout</h3>${F.routine.length?F.routine.map(r=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitStart" data-arg="${esc(r.id)}">${esc(r.name)}<small class="dim tiny">${r.exercises.map(e=>esc(e.name)).slice(0,4).join(' · ')}${r.exercises.length>4?' …':''}</small></button><button type="button" class="tag" data-act="fitRoutine" data-arg="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join(''):'<p class="dim small">No routines yet. Add a starter or make your own.</p>'}
+   const st=stalls().filter(n=>!hidden.has(n));
+   return `${st.map(n=>`<section class="glass fit-card fit-deload"><b>${esc(n)} has stalled for 3 sessions</b><p class="dim small" style="margin:4px 0 10px">A lighter session usually breaks it: one fewer set at about 90% of the weight, then back to normal the time after.</p><div class="row" style="gap:8px"><button type="button" class="chip" data-act="fitDeload" data-arg="${esc(n)}">Plan a deload</button><button type="button" class="chip" data-act="fitDeloadNo" data-arg="${esc(n)}">Not now</button></div></section>`).join('')}
+   <section class="glass fit-card"><h3>Start a workout</h3>${F.routine.length?F.routine.map(r=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitStart" data-arg="${esc(r.id)}">${esc(r.name)}<small class="dim tiny">${r.exercises.map(e=>esc(e.name)).slice(0,4).join(' · ')}${r.exercises.length>4?' …':''}</small></button><button type="button" class="tag" data-act="fitRoutine" data-arg="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join(''):'<p class="dim small">No routines yet. Add a starter or make your own.</p>'}
    <div class="btns"><button type="button" class="btn" data-act="fitStart" data-arg="">Empty workout</button><button type="button" class="btn ghost" data-act="fitRoutine" data-arg="">New routine</button></div></section>
    ${F.routine.length<3?`<section class="glass fit-card"><h3>Starter routines</h3><p class="dim tiny">Tap one to add it. Edit sets, reps and exercises any time.</p><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${STARTERS.filter(([n])=>!F.routine.some(r=>r.name===n)).map(([n])=>`<button type="button" class="chip" data-act="fitStarter" data-arg="${esc(n)}">${n}</button>`).join('')}</div></section>`:''}
    ${recent.length?`<h3>Recent workouts</h3><section class="glass fit-card list">${recent.map(l=>{const vol=l.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+s.w*s.r,0),0);return `<div class="li"><span class="grow">${esc(l.name)}<small class="dim tiny" style="display:block">${esc(label(l.date))} · ${l.exercises.length} exercises · ${fmt(vol)} ${unit()} moved${l.minutes?` · ${fmt(l.minutes)} min`:''}</small></span><button type="button" class="tag" data-act="fitLiftDel" data-arg="${esc(l.id)}" aria-label="Delete workout">✕</button></div>`}).join('')}</section>`:''}`;
@@ -168,9 +247,10 @@ const Fitness=(()=>{
  function workoutHtml(){
    const r=F.routine.find(x=>x.id===lift.routineId), mins=lift.startedAt?Math.round((Date.now()-lift.startedAt)/60000):0;
    return `<div class="spread"><h3 style="margin:0">${esc(lift.name)}</h3><span class="dim small">${mins?mins+' min':''}</span></div>
+   <button type="button" class="btn ghost" style="margin:10px 0" data-act="fitGym">${ico('timer')} Gym mode: big buttons${voice()?' and voice':''}</button>
    ${rest?`<div class="glass fit-card fit-rest" role="timer" aria-live="off"><span>Rest</span><b id="fitRestT">${clock(rest.until-Date.now())}</b><button type="button" class="chip" data-act="fitRest" data-arg="0">Skip</button></div>`:''}
    ${lift.exercises.map((e,i)=>{const plan=r?.exercises.find(x=>x.name===e.name),prior=best(e.name,lift.date),top=Math.max(0,...e.sets.map(e1rm));return `<section class="glass fit-card fit-ex" data-i="${i}">
-     <div class="spread"><b>${esc(e.name)}</b>${prior&&top>prior+0.01?'<span class="tag fit-pr">New best</span>':''}</div>
+     <div class="spread"><b>${esc(e.name)}</b>${e.deload?'<span class="tag">Deload</span>':prior&&top>prior+0.01?'<span class="tag fit-pr">New best</span>':''}</div>
      <p class="dim tiny" style="margin:2px 0 8px">${esc(aim(e.name,plan?.reps,lift.date)||(plan?`${plan.sets} × ${plan.reps}`:'First time logging this'))}</p>
      <div class="fit-sets"><span class="dim tiny">Set</span><span class="dim tiny">${unit()}</span><span class="dim tiny">Reps</span><span class="dim tiny">Done</span>
      ${e.sets.map((s,j)=>`<span class="small">${j+1}</span><input aria-label="${esc(e.name)} set ${j+1} weight" type="number" inputmode="decimal" step="any" min="0" max="2000" value="${s.w||''}" data-act="fitSet" data-arg="${i}.${j}.w"><input aria-label="${esc(e.name)} set ${j+1} reps" type="number" inputmode="numeric" min="0" max="300" value="${s.r||''}" data-act="fitSet" data-arg="${i}.${j}.r"><input type="checkbox" aria-label="Set ${j+1} done" ${s.done?'checked':''} data-act="fitSetDone" data-arg="${i}.${j}">`).join('')}</div>
@@ -212,6 +292,7 @@ const Fitness=(()=>{
    return `<section class="glass fit-card"><div class="spread"><h3>Bodyweight</h3><span class="small">${now?`${r1(now)} ${unit()}`:''}${now&&prev?` · <span class="dim">${now-prev>=0?'+':''}${r1(now-prev)}/week</span>`:''}</span></div>${weightSvg()}<p class="dim tiny">Dots are weigh-ins; the line is the 7-day average, which evens out water weight.</p></section>
    <section class="glass fit-card"><h3>Weekly averages</h3><p class="dim tiny" style="margin-top:-4px">Calories per logged day${g?`, target ${fmt(g.kcal)}`:''}</p>${wk.map(w=>`<div class="fit-week"><span class="tiny dim">${esc(new Date(w.to+'T12:00:00Z').toLocaleDateString(undefined,{timeZone:'UTC',month:'short',day:'numeric'}))}</span><div class="fit-track"><i style="width:${(w.kcal/maxK*100).toFixed(1)}%"></i></div><span class="tiny">${w.n?`${fmt(w.kcal)} · ${fmt(w.p)} g`:'—'}</span></div>`).join('')}</section>
    <section class="glass fit-card"><h3>Strength</h3>${lifts.length?lifts.map(l=>`<div class="spread fit-row"><span>${esc(l.n)}</span><span class="small">${fmt(l.cur)} ${unit()} est. max${l.old&&l.cur!==l.old?` <span class="dim">${l.cur>l.old?'+':''}${fmt(l.cur-l.old)}</span>`:''}</span></div>`).join('')+'<p class="dim tiny">Estimated one-rep max from your best set, compared with about five sessions ago.</p>':'<p class="dim small">Finish a few workouts to see your strength trend.</p>'}</section>
+   <button type="button" class="glass fit-card fit-due" data-act="fitPhotos">${ico('images')}<span class="grow"><b>Progress photos</b><small class="dim tiny">${(F.photo||[]).length?`${new Set(F.photo.map(p=>month(p.date))).size} month${new Set(F.photo.map(p=>month(p.date))).size===1?'':'s'} · compare side by side`:'Once a month, to see how much you grow'}${photoDue()?' · this month’s set is due':''}</small></span>${ico('chev')}</button>
    <section class="glass fit-card"><h3>Weekly check-in</h3><div id="fitCoach" class="small" role="status">${coach?esc(coach):'<span class="dim">A short read on your week: food, weight and lifts together.</span>'}</div><button type="button" class="btn ghost" style="margin-top:10px" data-act="fitCoach">${coach?'Check again':'Check my week'}</button></section>
    <button type="button" class="btn ghost" data-act="fitSetup">Change targets</button>`;
  }
@@ -219,7 +300,8 @@ const Fitness=(()=>{
  function draw(){
    if(!F)return;
    const body=!F.plan||tab==='setup'?setupHtml():tab==='food'?foodHtml():tab==='train'?trainHtml():tab==='progress'?progressHtml():todayHtml();
-   show(F.plan&&tab!=='setup'?'':(F.plan?'Targets':'Set up'),(F.plan&&tab!=='setup'?tabs():'')+body,'tab:'+tab);
+   const note=F.offline||F.queued?`<p class="fit-off small" role="status">${F.offline?'Offline. ':''}${F.queued?`${F.queued} change${F.queued===1?'':'s'} saved on this phone, waiting to sync.`:'Showing the copy on this phone; changes sync when you’re back online.'}</p>`:'';
+   show(F.plan&&tab!=='setup'?'':(F.plan?'Targets':'Set up'),note+(F.plan&&tab!=='setup'?tabs():'')+body,'tab:'+tab);
  }
  // Every Fitness screen keeps the same title, so the sheet's back button always returns to where Fitness was opened.
  // The same screen redrawn keeps its scroll position (ticking a set mid-workout mustn't jump to the top).
@@ -316,7 +398,7 @@ const Fitness=(()=>{
  // training
  const blank=()=>({w:0,r:0,done:false});
  function startFrom(r){
-   lift={id:newId(),date:todayIso(),name:r?.name||'Workout',routineId:r?.id||'',startedAt:Date.now(),exercises:(r?.exercises||[]).map(e=>{const last=history(e.name,todayIso())[0];const w=last?Math.max(...last.sets.map(s=>s.w)):0;return {id:fid(),name:e.name,sets:Array.from({length:e.sets},()=>({w,r:0,done:false}))}}),done:false};
+   lift={id:newId(),date:todayIso(),name:r?.name||'Workout',routineId:r?.id||'',startedAt:Date.now(),exercises:(r?.exercises||[]).map(e=>{const last=history(e.name,todayIso())[0];let w=last?Math.max(...last.sets.map(s=>s.w)):0,n=e.sets;const dl=deloading(e.name);if(dl&&w){w=Math.round(w*0.9/step())*step();n=Math.max(1,n-1)}return {id:fid(),name:e.name,deload:!!dl,sets:Array.from({length:n},()=>({w,r:0,done:false}))}}),done:false};
  }
  const keep=()=>{clearTimeout(liftT);liftT=setTimeout(()=>{if(lift&&!lift.done)put('fitlift',{...lift,minutes:lift.startedAt?Math.round((Date.now()-lift.startedAt)/60000):lift.minutes}).then(x=>{if(x&&lift&&x.id===lift.id)lift.version=x.version})},900)};
  ACT.fitStart=async el=>{startFrom(F.routine.find(r=>r.id===el.dataset.arg));const x=await put('fitlift',lift);if(x)lift={...lift,version:x.version};draw()};
@@ -336,9 +418,12 @@ const Fitness=(()=>{
    if(!lift.exercises.length)return toast('Log at least one set first');
    const prs=lift.exercises.filter(e=>{const b=best(e.name,lift.date);return b&&Math.max(...e.sets.map(e1rm))>b+0.01}).map(e=>e.name);
    const x=await put('fitlift',{...lift,done:true,minutes:lift.startedAt?Math.round((Date.now()-lift.startedAt)/60000):0});
-   if(!x)return;lift=null;toast(prs.length?'New best: '+prs.join(', '):'Workout saved');draw();
+   if(!x)return;
+   const ended=lift.exercises.filter(e=>e.deload).map(e=>e.name.toLowerCase());
+   if(ended.length&&F.plan)await put('fitplan',{...F.plan,deloads:(F.plan.deloads||[]).filter(d=>!ended.includes(d.name.toLowerCase()))});
+   lift=null;gym=null;wake(false);toast(prs.length?'New best: '+prs.join(', '):ended.length?'Deload done. Back to normal weights next time.':'Workout saved');draw();
  };
- ACT.fitDiscard=async()=>{clearTimeout(liftT);stopRest();const id=lift?.id;lift=null;if(id&&F.lift.some(l=>l.id===id))await drop('fitlift',id);draw()};
+ ACT.fitDiscard=async()=>{clearTimeout(liftT);stopRest();gym=null;wake(false);const id=lift?.id;lift=null;if(id&&F.lift.some(l=>l.id===id))await drop('fitlift',id);draw()};
  ACT.fitLiftDel=async el=>{if(await drop('fitlift',el.dataset.arg))draw()};
  ACT.fitRoutine=el=>{const r=F.routine.find(r=>r.id===el.dataset.arg);show(r?'Edit routine':'New routine',routineHtml(r))};
  ACT.fitRoutineRow=()=>$('#frRows').insertAdjacentHTML('beforeend',rowHtml({name:'',sets:3,reps:'8-12',rest:90}));
@@ -350,5 +435,158 @@ const Fitness=(()=>{
  function stopRest(){if(rest)clearInterval(rest.t);rest=null}
  ACT.fitRest=()=>{stopRest();$('#sheetBody .fit-rest')?.remove()};
  ACT.fitCoach=async el=>{el.disabled=true;const box=$('#fitCoach');if(box)box.textContent='Looking at your week…';try{const j=await api('fit-coach',{});coach=j.text;if(box)box.textContent=coach;el.textContent='Check again'}catch(x){if(box)box.textContent=x.message}el.disabled=false};
- return {on,load,suggest,total,e1rm,reset:()=>{F=null;lift=null;draft=null;coach=null;stopRest();day='';tab='today'}};
+ // ---------- deloads ----------
+ const deloading=name=>(F.plan?.deloads||[]).find(d=>d.name.toLowerCase()===name.toLowerCase());
+ // a lift whose last 3 normal sessions never beat the best before them (needs 4+ sessions, no deload in the last 3 weeks)
+ function stalls(){
+   const names=[...new Set(F.lift.filter(l=>l.done).flatMap(l=>l.exercises.map(e=>e.name)))];
+   return names.filter(n=>{
+     if(deloading(n))return false;
+     const k=n.toLowerCase(),rows=F.lift.filter(l=>l.done).sort((a,b)=>b.date.localeCompare(a.date)).flatMap(l=>l.exercises.filter(e=>e.name.toLowerCase()===k).map(e=>({date:l.date,deload:e.deload,best:Math.max(0,...e.sets.map(e1rm))})));
+     if(rows.some(r=>r.deload&&r.date>=isoAdd(todayIso(),-21)))return false;
+     const normal=rows.filter(r=>!r.deload&&r.best);if(normal.length<4)return false;
+     const recent=Math.max(...normal.slice(0,3).map(r=>r.best)),before=Math.max(...normal.slice(3).map(r=>r.best));
+     return recent<=before+0.01;
+   }).slice(0,3);
+ }
+ ACT.fitDeload=async el=>{const n=el.dataset.arg;if(!F.plan)return;if(await put('fitplan',{...F.plan,deloads:[...(F.plan.deloads||[]).filter(d=>d.name!==n),{name:n,from:todayIso()}]})){toast(n+': next session is a deload');draw()}};
+ ACT.fitDeloadNo=el=>{hidden.add(el.dataset.arg);draw()};
+ // ---------- gym mode ----------
+ const voice=()=>'SpeechRecognition' in window||'webkitSpeechRecognition' in window;
+ let lockScreen=null;
+ async function wake(on){try{if(on&&!lockScreen&&navigator.wakeLock)lockScreen=await navigator.wakeLock.request('screen');else if(!on&&lockScreen){await lockScreen.release();lockScreen=null}}catch{}}
+ function cur(){const e=lift.exercises[gym.i];if(!e)return {};const j=Math.min(gym.j,e.sets.length-1);return {e,s:e.sets[j],j}}
+ function gymHtml(){
+   if(!lift.exercises.length)return `<p class="dim">Add an exercise first.</p><button type="button" class="btn" data-act="fitGymExit">Back to the list</button>`;
+   gym.i=Math.min(gym.i,lift.exercises.length-1);const {e,s,j}=cur(),plan=F.routine.find(x=>x.id===lift.routineId)?.exercises.find(x=>x.name===e.name);
+   return `<div class="fit-gym">
+   <div class="spread"><button type="button" class="iconbtn" data-act="fitGymEx" data-arg="-1" aria-label="Previous exercise" ${gym.i?'':'disabled'}><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span class="dim small">Exercise ${gym.i+1} of ${lift.exercises.length}</span><button type="button" class="iconbtn" data-act="fitGymEx" data-arg="1" aria-label="Next exercise" ${gym.i<lift.exercises.length-1?'':'disabled'}>${ico('chev','')}</button></div>
+   <h3 class="fit-gym-name">${esc(e.name)}${e.deload?' <span class="tag">Deload</span>':''}</h3>
+   <p class="dim small" style="margin:0 0 12px">Set ${j+1} of ${e.sets.length}${plan?` · ${esc(plan.reps)} reps`:''}${aim(e.name,plan?.reps,lift.date)?' · '+esc(aim(e.name,plan?.reps,lift.date).split(' · ')[1]):''}</p>
+   ${rest?`<div class="glass fit-card fit-rest" role="timer" aria-live="off"><span>Rest</span><b id="fitRestT">${clock(rest.until-Date.now())}</b><button type="button" class="chip" data-act="fitRest">Skip</button></div>`:''}
+   <div class="fit-gym-grid">
+     <div class="glass fit-card"><span class="dim small">${unit()}</span><b class="fit-gym-num">${r1(s.w)}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="w.-1" aria-label="Less weight">−${step()}</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="w.1" aria-label="More weight">+${step()}</button></div></div>
+     <div class="glass fit-card"><span class="dim small">Reps</span><b class="fit-gym-num">${s.r||'–'}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.-1" aria-label="One less rep">−1</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.1" aria-label="One more rep">+1</button></div></div>
+   </div>
+   <button type="button" class="btn fit-gym-done" data-act="fitGymDone">${s.done?'Done ✓ · next set':'Done set'}</button>
+   ${voice()?`<button type="button" class="btn ghost fit-mic ${gym.listening?'on':''}" data-act="fitMic" aria-pressed="${!!gym.listening}">${gym.listening?'Listening… tap to stop':'Tap and say “185 for 8”'}</button><p class="dim tiny" id="fitHeard" role="status" style="text-align:center;min-height:18px">${esc(gym.heard||'Also: “same again”, “8 reps”, “skip rest”, “next exercise”')}</p>`:''}
+   <div class="fit-gym-sets">${e.sets.map((x,k)=>`<span class="${k===j?'on':''} ${x.done?'done':''}">${r1(x.w)}×${x.r||'–'}</span>`).join('')}</div>
+   <div class="btns"><button type="button" class="btn ghost" data-act="fitGymExit">List view</button><button type="button" class="btn ghost" data-act="fitFinish">Finish</button></div></div>`;
+ }
+ ACT.fitGym=()=>{const e=lift.exercises.findIndex(x=>x.sets.some(s=>!s.done));gym={i:Math.max(0,e),j:0,listening:false};const {e:ex}=cur();if(ex){const k=ex.sets.findIndex(s=>!s.done);gym.j=k<0?0:k}wake(true);draw()};
+ ACT.fitGymExit=()=>{stopMic();gym=null;wake(false);draw()};
+ ACT.fitGymEx=el=>{gym.i=Math.max(0,Math.min(lift.exercises.length-1,gym.i+Number(el.dataset.arg)));const k=lift.exercises[gym.i].sets.findIndex(s=>!s.done);gym.j=k<0?0:k;draw()};
+ ACT.fitGymAdj=el=>{const [k,d]=el.dataset.arg.split('.');const {s}=cur();if(!s)return;s[k]=Math.max(0,r1((s[k]||0)+Number(d)*(k==='w'?step():1)));keep();draw()};
+ function doneSet(){
+   const {e,s,j}=cur();if(!s)return;
+   if(!s.r){const plan=F.routine.find(x=>x.id===lift.routineId)?.exercises.find(x=>x.name===e.name);s.r=Number(String(plan?.reps||'').split('-')[0])||0}
+   s.done=true;if(j+1<e.sets.length){if(!e.sets[j+1].w)e.sets[j+1].w=s.w;gym.j=j+1}
+   else if(gym.i+1<lift.exercises.length){gym.i++;const k=lift.exercises[gym.i].sets.findIndex(x=>!x.done);gym.j=k<0?0:k}
+   const secs=F.routine.find(x=>x.id===lift.routineId)?.exercises.find(x=>x.name===e.name)?.rest||90;startRest(secs);navigator.vibrate?.(40);keep();
+ }
+ ACT.fitGymDone=()=>{doneSet();draw()};
+ // what was said -> an action. Exported for tests.
+ function heard(t){
+   t=String(t||'').toLowerCase().replace(/pounds?|lbs?|kilos?|kg/g,'').replace(/\s+/g,' ').trim();
+   const words={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20};
+   t=t.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)\b/g,w=>words[w]);
+   let m=t.match(/(\d+(?:\.\d+)?)\s*(?:for|by|x|times|at)\s*(\d+)/);if(m)return {w:Number(m[1]),r:Number(m[2]),done:true};
+   if(/\b(same|again|repeat)\b/.test(t))return {same:true,done:true};
+   if(/\bskip\b.*\brest\b|\bskip\b|\bno rest\b/.test(t))return {skip:true};
+   if(/\bnext\b/.test(t))return {next:true};
+   if(/\b(back|previous)\b/.test(t))return {prev:true};
+   m=t.match(/^(\d+)\s*reps?$/);if(m)return {r:Number(m[1]),done:true};
+   if(/\b(done|finished|got it|that'?s it)\b/.test(t))return {done:true};
+   m=t.match(/^(\d+(?:\.\d+)?)$/);if(m)return Number(m[1])>30?{w:Number(m[1])}:{r:Number(m[1])};
+   return null;
+ }
+ let rec=null;
+ function stopMic(){try{rec?.abort()}catch{}rec=null;if(gym)gym.listening=false}
+ ACT.fitMic=()=>{
+   if(gym.listening){stopMic();return draw()}
+   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+   rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.continuous=false;rec.maxAlternatives=3;
+   rec.onresult=ev=>{
+     const alts=[...ev.results[0]].map(a=>a.transcript);let a=null,said=alts[0];for(const x of alts){a=heard(x);if(a){said=x;break}}
+     gym.heard=a?'Heard “'+said.trim()+'”':'Didn’t get “'+said.trim()+'”. Try “185 for 8”.';
+     if(a){const {e,s,j}=cur();
+       if(a.skip)ACT.fitRest();else if(a.next)ACT.fitGymEx({dataset:{arg:'1'}});else if(a.prev)ACT.fitGymEx({dataset:{arg:'-1'}});
+       else{if(a.same&&j>0){s.w=e.sets[j-1].w;s.r=e.sets[j-1].r}if(a.w!==undefined)s.w=a.w;if(a.r!==undefined)s.r=a.r;if(a.done)doneSet();keep()}}
+     stopMic();draw();
+   };
+   rec.onerror=ev=>{gym.heard=ev.error==='not-allowed'?'Microphone access is off for DayWeaver.':'Didn’t catch that. Tap and try again.';stopMic();draw()};
+   rec.onend=()=>{if(gym?.listening){gym.listening=false;draw()}};
+   try{rec.start();gym.listening=true;gym.heard='';draw()}catch{gym.heard='The microphone isn’t available right now.';draw()}
+ };
+ // ---------- monthly progress photos ----------
+ const POSES=[['front','Front'],['side','Side'],['back','Back']];
+ const month=iso=>iso.slice(0,7);
+ const photoDue=()=>!(F.photo||[]).some(p=>month(p.date)===month(todayIso()));
+ const src=(p,small)=>`/api/dw/fit-photo?id=${encodeURIComponent(p.id)}${small?'&s=t':''}`;
+ const mName=m=>new Date(m+'-15T12:00:00Z').toLocaleDateString(undefined,{timeZone:'UTC',month:'long',year:'numeric'});
+ const mShort=m=>new Date(m+'-15T12:00:00Z').toLocaleDateString(undefined,{timeZone:'UTC',month:'short',year:'numeric'});
+ function statsOn(iso){
+   const w=[...F.day].filter(d=>d.weight&&d.date<=iso).sort((a,b)=>b.date.localeCompare(a.date))[0]?.weight;
+   const lifts=['bench','squat','deadlift'].map(k=>{const n=[...new Set(F.lift.flatMap(l=>l.exercises.map(e=>e.name)))].find(x=>x.toLowerCase().includes(k));if(!n)return null;const b=Math.max(0,...F.lift.filter(l=>l.date<=iso).flatMap(l=>l.exercises.filter(e=>e.name===n).flatMap(e=>e.sets.map(e1rm))));return b?[n,b]:null}).filter(Boolean);
+   return `${w?`${r1(w)} ${unit()}`:'No weigh-in yet'}${lifts.map(([n,b])=>` · ${esc(n)} ${fmt(b)}`).join('')}`;
+ }
+ function photosHtml(){
+   const months=[...new Set((F.photo||[]).map(p=>month(p.date)))].sort();
+   const a=draft?.pa&&months.includes(draft.pa)?draft.pa:months[0],b=draft?.pb&&months.includes(draft.pb)?draft.pb:months.at(-1);
+   const pic=(m,pose)=>{const p=(F.photo||[]).filter(x=>month(x.date)===m&&x.pose===pose).sort((x,y)=>y.date.localeCompare(x.date))[0];return p?`<img src="${src(p)}" alt="${esc(pose)}, ${esc(mName(m))}" loading="lazy">`:`<span class="dim tiny">No ${pose}</span>`};
+   const sel=(id,v)=>`<select id="${id}" data-act="fitPhotoPick" aria-label="${id==='fpa'?'Earlier month':'Later month'}">${months.map(m=>`<option value="${m}" ${m===v?'selected':''}>${esc(mShort(m))}</option>`).join('')}</select>`;
+   const thisMonth=(F.photo||[]).filter(p=>month(p.date)===month(todayIso()));
+   return `<p class="dim small">Once a month, same spot and light: front, side and back. Only your account can open these.</p>
+   <section class="glass fit-card"><h3>${esc(mName(month(todayIso())))}</h3><div class="fit-poses">${POSES.map(([k,n])=>{const have=thisMonth.find(p=>p.pose===k);return `<label class="fit-pose">${have?`<img src="${src(have,true)}" alt="">`:ico('user')}<b>${n}</b><span class="dim tiny">${have?'Retake':'Take'}</span><input type="file" accept="image/*" capture="user" class="sr" data-act="fitPhotoTake" data-arg="${k}"></label>`}).join('')}</div><div id="fitMsg" class="small" role="status" style="min-height:18px;margin-top:6px"></div></section>
+   ${months.length>1?`<section class="glass fit-card"><h3>Compare</h3><div class="fit-two">${sel('fpa',a)}${sel('fpb',b)}</div>
+     ${POSES.map(([k,n])=>`<div class="fit-cmp"><div>${pic(a,k)}</div><div>${pic(b,k)}</div></div>`).join('')}
+     <div class="fit-two small"><span>${statsOn(months.includes(a)?a+'-31':todayIso())}</span><span>${statsOn(b===month(todayIso())?todayIso():b+'-31')}</span></div></section>`:months.length===1?'<p class="dim small">Next month you’ll be able to compare side by side.</p>':''}
+   ${months.length?`<h3>All months</h3>${months.slice().reverse().map(m=>`<section class="glass fit-card"><div class="spread"><b>${esc(mName(m))}</b><span class="dim tiny">${statsOn(m===month(todayIso())?todayIso():m+'-31')}</span></div><div class="fit-poses small">${POSES.map(([k])=>{const p=(F.photo||[]).filter(x=>month(x.date)===m&&x.pose===k)[0];return p?`<span class="fit-pose"><img src="${src(p,true)}" alt="${k}"><button type="button" class="tag" data-act="fitPhotoDel" data-arg="${esc(p.id)}" aria-label="Delete ${k} photo from ${esc(mName(m))}">Delete</button></span>`:'<span class="fit-pose dim tiny">—</span>'}).join('')}</div></section>`).join('')}`:''}
+   <button type="button" class="btn ghost" data-act="fitTab" data-arg="progress">Back</button>`;
+ }
+ ACT.fitPhotos=()=>{if(F.offline)return toast('Progress photos need a connection.');show('Progress photos',photosHtml(),'photos')};
+ ACT.fitPhotoPick=()=>{draft={...(draft||{}),pa:$('#fpa').value,pb:$('#fpb').value};show('Progress photos',photosHtml(),'photos')};
+ async function shrinkTo(file,max,q){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),h=Math.round(bmp.height*k);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);bmp.close?.();return {blob:await new Promise(r=>c.toBlob(r,'image/jpeg',q)),w,h}}
+ ACT.fitPhotoTake=async el=>{
+   const f=el.files&&el.files[0],pose=el.dataset.arg;if(!f)return;el.value='';msg('Saving…');
+   try{
+     const full=await shrinkTo(f,1600,0.85),th=await shrinkTo(f,480,0.75);  // redrawn on the phone: no location or camera data
+     const fd=new FormData();fd.append('full',full.blob,'p.jpg');fd.append('thumb',th.blob,'t.jpg');fd.append('w',full.w);fd.append('h',full.h);fd.append('pose',pose);fd.append('date',todayIso());
+     const r=await fetch('/api/dw/fit-photo',{method:'POST',credentials:'same-origin',body:fd}),j=await r.json().catch(()=>({}));
+     if(!r.ok)throw Error(j.error||'That photo couldn’t be saved.');
+     const old=(F.photo||[]).filter(p=>month(p.date)===month(todayIso())&&p.pose===pose);
+     F.photo=[...(F.photo||[]).filter(p=>!old.includes(p)),j.item];
+     for(const o of old)api('remove',{id:o.id,kind:'fitphoto'}).catch(()=>{});  // a retake replaces this month's photo
+     show('Progress photos',photosHtml(),'photos');toast('Saved');
+   }catch(x){msg(x.offline||!navigator.onLine?'Photos need a connection.':x.message)}
+ };
+ ACT.fitPhotoDel=async el=>{if(await drop('fitphoto',el.dataset.arg))show('Progress photos',photosHtml(),'photos')};
+ // ---------- what can I make right now? ----------
+ const STAPLE=/^(salt|pepper|black pepper|water|oil|olive oil|vegetable oil|cooking spray|ice)$/;
+ const norm=x=>String(x||'').toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim().split(' ').map(w=>w.length>3?w.replace(/(es|s)$/,''):w).join(' ');
+ function pantryList(){
+   const have=(D.inv||[]).filter(i=>(i.qty??1)>0).map(i=>norm(i.name)).filter(Boolean);
+   const has=name=>{const n=norm(name);return !!n&&have.some(h=>h===n||h.includes(n)||n.includes(h))};
+   const left=(()=>{const g=target(todayIso());return g?Math.max(0,g.p-total(dayOf(todayIso())?.foods).p):0})();
+   const recipes=(D.recipe||[]).filter(r=>(r.ingredients||[]).length).map(r=>{
+     const ing=r.ingredients.filter(i=>!STAPLE.test(norm(i.name))),got=ing.filter(i=>has(i.name)),miss=ing.filter(i=>!has(i.name));
+     const m=F.food.find(f=>f.recipeId===r.id);
+     return {r,got:got.length,total:ing.length,miss:miss.map(i=>i.name),m,cover:ing.length?got.length/ing.length:0};
+   }).filter(x=>x.cover>=0.5).sort((a,b)=>(b.cover-a.cover)||((b.m?.p||0)-(a.m?.p||0))).slice(0,8);
+   const quick=F.food.filter(f=>f.p>=15&&!f.recipeId&&has(f.name)).sort((a,b)=>b.p-a.p).slice(0,6);
+   return {left,recipes,quick};
+ }
+ function pantryHtml(){
+   const {left,recipes,quick}=pantryList();
+   return `<p class="small">${left?`<b>${fmt(left)} g protein</b> left today.`:'Protein target hit for today.'} Nothing here changes the pantry.</p>
+   ${quick.length?`<h3>Grab and go</h3><section class="glass fit-card list">${quick.map(f=>`<div class="li"><button type="button" class="grow fit-item" data-act="fitUse" data-arg="${esc(f.id)}">${esc(f.name)}<small class="dim tiny">${fmt(f.p)} g protein · ${fmt(f.kcal)} cal</small></button></div>`).join('')}</section>`:''}
+   <h3>Cook from what you have</h3>${recipes.length?recipes.map(x=>`<section class="glass fit-card"><div class="spread"><b>${esc(x.r.name)}</b><span class="small">${x.m?`${fmt(x.m.p)} g protein`:`<button type="button" class="chip" data-act="fitEstimate" data-arg="${esc(x.r.id)}">Count protein</button>`}</span></div>
+     <p class="dim tiny" style="margin:4px 0 0">You have ${x.got} of ${x.total} ingredients${x.miss.length?` · missing ${esc(x.miss.slice(0,3).join(', '))}${x.miss.length>3?'…':''}`:''}${x.m&&left?` · ${x.m.p>=left?'covers the rest of today':`${fmt(Math.max(0,left-x.m.p))} g left after`}`:''}</p></section>`).join(''):'<p class="dim small">No recipes with at least half their ingredients in the pantry. Keep the pantry list up to date and this gets smarter.</p>'}
+   <button type="button" class="btn ghost" data-act="fitTab" data-arg="food">Back</button>`;
+ }
+ ACT.fitPantry=()=>show('What can I make?',pantryHtml(),'pantry');
+ ACT.fitEstimate=async el=>{el.disabled=true;el.textContent='Counting…';try{const j=await api('fit-recipe',{recipeId:el.dataset.arg});await put('fitfood',{name:j.food.name,serving:'1 serving',kcal:j.food.kcal,p:j.food.p,c:j.food.c,f:j.food.f,recipeId:el.dataset.arg});show('What can I make?',pantryHtml(),'pantry')}catch(x){toast(x.offline?'Counting needs a connection.':x.message);el.disabled=false;el.textContent='Count protein'}};
+ // ---------- sign-out: nothing of Fitness stays on the phone ----------
+ if(typeof ACT.signout==='function'){const out=ACT.signout;ACT.signout=async(...a)=>{const id=ME?.id;if(id&&on()){const n=await store.pending(id);if(n&&!confirm(`${n} Fitness change${n===1?' hasn’t':'s haven’t'} synced yet. Signing out deletes ${n===1?'it':'them'} from this phone. Sign out anyway?`))return}await out(...a);if(id&&!ME){await store.wipe(id);F=null;lift=null;gym=null}}}
+ return {on,load,suggest,total,e1rm,heard,wipe:id=>store.wipe(id),reset:()=>{F=null;lift=null;draft=null;coach=null;stopRest();day='';tab='today'}};
 })();

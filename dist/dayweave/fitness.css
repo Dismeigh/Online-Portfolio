@@ -46,3 +46,31 @@ html[data-rf-font=rounded] .fit-card{border-radius:25px}
 @media (prefers-reduced-motion:reduce){.fit-track>i{transition:none}}
 html.calm .fit-track>i{transition:none}
 .fit .btns{margin:4px 0 12px}
+.fit-off{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--dw-primary,var(--accent)) 16%,var(--surface2));color:var(--text)}
+.fit-due{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--text)}
+.fit-due .ico{width:22px;height:22px;color:var(--dw-primary,var(--accent));flex:none}
+.fit-due small{display:block;margin-top:2px}
+.fit-gym{display:flex;flex-direction:column;gap:2px}
+.fit-gym-name{font-size:clamp(24px,7vw,32px);margin:10px 0 2px;line-height:1.1}
+.fit-gym-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fit-gym-grid .fit-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px}
+.fit-gym-num{font:700 clamp(44px,14vw,64px)/1 var(--font-head,inherit);font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.fit-gym-pm{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.fit-gym-pm .chip{justify-content:center;min-height:52px;font-size:17px}
+.fit-gym-done{min-height:72px!important;font-size:20px;margin:6px 0 4px}
+.fit-mic{min-height:56px!important}
+.fit-mic.on{outline:2px solid var(--dw-primary,var(--accent));outline-offset:2px}
+.fit-gym-sets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.fit-gym-sets span{padding:5px 10px;border-radius:var(--r-pill,99px);background:var(--surface2);font-size:13px;font-variant-numeric:tabular-nums;color:var(--dim)}
+.fit-gym-sets span.done{color:var(--text)}
+.fit-gym-sets span.on{outline:2px solid var(--dw-primary,var(--accent))}
+.fit-poses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fit-pose{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;background:var(--surface2);cursor:pointer;text-align:center;min-height:44px}
+.fit-pose img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:9px;display:block}
+.fit-pose .ico{width:30px;height:30px;margin:14px 0 6px;color:var(--dim)}
+.fit-pose:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.fit-cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.fit-cmp>div{aspect-ratio:3/4;border-radius:12px;background:var(--surface2);display:grid;place-items:center;overflow:hidden}
+.fit-cmp img{width:100%;height:100%;object-fit:cover}
+.fit-deload{border-left:4px solid var(--dw-primary,var(--accent))}
+html.calm .fit-mic.on,.fit-gym *{transition:none}
