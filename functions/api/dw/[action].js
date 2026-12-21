@@ -1,3 +1,14 @@
+import {nearbyGeo} from '../../../lib/dayweave-geoapify.js';
+// One production smoke test at a fixed public city center, no household data or round creation.
+async function checkPlaces(env){
+  if(!env.GEOAPIFY_API_KEY)return;
+  const db=env.ARCADE;
+  const claim=await db.prepare("INSERT OR IGNORE INTO site_settings(key,value) VALUES ('dw:geo-check107','{}')").run();
+  if(!claim.meta?.changes)return;
+  const stats={};
+  const rows=await nearbyGeo(env.GEOAPIFY_API_KEY.trim(),{lat:36.85,lon:-75.98},10,['fast','sit'],async()=>!stats.pages,stats);
+  await db.prepare("UPDATE site_settings SET value=? WHERE key='dw:geo-check107'").bind(JSON.stringify({...stats,count:rows.length})).run();
+}
 import { weaver } from '../../../lib/dayweave-weaver.js';
 // DayWeaver API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
 // Signed out: POST join | signin | reset | check | passkey-options | passkey-signin, POST signout.
@@ -112,6 +123,7 @@ export async function onRequestGet(ctx) {
       const [tick,release]=await Promise.allSettled([runTick(env),announceRelease(env)]);
       if(tick.status==='rejected'||release.status==='rejected')return json({ok:false},503);
       await backgroundCheck(env);
+      ctx.waitUntil(checkPlaces(env).catch(()=>{}));
       return json({ok:true,ran:!!tick.value.ran});
     }catch{return json({ok:false},503)}
   }
