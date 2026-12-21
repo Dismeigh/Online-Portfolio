@@ -1,14 +1,3 @@
-import {nearbyGeo} from '../../../lib/dayweave-geoapify.js';
-// One production smoke test at a fixed public city center, no household data or round creation.
-async function checkPlaces(env){
-  if(!env.GEOAPIFY_API_KEY)return;
-  const db=env.ARCADE;
-  const claim=await db.prepare("INSERT OR IGNORE INTO site_settings(key,value) VALUES ('dw:geo-check108','{}')").run();
-  if(!claim.meta?.changes)return;
-  const stats={timeout:typeof AbortSignal.timeout};
-  const rows=await nearbyGeo(env.GEOAPIFY_API_KEY.trim(),{lat:36.85,lon:-75.98},10,['fast','sit'],async()=>!stats.pages,stats);
-  await db.prepare("UPDATE site_settings SET value=? WHERE key='dw:geo-check108'").bind(JSON.stringify({...stats,count:rows.length})).run();
-}
 import { weaver } from '../../../lib/dayweave-weaver.js';
 // DayWeaver API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
 // Signed out: POST join | signin | reset | check | passkey-options | passkey-signin, POST signout.
@@ -101,7 +90,7 @@ const POSTS = { weaver:handleWeaver, diagnostics, planning:planTogether, suggest
   save: (c, b) => saveItem(c.env, c.me, b), remove: (c, b) => removeItem(c.env, c.me, b), 'bulk-shifts': (c, b) => bulkShifts(c.env, c.me, b), 'bulk-groceries': (c, b) => bulkGroceries(c.env, c.me, b),
   vote: (c, b) => vote(c.env, c.me, b), fav: (c, b) => favorite(c.env, c.me, b), tick: (c, b) => checkItem(c.env, c.me, b),
   'task-done': (c, b) => taskDone(c.env, c.me, b), 'task-undo': (c, b) => taskUndo(c.env, c.me, b), 'subtask': (c, b) => subtaskTick(c.env, c.me, b), 'routine-step': (c, b) => routineStep(c.env, c.me, b),
-  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'eat-home': (c, b) => setHome(c.env, c.me, b), 'eat-area': (c, b) => eatArea(c.env, c.me, b, bumpKind), 'eat-note': (c, b) => eatNote(c.env, c.me, b), 'eat-end': (c, b) => endRound(c.env, c.me, b, bumpKind), 'idea-enrich': (c, b) => enrichIdeas(c.env, c.me, b), 'sitter-link': (c, b) => sitterLink(c.env, c.me, b), 'spots-area': (c, b) => spotsArea(c.env, c.me, b), 'pet-fed': (c, b) => petFed(c.env, c.me, b), 'hook-key-new': (c, b) => hookKeyNew(c.env, c.me, b), 'qa-today': c => qaToday(c.env, c.me), 'clash-keep': (c, b) => clashKeep(c.env, c.me, b), 'qa-answer': (c, b) => qaAnswer(c.env, c.me, b), 'qa-react': (c, b) => qaReact(c.env, c.me, b), 'qa-swap': c => qaSwap(c.env, c.me), 'hook-key-off': (c, b) => hookKeyOff(c.env, c.me, b), 'pet-unfed': (c, b) => petUnfed(c.env, c.me, b), 'pet-times': (c, b) => petTimes(c.env, c.me, b), 'spots-list': (c, b) => spotsList(c.env, c.me, b), 'eat-start': (c, b) => startRound(c.env, c.me, b, bumpKind), 'eat-swipe': (c, b) => swipeRound(c.env, c.me, b, bumpKind), 'eat-guest': (c, b) => guestLink(c.env, c.me, b, bumpKind), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
+  'inv-adjust': (c, b) => invAdjust(c.env, c.me, b), 'note-pin': (c, b) => notePin(c.env, c.me, b), 'note-reveal': (c, b) => noteReveal(c.env, c.me, b), 'idea-rate': (c, b) => ideaRate(c.env, c.me, b), 'idea-swipe': (c, b) => ideaSwipe(c.env, c.me, b), pulse: (c, b) => pulse(c.env, c.me, b), 'eat-home': (c, b) => setHome(c.env, c.me, b), 'eat-area': (c, b) => eatArea(c.env, c.me, b, bumpKind, c.waitUntil), 'eat-note': (c, b) => eatNote(c.env, c.me, b), 'eat-end': (c, b) => endRound(c.env, c.me, b, bumpKind), 'idea-enrich': (c, b) => enrichIdeas(c.env, c.me, b), 'sitter-link': (c, b) => sitterLink(c.env, c.me, b), 'spots-area': (c, b) => spotsArea(c.env, c.me, b), 'pet-fed': (c, b) => petFed(c.env, c.me, b), 'hook-key-new': (c, b) => hookKeyNew(c.env, c.me, b), 'qa-today': c => qaToday(c.env, c.me), 'clash-keep': (c, b) => clashKeep(c.env, c.me, b), 'qa-answer': (c, b) => qaAnswer(c.env, c.me, b), 'qa-react': (c, b) => qaReact(c.env, c.me, b), 'qa-swap': c => qaSwap(c.env, c.me), 'hook-key-off': (c, b) => hookKeyOff(c.env, c.me, b), 'pet-unfed': (c, b) => petUnfed(c.env, c.me, b), 'pet-times': (c, b) => petTimes(c.env, c.me, b), 'spots-list': (c, b) => spotsList(c.env, c.me, b), 'eat-start': (c, b) => startRound(c.env, c.me, b, bumpKind), 'eat-swipe': (c, b) => swipeRound(c.env, c.me, b, bumpKind), 'eat-guest': (c, b) => guestLink(c.env, c.me, b, bumpKind), 'draft-reset': (c, b) => draftReset(c.env, c.me, b), 'inbox-act': (c, b) => inboxAct(c.env, c.me, b), push: (c, b) => pushDevice(c.env, c.me, b), undo: (c, b) => undo(c.env, c.me, b), restore: (c, b) => restoreItem(c.env, c.me, b), 'ics-token': (c, b) => icsToken(c.env, c.me, b), 'bulk-ideas': (c, b) => bulkIdeas(c.env, c.me, b),
   'end-session': (c, b) => endSession(c.env, c.me, b), 'passkey-new': c => passkeyOptions(c.env, c.request, c.me), 'passkey-add': (c, b) => passkeyAdd(c.env, c.request, c.me, b), 'passkey-remove': (c, b) => passkeyRemove(c.env, c.me, b),
 };
 
@@ -123,7 +112,6 @@ export async function onRequestGet(ctx) {
       const [tick,release]=await Promise.allSettled([runTick(env),announceRelease(env)]);
       if(tick.status==='rejected'||release.status==='rejected')return json({ok:false},503);
       await backgroundCheck(env);
-      ctx.waitUntil(checkPlaces(env).catch(()=>{}));
       return json({ok:true,ran:!!tick.value.ran});
     }catch{return json({ok:false},503)}
   }

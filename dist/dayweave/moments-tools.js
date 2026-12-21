@@ -305,6 +305,7 @@ function eatStartSheet() {
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
   <button type="button" class="btn" data-act="eatGo" id="eatGo105">Start swiping</button>
+  ${duel?'':'<div id="eatFallback" hidden><p class="small" role="status">Geoapify couldn’t load the full list. Retry above or use the backup.</p><button type="button" class="btn ghost" data-act="eatBackup">Use OpenStreetMap</button></div>'}
   <p class="dim tiny" style="margin-top:10px">Geoapify may receive the rounded search area and place categories. Your phone can also ask OpenStreetMap directly, which shares your IP address. Votes stay in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
 }
 ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.ballot || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
@@ -347,7 +348,12 @@ function osmRows(text, center, radius) {
   for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 10 || !/^(node|way|relation)$/.test(c[0]) || !c[2] || !c[3] || !c[4]) continue; const lat = Number(c[2]), lon = Number(c[3]); const d = milesApart(center, { lat, lon }); if (d > radius * 1.05) continue; rows.push([d, [c[0], c[1], lat, lon, ...c.slice(4, 28).map((x, i) => (x || '').slice(0, i === 18 ? 160 : i >= 13 && i <= 15 ? 200 : 80))]]); }
   return rows.sort((a, b) => a[0] - b[0]).map(r => r[1]);
 }
-ACT.eatGo = async el => {
+ACT.eatBackup = () => beginDining($('#eatGo105'),true);
+ACT.eatGo = el => beginDining(el,false);
+async function beginDining(el,backup) {
+  if(!el || el.disabled)return;
+  const fallback=$('#eatFallback');
+  if(fallback)fallback.hidden=true;
   EAT.open = $('#eatO').checked; if (EM === 'duel' && !EAT.kinds.length) return toast('Pick at least one kind of place');
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
   const body = { mode: EM, kinds: EAT.kinds.length ? EAT.kinds : Object.keys(EAT_KINDS), radius: EAT.radius, openNow: EAT.open }, where = {};
@@ -377,12 +383,19 @@ ACT.eatGo = async el => {
     if (EAT.where === 'here') Object.assign(where, await here());
     else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); where.where = w; }
     else if (!homeNear()) { $('#eatHomeBox').hidden = false; return toast('Set your home area first'); }
-    el.disabled = true; label('Finding nearby places…');
+    el.disabled = true; label(body.ballot&&!backup?'Checking Geoapify…':'Finding nearby places…');
     if(owner!==ME)return;
-    const area = await api('eat-area', { ...where, ...body });
+    const area = await api('eat-area', { ...where, ...body, geoFirst:!!body.ballot, backup });
+    if(owner!==ME)return;
+    if (area.unavailable) {
+      el.disabled=false;
+      label('Retry Geoapify');
+      if(fallback)fallback.hidden=false;
+      return;
+    }
     if(area.id)return await displayRound(area);
     if (area.cached) { label('Shuffling the deck…'); return await launch({ ...body, center: area.center, cached: true }); }
-    label('Checking OpenStreetMap…');
+    label(area.osmDown?'Using the backup place finder…':'Checking OpenStreetMap…');
     let osm = null, why = '';
     if (area.osmDown) why = 'skipped: down in the last 15 minutes';
     else try { osm = await osmFromPhone(area.query, area.servers,{stagger:1800,deadline:6500}); }

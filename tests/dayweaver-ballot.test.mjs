@@ -103,7 +103,7 @@ test('Geoapify starts voting directly, keeps keys private and reuses results',as
  assert.equal(url.origin,'https://api.geoapify.com');
  assert.equal(url.searchParams.get('filter'),'circle:-76.20,36.80,9657');
  assert.equal(url.searchParams.get('apiKey'),env.GEOAPIFY_API_KEY);
- assert.equal(opts.redirect,'error');assert.ok(opts.signal);
+ assert.equal(opts.redirect,'manual');assert.ok(opts.signal);
  assert.doesNotMatch(JSON.stringify([first,env.ARCADE.prepare('SELECT * FROM site_settings').all()]),/test-private-key|ignore-me/);
  const next=await (await eatArea(env,me,{...nearby,radius:4,kinds:['sit']},bump)).json();
  assert.equal(next.round.deck.length,4);assert.equal(fake.mock.callCount(),1);
@@ -146,4 +146,26 @@ test('phone fallback includes all returned matches above 300',async()=>{
  const {env}=setup(),places=Array.from({length:401},(_,i)=>['node',i+1,36.801,-76.2,'Place '+i,'restaurant']);
  const res=await (await startRound(env,me,{...query,places},bump)).json();
  assert.equal(res.round.deck.length,401);
+});
+test('Geoapify first even when a backup list is cached, manual fallback only, defer ancillary work',async t=>{
+ const {env}=setup(),jobs=[];
+ await startRound(env,me,query,bump);
+ env.GEOAPIFY_API_KEY='test-private-key';
+ const request={...nearby,geoFirst:true};
+ let fail=true;
+ const fake=t.mock.method(globalThis,'fetch',async (u,opts)=>{
+   if(opts.redirect!=='manual')throw new TypeError();
+   if(fail)return new Response('',{status:503});
+   return Response.json({features:[{properties:{...query.center,name:'New Spot',categories:['catering.restaurant'],place_id:'geo'}}]});
+ });
+ const check=async b=>(await eatArea(env,me,b,bump,p=>jobs.push(p))).json();
+ assert.deepEqual(await check(request),{ok:true,unavailable:true});
+ assert.equal((await check({...request,backup:true})).round.deck.length,4);
+ assert.equal(fake.mock.callCount(),1);
+ fail=false;
+ assert.equal((await check(request)).round.deck[0].name,'New Spot');
+ await Promise.all(jobs);
+ assert.equal((await check(request)).round.deck.length,1);
+ assert.equal(fake.mock.callCount(),2);
+ await Promise.all(jobs);
 });
