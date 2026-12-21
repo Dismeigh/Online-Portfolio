@@ -1,9 +1,12 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=106;
- const release='3.6.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=107;
+ const release='3.6.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Faster restaurant voting',[
+   [version,'Simpler restaurant voting',[
+     'Vote on every matching location in your radius. Clear the category chips to include every kind of place.'
+   ]],
+   [106,'Faster restaurant voting',[
      'Start voting directly from recent nearby results. Geoapify can find new places with OpenStreetMap as a backup.'
    ]],
    [105,'Where should we eat?',[

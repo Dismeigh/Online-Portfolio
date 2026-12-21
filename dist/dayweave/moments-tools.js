@@ -295,7 +295,7 @@ function eatStartSheet() {
   return `<h2>${EAT_TITLE[EM]}</h2><p class="dim small" style="margin:-6px 0 12px">${duel ? `Cook at home or go out? Your recipes — ranked by what’s in the pantry — go up against real places nearby. The first card you both say yes to wins${PARTNER ? ` — ${esc(PARTNER.name)} can swipe now or later` : ''}.` : `Vote privately. Best Match gives you up to three finalists for a second vote. Quick Match stops at the first agreement.`}</p>
   ${duel?'':diningSetup()+((ME.prefs.dining||[]).length?Refine.chip('diningHistory','My restaurant visits'):'')}
   ${duel && !D.recipe.length && !D.leftover.some(x => x.status === 'open') ? `<div class="glass card" style="border-color:var(--warn)"><p class="small" style="margin:0">Add a few recipes first — they’re the “cook at home” side.</p><button type="button" class="btn ghost" style="margin-top:8px" data-act="recipeNew">Add a recipe</button></div>` : ''}
-  <div class="field"><label>${duel ? 'Going out means' : 'Kinds of places'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${Object.entries(EAT_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${EAT.kinds.includes(k) ? 'on' : ''}" data-act="eatKind" data-arg="${k}" aria-pressed="${EAT.kinds.includes(k)}">${em} ${n}</button>`).join('')}</div></div>
+  <div class="field"><label>${duel ? 'Going out means' : 'Kinds of places'}${duel ? '' : `<span id="eatAllKinds" aria-live="polite">${EAT.kinds.length ? '' : ' · All included'}</span>`}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${Object.entries(EAT_KINDS).map(([k, [em, n]]) => `<button type="button" class="chip ${EAT.kinds.includes(k) ? 'on' : ''}" data-act="eatKind" data-arg="${k}" aria-pressed="${EAT.kinds.includes(k)}">${em} ${n}</button>`).join('')}</div></div>
   <div class="field"><label for="eatR">Within <b id="eatRv">${EAT.radius}</b> mile${EAT.radius === 1 ? '' : 's'}</label><input id="eatR" type="range" min="1" max="25" step="1" value="${EAT.radius}" data-act="eatRadius" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${EAT.radius} miles"><div class="spread tiny dim"><span>1 mi</span><span>25 mi</span></div></div>
   <div class="field"><label>Around</label><div class="list glass card" style="padding:2px 12px">
     <label class="li" style="gap:10px"><input type="radio" name="eatW" value="home" ${EAT.where === 'home' ? 'checked' : ''} data-act="eatWhere"><span class="grow">Home${near ? ` · ${esc(near.label)}` : ''}<span class="dim tiny" style="display:block">${near ? 'Your home area' : 'Not set yet'}</span></span>${near ? '<button type="button" class="tag" data-act="eatHomeEdit">Change</button>' : ''}</label>
@@ -314,7 +314,10 @@ ACT.eatNew = () => { SHEET_LIVE = null; openSheet(eatStartSheet()); };
 async function endRound() { const r = eatRound(); if (!r) return true; if (!confirm(`End this round${PARTNER ? ` for you and ${PARTNER.name}` : ''}? Nobody’s swipes are kept.`)) return false; try { await api('eat-end', { id: r.id }); D.eatround = D.eatround.filter(x => x.id !== r.id); refresh(); return true; } catch (x) { toast(x.message); return false; } }
 ACT.eatEnd = async () => { if (await endRound()) { SHEET_LIVE = null; closeSheet(); toast('Round ended'); } };
 ACT.eatRestart = async () => { if (await endRound()) { SHEET_LIVE = null; openSheet(eatStartSheet()); } };
-ACT.eatKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', EAT.kinds.includes(k)); };
+ACT.eatKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', EAT.kinds.includes(k));
+  const hint = $('#eatAllKinds');
+  if (hint) hint.textContent = EAT.kinds.length ? '' : ' · All included';
+};
 ACT.eatRadius = el => { EAT.radius = Number(el.value); $('#eatRv').textContent = EAT.radius; el.setAttribute('aria-valuetext', `${EAT.radius} miles`); el.closest('.field').querySelector('label').lastChild.textContent = ` mile${EAT.radius === 1 ? '' : 's'}`; };
 ACT.eatWhere = el => { EAT.where = el.value; $('#eatElse').hidden = EAT.where !== 'else'; $('#eatHomeBox').hidden = !(EAT.where === 'home' && !homeNear()); if (EAT.where === 'else') $('#eatElse').focus(); };
 ACT.eatHomeEdit = e => { $('#eatHomeBox').hidden = false; $('#eatHq').focus(); };
@@ -338,16 +341,16 @@ function osmFromPhone(query, servers, { stagger = 3000, deadline = 30000 } = {})
   });
 }
 const milesApart = (a, b) => { const r = x => x * Math.PI / 180, dA = r(b.lat - a.lat), dO = r(b.lon - a.lon); const h = Math.sin(dA / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dO / 2) ** 2; return 7917.6 * Math.asin(Math.sqrt(h)); };
-// tab-separated rows -> [type, id, lat, lon, name, amenity, shop, craft, cuisine, hours], the nearest 300 inside the distance
+// tab-separated rows -> [type, id, lat, lon, name, amenity, shop, craft, cuisine, hours], all results inside the distance
 function osmRows(text, center, radius) {
   const rows = [];
   for (const line of text.split('\n')) { const c = line.split('\t'); if (c.length < 10 || !/^(node|way|relation)$/.test(c[0]) || !c[2] || !c[3] || !c[4]) continue; const lat = Number(c[2]), lon = Number(c[3]); const d = milesApart(center, { lat, lon }); if (d > radius * 1.05) continue; rows.push([d, [c[0], c[1], lat, lon, ...c.slice(4, 28).map((x, i) => (x || '').slice(0, i === 18 ? 160 : i >= 13 && i <= 15 ? 200 : 80))]]); }
-  return rows.sort((a, b) => a[0] - b[0]).slice(0, 200).map(r => r[1]);
+  return rows.sort((a, b) => a[0] - b[0]).map(r => r[1]);
 }
 ACT.eatGo = async el => {
-  EAT.open = $('#eatO').checked; if (!EAT.kinds.length) return toast('Pick at least one kind of place');
+  EAT.open = $('#eatO').checked; if (EM === 'duel' && !EAT.kinds.length) return toast('Pick at least one kind of place');
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
-  const body = { mode: EM, kinds: EAT.kinds, radius: EAT.radius, openNow: EAT.open }, where = {};
+  const body = { mode: EM, kinds: EAT.kinds.length ? EAT.kinds : Object.keys(EAT_KINDS), radius: EAT.radius, openNow: EAT.open }, where = {};
   if(EM==='eat'){
     body.ballot=diningOptions();
     if(el.dataset.expand){
@@ -389,7 +392,8 @@ ACT.eatGo = async el => {
     if (osm) {
       label('Shuffling the deck…');
       const places=osmRows(osm.text,area.center,EAT.radius);
-      while(places.length&&JSON.stringify(places).length>112000)places.splice(-10);
+      if(body.ballot && JSON.stringify(places).length>1950000)throw Error('This area is too large to load. Try a smaller radius.');
+      if(!body.ballot)while(places.length&&JSON.stringify(places).length>112000)places.splice(-10);
       await launch({ ...body, center: area.center, places, from: osm.host, ms: osm.ms });
     }
     else { label('Using the backup place finder…'); await launch({ ...body, center: area.center, finder: true, why: area.osmDown ? '' : why.slice(0, 600) }); }
@@ -486,8 +490,6 @@ function diningSetup(){
  const toggle=(id,label)=>`<label class="row small" style="min-height:42px"><input id="${id}" type="checkbox">${label}</label>`;
  return `<section class="glass card" style="padding:14px">
  ${choice('eatMode','How to decide',[['best','Best Match · vote on finalists'],['quick','Quick Match · first agreement']])}
- ${choice('eatFilter','Tonight feels like',[['any','Surprise us'],['new','Something new'],['favorites','Our favorites'],['budget','Cheap eats · $ or fast food'],['date','Date night · restaurants & bars'],['fast','Fast food'],['sit','Sit-down'],['late','Late night · 10 PM instead of now']])}
- ${choice('eatSize','Places to compare',[10,6,15,20].map(n=>[n,'Up to '+n]))}
  <details><summary>Travel & preferences</summary>
  ${choice('eatDrive','Max estimated drive',[['0','Any drive'],...[10,15,20,30,45].map(n=>[n,n+' minutes'])])}
  ${toggle('eatChains','Hide tagged chains')}${toggle('eatRecent','Skip my visits from the past 30 days')}
@@ -499,7 +501,7 @@ function diningSetup(){
  <p class="dim tiny">Best Match requires at least one yes or love and no passes unless majority is selected. Ranked requires Best Match. When time runs out, the host can count submitted votes or add time.</p></details></section>`;
 }
 function diningOptions(){
- return {mode:$('#eatMode').value,rule:$('#eatRule').value,filter:$('#eatFilter').value,size:+$('#eatSize').value,minutes:+$('#eatTimer').value,drive:+$('#eatDrive').value,hideChains:$('#eatChains').checked,recent:$('#eatRecent').checked,anonymous:$('#eatAnon').checked};
+ return {mode:$('#eatMode').value,rule:$('#eatRule').value,minutes:+$('#eatTimer').value,drive:+$('#eatDrive').value,hideChains:$('#eatChains').checked,recent:$('#eatRecent').checked,anonymous:$('#eatAnon').checked};
 }
 function diningReason(p){
  const rating=ME.prefs.dining?.find(x=>x.name.toLowerCase()===p.name.toLowerCase());

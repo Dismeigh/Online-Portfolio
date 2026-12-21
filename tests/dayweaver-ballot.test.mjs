@@ -122,3 +122,28 @@ test('missing key, quota, bad data and timeout preserve phone fallback without l
  for(reply of [()=>new Response('',{status:429}),()=>Response.json({features:[]}),()=>new Response('oops'),()=>{throw Error('timeout test-private-key')}])await fallback();
  assert.equal(fake.mock.callCount(),4);
 });
+
+test('full radius pages, branches, duplicate listings, exact boundary and expansion',async t=>{
+ const {env,read}=setup();env.GEOAPIFY_API_KEY='test-key';
+ const offsets=[];
+ const place=(id,lat=36.8,name='Spot '+id)=>({properties:{place_id:'abc'+id,lat,lon:-76.2,name,categories:['catering.restaurant']}});
+ t.mock.method(globalThis,'fetch',async u=>{
+   const args=new URL(u).searchParams,offset=Number(args.get('offset'));offsets.push(offset);
+   const features=offset?[place(0),place(500,36.81,'Spot 0'),place(501,36.8,'Spot 0'),place(502,36.889)]:Array.from({length:500},(_,i)=>place(i));
+   return Response.json({features});
+ });
+ const first=await (await eatArea(env,me,{...nearby,ballot:{...nearby.ballot,size:10}},bump)).json();
+ assert.equal(first.round.ballot.total,501);
+ assert.equal(first.round.deck.filter(p=>p.name==='Spot 0').length,2);
+ const one=first.round.deck[0].id;
+ await swipeRound(env,me,{id:first.id,revision:1,place:one,value:'love'},bump);
+ const result=await eatArea(env,me,{...nearby,expand:first.id,radius:10},bump);
+ assert.equal(result.status,200,await result.clone().text());
+ assert.equal(read().deck.length,502);assert.equal(read().swipes.a[one],'love');
+ assert.deepEqual(offsets,[0,500,0,500]);
+});
+test('phone fallback includes all returned matches above 300',async()=>{
+ const {env}=setup(),places=Array.from({length:401},(_,i)=>['node',i+1,36.801,-76.2,'Place '+i,'restaurant']);
+ const res=await (await startRound(env,me,{...query,places},bump)).json();
+ assert.equal(res.round.deck.length,401);
+});

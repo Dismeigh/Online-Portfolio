@@ -137,7 +137,7 @@ export async function onRequestPost(ctx) {
   return membersOnly(async c => {
     const actor=c.request.headers.get('X-DayWeaver-Account');
     if(actor&&actor!==String(c.me.id))return json({error:'Sign back into the original account to sync.',wrongAccount:true},409);
-    const b = await body(c.request, ['eat-start', 'spots-list'].includes(a) ? 120000 : a==='save'?100000:60000); if (!b) return json({ error: 'Bad request.' }, 400);
+    const b = await body(c.request, a==='eat-start' ? 2000000 : a==='spots-list' ? 120000 : a==='save'?100000:60000); if (!b) return json({ error: 'Bad request.' }, 400);
     const op = /^[A-Za-z0-9_-]{8,40}$/.test(String(b.op || '')) ? b.op : '';
     if (op && await opSeen(c.env.ARCADE, c.me.id, op)) return json({ ok: true, replay: true });
     const r = await f(c, b);
