@@ -148,19 +148,47 @@ const Fitness=(()=>{
    const p=Math.round(lb*(goal==='cut'?1:0.85)), f=Math.round(lb*0.35), c=Math.max(50,Math.round((kcal-p*4-f*9)/4));
    return {kcal,p,c,f};
  }
- function setupHtml(){
-   const pl=F.plan||{unit:'lb',goal:'muscle'};
-   return `<p class="dim small">Just for you. Set a starting point — you can change any number later.</p>
+ // ---------- targets from your goal ----------
+ const ftIn=cm=>{const t=Math.round(cm/2.54);return [Math.floor(t/12),t%12]};
+ function setupHtml(over){
+   const pl={...(F.plan||{unit:'lb',pace:'lean',sex:'m',auto:true}),...(over||{})},u=pl.unit||'lb',[ft,inch]=pl.height?ftIn(pl.height):['',''];
+   const seg=(id,v,opts)=>`<div class="seg" role="radiogroup" aria-label="${id}">${opts.map(([k,n])=>`<button type="button" role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="fitSeg" data-arg="${id}|${k}">${n}</button>`).join('')}</div><input type="hidden" id="${id}" value="${esc(v)}">`;
+   return `<p class="dim small">Tell it where you are and where you’re going. It works out calories and macros, and keeps them on track.</p>
    <form class="glass fit-card" data-act="fitPlanSave">
-   <div class="seg" role="tablist" aria-label="Goal">${[['muscle','Build muscle'],['maintain','Maintain'],['cut','Lose fat']].map(([k,n])=>`<button type="button" role="tab" aria-selected="${pl.goal===k}" class="${pl.goal===k?'on':''}" data-act="fitGoal" data-arg="${k}">${n}</button>`).join('')}</div>
-   <input type="hidden" id="fpGoal" value="${esc(pl.goal||'muscle')}">
-   <div class="fit-two"><div class="field"><label for="fpW">Your weight</label><input id="fpW" type="number" inputmode="decimal" step="any" min="40" max="900" value="${esc(latestWeight()||'')}" data-act="fitSuggest"></div>
-   <div class="field"><label for="fpU">Unit</label><select id="fpU" data-act="fitSuggest"><option value="lb" ${pl.unit!=='kg'?'selected':''}>lb</option><option value="kg" ${pl.unit==='kg'?'selected':''}>kg</option></select></div></div>
-   <div class="fit-two">${[['kcal','Calories'],['p','Protein (g)'],['c','Carbs (g)'],['f','Fat (g)']].map(([k,n])=>`<div class="field"><label for="fp_${k}">${n}</label><input id="fp_${k}" type="number" inputmode="numeric" min="0" max="9000" value="${esc(F.plan?.[k]??'')}" required></div>`).join('')}</div>
-   <div class="field"><label for="fp_t">Extra calories on workout days (optional)</label><input id="fp_t" type="number" inputmode="numeric" min="0" max="1500" value="${esc(F.plan?.trainKcal||'')}" placeholder="0"></div>
-   <p class="dim tiny" id="fpHint">Enter your weight to fill these in. For building muscle that’s a small surplus and about 0.85 g protein per lb.</p>
-   <button class="btn">Save targets</button></form>
+   <div class="fit-two"><div class="field"><label for="fpW">Current weight</label><input id="fpW" type="number" inputmode="decimal" step="any" min="40" max="900" value="${esc(latestWeight()||'')}" required data-act="fitCalc"></div>
+   <div class="field"><label for="fpG">Goal weight</label><input id="fpG" type="number" inputmode="decimal" step="any" min="40" max="900" value="${esc(pl.goalW||'')}" required data-act="fitCalc"></div></div>
+   ${seg('fpU',u,[['lb','lb'],['kg','kg']])}
+   <div class="fit-two">${u==='kg'?`<div class="field"><label for="fpH">Height (cm)</label><input id="fpH" type="number" inputmode="numeric" min="100" max="250" value="${esc(pl.height?Math.round(pl.height):'')}" data-act="fitCalc"></div>`:`<div class="field"><label for="fpFt">Height</label><div class="fit-two"><input id="fpFt" type="number" inputmode="numeric" min="3" max="8" placeholder="ft" aria-label="Feet" value="${esc(ft)}" data-act="fitCalc"><input id="fpIn" type="number" inputmode="numeric" min="0" max="11" placeholder="in" aria-label="Inches" value="${esc(inch)}" data-act="fitCalc"></div></div>`}
+   <div class="field"><label for="fpA">Age</label><input id="fpA" type="number" inputmode="numeric" min="13" max="100" value="${esc(pl.age||'')}" data-act="fitCalc"></div></div>
+   <label class="small dim" style="display:block;margin:0 2px 6px;font-weight:600">Body</label>${seg('fpS',pl.sex||'m',[['m','Male'],['f','Female']])}
+   <label class="small dim" style="display:block;margin:0 2px 6px;font-weight:600">Pace</label>${seg('fpP',pl.pace||'lean',[['lean','Lean'],['steady','Steady'],['date','By a date']])}
+   <div class="field" id="fpByRow" ${pl.pace==='date'?'':'hidden'}><label for="fpBy">Reach it by</label><input id="fpBy" type="date" value="${esc(pl.by||'')}" min="${todayIso()}" data-act="fitCalc"></div>
+   <div id="fpOut" class="fit-plan-out" aria-live="polite"></div>
+   <label class="row small" style="gap:10px;margin:12px 0"><input type="checkbox" id="fpAuto" ${pl.auto!==false?'checked':''}> Adjust my targets each week from how my weight actually moves</label>
+   <details class="dw-fold"><summary class="small">Set the numbers myself</summary><p class="dim tiny">Typing here turns weekly adjusting off.</p>
+   <div class="fit-two">${[['kcal','Calories'],['p','Protein (g)'],['c','Carbs (g)'],['f','Fat (g)']].map(([k,n])=>`<div class="field"><label for="fp_${k}">${n}</label><input id="fp_${k}" type="number" inputmode="numeric" min="0" max="9000" value="${esc(pl[k]??'')}" data-act="fitManualNum"></div>`).join('')}</div>
+   <div class="field"><label for="fp_t">Extra calories on workout days</label><input id="fp_t" type="number" inputmode="numeric" min="0" max="1500" value="${esc(F.plan?.trainKcal||'')}" placeholder="0"></div></details>
+   <button class="btn" style="margin-top:12px">Save targets</button></form>
    ${F.plan?'<button type="button" class="btn ghost" style="margin-top:10px" data-act="fitTab" data-arg="progress">Cancel</button>':''}`;
+ }
+ // the plan as the form says it, with today's weight counted as a weigh-in
+ function formPlan(){
+   const v=id=>$('#'+id)?.value, n=id=>Number(v(id))||0, u=v('fpU')||'lb';
+   const height=u==='kg'?n('fpH'):(n('fpFt')*12+n('fpIn'))*2.54;
+   return {...(F.plan||{}),unit:u,goalW:n('fpG')||null,height:height||null,age:n('fpA')||null,sex:v('fpS'),pace:v('fpP'),by:v('fpP')==='date'?v('fpBy'):'',auto:$('#fpAuto')?.checked!==false};
+ }
+ function formDays(){const w=Number($('#fpW')?.value);const rest=F.day.filter(d=>d.date!==todayIso()),t=dayOf(todayIso());return w?[...rest,{...(t||{date:todayIso(),foods:[]}),weight:w}]:F.day}
+ function calc(){
+   const out=$('#fpOut');if(!out)return null;
+   const p=formPlan(),t=p.goalW?FitMath.targets(p,formDays(),todayIso()):null;
+   if(!t){out.innerHTML='<p class="dim tiny">Enter your current and goal weight to see your targets.</p>';return null}
+   if(!$('#fpAuto')||$('#fpAuto').checked)for(const k of ['kcal','p','c','f'])if($('#fp_'+k))$('#fp_'+k).value=t[k];
+   const u=p.unit,src={measured:'measured from your log and weigh-ins',activity:'from your body and Apple Health activity',estimate:'estimated from your height, age and weight',rough:'a rough estimate; add height and age for a better one'}[t.src]||'';
+   out.innerHTML=`<div class="fit-plan-hero"><b>${fmt(t.kcal)}</b><span class="dim small">calories a day</span></div>
+     <div class="fit-macros"><span><b>${t.p} g</b> protein</span><span><b>${t.c} g</b> carbs</span><span><b>${t.f} g</b> fat</span></div>
+     <p class="small" style="margin:8px 0 0">${t.dir==='maintain'?`You’re at your goal: this holds you there.`:`${t.dir==='gain'?'Gaining':'Losing'} about ${r1(t.wk)} ${u} a week: around <b>${t.weeks} week${t.weeks===1?'':'s'}</b> to ${esc(r1(t.goal))} ${u}.`} You burn about ${fmt(t.maint)} a day (${src}).</p>
+     ${t.warn.map(w=>`<p class="small fit-warn">${esc(w)}</p>`).join('')}`;
+   return t;
  }
  const latestWeight=()=>[...F.day].filter(d=>d.weight).sort((a,b)=>b.date.localeCompare(a.date))[0]?.weight||'';
  const target=iso=>{const p=F.plan;if(!p)return null;const trained=F.lift.some(l=>l.date===iso&&l.exercises?.some(e=>e.sets.some(s=>s.done)));return {...p,kcal:p.kcal+(trained?p.trainKcal||0:0),trained}};
@@ -181,6 +209,8 @@ const Fitness=(()=>{
    ${bar('Calories',t.kcal,g.kcal,'k')}${bar('Protein',t.p,g.p,'p')}${bar('Carbs',t.c,g.c,'c')}${bar('Fat',t.f,g.f,'f')}
    <p class="small" style="margin:10px 0 0">${pLeft>0?`${fmt(pLeft)} g protein to go${pLeft>=25?` — about ${Math.ceil(pLeft/30)} more high-protein serving${Math.ceil(pLeft/30)>1?'s':''}`:''}.`:'Protein target hit.'}</p></section>
    ${mine.length?`<section class="glass fit-card"><h3>From your meal plan</h3>${mine.map(m=>`<div class="spread fit-row"><span class="grow">${esc(m.name)}<small class="dim tiny" style="display:block">${esc(m.slot[0].toUpperCase()+m.slot.slice(1))}${m.recipeId&&F.food.some(f=>f.recipeId===m.recipeId)?' · macros saved':m.recipeId?' · counts from the recipe':''}</small></span><button type="button" class="chip" data-act="fitPlanMeal" data-arg="${esc(m.id)}">Log my serving</button></div>`).join('')}</section>`:''}
+   ${adjCard()}
+   ${d?.steps||d?.active?`<p class="small dim fit-act">${ico('heart')}${d.steps?`${fmt(d.steps)} steps`:''}${d.steps&&d.active?' · ':''}${d.active?`${fmt(d.active)} active cal`:''}${d.exMin?` · ${fmt(d.exMin)} min exercise`:''} <span class="tiny">from Apple Health</span></p>`:''}
    ${photoDue()&&day===todayIso()?`<button type="button" class="glass fit-card fit-due" data-act="fitPhotos">${ico('images')}<span class="grow"><b>Monthly progress photos</b><small class="dim tiny">${F.photo?.length?'Time for this month’s set: front, side and back.':'Take your first set to see how much you grow.'}</small></span>${ico('chev')}</button>`:''}
    <div class="btns"><button type="button" class="btn" data-act="fitTab" data-arg="food">Add food</button><button type="button" class="btn ghost" data-act="fitWeigh">${d?.weight?`${r1(d.weight)} ${unit()}`:'Weigh in'}</button></div>
    ${groups.length?groups.map(([n,a])=>{const s=total(a);return `<section class="glass fit-card"><div class="spread"><h3>${n}</h3><span class="dim small">${fmt(s.kcal)} cal · ${fmt(s.p)} g protein</span></div>${a.map(f=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitEdit" data-arg="${esc(f.id)}">${esc(f.name)}<small class="dim tiny">${f.qty!==1?r1(f.qty)+' × ':''}${esc(f.serving||'serving')} · ${fmt(f.kcal*f.qty)} cal · P ${fmt(f.p*f.qty)} · C ${fmt(f.c*f.qty)} · F ${fmt(f.f*f.qty)}</small></button><button type="button" class="tag" data-act="fitDel" data-arg="${esc(f.id)}" aria-label="Remove ${esc(f.name)}">✕</button></div>`).join('')}</section>`}).join(''):`<p class="dim small" style="text-align:center;margin:18px 0">Nothing logged ${day===todayIso()?'yet today':'this day'}.</p>`}`;
@@ -294,7 +324,9 @@ const Fitness=(()=>{
    <section class="glass fit-card"><h3>Strength</h3>${lifts.length?lifts.map(l=>`<div class="spread fit-row"><span>${esc(l.n)}</span><span class="small">${fmt(l.cur)} ${unit()} est. max${l.old&&l.cur!==l.old?` <span class="dim">${l.cur>l.old?'+':''}${fmt(l.cur-l.old)}</span>`:''}</span></div>`).join('')+'<p class="dim tiny">Estimated one-rep max from your best set, compared with about five sessions ago.</p>':'<p class="dim small">Finish a few workouts to see your strength trend.</p>'}</section>
    <button type="button" class="glass fit-card fit-due" data-act="fitPhotos">${ico('images')}<span class="grow"><b>Progress photos</b><small class="dim tiny">${(F.photo||[]).length?`${new Set(F.photo.map(p=>month(p.date))).size} month${new Set(F.photo.map(p=>month(p.date))).size===1?'':'s'} · compare side by side`:'Once a month, to see how much you grow'}${photoDue()?' · this month’s set is due':''}</small></span>${ico('chev')}</button>
    <section class="glass fit-card"><h3>Weekly check-in</h3><div id="fitCoach" class="small" role="status">${coach?esc(coach):'<span class="dim">A short read on your week: food, weight and lifts together.</span>'}</div><button type="button" class="btn ghost" style="margin-top:10px" data-act="fitCoach">${coach?'Check again':'Check my week'}</button></section>
-   <button type="button" class="btn ghost" data-act="fitSetup">Change targets</button>`;
+   <button type="button" class="glass fit-card fit-due" data-act="fitHealth">${ico('heart')}<span class="grow"><b>Apple Health</b><small class="dim tiny">${lastHealth()?`Last synced ${esc(label(lastHealth().date).toLowerCase()==='today'?'today':label(lastHealth().date))}`:'Send steps, active calories and weight here each night'}</small></span>${ico('chev')}</button>
+   ${goalLine()}
+   <button type="button" class="btn ghost" data-act="fitSetup">Change goal and targets</button>`;
  }
 
  function draw(){
@@ -302,6 +334,7 @@ const Fitness=(()=>{
    const body=!F.plan||tab==='setup'?setupHtml():tab==='food'?foodHtml():tab==='train'?trainHtml():tab==='progress'?progressHtml():todayHtml();
    const note=F.offline||F.queued?`<p class="fit-off small" role="status">${F.offline?'Offline. ':''}${F.queued?`${F.queued} change${F.queued===1?'':'s'} saved on this phone, waiting to sync.`:'Showing the copy on this phone; changes sync when you’re back online.'}</p>`:'';
    show(F.plan&&tab!=='setup'?'':(F.plan?'Targets':'Set up'),note+(F.plan&&tab!=='setup'?tabs():'')+body,'tab:'+tab);
+   if(!F.plan||tab==='setup')calc();
  }
  // Every Fitness screen keeps the same title, so the sheet's back button always returns to where Fitness was opened.
  // The same screen redrawn keeps its scroll position (ticking a set mid-workout mustn't jump to the top).
@@ -320,23 +353,27 @@ const Fitness=(()=>{
    if(!on())return toast('That isn’t available.');
    if(!day)day=todayIso();
    show('','<p class="dim">Loading…</p>','loading');
-   try{await load(true);draw()}catch(x){show('',`<p class="dim">${esc(x.message||'Couldn’t load. Check your connection.')}</p><button type="button" class="btn" data-act="openFit">Try again</button>`,'error')}
+   try{await load(true);await autoAdjust().catch(()=>{});draw()}catch(x){show('',`<p class="dim">${esc(x.message||'Couldn’t load. Check your connection.')}</p><button type="button" class="btn" data-act="openFit">Try again</button>`,'error')}
  };
  ACT.fitTab=el=>{tab=el.dataset.arg||'today';if(tab!=='food')draft=null;draw()};
  ACT.fitDay=el=>{const n=Number(el.dataset.arg)||0,next=isoAdd(day,n);if(next>todayIso())return;day=next;draw()};
  ACT.fitSetup=()=>{tab='setup';draw()};
- ACT.fitGoal=el=>{$('#fpGoal').value=el.dataset.arg;el.parentNode.querySelectorAll('button').forEach(b=>{const o=b===el;b.classList.toggle('on',o);b.setAttribute('aria-selected',o)});ACT.fitSuggest()};
- ACT.fitSuggest=()=>{const s=suggest(Number($('#fpW')?.value),$('#fpU')?.value,$('#fpGoal')?.value);if(!s)return;for(const k of ['kcal','p','c','f'])$('#fp_'+k).value=s[k];$('#fpHint').textContent='Filled in from your weight. A starting point: if your weight doesn’t move the way you want in 2–3 weeks, change calories by about 150.'};
+ ACT.fitSeg=el=>{const [id,v]=el.dataset.arg.split('|');$('#'+id).value=v;el.parentNode.querySelectorAll('button').forEach(b=>{const o=b===el;b.classList.toggle('on',o);b.setAttribute('aria-checked',o)});
+   if(id==='fpU'){const w=$('#fpW').value,g=$('#fpG').value;show(F.plan?'Targets':'Set up',setupHtml({...formPlan(),unit:v}),'tab:setup');$('#fpW').value=w;$('#fpG').value=g}
+   if(id==='fpP')$('#fpByRow').hidden=v!=='date';calc()};
+ ACT.fitCalc=()=>calc();
+ ACT.fitManualNum=()=>{const a=$('#fpAuto');if(a)a.checked=false};
  ACT.fitPlanSave=async(el,e)=>{
-   e.preventDefault();const v=k=>Number($('#fp_'+k).value);
-   const w=Number($('#fpW').value);
-   const r=await put('fitplan',{...(F.plan?{id:F.plan.id,version:F.plan.version}:{}),kcal:v('kcal'),p:v('p'),c:v('c'),f:v('f'),trainKcal:Number($('#fp_t').value)||0,unit:$('#fpU').value,goal:$('#fpGoal').value});
+   e.preventDefault();const t=calc(),p=formPlan(),v=k=>Number($('#fp_'+k)?.value)||0,w=Number($('#fpW').value);
+   const kcal=p.auto&&t?t.kcal:v('kcal')||t?.kcal,mac=p.auto&&t?t:{p:v('p')||t?.p,c:v('c')||t?.c,f:v('f')||t?.f};
+   if(!kcal)return toast('Enter your current and goal weight first');
+   const r=await put('fitplan',{...p,...(F.plan?{id:F.plan.id,version:F.plan.version}:{}),kcal,p:mac.p,c:mac.c,f:mac.f,trainKcal:Number($('#fp_t')?.value)||0,goal:t?.dir==='lose'?'cut':t?.dir==='maintain'?'maintain':'muscle',maint:t?.src==='measured'?t.maint:F.plan?.maint||null,adjusted:todayIso(),why:'',prev:null});
    if(!r)return;
-   if(w&&!dayOf(todayIso())?.weight)await saveDay(todayIso(),d=>({...d,weight:w}));
+   if(w&&dayOf(todayIso())?.weight!==w)await saveDay(todayIso(),d=>({...d,weight:w,wSrc:''}));
    toast('Targets saved');tab='today';draw();
  };
  ACT.fitWeigh=()=>{const d=dayOf(day);show('Weigh in',`<p class="dim small">${esc(label(day))}. Morning, after the bathroom, is the most consistent.</p><form data-act="fitWeighSave"><div class="field"><label for="fwW">Weight (${unit()})</label><input id="fwW" type="number" inputmode="decimal" step="any" min="40" max="900" value="${esc(d?.weight||latestWeight()||'')}" required></div><button class="btn">Save</button></form>${d?.weight?'<button type="button" class="btn ghost" style="margin-top:10px" data-act="fitWeighClear">Clear this day’s weight</button>':''}<button type="button" class="btn ghost" style="margin-top:10px" data-act="fitTab" data-arg="today">Back</button>`)};
- ACT.fitWeighSave=async(el,e)=>{e.preventDefault();const w=Number($('#fwW').value);if(await saveDay(day,d=>({...d,weight:w}))){toast('Saved');tab='today';draw()}};
+ ACT.fitWeighSave=async(el,e)=>{e.preventDefault();const w=Number($('#fwW').value);if(await saveDay(day,d=>({...d,weight:w,wSrc:''}))){toast('Saved');tab='today';draw()}};
  ACT.fitWeighClear=async()=>{if(await saveDay(day,d=>({...d,weight:null}))){tab='today';draw()}};
  ACT.fitDel=async el=>{const id=el.dataset.arg;if(await saveDay(day,d=>({...d,foods:d.foods.filter(f=>f.id!==id)})))draw()};
  ACT.fitEdit=el=>{const f=dayOf(day)?.foods.find(x=>x.id===el.dataset.arg);if(!f)return;draft={edit:f.id,items:[{...f}]};show('Edit food',draftHtml(draft.items,f.src).replace(/Add to [^<]+<\/button><\/form>/,'Save changes</button></form>'));hideKeep()};
@@ -359,6 +396,8 @@ const Fitness=(()=>{
      if(x.savedId){const s=F.food.find(y=>y.id===x.savedId);if(s)await put('fitfood',{...s,uses:(s.uses||0)+1});continue}
      if(x.keep&&!F.food.some(f=>f.name.toLowerCase()===x.name.toLowerCase()))await put('fitfood',{name:x.name,serving:x.serving,kcal:x.kcal,p:x.p,c:x.c,f:x.f,barcode:x.barcode||'',recipeId:x.recipeId||'',uses:1});
    }
+   const learned=picked.filter(x=>x.src==='photo'&&x.est>20);
+   if(learned.length&&F.plan){let pl={...F.plan};for(const x of learned)pl.portions=FitMath.learn(pl,x.name,x.est,x.kcal*x.qty);await put('fitplan',pl)}
    toast(add.length>1?`Added ${add.length} foods`:'Added');draft=null;tab='today';draw();
  };
  async function readPhoto(file,mode){
@@ -382,8 +421,9 @@ const Fitness=(()=>{
    msg(mode==='meal'?'Looking at your plate… this takes a few seconds':'Reading the label…');
    try{
      const j=await readPhoto(f,mode);
-     draft={items:mode==='meal'?j.items.map(x=>({...x,qty:1,src:'photo',keep:false})):[{...j.food,qty:1,src:'label',keep:true}]};
+     draft={items:mode==='meal'?j.items.map(x=>{const k=FitMath.portion(F.plan,x.name),sc=v=>k===1?v:Math.round(v*k*10)/10;return {...x,kcal:Math.round(sc(x.kcal)),p:sc(x.p),c:sc(x.c),f:sc(x.f),est:x.kcal,k,qty:1,src:'photo',keep:false}}):[{...j.food,qty:1,src:'label',keep:true}]};
      show('Check and add',draftHtml(draft.items,mode==='meal'?'photo':'label'));
+     if(draft.items.some(x=>x.k&&x.k!==1))$('#sheetBody form[data-act=fitDraftAdd]')?.insertAdjacentHTML('afterbegin','<p class="small fit-learned">Adjusted for how big your portions usually are, from your past corrections.</p>');
    }catch(x){msg(x.message)}
  };
  ACT.fitCode=(el,e)=>{e.preventDefault();const c=$('#fitCodeIn').value.replace(/\D/g,'');if(!/^\d{8,14}$/.test(c))return msg('A barcode is 8 to 14 digits.');lookup(c)};
@@ -435,6 +475,39 @@ const Fitness=(()=>{
  function stopRest(){if(rest)clearInterval(rest.t);rest=null}
  ACT.fitRest=()=>{stopRest();$('#sheetBody .fit-rest')?.remove()};
  ACT.fitCoach=async el=>{el.disabled=true;const box=$('#fitCoach');if(box)box.textContent='Looking at your week…';try{const j=await api('fit-coach',{});coach=j.text;if(box)box.textContent=coach;el.textContent='Check again'}catch(x){if(box)box.textContent=x.message}el.disabled=false};
+ // ---------- weekly self-adjusting targets ----------
+ async function autoAdjust(){
+   const w=FitMath.weekly(F.plan,F.day,todayIso());if(!w)return;
+   const base={...F.plan,adjusted:todayIso(),maint:w.maintNew||F.plan.maint||null};
+   if(w.changed)await put('fitplan',{...base,prev:{kcal:F.plan.kcal,p:F.plan.p,c:F.plan.c,f:F.plan.f},kcal:w.kcal,p:w.p,c:w.c,f:w.f,why:w.why,goal:w.dir==='lose'?'cut':w.dir==='maintain'?'maintain':'muscle'});
+   else await put('fitplan',{...base,why:''});
+ }
+ function adjCard(){
+   const p=F.plan;if(!p?.why||!p.adjusted||p.adjusted<isoAdd(todayIso(),-3)||day!==todayIso())return '';
+   return `<section class="glass fit-card fit-adj"><b>Targets updated</b><p class="small" style="margin:4px 0 10px">${esc(p.why)}</p><div class="row" style="gap:8px">${p.prev?'<button type="button" class="chip" data-act="fitAdjUndo">Undo</button>':''}<button type="button" class="chip" data-act="fitAdjOk">Got it</button></div></section>`;
+ }
+ ACT.fitAdjOk=async()=>{if(await put('fitplan',{...F.plan,why:''}))draw()};
+ ACT.fitAdjUndo=async()=>{const p=F.plan;if(!p.prev)return;if(await put('fitplan',{...p,...p.prev,prev:null,why:''})){toast('Back to your previous targets');draw()}};
+ function goalLine(){
+   const p=F.plan;if(!p?.goalW)return '';const t=FitMath.targets(p,F.day,todayIso());if(!t)return '';
+   return `<section class="glass fit-card"><div class="spread"><b>Goal: ${esc(r1(p.goalW))} ${unit()}</b><span class="small">${t.dir==='maintain'?'At goal':`about ${t.weeks} week${t.weeks===1?'':'s'} to go`}</span></div><p class="dim tiny" style="margin:4px 0 0">${r1(t.cur)} ${unit()} now · ${t.dir==='maintain'?'holding':`${t.dir==='gain'?'gaining':'losing'} ${r1(t.wk)} ${unit()} a week`} · ${p.auto!==false?'targets adjust weekly':'weekly adjusting is off'}</p>${t.warn.map(w=>`<p class="small fit-warn">${esc(w)}</p>`).join('')}</section>`;
+ }
+ // ---------- Apple Health ----------
+ const lastHealth=()=>[...F.day].filter(d=>d.steps||d.active||d.wSrc==='health').sort((a,b)=>b.date.localeCompare(a.date))[0];
+ let healthKey=null;
+ const healthText=key=>`Find health samples where type is Steps and start date is today, and calculate the sum. Find health samples where type is Active Energy and start date is today, and calculate the sum. Find health samples where type is Exercise Minutes and start date is today, and calculate the sum. Find health samples where type is Weight and start date is today, sorted by start date latest first, limit 1. Then get the contents of URL ${location.origin}/api/dw/hook with method POST, a header named Authorization with the value "Bearer ${key}", and a JSON request body with "do" set to "health", "steps" set to the steps sum, "active" set to the active energy sum, "exercise" set to the exercise minutes sum, and "weight" set to the weight sample. Then get the value for the key "say" from the result and show it as a notification.`;
+ function healthHtml(){
+   const h=lastHealth(),k=healthKey;
+   return `<p class="dim small">A Shortcut on your iPhone sends today’s steps, active calories, exercise minutes and any weigh-in from Apple Health to Fitness each night. Your calorie targets then use how active you really were. Only your account’s key can do this; nothing else in Apple Health is sent.</p>
+   ${h?`<section class="glass fit-card"><b>Last sync: ${esc(label(h.date))}</b><p class="dim tiny" style="margin:4px 0 0">${h.steps?fmt(h.steps)+' steps':''}${h.active?' · '+fmt(h.active)+' active cal':''}${h.exMin?' · '+fmt(h.exMin)+' min':''}${h.wSrc==='health'?' · '+r1(h.weight)+' '+unit():''}</p></section>`:''}
+   <section class="glass fit-card"><h3>1. Make a key</h3>${k?`<p class="small">Your key (shown only now):</p><code class="fit-key">${esc(k)}</code><div class="row" style="gap:8px;margin-top:8px"><button type="button" class="chip" data-act="fitHealthCopy" data-arg="text">Copy setup text</button><button type="button" class="chip" data-act="fitHealthCopy" data-arg="key">Copy key</button></div>`:`<p class="dim small">It works like your Siri keys and shows up with them in Siri & Shortcuts, where you can turn it off.</p><button type="button" class="btn" data-act="fitHealthKey">Make an Apple Health key</button>`}</section>
+   <section class="glass fit-card"><h3>2. Build the shortcut</h3><ol class="small fit-steps"><li>Open <b>Shortcuts</b> → <b>+</b>. Where it says <b>“Describe a shortcut”</b>, paste the setup text and send.</li><li>Tap <b>Edit</b> and check it has four <b>Find Health Samples</b> steps (Steps, Active Energy, Exercise Minutes, Weight), then <b>Get Contents of URL</b> with method POST, the Authorization header and the JSON body.</li><li>Name it <b>DayWeaver Health</b> and run it once. iPhone asks to let it read Health: allow Steps, Active Energy, Exercise Minutes and Weight.</li></ol></section>
+   <section class="glass fit-card"><h3>3. Run it every night</h3><ol class="small fit-steps"><li>Shortcuts → <b>Automation</b> → <b>+</b> → <b>Time of Day</b>, 9:30 PM, Daily.</li><li>Choose <b>Run Immediately</b> and turn off <b>Notify When Run</b> if you like.</li><li>Pick <b>DayWeaver Health</b>.</li></ol><p class="dim tiny">A weigh-in you type yourself always wins over Health’s for that day.</p></section>
+   <button type="button" class="btn ghost" data-act="fitTab" data-arg="progress">Back</button>`;
+ }
+ ACT.fitHealth=()=>show('Apple Health',healthHtml(),'health');
+ ACT.fitHealthKey=async()=>{try{const r=await api('hook-key-new',{name:'Apple Health'});healthKey=r.key;show('Apple Health',healthHtml(),'health')}catch(x){toast(x.offline?'Making a key needs a connection.':x.message)}};
+ ACT.fitHealthCopy=async el=>{try{await navigator.clipboard.writeText(el.dataset.arg==='key'?healthKey:healthText(healthKey));toast('Copied')}catch{toast('Couldn’t copy. Press and hold the key to copy it.')}};
  // ---------- deloads ----------
  const deloading=name=>(F.plan?.deloads||[]).find(d=>d.name.toLowerCase()===name.toLowerCase());
  // a lift whose last 3 normal sessions never beat the best before them (needs 4+ sessions, no deload in the last 3 weeks)

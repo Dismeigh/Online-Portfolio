@@ -206,3 +206,47 @@ test('Siri: log food and weigh in, only on the owner’s key; listed only for hi
   const after = (await him.get('/api/dw/data?' + KINDS)).json.fitday;
   assert.ok(after.some(d => d.weight === 173.2)); assert.ok(!(await her.get('/api/dw/inbox')).text.includes('yogurt'));
 });
+
+test('targets from a goal: lean pace, safe floor, warnings, weekly adjust, portions (fitmath.js)', async () => {
+  const vm = await import('node:vm'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../dist/dayweave/fitmath.js', import.meta.url), 'utf8') + ';this.M=FitMath', ctx); const M = ctx.M;
+  const t = '2026-12-21', ago = n => new Date(Date.parse(t + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);
+  const base = { unit: 'lb', pace: 'lean', height: 170, age: 28, sex: 'm', kcal: 2300, p: 100, auto: true };
+  // gaining toward 125 from 118, eating 2,100 and gaining 0.1 lb a week
+  const days = Array.from({ length: 21 }, (_, i) => ({ date: ago(i), weight: i % 2 ? null : 118 - i * 0.1 / 7, foods: [{ kcal: 2100, qty: 1 }] }));
+  const g = M.targets({ ...base, goalW: 125 }, days, t);
+  assert.equal(g.dir, 'gain'); assert.equal(g.src, 'measured'); assert.ok(g.wk <= 0.4 && g.wk > 0.2, 'lean pace');
+  assert.ok(g.kcal > g.maint && g.kcal - g.maint < 220, 'a small surplus'); assert.ok(g.weeks > 15 && g.weeks < 35);
+  assert.equal(g.p, 100, '0.8 g per lb of the goal while gaining'); assert.ok(g.c > 0 && g.f > 0);
+  const w = M.weekly({ ...base, goalW: 125 }, days, t); assert.ok(w.changed); assert.match(w.why, /went up 0\.1 lb a week on about 2,100 calories/);
+  assert.equal(M.weekly({ ...base, goalW: 125, adjusted: ago(3) }, days, t), null, 'once a week');
+  assert.equal(M.weekly({ ...base, goalW: 125, auto: false }, days, t), null, 'off when switched off');
+  // losing toward 125 from 180: never below the floor, protein stays high
+  const l = M.targets({ ...base, goalW: 125, pace: 'date', by: ago(-14) }, [{ date: t, weight: 180, foods: [] }], t);
+  assert.equal(l.dir, 'lose'); assert.ok(l.kcal >= 1500); assert.ok(l.p >= 120); assert.ok(l.warn.some(x => /too fast/.test(x)));
+  assert.ok(M.targets({ ...base, height: 190, goalW: 125 }, [{ date: t, weight: 150 }], t).warn.some(x => /healthy range/.test(x)));
+  assert.equal(M.targets({ ...base, goalW: 126 }, [{ date: t, weight: 125.5 }], t).dir, 'maintain');
+  assert.equal(M.targets({ ...base }, days, t), null, 'no goal, no targets');
+  let p = { portions: [] }; p.portions = M.learn(p, 'Rice', 200, 300); p.portions = M.learn(p, 'rices', 200, 280);
+  assert.equal(p.portions.length, 1); assert.ok(Math.abs(M.portion(p, 'Rice') - 1.45) < 0.01); assert.equal(M.portion(p, 'Chicken'), 1);
+});
+
+test('plan keeps the goal and body details; validators clamp them', async () => {
+  const cur = (await him.get('/api/dw/data?' + KINDS)).json.fitplan[0];
+  const r = await him.post('/api/dw/save', { kind: 'fitplan', item: { ...cur, goalW: 125, height: 172.7, age: 29, sex: 'x', pace: 'lean', auto: true, portions: [{ name: 'Rice', k: 99, n: 2 }], prev: { kcal: 2300, p: 100, c: 300, f: 70 }, why: 'Because <b>' } });
+  assert.equal(r.status, 200, r.text);
+  const it = r.json.item; assert.equal(it.goalW, 125); assert.equal(it.sex, 'm'); assert.equal(it.portions[0].k, 1, 'out-of-range factor reset'); assert.ok(!it.why.includes('<'));
+});
+
+test('Apple Health: only his key, numbers only, units converted, a typed weigh-in wins', async () => {
+  const hk = (await him.post('/api/dw/hook-key-new', { name: 'Apple Health' })).json.key, sk = (await her.post('/api/dw/hook-key-new', { name: 'Her Health' })).json.key;
+  const hook = (key, body) => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'x-fake-ip': '203.0.113.152' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, json: await r.json() }));
+  const x = await hook(sk, { do: 'health', steps: '9000', active: 400 }); assert.equal(x.status, 400); assert.match(x.json.say, /didn’t catch/);
+  const r = await hook(hk, { do: 'health', steps: '8,234', active: '512.6 kcal', exercise: '41', weight: '78 kg' });
+  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.match(r.json.say, /8,234 steps, 513 active calories/);
+  const d = () => him.get('/api/dw/data?' + KINDS).then(r => r.json.fitday.find(x => x.steps));
+  let day = await d(); assert.equal(day.steps, 8234); assert.equal(day.active, 513); assert.equal(day.exMin, 41);
+  assert.equal(day.weight, 173.2, 'the weigh-in said to Siri earlier today wins over Health’s 78 kg');
+  assert.equal((await hook(hk, { do: 'health', steps: 'lots' })).json.say, 'Nothing came through from Health. Check the shortcut’s Health steps.');
+  assert.ok(!(await her.get('/api/dw/data?kinds=fitday')).json.fitday.length);
+});
