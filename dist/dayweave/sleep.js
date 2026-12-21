@@ -245,7 +245,16 @@ function bindTimeline(){
   ACT.restTab=async el=>{
     const [view,iso]=el.dataset.arg.split('|'), user=ME;
     ME.prefs.timeView=view;
+    // Switch in place: keep the "Our time" card where it was on screen instead of jumping back to the top.
+    const sheet=el.closest('#sheetBody,#sheet'),card=el.closest('.dw-card,[id^="card-"],section'),id=card?.id,
+      top=card?.getBoundingClientRect().top,sheetY=sheet?.scrollTop;
     if(iso)ACT.dayOpen({dataset:{arg:iso}});else show('home');
+    const keep=()=>{
+      if(iso){const box=$('#sheetBody')||$('#sheet');if(box&&sheetY!=null)box.scrollTop=sheetY;return}
+      const again=id&&document.getElementById(id);
+      if(again&&top!=null)window.scrollBy({top:again.getBoundingClientRect().top-top,behavior:'instant'});
+    };
+    keep();requestAnimationFrame(keep);
     saveSnap();
     try{await api('profile',{timeView:view});}catch{if(ME===user)toast('View changed on this device only');}
   };

@@ -66,15 +66,16 @@ test('your taste edits are saved to your own profile only, never sent to your pa
   assert.ok(partnerLine && !partnerLine.includes('tastes') && !/\.\.\.pp[,}\s]/.test(partnerLine), 'the partner view lists its fields and leaves tastes out');
 });
 
-test('only completed meals I attended count, with shared meals labelled',()=>{
+test('past meals I was at count unless skipped, with shared meals labelled',()=>{
  const {D,T}=setup();
- for(let i=1;i<5;i++)for(const [done,who,name] of [[false,['a'],'Skipped'],[true,['b'],'Partner only'],[true,[],'Unknown'],[true,['a','b'],'Pasta']]){
-   D.meal.push({date:day(i),name,kind:'homemade',done,who});
+ for(let i=1;i<5;i++)for(const [done,who,name,skipped] of [[false,['a'],'Skipped',true],[true,['b'],'Partner only'],[true,[],'Unknown'],[i%2===0,['a','b'],'Pasta']]){
+   D.meal.push({date:day(i),name,kind:'homemade',done,who,skipped:!!skipped});
  }
+ D.meal.push({date:'2026-12-25',name:'Future feast',kind:'homemade',done:false,who:['a']});
  assert.equal(T.learn().likes.length,1);
  assert.match(T.summary(),/Pasta/);
  assert.match(T.because(T.learn().likes[0]),/together 4 times/);
- assert.doesNotMatch(T.summary(),/Skipped|Partner only|Unknown/);
+ assert.doesNotMatch(T.summary(),/Skipped|Partner only|Unknown|Future feast/, 'skipped, someone else’s, unknown and future meals don’t count');
 });
 
 test('hard exclusions cover ingredients, dates and learning-off mode. A soft avoid remains eligible',()=>{

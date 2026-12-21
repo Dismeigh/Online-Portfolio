@@ -535,8 +535,9 @@ function diningView(r){
  <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
  const progress=a.anonymous?'':[PARTNER&&PARTNER.name+' '+(r.others?.[PARTNER.id]||0)+'/'+a.total,...(r.guests||[]).map(g=>g.name+' '+g.n+'/'+a.total)].filter(Boolean).join(' · ');
  return DWBallot.render(a,r.deck,r.swipes?.[ME.id]||{},diningReason,progress)+
- `<div class="chips" style="flex-wrap:wrap">${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
- (a.finals.length?'':`<details><summary>Invite friends</summary>${guestBox(r)}</details>`)+
+ // Less-used controls stay out of the way under one "More options" so the card and vote buttons have room.
+ `<details class="eat-more"><summary>More options</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${a.host&&!a.finals.length&&!r.match?'<button type="button" class="chip" data-ballot="expand" data-choice="">Expand search</button>':''}${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
+ (a.finals.length?'':`<p class="dim tiny" style="margin:12px 2px 4px">Invite friends</p>${guestBox(r)}`)+'</details>'+
  '<p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>';
 }
 ACT.eatRefresh=async()=>{try{await loadData(['eatround']);showEat()}catch(x){toast(x.message)}};

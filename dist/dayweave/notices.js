@@ -27,7 +27,7 @@ async function loadInbox(){
  inboxOwner=user.id;INBOX=b;refreshBadge();return b;
 }
 function groupNotices(list,ago){
- const row=i=>`<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`;
+ const row=i=>`<div class="li" data-inbox-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`;
  const batches=new Map();
  for(const item of list.sort((a,b)=>Refine.rank(a)-Refine.rank(b))){
    const key=item.bundle&&noticeTab(item)==='activity'?item.bundle:'single-'+item.id;
@@ -70,7 +70,7 @@ async function inboxClear(id, row) {
 }
 (() => {
   let sw = null, swiped = 0;
-  document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('[data-swipe]'); if (!row || e.target.closest('[data-act="inboxSnooze"]')) return; sw = { row, x: e.clientX, y: e.clientY, dx: 0, on: false, id: Number(row.dataset.swipe), op: row.style.opacity }; });
+  document.addEventListener('pointerdown', e => { const row = e.target.closest && e.target.closest('[data-inbox-swipe]'); if (!row || e.target.closest('[data-act="inboxSnooze"]')) return; sw = { row, x: e.clientX, y: e.clientY, dx: 0, on: false, id: Number(row.dataset.inboxSwipe), op: row.style.opacity }; });
   document.addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
     if (!sw.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) > 12) sw.on = true; else return; }
     sw.dx = dx; sw.row.style.transition = 'none'; sw.row.style.transform = `translateX(${dx}px)`; sw.row.style.opacity = String(Math.max(0.25, 1 - Math.abs(dx) / sw.row.offsetWidth)); });
@@ -78,7 +78,7 @@ async function inboxClear(id, row) {
     if (Math.abs(s.dx) > s.row.offsetWidth * 0.33) { s.row.style.transition = 'transform .2s ease'; s.row.style.transform = `translateX(${s.dx > 0 ? '' : '-'}110%)`; inboxClear(s.id, s.row); }
     else { s.row.style.transition = 'transform .2s ease, opacity .2s ease'; s.row.style.transform = ''; s.row.style.opacity = s.op; } };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
-  document.addEventListener('click', e => { if (Date.now() - swiped < 400 && e.target.closest && e.target.closest('[data-swipe]')) { e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('click', e => { if (Date.now() - swiped < 400 && e.target.closest && e.target.closest('[data-inbox-swipe]')) { e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 ACT.inboxCat = el => { INF = el.dataset.arg; openSheet(inboxSheet()); };
 ACT.inboxAll = async () => { await api('inbox-act', { all: true }).catch(() => {}); await loadInbox(); openSheet(inboxSheet()); };

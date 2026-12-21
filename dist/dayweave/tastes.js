@@ -23,7 +23,8 @@ const DWTastes=(()=>{
      x.score+=score;x.why[why]=(x.why[why]||0)+1;x.mine=x.mine&&mine;map.set(key,x);
    };
    for(const m of D.meal){
-     if(!m.done||!Array.isArray(m.who)||!m.who.includes(me))continue;
+     // A meal teaches once it has happened: marked "We had it", or simply in the past, unless marked "We skipped it".
+     if(m.skipped||!(m.done||m.date<todayIso())||!Array.isArray(m.who)||!m.who.includes(me))continue;
      const shared=pid&&m.who.includes(pid);
      const reason=verb=>shared?'together: '+verb:verb;
      const w=weight(m.date);if(!w)continue;

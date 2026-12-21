@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=108;
- const release='3.6.3', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=109;
+ const release='3.6.4', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Nearby searches',[
+   [version,'Smoother voting and Our time',[
+     'Swiping restaurants no longer shows “Bad request.” after each vote.',
+     'Switching Our time between Summary and Timeline keeps your place instead of jumping to the top.',
+     'Past meals now teach Weaver unless you mark them “We skipped it”. Less-used voting controls moved under More options. Settings → Privacy lists the outside services DayWeaver uses.'
+   ]],
+   [108,'Nearby searches',[
      'Restaurant voting uses Geoapify first. If it cannot load the list, retry or choose OpenStreetMap.'
    ]],
    [107,'Simpler restaurant voting',[
@@ -334,7 +339,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=9';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=10';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;

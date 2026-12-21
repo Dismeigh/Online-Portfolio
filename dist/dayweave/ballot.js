@@ -44,7 +44,8 @@ globalThis.DWBallot=(()=>{
        `<button type="button" class="btn" data-ballot="final" disabled>${a.voted?'Change vote':'Submit final vote'}</button>`);
    }
    const revisit=Object.keys(mine).filter(id=>mine[id]==='maybe'&&find(id));
-   const controls=row((last?btn('undo','Undo last vote',last):'')+(a.host?btn('expand','Expand search'):''))
+   // Expand search lives in the round's "More options" (moments-tools.js); the click handler on the sheet still catches it.
+   const controls=row(last?btn('undo','Undo last vote',last):'')
      +(revisit.length?`<details><summary>Reconsider maybes (${revisit.length})</summary>${row(revisit.map(id=>btn('undo',find(id).name,id)).join(''))}</details>`:'');
    if(!p)return wrap(small(a.complete?'No match yet. Reconsider a maybe, undo a vote or widen the search.':'You’re caught up. Your votes are saved.')+controls);
    const image=p.img||p.logo;

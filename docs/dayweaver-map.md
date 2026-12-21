@@ -7,7 +7,8 @@ file does what, and the checks that keep updates from breaking it. Read the chec
 
 Each of these broke at least once in Builds 92–103. The tests catch all of them, but only if someone looks at them.
 
-1. **Run `npm test` and make sure nothing new fails.** On a dev machine, the 5 stream-schedule tests fail for
+1. **Run `npm test` and make sure nothing new fails.** Cloudflare publishes every push to main right away, so the
+   tests are the only thing standing between a mistake and your phones. On a dev machine, the 5 stream-schedule tests fail for
    local reasons; on GitHub every test should pass. A red ✗ on a commit means something is broken.
 2. **Bump the build in all four places together:** `dist/dayweave/version.json` (`version` and `release`),
    `CACHE` in `dist/dayweave/sw.js`, `data-build="…"` on the `recovery.js` tag in `dist/dayweave/index.html`, and
