@@ -68,7 +68,10 @@ const fedWho = f => f.sitter ? `${f.sitter} (sitter)` : f.by === ME.id ? 'you' :
 const clock = ms => { const d = new Date(ms); return tfmt(d.getHours() * 60 + d.getMinutes()); };
 const hm2m = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 function mealsToday(p) { const t = (p.feedTimes || []).slice().sort(), iso = todayIso(); return t.map(time => ({ time, fed: (p.fed || []).filter(f => f.slot === `${iso}@${time}`).at(-1) || null })); }
-function slotNow(p) { const t = (p.feedTimes || []).slice().sort(); if (!t.length) return null; const now = new Date(), min = dayParts(now).hour * 60 + now.getMinutes(); let i = -1; t.forEach((x, j) => { if (min >= hm2m(x) - 120) i = j; }); return i < 0 ? { key: `${isoAdd(todayIso(), -1)}@${t.at(-1)}`, time: t.at(-1) } : { key: `${todayIso()}@${t[i]}`, time: t[i] }; }
+function slotNow(p, now = new Date()) {
+  const {iso,hour} = dayParts(now);
+  return globalThis.DWFeedSlot(p.feedTimes, iso, hour*60 + now.getMinutes());
+}
 function fedNow(p) { const sl = slotNow(p), fed = p.fed || []; return sl ? fed.filter(f => f.slot === sl.key).at(-1) || null : fed.filter(f => Date.now() - f.at < 4 * 3600000).at(-1) || null; }
 function fedStrip(p) {
   const meals = mealsToday(p), done = fedNow(p);
@@ -91,7 +94,8 @@ function petProfile(p) {
 ACT.petFed = async el => {
   const p = D.pet.find(x => x.id === el.dataset.arg); if (!p) return; el.disabled = true;
   if(fedNow(p)?.pending){el.disabled=false;return toast('Feeding already waiting to sync')}
-  const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt:Date.now(),slot:slotNow(p)?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
+  const fedAt=Date.now(), slot=slotNow(p,new Date(fedAt));
+  const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt,slot:slot?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
     if (x.status === 409 && x.data && x.data.already) { const a = x.data.already, who = a.sitter ? `${a.sitter} (sitter)` : a.by === ME.id ? 'you' : nameOf(a.by); if (confirm(`${p.name} was already fed at ${clock(a.at)} by ${who}${x.data.time ? ` (for ${tfmt(hm2m(x.data.time))})` : ''}. Feed again anyway?`)) return go(true); await loadData(['pet']).catch(() => {}); return false; }
     toast(x.message); return false; } };
   await go(false); el.disabled = false; if (SHEET_LIVE) SHEET_LIVE(); else refresh();
@@ -137,7 +141,7 @@ function feedScheduleCard() {
   return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px;margin:12px 0 0" data-act="feedSched"><span style="font-size:24px" aria-hidden="true">${ico('timer')}</span><span class="grow"><b>Feeding schedule</b><span class="dim tiny" style="display:block">${t.length ? `Everyone at ${esc(t.map(x => tfmt(hm2m(x))).join(' and '))} · a reminder if no one’s tapped Fed 30 min later` : 'Set when you feed everyone — reminders if a meal gets missed'}</span></span>${ico('chev')}</button>`;
 }
 ACT.feedSched = () => { SHEET_LIVE = null; const t = hhFeed();
-  openSheet(`<h2>${ico('timer')} Feeding schedule</h2><p class="dim small" style="margin:-6px 2px 12px">The times you feed your pets. It applies to every pet (and new ones), drives “Fed already?”, and you’ll both get a note if a meal isn’t marked fed 30 minutes later. One pet on its own times? Change it in that pet’s Edit.</p>
+  openSheet(`<h2>${ico('timer')} Feeding schedule</h2><p class="dim small" style="margin:-6px 2px 12px">Early breakfasts count toward the morning meal. For a 9 AM and 9 PM schedule, breakfast starts counting at 3 AM. We keep the actual feeding time and only remind you if the meal is still unlogged 30 minutes after its scheduled time. These times apply to all pets. One pet on its own times? Change it in that pet’s Edit.</p>
   <form data-act="feedSchedSave"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${[0, 1, 2, 3].map(i => `<input class="fsT" type="time" value="${esc(t[i] || '')}" aria-label="Feeding time ${i + 1}">`).join('')}</div>
   <button class="btn" style="margin-top:12px">Save for all ${D.pet.length} pet${D.pet.length === 1 ? '' : 's'}</button></form>
   <p class="dim tiny" style="margin-top:10px">Turn the reminder off in Notifications → Pet care. DayWeaver doesn’t say how much to feed — that’s for the food label or your vet.</p>`); };

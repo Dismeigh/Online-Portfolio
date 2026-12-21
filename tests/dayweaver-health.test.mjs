@@ -354,3 +354,28 @@ test('Planning preview limits context to confirmed slots and an optional shared 
  day.known=true;
  assert.deepEqual(make(recipeChoices()[0].name),{date:'2026-12-21',activity:'Movie',minutes:180,recipe:'Pasta',options:[[1150,1330]]});
 });
+
+test('Early breakfast uses the same scheduled meal online and offline and still detects duplicates',()=>{
+ const read=f=>readFileSync(f,'utf8');
+ const shared=read('dist/dayweave/feeding.js');
+ const server=read('lib/dayweave-pets.js');
+ const client=read('dist/dayweave/pets.js');
+ const iso='2026-12-21',pet={feedTimes:['21:00','09:00'],fed:[{slot:'2026-12-20@21:00',by:'a',at:Date.parse('2026-12-20T21:10:00-05:00')}]};
+ const api=runInNewContext(shared+'\nconst RECENT=14400000;\n'+server.slice(server.indexOf('export const feedSlot'),server.indexOf('export async function recordFeed')).replaceAll('export ','')+'\n({feedSlot,lastFeedFor,todayMeals})');
+ const ui=runInNewContext(shared+'\n'+client.slice(client.indexOf('function mealsToday'),client.indexOf('function fedStrip'))+'\n({slotNow,mealsToday})',{todayIso:()=>iso,dayParts:d=>({iso,hour:d.getUTCHours()})});
+ for(const [min,key] of [[179,'2026-12-20@21:00'],[180,iso+'@09:00'],[360,iso+'@09:00'],[379,iso+'@09:00'],[539,iso+'@09:00'],[540,iso+'@09:00'],[1140,iso+'@21:00']]){
+   assert.equal(api.feedSlot(pet.feedTimes,iso,min).key,key);
+   assert.equal(ui.slotNow(pet,new Date(Date.UTC(2026,11,21,0,min))).key,key);
+ }
+ const early=api.feedSlot(pet.feedTimes,iso,379);
+ assert.equal(api.lastFeedFor(pet,early),null);
+ const actual=Date.parse('2026-12-21T06:19:00-05:00');
+ pet.fed.push({slot:early.key,at:actual,by:'b'});
+ assert.equal(api.lastFeedFor(pet,api.feedSlot(pet.feedTimes,iso,540)).at,actual);
+ for(const entries of [api.todayMeals(pet,iso),ui.mealsToday(pet)]){
+   assert.equal(entries[0].fed.by,'b');assert.equal(entries[1].fed,null);
+ }
+ assert.equal(api.feedSlot([],iso,379),null);
+ assert.equal(api.feedSlot(['07:00','13:00','20:00'],iso,300).time,'07:00');
+ assert.equal(api.feedSlot(['07:00','13:00','20:00'],iso,660).time,'13:00');
+});

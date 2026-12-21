@@ -1,9 +1,12 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=102;
- const release='3.5.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=103;
+ const release='3.5.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Check-ins and pet care',[
+   [version,'Early breakfasts',[
+     'With a 9 AM and 9 PM schedule, feeding at 6 AM now checks off breakfast and keeps the actual time. Duplicate warnings still apply to the same meal.'
+   ]],
+   [102,'Check-ins and pet care',[
      'A new set of illustrated moods appears across Daily Check-in. Swipe between pets without covering their progress.',
      'AI & privacy now loads permissions separately and offers a retry if the connection fails.'
    ]],
