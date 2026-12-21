@@ -19,7 +19,7 @@ const Companion=(()=>{
     ${row('Today’s plans',events.length+plans.length?[...events,...plans]:['No plans yet'],'tlDate',d)}
     ${row('Dinner',dinner.length?dinner:['Choose dinner'],'mealSlot',d+'|dinner')}
     ${row('Due by today',due.length?due.slice(0,4).map(t=>(t.due<d?'Overdue · ':'')+t.title).concat(due.length>4?['+'+(due.length-4)+' more']:[]):['All caught up'],'openChores')}
-    </section><div class="chips">${chip('openAssist','Ask DayWeaver')}${chip('openNotifySettings','Briefing time')}</div>`;
+    </section><div class="chips">${chip('openAssist','Ask DayWeaver')}${chip('wvSmart','Help me prioritize','Suggest a low-stress order for our shared tasks, meals and pet care today.')}${chip('openNotifySettings','Briefing time')}</div>`;
  }
  ACT.dailyBrief=()=>{Organize.put('briefSeen',todayIso());live(()=>openSheet(briefing()))};
  const syncLine=()=>OFFLINE||OUT.length||ISSUES.length?`<button class="chip" data-act="openSync">${OFFLINE?'Offline · ':''}${OUT.length} waiting · ${ISSUES.length} issues</button>`:'';

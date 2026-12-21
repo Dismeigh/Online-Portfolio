@@ -252,10 +252,11 @@ const DayGuide=(()=>{
    const sample=q=>`<button type="button" class="btn ghost" data-act="askChip" data-arg="${esc(q)}" style="text-align:left;white-space:normal;justify-content:flex-start;margin:5px 0;padding:12px 14px;font-size:15px">${esc(q)}</button>`;
    const c=current?.ctx;
    const type=c?.topic==='off'?'sat':c?.topic==='movie'?'movie':['dinner','free'].includes(c?.topic)?'evening':'';
-   const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together'),link('aiPlan','AI planning preview')];
-   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Questions stay on this device. Review and save to make changes.')}
+   const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together'),link('aiPlan','Plan an evening')];
+   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Quick stays on this device. Smart tries local answers first. External AI always asks before sharing.')}
    ${OFFLINE||OUT.length?hint('Using this device’s copy. Some changes may still be syncing.'):''}
-   <form data-act="askGo" class="row" style="gap:8px"><input class="grow" style="min-width:0;width:0" id="askQ" aria-label="Ask DayWeaver" autocomplete="off" maxlength="240" placeholder="${c?'Ask a follow-up…':'Ask about your week…'}" required><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>
+   <form data-act="askGo" class="row" style="gap:8px"><input class="grow" style="min-width:0;width:0" id="askQ" aria-label="Ask DayWeaver" autocomplete="off" maxlength="240" placeholder="${c?'Ask a follow-up…':'Ask about your week…'}" required><button class="btn" style="width:auto;padding:12px 16px">Quick</button></form>
+   ${Refine.strip(link('wvSmart','Smart',current?.q||''),link('wvCreative','Creative',current?.q||''),link('wvPrivacy','AI & privacy'))}
    ${Refine.strip(...buttons)}
    ${current?`<section aria-live="polite" class="glass card" style="padding:14px;margin:12px 0;overflow-wrap:anywhere">${p(current.q)}${current.html}${type?link("plWatchFrom","Set up "+DWMatch.labels[type].toLowerCase()+" alert",type):""}</section>
    ${Refine.strip(...(c?.topic==='draft'?[link('askChip','Tomorrow','Tomorrow'),link('askChip','Make it 7 PM','Make it 7 PM')]:c&&c.topic!=='watch'?['Tomorrow','This weekend','Next week',...(['free','movie','dinner','itinerary'].includes(c.topic)?['After 6 PM','90 minutes']:[])].map(x=>link('askChip',x,x)):[]),link('openAssist','Start over'))}`:''}

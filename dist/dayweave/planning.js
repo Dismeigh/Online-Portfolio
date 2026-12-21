@@ -139,7 +139,7 @@ const Planning=(()=>{
  const recipeChoices=()=>D.recipe.filter(r=>r.name&&!r.private&&r.visibility!=='private');
  function aiForm(prev={}){
    preview=null;
-   open(`<h2>AI planning preview</h2>${note('External AI is off. Try planning an evening together on this device.')}
+   open(`<h2>Plan an evening</h2>${note('Find openings on this device. Optionally ask Weaver for ideas after checking times.')}
    <form data-act="aiCheck">
    ${field('Day','Evening','date',prev.date||plus(todayIso(),1),`min="${todayIso()}" max="${plus(todayIso(),60)}"`)}
    <div class="field"><label for="plnActivity">After dinner</label><select id="plnActivity">${['Movie','Walk','Bowling','Mini golf'].map(a=>`<option ${a===prev.activity?'selected':''}>${a}</option>`).join('')}</select></div>
@@ -157,11 +157,11 @@ const Planning=(()=>{
    const payload=snapshot(input);
    preview={input,payload,owner:ME.id};
    const {date,activity,recipe,options,minutes}=payload;
-   open(`<h2>What AI would see</h2>${note('Nothing has been sent. External AI is off.')}
+   open(`<h2>Evening options</h2>${note('Calculated on this device. Nothing has been sent.')}
    ${card(`<b>${esc(date)} · ${minutes} minutes</b><p>Dinner${recipe?' · '+esc(recipe):''} + ${esc(activity)}</p>
    ${options.map(([a,b])=>note(restRange(a,b))).join('')||note(!PARTNER?'Link both accounts to plan together.':!local().day(date).known?'Confirm both work schedules to see openings.':'No opening fits. Try a shorter activity or another day.')}`)}
-   ${note('Only the plan details and proposed times above would be included. Names, shift records, notes and mood stay out of the request.')}
-   ${strip(chip('aiEdit','Edit request'),chip('openAssist','Back to Ask'))}
+   ${note('Ask Weaver or choose a time below. Sharing times or a recipe title requires both partners’ permission.')}
+   ${strip(chip('aiWeaver','Ask Weaver'),chip('aiEdit','Edit'),chip('openAssist','Back to Ask'))}
    ${options.length?'<h3>Review on this device</h3>'+note('Choose a time to review before sending a proposal.')+options.map(([a,b],i)=>btn('aiPick',restRange(a,b),i)).join(''):''}`);
  }
  function aiPick(el){
@@ -179,6 +179,10 @@ const Planning=(()=>{
    const manage=action=>protect(el=>fetchList('watch',{action,id:el.dataset.arg}));
    const guard=fn=>el=>{if(draft?.owner===ME.id)return fn(el)};
    Object.assign(ACT,{
+    aiWeaver:()=>{if(preview?.owner!==ME.id)return;
+      const fresh=snapshot(preview.input);
+      if(JSON.stringify(fresh)!==JSON.stringify(preview.payload))return aiCheck(preview.input);
+      Weaver.begin('Creative',`Suggest a dinner and ${fresh.activity.toLowerCase()} evening with 60 minutes for dinner and ${fresh.minutes-60} minutes for the activity.`,fresh)},
     aiPlan:()=>aiForm(),aiEdit:()=>{if(preview?.owner===ME.id)aiForm(preview.input)},aiPick,
     aiCheck:protect(()=>aiCheck({date:val('Evening'),activity:val('Activity'),duration:+val('Minutes'),id:val('Recipe')})),
     dwWatches:protect(()=>fetchList('watch')),dwOffers:protect(()=>fetchList('offers')),
@@ -196,6 +200,6 @@ const Planning=(()=>{
    });
    setInterval(()=>{if(!document.hidden&&ME&&ME.id===owner&&$('#sheet.on #plBoard')&&!$('#plBoard [disabled]'))fetchList('offers',undefined,true).catch(()=>{})},12000);
  }
- return {install,activity,parse,watchForm,review};
+ return {install,activity,parse,watchForm,review,resume:()=>preview?.owner===ME.id?aiCheck(preview.input):aiForm()};
 })();
 

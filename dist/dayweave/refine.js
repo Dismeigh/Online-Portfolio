@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=100;
- const release='3.4.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=101;
+ const release='3.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Plan an evening privately',[
+   [version,'Meet Weaver',[
+     'In Ask DayWeaver choose Quick for local answers, Smart for planning or Creative for fresh ideas.',
+     'External AI is off by default. Choose permissions in Settings → AI & privacy, then review every request. Shared categories need both partners.',
+     'Try a dinner suggestion, a daily briefing or an evening plan. Suggestions never change your calendar automatically.'
+   ]],
+   [100,'Plan an evening privately',[
      'Open AI planning preview in Ask DayWeaver to see proposed times and optionally include one recipe title.',
      'Review a proposal on this device. External AI is off.'
    ]],
@@ -140,7 +145,7 @@ const Refine=(()=>{
  const chip=(a,t,v='')=>`<button type="button" class="chip" data-act="${a}" data-arg="${esc(v)}">${esc(t)}</button>`;
  const strip=(...items)=>`<div class="rf-strip">${items.join('')}</div>`;
  const call=(a,v='')=>ACT[a]?.({dataset:{arg:v}});
- const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
+ const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('wvPrivacy','AI & privacy'),chip('dwUpdates','Updates'));
  const us=()=>strip(chip('openAssist','Ask DayWeaver'),chip('dwOffers','Plan together'),chip('dwWatches','Tell me when'),chip('dwRoom','Decision room'),chip('dwIdeas','Suggestion box'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
  const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwResolve','Resolve conflicts'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
  const directory=()=>{
