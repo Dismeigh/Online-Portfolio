@@ -1,9 +1,16 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=103;
- const release='3.5.2', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=104;
+ const release='3.5.3', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Early breakfasts',[
+   [version,'Tidier settings and search',[
+     'Weaver learns what you both enjoy from what you cook, rate and pick. What should we eat? and Date night lean toward it and say why. See or edit it in Settings → What Weaver has learned.',
+     'Settings is one organized list. Search and Ask DayWeaver are now one box: find things or ask a question in the same place.',
+     'Setup reminders on Home are combined into one card, quick access is edited from Edit dashboard, and Settings → This phone shows when this phone last synced.',
+     'Button rows no longer scroll sideways. Quick access on Home, Settings and the other button rows now wrap onto a second line so every button is in view.',
+     'The new-notification sound plays again while the app is open, and the app can restore itself correctly if it ever fails to start.'
+   ]],
+   [103,'Early breakfasts',[
      'With a 9 AM and 9 PM schedule, feeding at 6 AM now checks off breakfast and keeps the actual time. Duplicate warnings still apply to the same meal.'
    ]],
    [102,'Check-ins and pet care',[
@@ -313,14 +320,14 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=8';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=9';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;
  }
  function install(){
    DWRender.install();
-   for(const a of ['dwStudio','dwPrivacy','dwReview','dwUpdates','dwBackup','dwPrevious','dwSounds']){
+   for(const a of ['dwStudio','dwPrivacy','dwReview','dwUpdates','dwBackup','dwPrevious','dwSounds','dwAdvanced']){
      ACT[a]=async el=>{
        SHEET_LIVE=null;
        try{await tools();if(ME)window.DWTools[a](el?.dataset?.arg)}catch(e){toast(e.message)}
@@ -379,6 +386,6 @@ const Refine=(()=>{
    navigator.getBattery?.().then(b=>{const run=()=>root.classList.toggle('rf-battery',!b.charging&&b.level<.2);run();b.addEventListener('levelchange',run);b.addEventListener('chargingchange',run)}).catch(()=>{});
 
  }
- return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,release,channel:releaseChannel,label,about,check,purge,
+ return {install,style,open,close,nav,locked,mounted,buffered,persist,sent,interval,rank,sound,summary,group,previous,calendar,settings,us,directory,chip,strip,call,studio,tone,version,release,channel:releaseChannel,label,about,check,purge,
    tonesLink:()=>strip(chip('dwSounds','In-app sounds')),backupLink:()=>strip(chip('dwBackup','Encrypted backup'))};
 })();

@@ -1,4 +1,4 @@
-.rf-strip{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:4px 1px;margin:7px 0 13px;max-width:100%;align-items:center}
+.rf-strip{display:flex;flex-wrap:wrap;gap:7px;padding:4px 1px;margin:7px 0 13px;max-width:100%;align-items:center}
 .rf-strip .chip{flex:none;min-height:38px;white-space:nowrap}
 .rf-card{margin:12px 0;overflow-wrap:anywhere}
 .rf-card .field{display:block;margin:12px 0;font-size:14px}

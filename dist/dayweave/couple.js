@@ -84,9 +84,11 @@ ACT.openDates = () => { DNV = 'plans'; live(() => openSheet(datesSheet())); };
 ACT.dnView = el => { DNV = el.dataset.arg; live(() => openSheet(datesSheet())); };
 ACT.dnCat = el => { DNC = el.dataset.arg; live(() => openSheet(datesSheet())); };
 ACT.ideaFav = async el => { const i = D.dateidea.find(x => x.id === el.dataset.arg), on = !(i.favs || []).includes(ME.id); i.favs = on ? [...(i.favs || []), ME.id] : (i.favs || []).filter(x => x !== ME.id); if (SHEET_LIVE) SHEET_LIVE(); try { await api('fav', { id: i.id, on }); } catch (x) { toast(x.message); } };
-ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)); const list = pool.length ? pool : D.dateidea; const i = list[Math.floor(Math.random() * list.length)]; ACT.ideaOpen({ dataset: { arg: i.id } }); };
+// Random picks lean toward what you both enjoy (DWTastes in tastes.js); the idea shows why it came up.
+let IDEA_WHY = null;
+ACT.ideaRandom = () => { const pool = D.dateidea.filter(i => !DNC || (DNC === 'fav' ? (i.favs || []).includes(ME.id) : i.category === DNC)); const list = pool.length ? pool : D.dateidea; if (!list.length) return; const got = DWTastes.pick(list, 'idea'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
 function ideaView(i) {
-  return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>
+  return `<div class="spread"><h2 style="margin:0">${esc(i.title)}</h2><button type="button" class="tag" data-act="ideaEdit" data-arg="${esc(i.id)}">Edit</button></div><p class="dim small">${esc([catName(DATE_CATS, i.category), i.location].filter(Boolean).join(' · '))}</p>${IDEA_WHY && IDEA_WHY.id === i.id ? `<p class="small" style="margin:-4px 0 10px">${ico('sparkles')} Picked because ${esc(IDEA_WHY.why)}</p>` : ''}
   ${havePhoto(i.photo) ? `<img src="${photoSrc(i.photo)}" alt="" style="width:100%;border-radius:16px;margin-bottom:12px">` : ''}${i.description ? `<p style="white-space:pre-wrap">${esc(i.description)}</p>` : ''}${i.notes ? `<p class="dim small" style="white-space:pre-wrap">${esc(i.notes)}</p>` : ''}
   <div class="btns" style="margin-bottom:10px">${i.website ? `<a class="btn ghost" href="${esc(i.website)}" target="_blank" rel="noopener noreferrer">Website ↗</a>` : ''}<a class="btn ghost" style="text-decoration:none" href="${esc(mapsUrl(i))}" target="_blank" rel="noopener noreferrer">📍 Map</a></div>
   ${i.category === 'restaurant' ? (i.visited ? `<div class="glass card"><p class="small" style="margin:0 0 6px">Been there${i.visitedOn ? ` · ${esc(fmtDate(i.visitedOn, { month: 'long', day: 'numeric', year: 'numeric' }))}` : ''}</p><p class="small" style="margin:0">${people().map(p => `${esc(p.name)}: ${(i.ratings || {})[p.id] ? esc(RATE[i.ratings[p.id]].join(' ')) : '—'}`).join(' · ')}</p><div class="btns"><button type="button" class="btn ghost" data-act="rRateOpen" data-arg="${esc(i.id)}">Would you go back?</button><button type="button" class="btn ghost" data-act="rUnvisit" data-arg="${esc(i.id)}">Not been yet</button></div></div>` : `<button type="button" class="btn ghost" style="margin-bottom:10px" data-act="rWent" data-arg="${esc(i.id)}">🍽️ We went!</button>`) : ''}
@@ -95,7 +97,7 @@ function ideaView(i) {
   <button type="button" class="btn ghost" style="margin-top:8px" data-act="planNew" data-arg='${esc(JSON.stringify({ ideaId: i.id }))}'>Add to a day (no set time)</button>
   <div class="btns"><button type="button" class="btn ghost" data-act="${i.category === 'restaurant' ? 'openRestaurants' : 'ideaRandom'}">${i.category === 'restaurant' ? 'All restaurants' : 'Pick another'}</button><button type="button" class="btn ghost" data-act="openDates">Date nights</button></div>`;
 }
-ACT.ideaOpen = el => { const id = el.dataset.arg; live(() => { const i = D.dateidea.find(x => x.id === id); if (i) openSheet(ideaView(i)); else closeSheet(); }); };
+ACT.ideaOpen = el => { const id = el.dataset.arg; IDEA_WHY = el.dataset.why ? { id, why: el.dataset.why } : null; live(() => { const i = D.dateidea.find(x => x.id === id); if (i) openSheet(ideaView(i)); else closeSheet(); }); };
 function ideaForm(i, pre = {}) {
   const x = i || { title: '', description: '', location: '', website: '', category: pre.category || 'restaurant', notes: '', photo: '' };
   return `<h2>${i ? 'Edit idea' : esc(pre.heading || 'New date idea')}</h2><form data-act="ideaSave" data-arg="${i ? esc(i.id) : ''}">
@@ -688,7 +690,7 @@ function restaurantsSheet() {
 }
 ACT.openRestaurants = () => { RV = 'try'; live(() => openSheet(restaurantsSheet())); };
 ACT.rView = el => { RV = el.dataset.arg; live(() => openSheet(restaurantsSheet())); };
-ACT.rPick = () => { const pool = restaurants().filter(i => !i.visited), fav = pool.filter(i => (i.favs || []).length), from = fav.length && Math.random() < 0.6 ? fav : pool; const i = from[Math.floor(Math.random() * from.length)]; ACT.ideaOpen({ dataset: { arg: i.id } }); };
+ACT.rPick = () => { const pool = restaurants().filter(i => !i.visited), fav = pool.filter(i => (i.favs || []).length), from = fav.length && Math.random() < 0.6 ? fav : pool; if (!from.length) return; const got = DWTastes.pick(from, 'idea'); ACT.ideaOpen({ dataset: { arg: got.item.id, why: got.why } }); };
 ACT.rAdd = async (el, e) => { e.preventDefault(); const n = $('#rN').value.trim(); if (!n) return; if (restaurants().some(i => i.title.toLowerCase() === n.toLowerCase())) return toast('That one’s already on the list'); if (await save('dateidea', { title: n, category: 'restaurant' })) { toast('Added'); if (SHEET_LIVE) SHEET_LIVE(); const i = $('#rN'); if (i) i.focus(); } };
 ACT.rAddMany = async () => {
   const items = $('#rMany').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const been = /^(✓|✔|☑|\[x\]|~)/i.test(l); return { title: l.replace(/^(✓|✔|☑|☐|\[[ x]?\]|[-*•~]|\d+[.)])\s*/i, '').trim(), category: 'restaurant', visited: been }; }).filter(x => x.title);

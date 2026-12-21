@@ -126,7 +126,7 @@ const LiveChanges=(()=>{
    return text+(last?' · Last sync '+new Date(last).toLocaleTimeString():'');
  }
  function display(){const el=document.getElementById('live87');if(el)el.textContent=status()}
- function synced(){last=Date.now();display()}
+ function synced(){last=Date.now();display();window.dwSyncShown?.()}
  function stop(){
    clearTimeout(timer);clearTimeout(retry);source?.close();source=owner=null;if(!ME)last=0;display();
  }
@@ -151,5 +151,5 @@ const LiveChanges=(()=>{
  document.addEventListener('visibilitychange',start);
  addEventListener('pagehide',stop);addEventListener('pageshow',start);
  addEventListener('offline',stop);addEventListener('online',()=>{start();wake()});
- return {start,stop,status,synced};
+ return {start,stop,status,synced,get last(){return last}};
 })();

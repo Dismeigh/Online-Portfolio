@@ -158,10 +158,15 @@ window.DWTools=(()=>{
    }catch{toast('Check the file and passphrase')}
  };
  function dwUpdates(){
-   openSheet(`<h2>Update Center</h2>${card('<b>DayWeaver '+Refine.label+'</b><div class="release-channel">'+Refine.channel+' release</div>'+note('Private votes, rotating themes, interactive weather, partner changes and weekly import recovery.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('dwAbout','Release history'),chip('openNotifySettings','Version alerts'),chip('rfCheck','Check again'),chip('rfRefresh','Update & reload'),chip('openSync','Sync details'),chip('rfClear','Clear scene cache')))}
-   <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>
+   openSheet(`<h2>Update Center</h2>${card('<b>DayWeaver '+Refine.label+'</b><div class="release-channel">'+Refine.channel+' release</div>'+note('Private votes, rotating themes, interactive weather, partner changes and weekly import recovery.')+'<p class="small" role="status" id="rf-status">Checking services…</p>'+strip(chip('dwAbout','Release history'),chip('openNotifySettings','Version alerts'),chip('rfCheck','Check again'),chip('rfRefresh','Update & reload')))}
    <form data-act="rfReport">${card('<b>Report a problem</b>'+note('Save a report to share manually. It includes the build and connection state. Leave out private details.')+'<textarea id="rf-report" required placeholder="What happened?" aria-label="What happened?"></textarea>'+submit('Save report'))}</form>`);
    ACT.rfCheck();
+ }
+ // Settings → Advanced (household admin only): builder tools kept out of everyday screens.
+ function dwAdvanced(){
+   if(!ME.scheduleAdmin)return toast('Only the household admin can open this.');
+   openSheet(`<h2>Experiments &amp; cache</h2>${card('<b>Tools</b>'+note('For checking and fixing DayWeaver. Nothing here changes your plans or private data.')+strip(chip('openSync','Sync details'),chip('rfClear','Clear scene cache'),chip('sysAdmin','Developer console'),chip('sysTrace','Delivery audit')))}
+   <form data-act="rfLab">${card('<b>Experiments</b>'+box('lab','Show calendar shortcuts on Home',opts().lab)+submit('Save experiment'))}</form>`);
  }
  ACT.rfCheck=async()=>{
    const el=$('#rf-status');
@@ -188,5 +193,5 @@ window.DWTools=(()=>{
  };
  form('rfLab',async()=>{await profile({studio:{...opts(),lab:on('lab')}});closeSheet()});
  form('rfReport',async()=>download('DayWeaver-report.txt','DayWeaver '+Refine.label+' · '+Refine.channel+' · '+(navigator.onLine?'online':'offline')+'\n'+val('report'),'text/plain'));
- return {dwStudio,dwReview,dwPrivacy,dwBackup,dwPrevious,dwUpdates,dwSounds};
+ return {dwStudio,dwReview,dwPrivacy,dwBackup,dwPrevious,dwUpdates,dwSounds,dwAdvanced};
 })();

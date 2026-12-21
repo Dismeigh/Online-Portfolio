@@ -1167,7 +1167,10 @@ test('Find places nearby + Free / Paid: phone results checked, free from OpenStr
 test('pet hub: profile, "Fed already?" for both of you, undo, and feeds only through Fed', async () => {
   const { feedSlot } = await import('../lib/dayweave-pets.js');
   assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 6 * 60), { key: '2026-12-18@07:00', time: '07:00' }, '2 hours early counts');
-  assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 3 * 60), { key: '2026-12-17@18:00', time: '18:00' }, 'overnight is last night’s dinner');
+  assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 15), { key: '2026-12-17@18:00', time: '18:00' }, 'just after midnight is still last night’s dinner');
+  assert.deepEqual(feedSlot(['07:00', '18:00'], '2026-12-18', 3 * 60), { key: '2026-12-18@07:00', time: '07:00' }, 'past the overnight midpoint (00:30) an early breakfast counts as breakfast');
+  assert.deepEqual(feedSlot(['09:00', '21:00'], '2026-12-18', 2 * 60 + 59), { key: '2026-12-17@21:00', time: '21:00' }, '9 and 9: before 3 AM is last night’s dinner');
+  assert.deepEqual(feedSlot(['09:00', '21:00'], '2026-12-18', 3 * 60), { key: '2026-12-18@09:00', time: '09:00' }, '9 and 9: from 3 AM it counts as breakfast');
   assert.deepEqual(feedSlot(['18:00', '07:00'], '2026-12-18', 20 * 60), { key: '2026-12-18@18:00', time: '18:00' });
   assert.equal(feedSlot([], '2026-12-18', 600), null);
   const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url)), ph = await upload(himCookie, '203.0.113.31', webp, webp); assert.equal(ph.status, 200, JSON.stringify(ph.json));

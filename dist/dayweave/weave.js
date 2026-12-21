@@ -433,8 +433,15 @@ function viewHome() {
   <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
   };
   cards.now=current?cards.now:'';
-  if(!a)cards.anniversary='<button class="glass card dw-empty" data-act="sheet" data-arg="household">Set your anniversary</button>';
-  if(!cards.pets)cards.pets='<button class="glass card dw-empty" data-act="openPets">Set up pet care</button>';
+  // One "Finish setting up" card in place of a separate row per missing item. It takes the slot of whichever missing
+  // card comes first in this person's layout and disappears once everything is set.
+  const missing=[!a&&'anniversary',!cards.pets&&'pets'].filter(Boolean);
+  if(missing.length){
+    const rows={anniversary:['sheet','household','heart','Add your anniversary','A countdown on Home'],pets:['openPets','','paw','Add your pets','Feeding times, “Fed already?” and sitter links']};
+    const setup=`<section class="glass card" aria-labelledby="hSetup"><div class="spread"><h3 id="hSetup">${ico('check')}Finish setting up</h3><span class="tag">${missing.length} left</span></div>${missing.map(k=>{const [act,arg,i,t,d]=rows[k];return `<button type="button" class="row" style="width:100%;padding:9px 0;text-align:left" data-act="${act}"${arg?` data-arg="${arg}"`:''}>${ico(i)}<span class="grow"><span style="display:block;font-weight:600">${t}</span><span class="dim small">${d}</span></span>${ico('chev')}</button>`}).join('')}</section>`;
+    const order=dashboardLayout().items.filter(x=>!x.hide).map(x=>x.id),first=missing.filter(k=>order.includes(k)).sort((x,y)=>order.indexOf(x)-order.indexOf(y))[0];
+    for(const k of missing)cards[k]=k===first?setup:'';
+  }
   const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
   const picker=`<div class="dw-days">${days}</div>`;
   return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>

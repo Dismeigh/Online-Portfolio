@@ -232,7 +232,7 @@ async function notifySheet() {
   const registered=sub?await checkPhone(sub):false;
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone, iOS = /iPhone|iPad/.test(navigator.userAgent);
   const tog = (key, on, label, sub2 = '') => `<label class="row" style="padding:9px 0"><input type="checkbox" data-nset="${esc(key)}" ${on ? 'checked' : ''} style="width:22px;height:22px"><span class="grow">${esc(label)}${sub2 ? `<span class="dim tiny" style="display:block">${esc(sub2)}</span>` : ''}</span></label>`;
-  return `<h2>Notifications</h2>${Refine.chip('sysTrace','Delivery audit')}${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
+  return `<h2>Notifications</h2>${ME.scheduleAdmin?Refine.chip('sysTrace','Delivery audit'):''}${Refine.tonesLink()}<p class="dim small">Push devices · ${Number(b.devices||0)} connected · ${esc(typeof Notification==='undefined'?'Unavailable here':Notification.permission==='granted'?'Permission granted':Notification.permission==='denied'?'Permission denied':'Permission pending')}</p>
   <p class="small dim">On supported phones, expand an alert to complete a task, snooze for 15 minutes, acknowledge a delay or accept a date. Private previews hide buttons. If a change needs review, tap the alert to open DayWeaver.</p>
   <button type="button" class="btn ghost" data-act="dwHealth">Notification reliability</button>
   <div class="glass card"><h3>${ico('bell')}This phone</h3>

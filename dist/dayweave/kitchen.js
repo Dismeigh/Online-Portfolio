@@ -54,7 +54,7 @@ ACT.mealMove = async el => { const m = D.meal.find(x => x.id === el.dataset.arg)
 ACT.mealDelete = async el => { if (await remove('meal', el.dataset.arg)) { closeSheet(); refresh(); toast('Removed from the plan'); } };
 
 // ---------- What should we eat? ----------
-let RND = { slot: 'dinner', max: 0, fav: false, fresh: true, pick: null };
+let RND = { slot: 'dinner', max: 0, fav: false, fresh: true, pick: null, why: '' };
 function candidates() {
   const recent = new Set(D.meal.filter(m => m.date >= isoAdd(dayParts().iso, -7) && m.date <= dayParts().iso).map(m => m.recipeId || m.name.toLowerCase()));
   return D.recipe.filter(r => (!r.slots || !r.slots.length || r.slots.includes(RND.slot)) && (!RND.max || ((r.prep || 0) + (r.cook || 0)) <= RND.max) && (!RND.fav || (r.favs || []).length) && (!RND.fresh || !(recent.has(r.id) || recent.has(r.name.toLowerCase()))));
@@ -64,13 +64,15 @@ function randomSheet() {
   return `<h2>What should we eat?</h2>
   <div class="seg">${['breakfast', 'lunch', 'dinner'].map(s => `<button type="button" class="${RND.slot === s ? 'on' : ''}" data-act="rndSet" data-arg="slot|${s}" style="text-transform:capitalize">${s}</button>`).join('')}</div>
   <div class="chips" style="margin-bottom:12px"><button type="button" class="chip ${RND.max === 30 ? 'on' : ''}" data-act="rndSet" data-arg="max|30">Under 30 min</button><button type="button" class="chip ${RND.fav ? 'on' : ''}" data-act="rndSet" data-arg="fav">Favorites</button><button type="button" class="chip ${RND.fresh ? 'on' : ''}" data-act="rndSet" data-arg="fresh">Not eaten this week</button></div>
-  <div class="glass card" style="text-align:center;min-height:130px">${p ? `<p class="dim small" style="margin:0">How about…</p><p class="head" style="font-size:26px;margin:6px 0">${esc(p.name)}</p><p class="dim small" style="margin:0">${[p.cuisine, (p.prep || p.cook) ? `${(p.prep || 0) + (p.cook || 0)} min` : '', (p.favs || []).length ? '★ favorite' : ''].filter(Boolean).map(esc).join(' · ')}</p>` : `<p class="dim" style="margin-top:30px">${D.recipe.length ? (c.length ? 'Tap “Pick one”.' : 'No recipes match those filters.') : 'Save a few recipes first, then DayWeaver can pick for you.'}</p>`}</div>
+  <div class="glass card" style="text-align:center;min-height:130px">${p ? `<p class="dim small" style="margin:0">How about…</p><p class="head" style="font-size:26px;margin:6px 0">${esc(p.name)}</p><p class="dim small" style="margin:0">${[p.cuisine, (p.prep || p.cook) ? `${(p.prep || 0) + (p.cook || 0)} min` : '', (p.favs || []).length ? '★ favorite' : ''].filter(Boolean).map(esc).join(' · ')}</p>${RND.why ? `<p class="small" style="margin:8px 0 0">${ico('sparkles')} Because ${esc(RND.why)}</p>` : ''}` : `<p class="dim" style="margin-top:30px">${D.recipe.length ? (c.length ? 'Tap “Pick one”.' : 'No recipes match those filters.') : 'Save a few recipes first, then DayWeaver can pick for you.'}</p>`}</div>
   <div class="btns"><button type="button" class="btn ghost" data-act="rndRoll" ${c.length ? '' : 'disabled'}>${p ? 'Reroll' : 'Pick one'}</button>${p ? `<button type="button" class="btn" data-act="rndAdd" data-arg="${esc(p.id)}">Add to plan</button>` : ''}</div>
-  ${p ? `<div class="field" style="margin-top:12px"><label for="rnD">For</label><input id="rnD" type="date" value="${esc(dayParts().iso)}"></div>` : ''}`;
+  ${p ? `<div class="field" style="margin-top:12px"><label for="rnD">For</label><input id="rnD" type="date" value="${esc(dayParts().iso)}"></div>` : ''}
+  <p class="dim tiny" style="text-align:center;margin-top:12px">Picks lean toward what you both enjoy. <button type="button" class="tag" data-act="tastesOpen">What Weaver has learned</button></p>`;
 }
-ACT.openRandom = () => { RND.pick = null; SHEET_LIVE = null; openSheet(randomSheet()); };
-ACT.rndSet = el => { const [k, v] = el.dataset.arg.split('|'); if (k === 'slot') RND.slot = v; else if (k === 'max') RND.max = RND.max ? 0 : 30; else RND[k] = !RND[k]; RND.pick = null; openSheet(randomSheet()); };
-ACT.rndRoll = () => { const c = candidates().filter(r => r.id !== RND.pick); const pool = c.length ? c : candidates(); if (!pool.length) return; RND.pick = pool[Math.floor(Math.random() * pool.length)].id; openSheet(randomSheet()); };
+ACT.openRandom = () => { RND.pick = null; RND.why = ''; SHEET_LIVE = null; openSheet(randomSheet()); };
+ACT.rndSet = el => { const [k, v] = el.dataset.arg.split('|'); if (k === 'slot') RND.slot = v; else if (k === 'max') RND.max = RND.max ? 0 : 30; else RND[k] = !RND[k]; RND.pick = null; RND.why = ''; openSheet(randomSheet()); };
+// Picks lean toward what you both like (DWTastes in tastes.js), with a short reason, but stay varied.
+ACT.rndRoll = () => { const c = candidates().filter(r => r.id !== RND.pick); const pool = c.length ? c : candidates(); if (!pool.length) return; const got = DWTastes.pick(pool, 'recipe'); RND.pick = got.item.id; RND.why = got.why; openSheet(randomSheet()); };
 ACT.rndAdd = async el => { const r = D.recipe.find(x => x.id === el.dataset.arg); if (await save('meal', { date: $('#rnD').value, slot: RND.slot, name: r.name, recipeId: r.id, kind: 'homemade' })) { closeSheet(); refresh(); toast(`${r.name} is on the plan`); } };
 
 // ---------- recipes ----------

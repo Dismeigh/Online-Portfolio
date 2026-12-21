@@ -5,15 +5,19 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const source=readFileSync(new URL('../dist/dayweave/guide.js',import.meta.url),'utf8');
+// The guide hands change requests ("delete…", "move…") to Companion.draft, so load the real one too.
+const read=f=>readFileSync(new URL('../dist/dayweave/'+f,import.meta.url),'utf8');
+const companion=read('companion.js'),from=companion.indexOf('const Companion=(()=>{'),to=companion.indexOf('\n})();',from)+6;
+const source=companion.slice(from,to)+'\n'+read('guide.js');
 function setup(){
   const ME={id:'a',name:'Sam'},PARTNER={id:'b',name:'Alex'};
-  const D={meal:[],recipe:[],inv:[],gitem:[],plan:[],surprise:[],shift:[]};
+  const D={meal:[],recipe:[],inv:[],gitem:[],plan:[],surprise:[],shift:[],event:[],task:[]};
   const env={DWMatch,confirmed:(d,id)=>DWMatch.confirmed(D.shift,id,d),Schedule25:{forPeople:who=>DWMatch.calendar(D,who)},ME,PARTNER,D,people:()=>[ME,PARTNER],todayIso:()=>'2026-12-19',weekStart:()=> '2026-12-14',
     isoAdd:(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10),
     RANGE:null,fmtDate:String,esc:String,ico:()=>'',Refine:{chip:()=>'',buffered:()=>[]},
     mealsOn:d=>D.meal.filter(m=>m.date===d),plansOn:d=>D.plan.filter(x=>x.date===d),
     shiftsOn:(d,id)=>D.shift.filter(x=>x.owner===id&&x.date===d),Daily:{blocks:()=>[]},sleepPlan:()=>null};
+  env.DWRest=globalThis.DWRest; env.ACT={};
   return {D,...runInNewContext(source+'\nDayGuide',env)};
 }
 
@@ -36,7 +40,7 @@ test('Recipe servings, pantry units and date follow-ups stay read-only',()=>{
   assert.match(answer.html,/Need 1 cups/);
   assert.match(query('Tomorrow',answer.ctx).html,/Need 1 cups/);
   assert.match(query('Today',answer.ctx).html,/No matching meals/);
-  assert.match(query('Delete dinner tomorrow',answer.ctx).html,/Quick entry/);
+  assert.match(query('Delete dinner tomorrow',answer.ctx).html,/No matching personal entry|Choose an entry to review/, 'a delete only points to an editor; nothing is removed here');
   assert.equal(JSON.stringify(D),before);
 });
 

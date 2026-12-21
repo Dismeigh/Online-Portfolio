@@ -72,7 +72,8 @@ const Weaver=(()=>{
    const m=moodOf(ME.id),en=D.energy.filter(x=>x.owner===ME.id&&x.date===d).sort((a,b)=>b.updated-a.updated)[0];
    const checkin=[MOODS[m?.weather],en?.level?'Energy '+en.level+'/5':''].filter(Boolean).join(', ');
    if(checkin)ctx.checkin=checkin;
-   const pref=Organize.get('wvPref');if(pref)ctx.preferences=pref;
+   // "My preferences": what you typed, plus what DayWeaver learned from your own choices (never your partner's private ones).
+   const pref=[Organize.get('wvPref'),DWTastes.summary()].filter(Boolean).join(' ').slice(0,900);if(pref)ctx.preferences=pref;
    if(state.previous&&state.scopes.every(k=>state.status.allowed.includes(k)))ctx.previous=state.previous;
    return Object.fromEntries(Object.entries(ctx).filter(([k])=>state.status.allowed.includes(k)));
  }

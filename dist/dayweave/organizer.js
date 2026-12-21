@@ -72,11 +72,11 @@ const Commands=(()=>{
    const tools={...Refine.directory(),decisions98:['users','Decision board'],dailyBrief:['sparkles','Daily briefing'],openSync:['check','Sync & offline'],moreHub:['user','Profile & settings'],openMeals:['utensils','Meal planning'],openPets:['paw','Pet care'],eatOpen:['heart','Restaurant voting'],openRecipes:['note','Saved recipes']};
    const valid=a=>Object.hasOwn(tools,a)&&typeof ACT[a]==='function'&&a!=='openAssist';
    const link=a=>shortcut(a,tools[a][1],a==='openRecipes'?D.recipe.length+' saved':a==='openMeals'?'Browse the week':a==='dinnerHub'?'Recipes, restaurants and votes':'',tools[a][0],a==='sleepEdit'?today:'');
-   const ask=shortcut(q?'continueAsk':'openAssist','Ask DayWeaver',q?'Continue with this request':'Ask about your day or plan together','sparkles',q);
+   const ask=q?shortcut('continueAsk','Ask DayWeaver about this','Open the assistant with this request','sparkles',q):'';
    const examples=`<div class="chips cmdChips">${['Dinner','Work','Pet care','Shopping'].map(x=>chip('srRecent',x,x)).join('')}</div>`;
    if(kind==='empty'){
      const recentTools=Organize.get('recent98').split(',').filter(valid).slice(0,3);
-     return examples+group('Quick actions',shortcut('createDay','Create an entry',longDate(day),'plus',day)+shortcut('dwText','Quick entry','Type or dictate a plan','note')+ask)+
+     return examples+'<p class="dim tiny" style="margin:2px 4px 6px">Try asking</p><div class="chips cmdChips">'+['When are we both off next?','What’s for dinner tomorrow?','What did we eat last Friday?'].map(x=>chip('srRecent',x,x)).join('')+'</div>'+group('Quick actions',shortcut('createDay','Create an entry',longDate(day),'plus',day)+shortcut('dwText','Quick entry','Type or dictate a plan','note'))+
        (recent().length?'<div class="chips">'+recent().map(v=>chip('srRecent',v,v)).join('')+chip('srClear','Clear recent searches')+'</div>':'')+
        group(recentTools.length?'Recently used':'Shortcuts',(recentTools.length?recentTools:quickList().filter(valid).slice(0,3)).map(link).join(''))+
        '<details class="dw-fold"><summary>All features</summary>'+Object.keys(tools).filter(valid).sort((a,b)=>tools[a][1].localeCompare(tools[b][1])).map(link).join('')+'</details>';
@@ -107,7 +107,7 @@ const Commands=(()=>{
  return {body,classify};
 })();
 function searchSheet(){
- return `<h2>Command center</h2><div class="cmdBox">${ico('search')}<input id="srQ" type="search" maxlength="240" autocomplete="off" aria-label="Search DayWeaver" placeholder="Find, create or ask…" value="${esc(SR.q)}" data-act="srType"><button type="button" aria-label="Clear search" data-act="cmdClear">×</button></div><div id="srBody">${Commands.body(SR)}</div>`;
+ return `<h2>Search &amp; ask</h2><div class="cmdBox">${ico('search')}<input id="srQ" type="search" maxlength="240" autocomplete="off" aria-label="Search or ask DayWeaver" placeholder="Search or ask anything…" value="${esc(SR.q)}" data-act="srType"><button type="button" aria-label="Clear search" data-act="cmdClear">×</button></div><div id="srBody">${Commands.body(SR)}</div>`;
 }
 ACT.openSearch=()=>{SHEET_LIVE=null;clearTimeout(SR.t);SR={q:'',results:null};openSheet(searchSheet());$('#srQ')?.focus({preventScroll:true})};
 ACT.cmdClear=()=>{ACT.srRecent({dataset:{arg:''}});$('#srQ').focus()};
@@ -158,7 +158,7 @@ ACT.actRestore = async el => { try { const r = await api('restore', { id: el.dat
 // ---------- quick access ----------
 const QUICK = { dinnerHub:['utensils','Decide Dinner'],storyHub:['images','Our Story'],kitchenHub:['box','Kitchen Inventory'],choresHub:['check','Household Tasks'],checkHub:['heart','Daily Check-in'],scheduleHub:['calendar','Schedule Manager'],littleHub:['heart','Little Things'],openRadar:['calendar','Shared availability'],openActivity:['list','History & undo'], dwReview:["calendar","Schedule review"], dwStudio:["palette","Personalize"], dwUpdates:["sparkles","Updates"], openSpots: ['sparkles', 'Places nearby'], openTonight: ['heart', 'Tonight 🎲'], planNew: ['heart', 'Loose plan'], openActivities: ['sparkles', 'Activities'], openGroceries: ['cart', 'Groceries'], openShop: ['cart', 'Shopping'], openMeals: ['utensils', 'Meals'], openRecipes: ['note', 'Recipes'], openChores: ['check', 'Chores'], openRoutines: ['sparkles', 'Routines'], openInv: ['box', 'Pantry'], openNotes: ['note', 'Notes'], openDates: ['heart', 'Date nights'], openRestaurants: ['utensils', 'Restaurants'], openMemories: ['images', 'Memories'], openCountdowns: ['timer', 'Countdowns'], openTrips: ['plane', 'Trips'], openWish: ['gift', 'Wishlist'], openPets: ['paw', 'Pets'], openGarage: ['car', 'Garage'], openSurprise: ['lock', 'Surprise Mode'], openWeave: ['calendar', 'Weekly Weave'], openDraft: ['heart', 'Date Night Draft'], handoffNew: ['note', 'Note for later'], pulse: ['heart', 'Pulse 💜'], eatOpen: ['utensils', 'What should we eat?'], duelOpen: ['utensils', 'Dinner duel'], openLeftovers: ['box', 'Leftovers'], openScan: ['images', 'Fridge scan'], recipeSnap: ['images', 'Recipe snap'], openAssist: ['sparkles', 'Ask DayWeaver'], importShots: ['images', 'Shifts from screenshot'] };
 const quickList = () => (ME.prefs.quick && ME.prefs.quick.length ? ME.prefs.quick : ['openGroceries', 'openAssist', 'openWeave', 'openDates']).filter(k => QUICK[k]);
-const quickRow = () => `<section id="quickStrip" aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;overflow-x:auto;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}<button type="button" class="chip" data-act="quickEdit" aria-label="Edit quick access">＋</button></div></section>`;
+const quickRow = () => `<section id="quickStrip" aria-label="Quick access" style="margin-bottom:12px"><div class="row" style="gap:8px;padding-bottom:4px">${quickList().map(k => `<button type="button" class="chip" style="white-space:nowrap" data-act="${k}">${ico(QUICK[k][0])}${esc(QUICK[k][1])}</button>`).join('')}</div></section>`;
 ACT.quickEdit = () => { SHEET_LIVE = null; const on = new Set(quickList()); openSheet(`<h2>Quick access</h2><p class="dim small" style="margin:-6px 0 12px">Pick up to 8 for Home. Just for you.</p><div class="glass card" style="padding:4px 12px">${Object.entries(QUICK).map(([k, [i, n]]) => `<label class="row" style="padding:8px 0"><input type="checkbox" data-quick="${k}" ${on.has(k) ? 'checked' : ''} style="width:22px;height:22px">${ico(i)}<span class="grow">${esc(n)}</span></label>`).join('')}</div><button type="button" class="btn" data-act="quickSave">Save</button>`); };
 ACT.quickSave = async () => { const quick = [...document.querySelectorAll('[data-quick]')].filter(c => c.checked).map(c => c.dataset.quick).slice(0, 8); try { const r = await api('profile', { quick }); ME.prefs = r.prefs; closeSheet(); show('home'); } catch (x) { toast(x.message); } };
 
@@ -261,7 +261,8 @@ function answer(q) {
   }
   return null;
 }
-ACT.openAssist = () => DayGuide.open();
+// Search and Ask DayWeaver are one box: items match as you type, and questions are answered right there.
+ACT.openAssist = () => ACT.openSearch();
 ACT.askGo = (el,e) => { e.preventDefault(); DayGuide.ask($('#askQ').value); };
 ACT.askChip = el => DayGuide.ask(el.dataset.arg);
 
@@ -298,13 +299,27 @@ function saveSnap(){clearTimeout(SNAP_T);SNAP_T=setTimeout(snapshot,180)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&ME&&!document.body.classList.contains('gated'))snapshot()});
 async function loadSnap() { try { const last = await idbS('data', 'readonly', st => st.get('last')); const s=last ? await idbS('data', 'readonly', st => st.get(last)) : null; return s?.ME?.prefs?.studio?.idle?null:s; } catch { return null; } }
 async function dropLocal() { clearTimeout(SNAP_T);lastSnapshot=0;LiveChanges.stop();try { const id = ME && ME.id; await idbS('data', 'readwrite', st => { if (id) st.delete(id); st.delete('last'); }); if (id) await idbS('outbox', 'readwrite', st => st.delete(id)); } catch {} OUT = []; ISSUES = []; }
+// Last sync, shown in Settings → This phone, and as a small notice when an online phone hasn't synced for 5 minutes.
+const SYNC_OPENED = Date.now(), SYNC_STALE = 5 * 60000;
+let syncSeen = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSeen = Date.now(); });
+const syncWhen = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : 'at ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+function syncStale() { return !!ME && !OFFLINE && navigator.onLine !== false && !document.hidden && Date.now() - syncSeen > 60000 && Date.now() - (LiveChanges.last || SYNC_OPENED) > SYNC_STALE; }
+function syncAgo() {
+  const last = LiveChanges.last, n = OUT.length, wait = n ? ` · ${n} waiting` : '';
+  if (OFFLINE || navigator.onLine === false) return 'Offline' + wait + (last ? ' · last synced ' + syncWhen(last) : '');
+  return (last ? 'Last synced ' + syncWhen(last) : 'Checking for changes…') + wait;
+}
+window.dwSyncShown = () => { const el = $('#setSync'); if (el) el.textContent = syncAgo(); if (!$('#syncPill')?.hidden || syncStale()) drawSync(); };
+setInterval(() => { if (ME && !document.hidden) window.dwSyncShown(); }, 30000);
+ACT.syncCheck = () => { if (typeof pollSync === 'function') pollSync(); toast('Checking for changes…'); setTimeout(() => { const el = $('#live87'); if (el) el.textContent = LiveChanges.status(); window.dwSyncShown(); }, 2500); };
 function drawSync() {
   let el = $('#syncPill'); if (!el) { el = document.createElement('button'); el.id = 'syncPill'; el.type = 'button'; el.className = 'syncpill'; el.dataset.act = 'openSync'; document.body.appendChild(el); }
   const n = OUT.length, bad = ISSUES.length;
   const line=$('#brief97');
   if(line&&ME){const next=Companion.home();if(next!==line.outerHTML)line.outerHTML=next}
-  el.hidden = !(OFFLINE || n || bad || SYNCING);
-  el.textContent = bad ? `⚠️ ${bad} change${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you` : SYNCING ? `Syncing ${n}…` : OFFLINE ? `Offline${n ? ` · ${n} waiting` : ''}` : `${n} waiting to sync`;
+  const stale = !n && !bad && !SYNCING && syncStale();
+  el.hidden = !(OFFLINE || n || bad || SYNCING || stale);
+  el.textContent = bad ? `⚠️ ${bad} change${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you` : SYNCING ? `Syncing ${n}…` : OFFLINE ? `Offline${n ? ` · ${n} waiting` : ''}` : stale ? `Last synced ${syncWhen(LiveChanges.last || SYNC_OPENED)}` : `${n} waiting to sync`;
   el.classList.toggle('bad', !!bad);
 }
 async function flushOut() {
@@ -342,7 +357,7 @@ function syncSheet() {
     ${x.conflict && x.path === 'save' && x.current ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
   <h3 style="font-size:16px;margin:14px 2px 6px">Waiting to sync</h3><div class="glass card list" style="padding:2px 12px">${OUT.map(x => `<div class="li small"><span class="grow">${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</span><span class="dim tiny">${esc(when(x.at))}</span></div>`).join('') || '<div class="li dim small">Nothing — everything is saved.</div>'}</div>
   ${!ME.prefs.studio?.idle?'<button class="btn ghost" data-act="refreshOffline">Refresh offline copy</button>':''}
-  ${OUT.length && navigator.onLine ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}`;
+  ${OUT.length && navigator.onLine ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}${!OFFLINE && navigator.onLine !== false ? '<button type="button" class="btn ghost" data-act="syncCheck">Check for changes now</button>' : ''}`;
 }
 ACT.refreshOffline=async el=>{
  const owner=ME;el.disabled=true;

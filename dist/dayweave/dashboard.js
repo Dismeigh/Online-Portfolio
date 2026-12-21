@@ -75,6 +75,7 @@ function dashboardEditor(keep=false) {
   const {name, items} = dashboardDraft;
   openSheet(`<div id="dwEditor"><h2>Edit dashboard</h2>
   <p class="dim small">Only your dashboard changes. Your layout follows you across devices.</p>
+  <button type="button" class="chip" data-act="quickEdit" style="margin:10px 0 2px">${ico('plus')}Quick access buttons · ${quickList().length} chosen</button>
   <div class="row" style="flex-wrap:wrap;gap:6px;margin:14px 0">
     ${Object.keys(dashboardOrders).map(n=>`<button class="chip ${name===n?'on':''}" data-act="layoutPreset" aria-pressed="${name===n}" data-arg="${n}">${n}</button>`).join('')}
   </div><div class="spread"><b>Dashboard cards</b><button data-act="layoutPreset" data-arg="Default">Reset</button></div>
@@ -203,17 +204,15 @@ ACT.smartOrder=()=>{
 }
 
 // Forecast stays inside the existing home-area weather cache.
-let skyArea, skyTimer, stripObserver;
+let skyArea, skyTimer;
 function stopDashboard(){
   clearInterval(skyTimer);
-  stripObserver?.disconnect();
   dashboardDraft=null;
   skyArea=null;
   WXD=null; WXAT=0;
 }
 function dashboardMounted(view){
   clearInterval(skyTimer);
-  stripObserver?.disconnect();
   if(view!=='home')return;
   if(D.pet.length&&(!petArt||artOwner!==ME.id)&&!loadingArt){
     const owner=ME;
@@ -224,22 +223,6 @@ function dashboardMounted(view){
   }
   syncSky();
   skyTimer=setInterval(()=>{if(!document.hidden)syncSky();},60000);
-  const rail=$('#root #quickStrip .row');
-  if(!rail)return;
-  rail.id='rail';
-  const pager=document.createElement('div');
-  pager.id='pager'; pager.setAttribute('aria-hidden','true');rail.after(pager);
-  function measure(){
-    if(!rail.clientWidth)return;
-    const max=rail.scrollWidth-rail.clientWidth,x=rail.scrollLeft;
-    const n=Math.ceil(max/(rail.clientWidth*.7))+1;
-    rail.style.maskImage=rail.style.webkitMaskImage=`linear-gradient(90deg,${x>3?'transparent':'black'},black 9%,black 89%,${x<max-3?'transparent':'black'})`;
-    pager.hidden=max<2;
-    pager.innerHTML=max<2?'':Array.from({length:n},(_,i)=>`<i class="${i===Math.round(x/max*(n-1))?'lit':''}"></i>`).join('');
-  }
-  rail.onscroll=measure;
-  if(window.ResizeObserver){stripObserver=new ResizeObserver(measure);stripObserver.observe(rail);}
-  measure();
 }
 function syncSky(){
   if(skyArea!==HH?.near){skyArea=HH?.near;WXD=null;WXAT=0;}
