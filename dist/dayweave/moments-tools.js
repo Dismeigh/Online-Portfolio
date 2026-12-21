@@ -305,7 +305,7 @@ function eatStartSheet() {
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
   <button type="button" class="btn" data-act="eatGo" id="eatGo105">Start swiping</button>
-  <p class="dim tiny" style="margin-top:10px">Places come from OpenStreetMap: your phone asks their free servers directly, sending only the search area (like visiting any website, they see your phone’s internet address). Never your name or anything else in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
+  <p class="dim tiny" style="margin-top:10px">Geoapify may receive the rounded search area and place categories. Your phone can also ask OpenStreetMap directly, which shares your IP address. Votes stay in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
 }
 ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.ballot || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
 ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
@@ -359,9 +359,7 @@ ACT.eatGo = async el => {
   }
   const label = t => { el.textContent = t; };
   const owner=ME;
-  const launch=async data=>{
-    if(owner!==ME)return;
-    const res=await api('eat-start',data);
+  const displayRound=async res=>{
     if(owner!==ME)return;
     if(res.round){
       D.eatround=D.eatround.filter(x=>modeOf(x)!=='eat'||x.id===res.id);
@@ -369,14 +367,19 @@ ACT.eatGo = async el => {
     }else await loadData(['eatround']);
     if(el.isConnected&&$('#sheet.on'))showEat();
   };
+  const launch=async data=>{
+    if(owner===ME)await displayRound(await api('eat-start',data));
+  };
   try {
     if (EAT.where === 'here') Object.assign(where, await here());
     else if (EAT.where === 'else') { const w = $('#eatElse').value.trim(); if (!w) return toast('Type a town or ZIP'); where.where = w; }
     else if (!homeNear()) { $('#eatHomeBox').hidden = false; return toast('Set your home area first'); }
-    el.disabled = true; label('Finding the area…');
-    const area = await api('eat-area', { ...where, kinds: body.kinds, radius: EAT.radius });
+    el.disabled = true; label('Finding nearby places…');
+    if(owner!==ME)return;
+    const area = await api('eat-area', { ...where, ...body });
+    if(area.id)return await displayRound(area);
     if (area.cached) { label('Shuffling the deck…'); return await launch({ ...body, center: area.center, cached: true }); }
-    label('Finding nearby places…');
+    label('Checking OpenStreetMap…');
     let osm = null, why = '';
     if (area.osmDown) why = 'skipped: down in the last 15 minutes';
     else try { osm = await osmFromPhone(area.query, area.servers,{stagger:1800,deadline:6500}); }
@@ -512,14 +515,14 @@ function diningReason(p){
 }
 function diningView(r){
  const a=r.ballot,winner=r.deck.find(p=>p.id===r.match);
- if(winner)return `<h2>Tonight’s pick</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${DWBallot.info(winner,diningReason(winner))}</div>
+ if(winner)return `<h2>Tonight’s pick</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${DWBallot.info(winner,diningReason(winner))}</div><p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>
  <button class="btn" data-act="eatReview" data-arg="${esc(r.id)}">Rate your visit</button>
  <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
  const progress=a.anonymous?'':[PARTNER&&PARTNER.name+' '+(r.others?.[PARTNER.id]||0)+'/'+a.total,...(r.guests||[]).map(g=>g.name+' '+g.n+'/'+a.total)].filter(Boolean).join(' · ');
  return DWBallot.render(a,r.deck,r.swipes?.[ME.id]||{},diningReason,progress)+
  `<div class="chips" style="flex-wrap:wrap">${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
  (a.finals.length?'':`<details><summary>Invite friends</summary>${guestBox(r)}</details>`)+
- '<p class="dim tiny">Places © OpenStreetMap contributors</p>';
+ '<p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>';
 }
 ACT.eatRefresh=async()=>{try{await loadData(['eatround']);showEat()}catch(x){toast(x.message)}};
 function acceptDining(item){

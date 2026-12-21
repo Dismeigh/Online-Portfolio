@@ -85,3 +85,40 @@ test('nearby filters and best match response are private and usable without a se
  const res=await swipeRound(env,a,{id:round.id,place:round.deck[0].id,value:'love',revision:1},bump);
  assert.equal((await res.json()).round.swipes.a[round.deck[0].id],'love');
 });
+
+const nearby = {...query.center,mode:'eat',kinds:query.kinds,radius:6,ballot:query.ballot};
+test('Geoapify starts voting directly, keeps keys private and reuses results',async t=>{
+ const {env}=setup();env.GEOAPIFY_API_KEY='test-private-key';
+ let url,opts;
+ const fake=t.mock.method(globalThis,'fetch',async (u,o)=>{
+   url=new URL(u);opts=o;
+   return Response.json({features:[null,{properties:{name:'Bad'}},...[1,2,3,4].map(i=>({properties:{
+     ...query.center,name:'Cafe '+i,place_id:'abc'+i,categories:['catering.restaurant'],
+     catering:{cuisine:['italian','pizza']},opening_hours:'24/7',datasource:{raw:{takeaway:'yes',other:'ignore-me'}}
+   }}))]});
+ });
+ const first=await (await eatArea(env,me,nearby,bump)).json();
+ assert.equal(first.round.deck.length,4);
+ assert.equal(first.round.deck[0].cuisine,'italian, pizza');
+ assert.equal(url.origin,'https://api.geoapify.com');
+ assert.equal(url.searchParams.get('filter'),'circle:-76.20,36.80,9657');
+ assert.equal(url.searchParams.get('apiKey'),env.GEOAPIFY_API_KEY);
+ assert.equal(opts.redirect,'error');assert.ok(opts.signal);
+ assert.doesNotMatch(JSON.stringify([first,env.ARCADE.prepare('SELECT * FROM site_settings').all()]),/test-private-key|ignore-me/);
+ const next=await (await eatArea(env,me,{...nearby,radius:4,kinds:['sit']},bump)).json();
+ assert.equal(next.round.deck.length,4);assert.equal(fake.mock.callCount(),1);
+});
+test('missing key, quota, bad data and timeout preserve phone fallback without leaking errors',async t=>{
+ const {env}=setup();
+ let reply;
+ const fake=t.mock.method(globalThis,'fetch',async()=>reply());
+ async function fallback(){
+   const res=await (await eatArea(env,me,nearby,bump)).json();
+   assert.equal(res.cached,false);assert.ok(res.servers.length);assert.ok(res.query);
+   assert.doesNotMatch(JSON.stringify([res,env.ARCADE.prepare('SELECT * FROM site_settings').all()]),/test-private-key/);
+ }
+ await fallback();assert.equal(fake.mock.callCount(),0);
+ env.GEOAPIFY_API_KEY='test-private-key';
+ for(reply of [()=>new Response('',{status:429}),()=>Response.json({features:[]}),()=>new Response('oops'),()=>{throw Error('timeout test-private-key')}])await fallback();
+ assert.equal(fake.mock.callCount(),4);
+});

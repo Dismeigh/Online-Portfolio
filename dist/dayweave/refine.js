@@ -1,9 +1,12 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=105;
- const release='3.6.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=106;
+ const release='3.6.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Where should we eat?',[
+   [version,'Faster restaurant voting',[
+     'Start voting directly from recent nearby results. Geoapify can find new places with OpenStreetMap as a backup.'
+   ]],
+   [105,'Where should we eat?',[
      'Love, say yes, mark maybe or pass. Best Match gives everyone a private final vote. Choose Quick Match to stop at the first agreement.',
      'Invite friends, undo votes, revisit maybes, search farther or rate the winning spot after your visit.',
      'Weaver learns from meals you actually shared or ate. Forget a suggestion or choose Love it, Prefer to avoid or Never suggest.'
