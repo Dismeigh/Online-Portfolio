@@ -83,6 +83,23 @@ const DWPlus=(()=>{
        const owner=b.scheduleFor||ME.id;
        if(!shiftsOn(s.date,owner).some(y=>same(y,s)))upsert('shift',{...s,id:'waiting-'+b.op+'-'+i,owner,pending:true,version:0});
      });
+     if(path==='subtask'){
+       const task=D.task.find(y=>y.id===b.id),sub=task?.subtasks?.find(y=>y.id===b.sub);
+       if(sub)sub.done=!!b.done;
+     }
+     if(path==='fav'||path==='note-pin'){
+       const row=(path==='fav'?[...D.recipe,...D.dateidea]:D.note).find(y=>y.id===b.id);
+       const key=path==='fav'?'favs':'pins';
+       if(row){
+         const ids=new Set(row[key]||[]);
+         if(b.on)ids.add(ME.id);else ids.delete(ME.id);
+         row[key]=[...ids];
+       }
+     }
+     if(path==='tick'){
+       const g=D.gitem.find(y=>y.id===b.id);
+       if(g){g.done=!!b.done;g.pending=true}
+     }
      if(path==='task-done'){const t=D.task.find(y=>y.id===b.id);if(t)t._hold=true}
      if(path==='pet-fed'){
        const p=D.pet.find(y=>y.id===b.id);

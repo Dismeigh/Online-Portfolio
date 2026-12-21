@@ -30,7 +30,7 @@ const Organize=(()=>{
  }
  ACT.checkHub=()=>live(()=>openSheet('<h2>Daily Check-in</h2>'+nowCard()));
  ACT.moreHub=()=>sheet('More',links([['go','Home','home','home'],['go','Calendar','calendar','calendar'],['go','Organize','lists','list'],['go','Us','us','heart'],['dockEdit','Customize navigation','','palette'],['sectionEdit','Arrange sections','','list']])+links([
-   ['sheet','My profile','profile','user'],['sheet','Household','household','home2'],['sheet','Appearance & themes','appearance','palette'],['cinema','Cinematic mode','','images'],['dwStudio','Personalize','','palette'],['editDashboard','Dashboard layout','','list'],['quickEdit','Quick access','','sparkles'],['openNotifySettings','Notifications','','bell'],['dwPrivacy','Privacy','','lock'],['sheet','Security & devices','security','shield'],['dwUpdates','Update Center','','download'],['helpHub','Help & support','','note'],['go','All settings','settings','user']
+   ['sheet','My profile','profile','user'],['sheet','Household','household','home2'],['sheet','Appearance & themes','appearance','palette'],['cinema','Cinematic mode','','images'],['dwStudio','Personalize','','palette'],['editDashboard','Dashboard layout','','list'],['quickEdit','Quick access','','sparkles'],['dailyBrief','Daily briefing','','sparkles'],['openSync','Sync & offline','','check'],['openNotifySettings','Notifications','','bell'],['dwPrivacy','Privacy','','lock'],['sheet','Security & devices','security','shield'],['dwUpdates','Update Center','','download'],['helpHub','Help & support','','note'],['go','All settings','settings','user']
  ]));
  ACT.dockEdit=()=>{
    const selected=dock().slice(-2);

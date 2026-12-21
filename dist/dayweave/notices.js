@@ -26,6 +26,22 @@ async function loadInbox(){
  if(!user||ME!==user)throw Error('Account changed');
  inboxOwner=user.id;INBOX=b;refreshBadge();return b;
 }
+function groupNotices(list,ago){
+ const row=i=>`<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`;
+ const batches=new Map();
+ for(const item of list.sort((a,b)=>Refine.rank(a)-Refine.rank(b))){
+   const key=item.bundle&&noticeTab(item)==='activity'?item.bundle:'single-'+item.id;
+   if(!batches.has(key))batches.set(key,[]);
+   batches.get(key).push(item);
+ }
+ let prev;
+ return [...batches.values()].map(items=>{
+   const first=items[0],heading=Refine.group(first,prev);prev=first;
+   if(items.length===1)return heading+row(first);
+   const count=items.filter(i=>!i.read).length;
+   return heading+`<details class="dw-fold"><summary>${items.length} updates · ${esc(first.title)}${count?' · '+count+' new':''}</summary>${items.map(row).join('')}</details>`;
+ }).join('');
+}
 function inboxSheet(){
  const b=INBOX,list=b.items.filter(i=>noticeTab(i)===INF);
  const tabs=[['action','Action needed'],['activity','Activity'],['system','System']];
@@ -39,7 +55,7 @@ function inboxSheet(){
     return `<button class="${INF===k?'on':''}" aria-pressed="${INF===k}" data-act="inboxCat" data-arg="${k}">${n}${count?' · '+count:''}</button>`;
   }).join('')}</div>
   ${extra}
-  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${list.sort((a,b)=>Refine.rank(a)-Refine.rank(b)).map((i,n) => Refine.group(i,list[n-1])+`<div class="li" data-swipe="${i.id}" style="align-items:flex-start;gap:10px;touch-action:pan-y;${i.read ? 'opacity:.65' : ''}"><span style="margin-top:2px">${ico(CAT_ICO[i.cat] || 'sparkles')}</span><button type="button" class="grow" style="text-align:left" data-act="inboxOpen" data-arg="${i.id}"><span style="display:block;font-weight:${i.read ? 500 : 700}">${esc(i.title)}</span>${i.body ? `<span class="dim small" style="display:block">${esc(i.body)}</span>` : ''}<span class="dim tiny">${ago(i.at) === 'now' ? 'just now' : ago(i.at) + ' ago'}</span></button><button type="button" class="tag" data-act="inboxSnooze" data-arg="${i.id}" aria-label="Snooze">Later</button></div>${noticeButtons(i)}`).join('') || Edition.empty(1,'You’re all caught up.')}</div>
+  <div class="glass card list" style="padding:2px 12px;margin-top:10px">${groupNotices(list,ago) || Edition.empty(1,'You’re all caught up.')}</div>
   <div class="btns"><button type="button" class="btn ghost" data-act="openNotifySettings">Notification settings</button></div>`;
 }
 ACT.openInbox = async () => { SHEET_LIVE = null; INF = 'action'; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); try { await loadInbox(); if(!UNREAD&&!Moments.incoming()&&!D.inbound.length&&!CLASH.list.length)INF=INBOX.items.some(i=>!i.read&&noticeTab(i)==='system')?'system':'activity'; openSheet(inboxSheet()); } catch (x) { toast(x.message); } };
@@ -165,6 +181,10 @@ ACT.sendSuggestion=async el=>{
 };
 
 async function openNotifHash() {
+  if(location.hash==='#activity'&&ME&&!document.body.classList.contains('gated')){
+    history.replaceState(null,'',location.pathname);
+    await ACT.openInbox();if(INBOX&&$('#sheet.on .dw-inbox')){INF='activity';openSheet(inboxSheet())}return;
+  }
   const m=location.hash.match(/^#n=(\d+)(?:&choice=([a-z]+))?$/);
   if(!m || !ME || document.body.classList.contains('gated'))return;
   history.replaceState(null,'',location.pathname);
@@ -219,10 +239,11 @@ async function notifySheet() {
     ${!canPush ? `<p class="small">${iOS && !standalone ? 'On iPhone, add DayWeaver to your Home Screen first (More → All settings → Add to Home Screen), then open it from there to turn on notifications.' : 'This browser can’t show notifications. Everything still shows up in the bell.'}</p>`
       : sub ? `<p class="small" style="margin:6px 0">${registered===true?'This phone is connected.':registered===false?'This phone needs to reconnect. Tap Send a test to register it again.':'Could not verify this phone. Try Send a test.'} A test goes only to this phone, even during quiet hours.</p>${/Android/.test(navigator.userAgent) ? '<p class="dim tiny" style="margin:0 0 8px">Android tip: if alerts arrive late, press and hold the DayWeaver icon → <b>App info</b> → <b>Battery</b> → <b>Unrestricted</b>.</p>' : ''}<div class="btns"><button type="button" class="btn ghost" data-act="pushTest">Send a test</button><button type="button" class="btn ghost" data-act="pushOff">Turn off</button></div>`
       : `<p class="small" style="margin:6px 0">${Notification.permission === 'denied' ? `Notifications are blocked for DayWeaver on this phone. ${iOS ? 'Open the <b>Settings</b> app → <b>Notifications</b> → <b>DayWeaver</b> → turn on <b>Allow Notifications</b>, then come back here.' : 'Press and hold the DayWeaver icon → <b>App info</b> → <b>Notifications</b> → on. (In Chrome without the app: ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → allow this site.)'}` : 'Get reminders on this phone even when DayWeaver is closed. Each phone turns this on for itself.'}</p>${Notification.permission === 'denied' ? '' : '<button type="button" class="btn" data-act="pushOn">Turn on notifications</button>'}`}</div>
+  <div class="glass card"><h3>Notification grouping</h3>  ${tog('bundle',n.bundle!==false,'Group related updates','Combine routine updates in 15-minute windows. Requests and urgent alerts stay separate.')}</div>
   <div class="glass card"><h3>Tomorrow briefing</h3>
   ${tog('briefOn',!!n.briefing,'Send an evening summary','Both schedules, dinner notes, plans and responsibilities. Enable the digest category below.')}
   <input type="time" aria-label="Briefing time" id="briefAt" value="${esc(n.briefing||'19:00')}"></div>
-  <div class="glass card"><h3>${ico('sparkles')}Daily digest</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
+  <div class="glass card"><h3>${ico('sparkles')}Daily briefing</h3><div class="row" style="gap:10px;margin-top:8px"><label class="row grow"><input type="checkbox" data-nset="digestOn" ${n.digest ? 'checked' : ''} style="width:22px;height:22px"><span>A summary of my day at</span></label><input type="time" id="nDigest" value="${esc(n.digest || '07:30')}" style="width:120px" aria-label="Digest time"></div></div>
   <div class="glass card"><label for="nDinner">Dinner reminder time</label><input type="time" id="nDinner" value="${esc(n.dinnerTime || '17:00')}"><p class="dim small">Enable “Remind me to start a planned dinner” below. Reminders can take a few minutes.</p></div>
   <div class="glass card"><h3>Notification priorities</h3>
   <p class="small dim">Immediate · Running late<br>Important · Schedules, events and responses<br>Routine · Household and meals<br>Optional · Ideas and recaps</p>
@@ -238,7 +259,7 @@ async function notifySheet() {
 ACT.openNotifySettings = async () => { SHEET_LIVE = null; openSheet('<h2>Notifications</h2><p class="dim">Loading…</p>'); openSheet(await notifySheet()); };
 ACT.notifySave = async () => {
   const v = k => { const e = document.querySelector(`[data-nset="${k}"]`); return e ? e.checked : false; };
-  const notify = { workQuiet:v('workQuiet'),importantPass:v('importantPass'),briefing:v('briefOn')?$('#briefAt').value:'', dinnerTime: $('#nDinner').value, rules: {}, cats: {}, digest: v('digestOn') ? $('#nDigest').value : '', quiet: { on: v('quietOn'), from: $('#nQf').value, to: $('#nQt').value }, preview: v('private') ? 'private' : 'full' };
+  const notify = { bundle:v('bundle'),workQuiet:v('workQuiet'),importantPass:v('importantPass'),briefing:v('briefOn')?$('#briefAt').value:'', dinnerTime: $('#nDinner').value, rules: {}, cats: {}, digest: v('digestOn') ? $('#nDigest').value : '', quiet: { on: v('quietOn'), from: $('#nQf').value, to: $('#nQt').value }, preview: v('private') ? 'private' : 'full' };
   document.querySelectorAll('[data-nset^="rule:"]').forEach(e => { notify.rules[e.dataset.nset.slice(5)] = e.checked; });
   document.querySelectorAll('[data-nset^="cat:"]').forEach(e => { notify.cats[e.dataset.nset.slice(4)] = e.checked; });
   try { const r = await api('profile', { notify }); ME.prefs = r.prefs; INBOX = null; toast('Saved'); closeSheet(); } catch (x) { toast(x.message); }

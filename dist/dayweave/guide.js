@@ -1,4 +1,4 @@
-// Local DayWeaver assistant. No network, storage, calendar writes or model keys.
+// Local DayWeaver assistant. Questions and drafts are local. Reviewed changes use the normal editors.
 const DayGuide=(()=>{
  const examples=[
   'When’s the next Saturday we’re both completely off?',
@@ -40,6 +40,7 @@ const DayGuide=(()=>{
    else if(/\bweekend\b/.test(s))ds=dates(isoAdd(weekStart(/next weekend/.test(s)?1:0),5),2);
    else if(/\bweek\b/.test(s))ds=dates(weekStart(week),7);
    else if(target!==-1){
+     if(/\blast\b/.test(s))return [isoAdd(t,-((dow(t)-target+7)%7||7))];
      const first=isoAdd(t,(target-dow(t)+7)%7||(/\bnext\b/.test(s)?7:0));
      ds=Array.from({length:topic==='off'&&/next|when/.test(s)?8:1},(_,i)=>isoAdd(first,7*i));
    }else if(/\bnext (\d+) days?\b/.test(s))ds=dates(t,Math.min(42,Number(s.match(/\bnext (\d+)/)[1])));
@@ -63,7 +64,7 @@ const DayGuide=(()=>{
    if(/\b(free|openings?|available|hang out|time together|time for|date night)\b/.test(s)&&!/suggest a date/.test(s))return 'free';
    if(/\b(sleep|bedtime|wake up|rest|bed)\b/.test(s))return 'sleep';
    if(/\b(shifts?|working|works?|schedule|clock out|get off)\b/.test(s))return 'work';
-   if(/\b(dinner|lunch|breakfast|meals?|eating|supper)\b/.test(s))return 'meals';
+   if(/\b(dinner|lunch|breakfast|meals?|eat|ate|eating|supper)\b/.test(s))return 'meals';
    if(/\b(chores?|tasks?|responsibilities|to do)\b/.test(s))return 'chores';
    if(/pantry|what can .*make|what can .*cook/.test(s))return 'pantry';
    if(/shopping|grocer|pet care|maintenance|vehicle|garage|trip|packing|suggest a date|litter|vet|inspection|registration|vacation|travel|activities|something to do|what can we do/.test(s))return 'legacy';
@@ -205,6 +206,7 @@ const DayGuide=(()=>{
  function query(q,prior){
    const s=q.trim().toLowerCase().replace(/’/g,"'");
    const kind=intent(s);
+   if(prior?.topic==='draft'&&/^(make it|make that|instead|at |tomorrow|today)/.test(s))return Companion.draft(q,prior,period(s,'agenda'));
    if(/\b(tell me when|let me know when|alert me when|notify me when)\b/.test(s)){
      const type=/saturday/.test(s)?'sat':/consecutive|three days|3 days/.test(s)?'run':/movie|film/.test(s)?'movie':/evening|night/.test(s)?'evening':'';
      return {html:type?label(DWMatch.labels[type])+hint('Review this condition before saving.')+link('plWatchFrom','Set up alert',type):p('I can watch for shared Saturdays, three days off, movie nights and evening openings.')+link('dwWatches','Tell me when'),ctx:{topic:'watch',week:/this week/.test(s)}};
@@ -212,7 +214,7 @@ const DayGuide=(()=>{
    if(typeof Planning!=='undefined'&&kind!=='write'&&(/dinner|supper|plan a|plan us|plan for|find time for/.test(s)&&Planning.activity(s)||prior?.topic==='itinerary'&&(Planning.activity(s)||!kind||/^(what about|how about|make it|instead|skip dinner)/.test(s))))
       return Planning.parse(s,period(s,'movie')||(prior?.topic==='itinerary'?prior.ds:null)||dates(todayIso(),7),prior?.topic==='itinerary'?prior:null);
 
-   if(kind==='write')return {html:p('I can answer questions here. Use Quick entry to review and save changes.')+link('dwText','Quick entry')};
+   if(kind==='write'||/^(i work|task |chore |shift |plan (?:breakfast|lunch|dinner) (?:of |for )?\w+ .*\bat )/.test(s))return Companion.draft(q,prior,period(s,'agenda'));
    const duration=s.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/);
    const bound=word=>{const m=s.match(new RegExp(word+' (\\d{1,2})(?::(\\d\\d))?\\s*(am|pm)?\\b'));if(!m)return;
      if(+m[1]>(m[3]?12:23)||m[3]&&+m[1]===0||+m[2]>=60)return NaN;
@@ -251,20 +253,20 @@ const DayGuide=(()=>{
    const c=current?.ctx;
    const type=c?.topic==='off'?'sat':c?.topic==='movie'?'movie':['dinner','free'].includes(c?.topic)?'evening':'';
    const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together')];
-   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Questions stay on this device. Only saved alerts and proposals sync.')}
+   openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Questions stay on this device. Review and save to make changes.')}
    ${OFFLINE||OUT.length?hint('Using this device’s copy. Some changes may still be syncing.'):''}
    <form data-act="askGo" class="row" style="gap:8px"><input class="grow" style="min-width:0;width:0" id="askQ" aria-label="Ask DayWeaver" autocomplete="off" maxlength="240" placeholder="${c?'Ask a follow-up…':'Ask about your week…'}" required><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>
    ${Refine.strip(...buttons)}
    ${current?`<section aria-live="polite" class="glass card" style="padding:14px;margin:12px 0;overflow-wrap:anywhere">${p(current.q)}${current.html}${type?link("plWatchFrom","Set up "+DWMatch.labels[type].toLowerCase()+" alert",type):""}</section>
-   ${Refine.strip(...(c&&c.topic!=='watch'?['Tomorrow','This weekend','Next week',...(['free','movie','dinner','itinerary'].includes(c.topic)?['After 6 PM','90 minutes']:[])].map(x=>link('askChip',x,x)):[]),link('openAssist','Start over'))}`:''}
-   <h3 style="margin:16px 0 6px">Try asking</h3>${hint('Type or use keyboard dictation. Try dinner with a movie, bowling, a walk or mini golf.')}${examples.slice(0,5).map(sample).join('')}${sample('Plan dinner and a two-hour movie Friday after 5 PM')}
-   <details style="padding:10px 0"><summary>More questions</summary>${examples.slice(5).map(sample).join('')}</details>`);
+   ${Refine.strip(...(c?.topic==='draft'?[link('askChip','Tomorrow','Tomorrow'),link('askChip','Make it 7 PM','Make it 7 PM')]:c&&c.topic!=='watch'?['Tomorrow','This weekend','Next week',...(['free','movie','dinner','itinerary'].includes(c.topic)?['After 6 PM','90 minutes']:[])].map(x=>link('askChip',x,x)):[]),link('openAssist','Start over'))}`:''}
+   <h3 style="margin:16px 0 6px">Try asking</h3>${hint('Type or use keyboard dictation. Try dinner with a movie, bowling, a walk or mini golf.')}${sample('Add movie night tomorrow at 7 PM')+sample('Remind me to feed the cat tomorrow at 6 AM')+examples.slice(0,3).map(sample).join('')}${sample('Plan dinner and a two-hour movie Friday after 5 PM')}
+   <details style="padding:10px 0"><summary>More questions</summary>${examples.slice(3).map(sample).join('')}</details>`);
  }
  function open(){
    ACT.plReview=el=>{if(current?.owner===ME.id)Planning.review(current.ctx.options[+el.dataset.arg])};
    ACT.plWatchFrom=el=>Planning.watchForm(el.dataset.arg,current?.ctx);
    current=null;SHEET_LIVE=null;render()}
  function ask(q){q=q.trim();if(!q)return;current={q,owner:ME.id,...query(q,current?.owner===ME.id?current.ctx:null)};render()}
- return {open,ask,query,examples};
+ return {open,ask,query,examples,period,intent};
 })();
 

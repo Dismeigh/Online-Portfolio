@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v96';
-const SHELL = ['/dayweave/organize.js?v=1','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=4','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=4', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=24', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=33','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=5','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=1','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=3','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=76', '/dayweave/calendar.js?v=5', '/dayweave/kitchen.js?v=2', '/dayweave/household.js?v=3', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=3', '/dayweave/notices.js?v=4', '/dayweave/organizer.js?v=4', '/dayweave/moments-tools.js?v=3', '/dayweave/activities.js?v=3', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v97';
+const SHELL = ['/dayweave/companion.js?v=1','/dayweave/companion.css?v=1','/dayweave/organize.js?v=2','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=4','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=19', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=4', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=1', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=24', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=4', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=34','/dayweave/refine.css?v=2','/dayweave/tools.js?v=7','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=6','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=2','/dayweave/match.js?v=2','/dayweave/planning.js?v=2','/dayweave/guide.js?v=4','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=77', '/dayweave/calendar.js?v=5', '/dayweave/kitchen.js?v=2', '/dayweave/household.js?v=3', '/dayweave/pets.js?v=1', '/dayweave/couple.js?v=3', '/dayweave/notices.js?v=5', '/dayweave/organizer.js?v=5', '/dayweave/moments-tools.js?v=4', '/dayweave/activities.js?v=3', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 // The previous complete shell remains available for automatic recovery.
 const rescue='dw-last-healthy',home='/dayweave/';
 // The v77 worker cached newer navigation HTML under its own key. Re-link that
@@ -112,6 +112,16 @@ function receipt(action,token,state){
  if(!token)return Promise.resolve();
  return fetch('/api/dw/diagnostics',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,state})}).catch(()=>{});
 }
+let lastDisplay=Promise.resolve();
+async function showBundle(d,options){
+  const tag='dw-group-'+d.bundle;
+  const active=await self.registration.getNotifications({tag}).catch(()=>[]);
+  const n=(active.find(x=>x.tag===tag)?.data?.count||0)+1;
+  const data={...options.data,count:n};
+  if(n>1)data.url='/dayweave/#activity';
+  return self.registration.showNotification(n>1?'DayWeaver':d.title,{...options,tag,data,renotify:false,
+    body:n>1?n+' related updates. Open Activity to see them all.':options.body});
+}
 self.addEventListener('push', e => {
   e.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>windows.filter(w=>new URL(w.url).pathname.startsWith('/dayweave/')).forEach(w=>w.postMessage({dwChange:true}))));
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch {}
@@ -122,6 +132,10 @@ self.addEventListener('push', e => {
     const pages=all.filter(c=>new URL(c.url).pathname.startsWith('/dayweave/'));
     return pages.some(c=>c.visibilityState==='visible')?'visible':pages.length?'background':'closed';
   }).catch(()=>undefined);
+  if(d.bundle&&!actions.length&&self.registration.getNotifications){
+    lastDisplay=lastDisplay.catch(()=>{}).then(()=>showBundle(d,options)).catch(()=>display(options));
+    e.waitUntil(lastDisplay.then(async()=>receipt('received',d.token,await state)));return;
+  }
   e.waitUntil((actions.length ? display({...options,actions}).catch(()=>display(options)) : display(options)).then(async()=>receipt('received',d.token,await state)));
 });
 self.addEventListener('notificationclick', e => {

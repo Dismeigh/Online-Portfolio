@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=96;
- const release='3.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=97;
+ const release='3.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A simpler day together',[
+   [version,'Your daily briefing',[
+     'Open your briefing on Home. Ask Search about meals and days off, or have Ask DayWeaver prepare a plan for review.',
+     'Send a handwritten pulse from Daily Check-in. Scenic cards pick up the sky and ground colors.',
+     'Search your saved copy offline. Routine updates group for 15 minutes. You can switch grouping off in Notifications.'
+   ]],
+   [96,'A simpler day together',[
      'Home puts work, shared time and meals first. Use the three dots on any card to collapse it or change its size.',
      'Find chores, pets and shopping in Organize. Use the profile icon to open More, change your navigation or find settings.',
      'Hold a calendar date to create a plan. Check Action needed in the bell for requests, and Activity for history and undo.'

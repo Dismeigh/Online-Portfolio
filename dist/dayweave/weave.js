@@ -47,6 +47,7 @@ function applyLook(prefs) {
   const p = prefs || DWLook.draft || (ME ? Together.look(ME.prefs) : {}); const h = document.documentElement;
   const oldTheme=h.dataset.theme;
   h.dataset.theme = p.theme || 'slate';
+  if(oldTheme!==h.dataset.theme||p.appearance?.dynamic===false||p.appearance?.saver)delete h.dataset.litScene;
   if(oldTheme!==h.dataset.theme&&ME&&$('#dock')?.childElementCount)drawDock();
   const mode = p.mode === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : (p.mode || 'dark');
   h.dataset.mode = mode; h.classList.toggle('calm', !!p.reduceMotion);
@@ -434,7 +435,7 @@ function viewHome() {
   const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
   const picker=`<div class="dw-days">${days}</div>`;
   return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>
-    ${renderDashboard(cards,picker)}
+    ${renderDashboard(cards,picker+(current?Companion.home():''))}
     ${attention?'<section class="dw-attention"><h3>Needs attention</h3>'+attention+'</section>':''}
     <div id="actionReminder">${actionReminder()}</div>
     ${quickRow()}<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>`;

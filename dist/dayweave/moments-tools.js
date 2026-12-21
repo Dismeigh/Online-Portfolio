@@ -225,10 +225,14 @@ function heartsBurst() {
   document.body.appendChild(box); setTimeout(() => box.remove(), 2200);
 }
 async function sendPulse(back) { try { await api('pulse', back ? { back: true } : {}); heartsBurst(); buzz(); toast(back ? 'Sent one back 💜' : `${PARTNER ? PARTNER.name : 'They'}’ll feel that 💜`); } catch (x) { toast(x.message); } }
-ACT.pulse = () => sendPulse(false);
+
 ACT.pulseBack = () => sendPulse(true);
 // a pulse arriving while DayWeaver is open
-async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if (p?.act==='receiveHug') return Living.received(p); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
+async function checkPulse() { try { const b = await loadInbox(); const p = b.items.find(i => i.cat === 'pulse' && !i.read && Date.now() - i.at < 60000); if(p?.act==='pulseRead'){
+    if(Organize.get('lastPulse')===String(p.id))return;
+    Organize.put('lastPulse',String(p.id));buzz();snack(p.title,()=>openFromInbox(p));const button=$('#snack button');if(button)button.textContent='Open';return;
+  }
+  if (p?.act==='receiveHug') return Living.received(p); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
 
 // ---------- Mood weather ----------
 const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Need extra love'] };

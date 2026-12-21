@@ -41,7 +41,8 @@ const Assist=(()=>{
        const at=rest.match(new RegExp('\\bat\\s+'+clockRe+'\\b','i'));
        rest=rest.replace(range?.[0]||at?.[0]||'','').trim().replace(/\s+on$/i,'');
        let kind,item;
-       const work=rest.match(/^(.*?)\b(?:works?|working|shift|off)\b/i);
+       const task=/^(remind me to|task|chore)\b/i.test(rest);
+       const work=!task&&rest.match(/^(.*?)\b(?:works?|working|shift|off)\b/i);
        if(work){
          const who=work[1].trim().toLowerCase().replace(/'s$/,'');
          const person=!who||/^(i|my|i'm|i am)$/.test(who)?ME:people().find(p=>p.name.toLowerCase()===who||p.name.toLowerCase().split(' ')[0]===who);
@@ -52,12 +53,12 @@ const Assist=(()=>{
            if(start===end)throw Error();
            Object.assign(item,{start,end,status:'scheduled',overnight:end<start});
          }else if(!/\boff\b/i.test(rest))throw Error();
-       }else if(/\b(breakfast|lunch|dinner|having|eating)\b/i.test(rest)){
+       }else if(!task&&/\b(breakfast|lunch|dinner|having|eating)\b/i.test(rest)){
          const slot=rest.match(/\b(breakfast|lunch|dinner)\b/i)?.[0].toLowerCase()||'dinner';
          const name=rest.replace(/^(?:we're|we are|we|i'm|i am)?\s*(?:having|eating)?\s*/i,'').replace(/(?:\bfor\s+)?\b(breakfast|lunch|dinner)\b\s*(?:is|:)?/i,'').trim();
          if(!name||range||name.length>60)throw Error();
          kind='meal';item={name,slot,time:at?timeFor(at[1],undefined,slot==='dinner'):'',who:people().map(p=>p.id)};
-       }else if(/^(remind me to|task|chore)\b/i.test(rest)){
+       }else if(task){
          kind='task';item={title:rest.replace(/^(remind me to|task|chore)\s*:?\s*/i,''),assign:'me',time:at?timeFor(at[1]):''};
        }else if(range||at){
          const start=timeFor(range?.[1]||at[1],undefined,/tonight|date night/i.test(s));

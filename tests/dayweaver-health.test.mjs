@@ -264,3 +264,42 @@ test('Work quiet time uses the right owner and the end of an overnight shift is 
  assert.equal(during(s,'a','2026-12-21',179),true);
  assert.equal(during(s,'a','2026-12-21',180),false);
 });
+
+const notificationSource=readFileSync(new URL('../lib/dayweave-notify.js',import.meta.url),'utf8');
+test('Pulses preserve handwriting, validate coordinates and keep personal notes off the lock screen',()=>{
+ const code=notificationSource;
+ const card=runInNewContext(code.slice(code.indexOf('export function pulseCard')+7,code.indexOf('export async function pulse('))+'\npulseCard');
+ const input={style:'shine',ink:[[[0,0],[640,240]]],note:'See you tonight'};
+ assert.deepEqual(JSON.parse(card(input).arg),input);
+ for(const invalid of [{ink:[[[640,241]]]},{ink:[[]]},{ink:[Array(641).fill([1,2])]},{style:'constructor'},{note:'a'.repeat(141)}])assert.equal(card({...input,...invalid}),null);
+ const make=runInNewContext(code.slice(code.indexOf('function choices('),code.indexOf('function phoneNotice('))+
+ code.slice(code.indexOf('function phoneNotice('),code.indexOf('\n}',code.indexOf('function phoneNotice('))+2)+'\nphoneNotice');
+ const push=make({},{cat:'pulse',act:'pulseRead',arg:card(input).arg,title:'Thinking of you'},8);
+ assert.ok(!JSON.stringify(push).includes('See you tonight'));
+});
+test('Routine alerts batch within 15 minutes only, with actions, late messages and security always separate',()=>{
+ const src=notificationSource;
+ const key=runInNewContext(src.slice(src.indexOf('function choices('),src.indexOf('function phoneNotice('))+'\nbundleKey');
+ const m={cat:'meals',k:'meal:1',at:900009};
+ assert.ok(key({},m));
+ assert.equal(key({},m),key({},{...m,at:1799999}));
+ assert.notEqual(key({},m),key({},{...m,at:1800000}));
+ assert.equal(key({bundle:false},m),'');
+ for(const override of [{cat:'security'},{cat:'pulse'},{cat:'late'},{k:'dinner:5'},{k:'request:2'}])assert.equal(key({},{...m,...override}),'');
+});
+test('Grouped phone alerts keep all entries accessible in Activity',async()=>{
+ const src=readFileSync(new URL('../dist/dayweave/sw.js',import.meta.url),'utf8');
+ let displayed;
+ const registration={async getNotifications(){return displayed?[displayed]:[]},async showNotification(title,options){displayed=options}};
+ const show=runInNewContext(src.slice(src.indexOf('async function showBundle'),src.indexOf("self.addEventListener('push'"))+'\nshowBundle',{self:{registration}});
+ const base={bundle:'events-2',title:'Plans'},options={data:{url:'/dayweave/#n=1'}};
+ await show(base,options);assert.equal(displayed.data.url,options.data.url);
+ await show(base,options);assert.equal(displayed.data.count,2);assert.equal(displayed.data.url,'/dayweave/#activity');
+});
+test('Last Friday excludes today and never returns a future meal plan',()=>{
+ const code=readFileSync(new URL('../dist/dayweave/guide.js',import.meta.url),'utf8');
+ const isoAdd=(d,n)=>new Date(Date.parse(d)+864e5*n).toISOString().slice(0,10);
+ const period=runInNewContext(code.slice(code.indexOf(' const dow='),code.indexOf(' function subject('))+'\nperiod',{todayIso:()=>'2026-12-18',isoAdd});
+ assert.equal(period('what did we eat last friday?','meals')[0],'2026-12-11');
+ assert.equal(period('what did we eat last monday?','meals')[0],'2026-12-14');
+});

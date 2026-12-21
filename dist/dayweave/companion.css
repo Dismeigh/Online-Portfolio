@@ -1,0 +1,40 @@
+.briefBar,.briefLine{display:flex;align-items:center;gap:8px}
+.briefBar{margin:0 0 10px;flex-wrap:wrap}
+.briefBar .chip{font-size:13px}
+.briefLine{width:100%;padding:13px 0;text-align:left;overflow-wrap:anywhere}
+.briefLine+.briefLine{border-top:1px solid var(--line)}
+.briefLine .grow>span{display:block;margin-top:4px;font-size:14px;line-height:1.38}
+.briefLine b{color:var(--accent)}
+.pulseInk{display:block;width:100%;height:auto;border-radius:18px;background:linear-gradient(140deg,#fff8ed,#fae2d6);color:#46263f;box-shadow:inset 0 0 0 1px #45233b20;margin:14px auto}
+details .pulseInk{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.pulseChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.pulseChoices button{font-size:13px;white-space:normal;min-height:46px;justify-content:center}
+.pulseChoices [aria-pressed=true]{background:var(--accent);color:var(--accent-ink);box-shadow:inset 0 0 0 1px currentColor}
+.pulseNote{font:italic 25px/1.4 Georgia,serif;overflow-wrap:anywhere;text-align:center}
+.pulseArt{height:156px;display:grid;place-items:center;position:relative;isolation:isolate;--light:#ff819b;color:var(--light);background:radial-gradient(ellipse 42% 48% at center,color-mix(in srgb,var(--light) 23%,transparent),transparent)}
+.pulseArt span{font-size:76px;line-height:1;filter:drop-shadow(0 4px 16px color-mix(in srgb,var(--light) 55%,transparent))}
+.pulseArt.kiss{--light:#ff7488}.pulseArt.shine{--light:#ffcb65}.pulseArt.moon{--light:#acacff}
+.pulseArt i{position:absolute;font:15px Georgia,serif;transform:rotate(var(--angle)) translateY(-60px) rotate(calc(-1 * var(--angle)))}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.calm,.dw-economy,.dw-still,.dw-no-drift) .pulseArt span{animation:warm97 1.5s ease-in-out 2}
+ html:not(.calm,.dw-economy,.dw-still,.dw-no-drift) .pulseArt i{animation:scatter97 1.5s ease-out 2}
+ html:not(.calm,.dw-economy,.dw-still,.dw-no-drift) .pulseArt:is(.shine,.moon) span{animation:sway97 2.2s ease-in-out 2}
+}
+@keyframes warm97{0%,40%,100%{transform:scale(1)}14%,28%{transform:scale(1.14)}20%{transform:scale(1.04)}}
+@keyframes sway97{50%{transform:translateY(-7px) rotate(24deg)}}
+@keyframes scatter97{0%{transform:rotate(var(--angle)) translateY(-22px) scale(.2);opacity:0}45%{opacity:1}100%{transform:rotate(var(--angle)) translateY(-78px) scale(.5);opacity:0}}
+@media (forced-colors:none) and (prefers-contrast:no-preference){
+ html.dw-scenic[data-lit-scene]:not(.rf-contrast,.dw-economy,.rf-battery) #root .glass:is(.card,.tile,.dw-group,.little-row):not(.rf-away){
+   --reflected:color-mix(in srgb,var(--scene-sky) 68%,var(--dw-hour,var(--dw-primary)));
+   --dw-wash:color-mix(in srgb,var(--reflected) 23%,transparent);
+   --rim:color-mix(in srgb,var(--reflected) 45%,#ffffff40);
+   border-top-color:var(--rim);
+   background-color:color-mix(in srgb,var(--scene-ground) 12%,var(--dw-pane,var(--surface)));
+   box-shadow:inset 0 1px 1px #ffffff1c,inset 0 -12px 30px color-mix(in srgb,var(--scene-ground) 10%,transparent),0 8px 22px #04091b20;
+ }
+}
+
+.briefPeek{display:flex;align-items:center;gap:7px;width:100%;padding:9px 6px;font-size:14px;text-align:left;min-height:44px}
+.briefPeek>span{margin-left:auto;font-size:12px;opacity:.86;text-align:right}
+.briefPeek>svg{width:17px;color:var(--accent);flex-shrink:0}
+#sheet .glass .chip{overflow-wrap:anywhere;max-width:100%}

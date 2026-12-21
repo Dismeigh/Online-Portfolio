@@ -41,25 +41,39 @@ ACT.statusCustom = (el, e) => { e.preventDefault(); const t = $('#stT').value.tr
 ACT.statusClear = async () => { const s = D.status.find(x => x.owner === ME.id); if (s && await save('status', { id: s.id, version: s.version, state: s.state, text: s.text, until: Date.now() + 300000 })) { s.until = Date.now() - 1; closeSheet(); refresh(); } };
 
 // ---------- search ----------
-const RECENT_KEY = 'dw-recent-searches';
-const recent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; } };
+const recentKey=()=>'dw-recent-searches:'+ME.id;
+const recent = () => { try { return JSON.parse(localStorage.getItem(recentKey()) || '[]'); } catch { return []; } };
 const KIND_NAME = { inbound: 'To review', qa: 'Daily question', qpool: 'Question pool', surprise: 'Surprise', shift: 'Work', event: 'Calendar', meal: 'Meals', recipe: 'Recipes', idea: 'Meal ideas', gitem: 'Groceries', task: 'Chores', routine: 'Routines', inv: 'Pantry', note: 'Notes', pet: 'Pets', vehicle: 'Garage', dateidea: 'Date ideas', memory: 'Memories', album: 'Albums', bucket: 'Bucket list', wish: 'Wishlist', countdown: 'Countdowns', travel: 'Trips' };
 const OPEN_BY = { qa: 'openQA', qpool: 'qaPool', surprise: 'surpriseOpen', shift: 'dayOpen', event: 'eventOpen', meal: 'dayOpen', recipe: 'recipeOpen', idea: 'openMeals', gitem: 'openGroceries', task: 'taskOpen', routine: 'routineOpen', inv: 'invOpen', note: 'noteOpen', pet: 'petOpen', vehicle: 'vehOpen', dateidea: 'ideaOpen', memory: 'memoryOpen', album: 'albumOpen', bucket: 'bucketEdit', wish: 'wishEdit', countdown: 'countdownEdit', travel: 'tripOpen' };
 let SR = { q: '', results: null, t: 0 };
 function searchSheet() {
   const groups = {}; for (const r of SR.results || []) (groups[r.kind] = groups[r.kind] || []).push(r);
-  return `<h2>Search</h2><input id="srQ" type="search" placeholder="Search everything" value="${esc(SR.q)}" data-act="srType" aria-label="Search" autocomplete="off">
-  <div id="srBody" style="margin-top:12px">${Refine.directory(SR.q)}${SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
+  return `<h2>Search</h2><input id="srQ" type="search" placeholder="Search or ask about your day" maxlength="240" value="${esc(SR.q)}" data-act="srType" aria-label="Search" autocomplete="off">
+  <div id="srBody" style="margin-top:12px">${Companion.search(SR.q.trim())}${SR.smart?'':Refine.directory(SR.q)}${SR.local?'<p class="dim tiny">Searching saved items on this device</p>':''}${SR.smart?'':SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
     : Object.keys(groups).length ? Object.entries(groups).map(([k, l]) => `<p class="small" style="margin:12px 2px 4px;color:var(--accent);font-weight:700">${esc(KIND_NAME[k] || k)}</p><div class="glass card list" style="padding:2px 12px">${l.map(r => `<button type="button" class="li" style="width:100%;text-align:left" data-act="srOpen" data-arg="${esc(r.kind)}|${esc(r.id)}|${esc(r.date || '')}">${esc(r.title)}</button>`).join('')}</div>`).join('') : '<p class="dim small">Nothing found.</p>'}</div>`;
 }
 ACT.openSearch = () => { SHEET_LIVE = null; SR = { q: '', results: null }; openSheet(searchSheet()); setTimeout(() => $('#srQ') && $('#srQ').focus(), 50); };
 ACT.srType = el => { SR.q = el.value; clearTimeout(SR.t); SR.t = setTimeout(runSearch, 300); };
-async function runSearch() { const q = SR.q.trim(); if (q.length < 2) { SR.results = null; } else { try { SR.results = (await api('search?q=' + encodeURIComponent(q))).results; } catch { SR.results = []; } } const b = $('#srBody'); if (b) { const tmp = document.createElement('div'); tmp.innerHTML = searchSheet(); b.innerHTML = tmp.querySelector('#srBody').innerHTML; } }
+async function runSearch(){
+ const state=SR,who=ME,q=SR.q.trim();
+ let results=null,local=false;
+ const smart=!!Companion.natural(q)&&Companion.natural(q)!=='write';
+ if(q.length>=2&&!smart){
+   try{
+     if(OFFLINE||!navigator.onLine||OUT.length)throw Error();
+     results=(await api('search?q='+encodeURIComponent(q))).results;
+   }catch{local=true;results=Companion.localSearch(q)}
+ }
+ if(state!==SR||ME!==who||q!==state.q.trim()||!$('#srBody'))return;
+ Object.assign(state,{results,local,smart});
+ const tmp=document.createElement('div');tmp.innerHTML=searchSheet();
+ $('#srBody').innerHTML=tmp.querySelector('#srBody').innerHTML;
+}
 ACT.srRecent = el => { SR.q = el.dataset.arg; $('#srQ').value = SR.q; runSearch(); };
-ACT.srClear = () => { try { localStorage.removeItem(RECENT_KEY); } catch {} openSheet(searchSheet()); };
+ACT.srClear = () => { try { localStorage.removeItem(recentKey()); } catch {} openSheet(searchSheet()); };
 ACT.srOpen = async el => {
   const [kind, id, date] = el.dataset.arg.split('|');
-  try { const r = [SR.q.trim(), ...recent().filter(x => x.toLowerCase() !== SR.q.trim().toLowerCase())].slice(0, 8); localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch {}
+  try { const r = [SR.q.trim(), ...recent().filter(x => x.toLowerCase() !== SR.q.trim().toLowerCase())].slice(0, 8); localStorage.setItem(recentKey(), JSON.stringify(r)); } catch {}
   if (date && ['shift', 'event', 'meal'].includes(kind)) await ensureRange(date);
   const f = ACT[OPEN_BY[kind]]; if (f) f({ dataset: { arg: ['shift', 'meal'].includes(kind) ? date : id }, value: '' });
 };
@@ -202,7 +216,7 @@ const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.t
 const newOp = () => 'op-' + newId();
 async function storeOut(strict=false) { if (!ME) return; try { await idbS('outbox', 'readwrite', st => st.put({ out: OUT, issues: ISSUES }, ME.id)); } catch {if(strict)throw Error("Could not store this change offline. Free device storage and try again.")} drawSync(); }
 async function loadOut() { OUT=[];ISSUES=[];try { const v = await idbS('outbox', 'readonly', st => st.get(ME.id)); OUT = (v && v.out) || []; ISSUES = (v && v.issues) || []; } catch {} drawSync(); }
-async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; try{await storeOut(true)}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
+async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; try{await storeOut(true);if(['tick','subtask','fav','note-pin'].includes(path)){DWPlus.overlay();saveSnap()}}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
 // what this phone last saw, for opening offline
 let SNAP_T = 0;
 let lastSnapshot=0,snapshotError=false;
@@ -226,6 +240,8 @@ async function dropLocal() { clearTimeout(SNAP_T);lastSnapshot=0;LiveChanges.sto
 function drawSync() {
   let el = $('#syncPill'); if (!el) { el = document.createElement('button'); el.id = 'syncPill'; el.type = 'button'; el.className = 'syncpill'; el.dataset.act = 'openSync'; document.body.appendChild(el); }
   const n = OUT.length, bad = ISSUES.length;
+  const line=$('#brief97');
+  if(line&&ME){const next=Companion.home();if(next!==line.outerHTML)line.outerHTML=next}
   el.hidden = !(OFFLINE || n || bad || SYNCING);
   el.textContent = bad ? `⚠️ ${bad} change${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you` : SYNCING ? `Syncing ${n}…` : OFFLINE ? `Offline${n ? ` · ${n} waiting` : ''}` : `${n} waiting to sync`;
   el.classList.toggle('bad', !!bad);
@@ -251,7 +267,7 @@ async function flushOut() {
   }
   if (!stop) OFFLINE = false;
   SYNCING = false; drawSync();
-  if (changed.size) { try { await loadData(); refresh(); } catch {} if (!OUT.length) toast(ISSUES.length ? 'Synced — one or more changes need you' : 'All changes synced'); }
+  if (changed.size && account===ME) { try { await loadData(); if(account===ME){await snapshot();patchPartnerView();if(SHEET_LIVE)SHEET_LIVE()} } catch {} if (!OUT.length) toast(ISSUES.length ? 'Synced — one or more changes need you' : 'All changes synced'); }
 }
 window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(); });
 window.addEventListener('offline', () => { OFFLINE = true; drawSync(); });
@@ -264,8 +280,21 @@ function syncSheet() {
     ${x.conflict&&x.current&&x.body.item?Edition.compare(x.body.item,x.current):''}
     ${x.conflict && x.path === 'save' && x.current ? `<div class="btns"><button type="button" class="btn ghost" data-act="issueTheirs" data-arg="${i}">Keep ${esc(PARTNER ? PARTNER.name + '’s' : 'the newer')} version</button><button type="button" class="btn" data-act="issueMine" data-arg="${i}">Use mine instead</button></div>` : `<div class="btns"><button type="button" class="btn ghost" data-act="issueRetry" data-arg="${i}">Try again</button><button type="button" class="btn bad" data-act="issueDrop" data-arg="${i}">Discard it</button></div>`}</div>`).join('')}` : ''}
   <h3 style="font-size:16px;margin:14px 2px 6px">Waiting to sync</h3><div class="glass card list" style="padding:2px 12px">${OUT.map(x => `<div class="li small"><span class="grow">${esc(x.label)}${x.what ? `: ${esc(x.what)}` : ''}</span><span class="dim tiny">${esc(when(x.at))}</span></div>`).join('') || '<div class="li dim small">Nothing — everything is saved.</div>'}</div>
-  ${OUT.length && !OFFLINE ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}`;
+  ${!ME.prefs.studio?.idle?'<button class="btn ghost" data-act="refreshOffline">Refresh offline copy</button>':''}
+  ${OUT.length && navigator.onLine ? '<button type="button" class="btn" data-act="syncNow">Sync now</button>' : ''}`;
 }
+ACT.refreshOffline=async el=>{
+ const owner=ME;el.disabled=true;
+ try{
+   if(!navigator.onLine)throw Error('Connect first to refresh your copy.');
+   if(OUT.length)await flushOut();
+   if(owner!==ME)return;
+   if(!await loadData()||OFFLINE)throw Error('Could not refresh. Try again when connected.');
+   if(owner!==ME)return;
+   await snapshot();
+   if(owner===ME){patchPartnerView();if(el.isConnected)openSheet(syncSheet());toast(snapshotError?'Could not save offline copy':'Offline copy updated')}
+ }catch(x){toast(x.message)}finally{el.disabled=false}
+};
 ACT.openSync = () => { SHEET_LIVE = null; openSheet(syncSheet()); };
 ACT.syncNow = async () => { await flushOut(); openSheet(syncSheet()); };
 ACT.issueTheirs = async el => { ISSUES.splice(Number(el.dataset.arg), 1); await storeOut(); try { await loadData(); refresh(); } catch {} toast('Kept the newer version'); openSheet(syncSheet()); };
