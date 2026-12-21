@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=101;
- const release='3.5.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=102;
+ const release='3.5.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Meet Weaver',[
+   [version,'Check-ins and pet care',[
+     'A new set of illustrated moods appears across Daily Check-in. Swipe between pets without covering their progress.',
+     'AI & privacy now loads permissions separately and offers a retry if the connection fails.'
+   ]],
+   [101,'Meet Weaver',[
      'In Ask DayWeaver choose Quick for local answers, Smart for planning or Creative for fresh ideas.',
      'External AI is off by default. Choose permissions in Settings → AI & privacy, then review every request. Shared categories need both partners.',
      'Try a dinner suggestion, a daily briefing or an evening plan. Suggestions never change your calendar automatically.'

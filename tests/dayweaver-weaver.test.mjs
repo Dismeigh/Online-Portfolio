@@ -43,3 +43,14 @@ test('Weaver bounds input, limits parallel attempts and does not retry provider 
  assert.equal(results.filter(r=>r.status===503).length,15);
  assert.doesNotMatch(JSON.stringify(results),/provider secret/);
 });
+
+test('First visit reads defaults without a settings table, then reads only the active account permissions',async()=>{
+ const {db,env,grant,calls}=setup();
+ const status=account=>weaver(env,account,{action:'status',account});
+ assert.equal((await status('a')).flags.enabled,false);
+ assert.equal(db.prepare("SELECT 1 FROM sqlite_master WHERE name='dw_weaver'").get(),undefined);
+ await grant('a',{checkin:true,pantry:true});
+ assert.deepEqual((await status('a')).allowed,['checkin']);
+ assert.equal((await status('b')).flags.enabled,false);
+ assert.equal(calls.length,0);
+});

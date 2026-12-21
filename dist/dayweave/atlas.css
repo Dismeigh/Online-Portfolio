@@ -72,7 +72,10 @@ html[data-rf-font=rounded] :is(.card,.dw-group){--curve98:25px}
 #card-anniversary .head{font-family:Georgia,serif;font-size:30px!important;font-variant-numeric:tabular-nums}
 #card-anniversary .card:after{content:'♡';pointer-events:none;position:absolute;right:12px;bottom:-16px;opacity:.09;font:96px Georgia,serif}
 #card-events [data-act=eventOpen]{border:1px dashed var(--line);border-left:4px solid var(--accent);padding:12px!important;border-radius:12px;margin-top:8px;background:var(--surface2)}
-.pets98{display:flex;overflow:auto;gap:12px;margin:10px 0}
+.pets98{display:flex;overflow-x:auto;overflow-y:hidden;gap:12px;margin:10px 0 0;padding:2px 0 12px;scrollbar-width:none;scroll-snap-type:x proximity}
+.pets98::-webkit-scrollbar{display:none;height:0}
+.pets98 button{scroll-snap-align:start}
+.pets98 button:focus-visible{outline-offset:-2px}
 .pets98 button{display:grid;grid-template-columns:52px 1fr;gap:2px 8px;text-align:left;min-width:142px;align-items:center}
 .pets98 button>span{grid-row:span 2;padding:3px;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--done),var(--surface2) 0);border-radius:50%;height:50px;width:50px}
 .pets98 small{font-size:12px;color:var(--dim)}
@@ -97,7 +100,10 @@ html[data-mode=light] .near98{filter:brightness(.94)}
 @media(max-width:380px){#dock button{font-size:10px}#sheetBody .dw-links button{font-size:14px}}
 @media(forced-colors:active){.depth98{display:none}#dock:before{border:1px solid Highlight}}
 #sheetBody .target98{outline:2px solid var(--accent);outline-offset:-2px}
-#card-now .face98,.face98{width:26px;height:26px;flex:0 0 26px;stroke:none;fill:none}
+svg.moodArt{display:inline-block;vertical-align:middle;flex:none;width:29px;height:29px;fill:none;stroke:none}
+#card-now [data-act=moodSet] .moodArt,#sheet [data-act=moodSet] .moodArt{width:34px;height:34px}
+#card-now [data-act=moodSet] span,#sheet [data-act=moodSet] span{line-height:1.22;text-align:left;overflow-wrap:anywhere}
+@media(max-width:370px){#card-now [data-act=moodSet] .moodArt,#sheet [data-act=moodSet] .moodArt{width:27px;height:27px}}
 .row:has(>[data-act=moodSet]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .row:has(>[data-act=moodSet])>span{grid-column:1/-1}
 #card-now [data-act=moodSet],#sheet [data-act=moodSet]{padding:8px;display:flex;align-items:center;gap:6px;white-space:normal;min-height:46px;border-radius:16px}
@@ -109,7 +115,7 @@ html[data-mode=light] .near98{filter:brightness(.94)}
 [data-act=enSet][data-arg="4"]{--charge:80%}
 [data-act=enSet][data-arg="5"]{--charge:100%}
 @media(prefers-reduced-motion:no-preference){
- html:not(.calm,.dw-still,.dw-economy,.rf-battery,.dw-no-drift) [data-act=moodSet][aria-pressed=true] .face98{animation:smile98 .65s ease-out}
+ html:not(.calm,.dw-still,.dw-economy,.rf-battery,.dw-no-drift) [data-act=moodSet][aria-pressed=true] .moodArt{animation:smile98 .65s ease-out}
  html:not(.calm,.dw-still,.dw-economy,.rf-battery,.dw-no-drift) [data-act=enSet][aria-pressed=true]:before{animation:charge98 .5s ease-out}
 }
 @keyframes smile98{35%{transform:rotate(-13deg)}70%{transform:rotate(7deg)}}

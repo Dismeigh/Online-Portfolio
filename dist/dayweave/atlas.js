@@ -281,9 +281,13 @@ const Atlas=(()=>{
  }
 
  function feeling(type){
-   const i=['stormy','rainy','partly','sunny'].indexOf(type);
-   const eyes=i===3?'<path d="M8 14q2-4 4 0m5 0q2-4 4 0"/>':'<path d="M10 13v1m9-1v1"/>';
-   return `<svg aria-hidden="true" class="face98" viewBox="0 0 30 30" style="color:${['#bfadff','#8fc1f8','#ffbc86','#ffdc71'][i]}"><circle cx="15" cy="15" r="13" fill="currentColor"/><g stroke="#352747" stroke-width="1.8" stroke-linecap="round" fill="none">${eyes}<path d="M10 19q5 ${[-4,-2,2,6][i]} 10 0"/></g>${i===1?'<path fill="#327db6" d="M22 15q5 6 0 6-5 0 0-6"/>':''}</svg>`;
+   const art={
+     sunny:'<g stroke="#ffd68b" stroke-width="2.2" stroke-linecap="round"><path d="M24 7v4M9 23h4m22 0h4M13 12l3 3m16 0 3-3"/></g><circle cx="24" cy="24" r="9" fill="#ffae66"/><circle cx="24" cy="22" r="7.5" fill="#ffe498"/><path fill="#be6072" d="M5 27l10-4 19 10H9z"/><path fill="#ff9676" d="M40 22L14 32l20 3 7-7z"/><path stroke="#ffe6ac" stroke-width="2" stroke-linecap="round" d="M10 31h28m-20 4h12m-8 4h4"/>',
+     partly:'<path fill="#ffe7b1" d="M28 8a12 12 0 1 0 8 18A13 13 0 0 1 28 8"/><path fill="#ffce99" d="M12 19q4 16 21 10A12 12 0 0 1 12 19"/><path fill="#fff9db" d="M34 9l1.5 4.5L40 15l-4.5 1.5L34 21l-1.5-4.5L28 15l4.5-1.5Z"/><path fill="#c4bcff" d="M14 37a5 5 0 0 1 0-10 8 8 0 0 1 14 3 6 6 0 0 1 10 5l-3 2z"/><path d="M12 33h15" stroke="#ede7ff" stroke-width="2" stroke-linecap="round"/>',
+     rainy:'<path fill="#96b6ef" d="M13 28a6 6 0 0 1 0-12 10 10 0 0 1 19 1 6 6 0 1 1 2 11Z"/><path fill="#dcf1ff" d="M11 23a4 4 0 0 1 4-6 8 8 0 0 1 15 0 7 7 0 0 0-8 5z"/><path d="M16 31l-3 5m12-5-4 8m12-8-3 5" stroke="#78deff" stroke-width="2.8" stroke-linecap="round"/>',
+     stormy:'<path fill="#ff99b6" d="M24 36C2 22 12 6 24 16 36 6 46 22 24 36Z"/><path d="M15 20q1-5 6-3" stroke="#ffe0eb" stroke-width="2.6" stroke-linecap="round"/><path d="M8 25q5 12 16 12 11 0 16-12-1 14-16 16Q9 39 8 25" fill="#e6c0ff"/><path fill="#fff2c7" d="M32 5l1.3 3.7L37 10l-3.7 1.3L32 15l-1.3-3.7L27 10l3.7-1.3Z"/>'
+   };
+   return `<svg class="moodArt" aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="${({sunny:'#59384b',partly:'#353963',rainy:'#233f63',stormy:'#523455'})[type]}" stroke="#fff" stroke-opacity=".24"/>${art[type]||''}</svg>`;
  }
  function depth(theme,phase){
    const leaf=['hawaii','bungalow','springs','shrine','sakura','kyoto','meadow','autumn'].includes(theme);

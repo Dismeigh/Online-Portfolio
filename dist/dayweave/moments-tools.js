@@ -235,11 +235,11 @@ async function checkPulse() { try { const b = await loadInbox(); const p = b.ite
   if (p?.act==='receiveHug') return Living.received(p); if (p) { heartsBurst(); buzz(); snack(p.title, p.act === 'pulseBack' ? () => { api('inbox-act', { id: p.id }).catch(() => {}); sendPulse(true); } : null); const u = $('#snack button'); if (u) u.textContent = 'Send one back'; } } catch {} }
 
 // ---------- Mood weather ----------
-const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: ['🌧️', 'Rough day'], stormy: ['⛈️', 'Need extra love'] };
+const MOODS = { sunny: 'Great day', partly: 'Okay', rainy: 'Rough day', stormy: 'Need extra love' };
 const moodOf = uid => D.mood.filter(m => m.owner === uid && m.date === todayIso()).sort((a, b) => b.updated - a.updated)[0];
 function moodPicker() {
   const m = moodOf(ME.id);
-  return `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small dim" style="width:100%">${m ? 'Your day:' : 'How’s your day?'}</span>${Object.entries(MOODS).map(([k, [em, n]]) => `<button type="button" class="chip ${m && m.weather === k ? 'on' : ''}" data-act="moodSet" data-arg="${k}" aria-label="${n}" aria-pressed="${!!(m && m.weather === k)}">${Atlas.feeling(k)} <span class="small">${n}</span></button>`).join('')}</div>`;
+  return `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small dim" style="width:100%">${m ? 'Your day:' : 'How’s your day?'}</span>${Object.entries(MOODS).map(([k, n]) => `<button type="button" class="chip ${m && m.weather === k ? 'on' : ''}" data-act="moodSet" data-arg="${k}" aria-label="${n}" aria-pressed="${!!(m && m.weather === k)}">${Atlas.feeling(k)} <span class="small">${n}</span></button>`).join('')}</div>`;
 }
 async function saveMood(weather, note) {
   const m = moodOf(ME.id), item = { date: todayIso(), weather, note: note ?? (m ? m.note : '') }; if (m) Object.assign(item, { id: m.id, version: m.version });
@@ -249,7 +249,7 @@ ACT.moodSet = el => {
   const w = el.dataset.arg;
   if (!['rainy', 'stormy'].includes(w)) return saveMood(w, '');
   SHEET_LIVE = null;
-  openSheet(`<h2>${MOODS[w][0]} ${MOODS[w][1]}</h2><p class="dim small" style="margin:-6px 0 12px">${PARTNER ? `${esc(PARTNER.name)} gets a gentle heads-up.` : ''} Add a few words if you want — or don’t.</p><form data-act="moodNote" data-arg="${w}"><input id="mdN" maxlength="80" placeholder="e.g. Long shift, need quiet" aria-label="A few words (optional)"><button class="btn" style="margin-top:10px">Share</button></form>`);
+  openSheet(`<h2>${Atlas.feeling(w)} ${MOODS[w]}</h2><p class="dim small" style="margin:-6px 0 12px">${PARTNER ? `${esc(PARTNER.name)} gets a gentle heads-up.` : ''} Add a few words if you want — or don’t.</p><form data-act="moodNote" data-arg="${w}"><input id="mdN" maxlength="80" placeholder="e.g. Long shift, need quiet" aria-label="A few words (optional)"><button class="btn" style="margin-top:10px">Share</button></form>`);
 };
 ACT.moodNote = async (el, e) => { e.preventDefault(); if (await saveMood(el.dataset.arg, $('#mdN').value)) closeSheet(); };
 function careIdeas(p) {
@@ -265,7 +265,7 @@ function careIdeas(p) {
 }
 function moodCareCard() {
   if (!PARTNER) return ''; const m = moodOf(PARTNER.id); if (!m || !['rainy', 'stormy'].includes(m.weather)) return '';
-  return `<section class="glass card" aria-labelledby="hCare" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line))"><h3 id="hCare">${MOODS[m.weather][0]} ${esc(PARTNER.name)}${m.weather === 'stormy' ? ' could use some gentleness today' : '’s having a rough day'}</h3>${m.note ? `<p class="small" style="margin:6px 0 0">“${esc(m.note)}”</p>` : ''}<div style="display:grid;gap:8px;margin-top:10px">${careIdeas(PARTNER)}</div></section>`;
+  return `<section class="glass card" aria-labelledby="hCare" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line))"><h3 id="hCare">${Atlas.feeling(m.weather)} ${esc(PARTNER.name)}${m.weather === 'stormy' ? ' could use some gentleness today' : '’s having a rough day'}</h3>${m.note ? `<p class="small" style="margin:6px 0 0">“${esc(m.note)}”</p>` : ''}<div style="display:grid;gap:8px;margin-top:10px">${careIdeas(PARTNER)}</div></section>`;
 }
 ACT.moodCare = async () => { await loadData(['mood', 'task']).catch(() => {}); SHEET_LIVE = null; const c = moodCareCard(); openSheet(c ? c.replace('<section class="glass card"', '<section') : `<h2>All good</h2><p class="dim">${PARTNER ? esc(PARTNER.name) + '’s' : 'Their'} day looks better now.</p>`); };
 ACT.moodTake = async el => { const t = D.task.find(x => x.id === el.dataset.arg); if (!t) return; if (await save('task', strip(t, { assign: 'me', who: ME.id }))) { toast(`You’ve got “${t.title}” 💪`); if ($('#sheet') && $('#sheet').classList.contains('open')) ACT.moodCare(); refresh(); } };

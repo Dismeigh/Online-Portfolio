@@ -18,9 +18,12 @@ const Weaver=(()=>{
    $('#sheetBody').append(marker);
    const here=()=>active()&&s===state&&marker.isConnected&&$('#sheet').classList.contains('on');
    try{
-     const r=await api('weaver',{account:s.owner,...body});
+     const r=body.action==='status'?await api('weaver'):await api('weaver',{account:s.owner,...body});
+     if(body.action!=='ask'&&(!r.flags||!Array.isArray(r.allowed)))throw Error('Could not load Weaver permissions.');
      if(here())done(r);
-   }catch(e){if(here())show('Weaver',note(e.message)+button('wvLocal','Continue on device')+quick())}
+   }catch(e){if(!here())return;
+     const message=e.status&&!e.data?.error?'Weaver is unavailable (HTTP '+e.status+'). Please retry.':e.message;
+     show('Weaver',note(message)+(body.action==='status'?button('wvRetry','Retry connection'):button('wvPrivacy','Check AI permissions'))+strip(chip('wvLocal','Continue on device')))}
  }
  function begin(mode,q='',plan=null,previous='',scopes=[]){
    state={owner:ME.id,mode,q:q.slice(0,480),plan,previous,scopes};
@@ -67,7 +70,7 @@ const Weaver=(()=>{
    const tasks=D.task.filter(x=>!x.done&&['both','either'].includes(x.assign));
    list('chores',tasks.filter(x=>!x.petId));list('pets',tasks.filter(x=>x.petId));
    const m=moodOf(ME.id),en=D.energy.filter(x=>x.owner===ME.id&&x.date===d).sort((a,b)=>b.updated-a.updated)[0];
-   const checkin=[MOODS[m?.weather]?.[1],en?.level?'Energy '+en.level+'/5':''].filter(Boolean).join(', ');
+   const checkin=[MOODS[m?.weather],en?.level?'Energy '+en.level+'/5':''].filter(Boolean).join(', ');
    if(checkin)ctx.checkin=checkin;
    const pref=Organize.get('wvPref');if(pref)ctx.preferences=pref;
    if(state.previous&&state.scopes.every(k=>state.status.allowed.includes(k)))ctx.previous=state.previous;
@@ -106,7 +109,7 @@ const Weaver=(()=>{
    });
  }
  Object.assign(ACT,{
-   wvPrivacy:()=>begin('Settings'),wvSave:save,wvReview:review,wvEdit:compose,wvSend:send,
+   wvRetry:()=>{if(active())begin(state.mode,state.q,state.plan,state.previous,state.scopes)},wvPrivacy:()=>begin('Settings'),wvSave:save,wvReview:review,wvEdit:compose,wvSend:send,
    wvLocal:()=>{if(!active())return;const q=state.q;state=null;DayGuide.open();if(q)DayGuide.ask(q)},
    wvSmart:el=>{const q=$('#askQ')?.value.trim()||el.dataset.arg||'';
      if(q&&DayGuide.intent(q.toLowerCase())&&!/suggest|recommend|ideas?|creative|help|brainstorm|optimi[sz]e|inspire/i.test(q)){DayGuide.open();DayGuide.ask(q);return}
