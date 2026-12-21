@@ -29,9 +29,6 @@ const Organize=(()=>{
    ACT[key]=()=>sheet(title,(key==='storyHub'?storyCard():'')+links(rows.map(([a,n,v])=>[a,n,a==='shiftNew'?todayIso():v])));
  }
  ACT.checkHub=()=>live(()=>openSheet('<h2>Daily Check-in</h2>'+nowCard()));
- ACT.moreHub=()=>sheet('More',links([['go','Home','home','home'],['go','Calendar','calendar','calendar'],['go','Organize','lists','list'],['go','Us','us','heart'],['dockEdit','Customize navigation','','palette'],['sectionEdit','Arrange sections','','list']])+links([
-   ['sheet','My profile','profile','user'],['sheet','Household','household','home2'],['sheet','Appearance & themes','appearance','palette'],['cinema','Cinematic mode','','images'],['dwStudio','Personalize','','palette'],['editDashboard','Dashboard layout','','list'],['quickEdit','Quick access','','sparkles'],['dailyBrief','Daily briefing','','sparkles'],['openSync','Sync & offline','','check'],['openNotifySettings','Notifications','','bell'],['dwPrivacy','Privacy','','lock'],['sheet','Security & devices','security','shield'],['dwUpdates','Update Center','','download'],['helpHub','Help & support','','note'],['go','All settings','settings','user']
- ]));
  ACT.dockEdit=()=>{
    const selected=dock().slice(-2);
    sheet('Customize navigation',`<form data-act="dockSave"><p class="dim small">Home, Calendar and Create stay in place. Find every section in More.</p>${selected.map(([v],i)=>`<label class="field">Position ${i+4}<select name="slot">${Object.entries(tabs).map(([k,[n]])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<button class="btn">Save navigation</button></form>`);
@@ -49,7 +46,7 @@ const Organize=(()=>{
      ['Connection','users','Mood, energy, questions & letters',[['checkHub','Daily Check-in'],['littleHub','Little Things'],['openQA','Daily questions'],['qaPool','Add a question']]],
      ['Adventures','plane',D.travel.length+' trips · Bucket list',[['openTrips','Trips & packing'],['openBucket','Bucket list']]],
      ['Something Special','gift','Surprises & wishlists',[['openSurprise','Surprise Mode'],['surpriseNew','Plan a surprise'],['openWish','Wishlist']]],
-     ['Planning Together','calendar','Free time, decisions & countdowns',[['openRadar','Shared availability'],['openWeave','Weekly Weave'],['dwOffers','Plan together'],['dwRoom','Decision room'],['dwWatches','Tell me when'],['openCountdowns','Countdowns'],['planNew','Loose plan']]]
+     ['Planning Together','calendar','Free time, decisions & countdowns',[['openRadar','Shared availability'],['openWeave','Weekly Weave'],['decisions98','Decision board'],['dwWatches','Tell me when'],['openCountdowns','Countdowns'],['planNew','Loose plan']]]
    ]:[
      ['Kitchen','utensils',D.recipe.length+' recipes · Meals & inventory',[['openMeals','Meal planning'],['openRecipes','Recipes'],['dinnerHub','Decide Dinner'],['kitchenHub','Kitchen Inventory']]],
      ['Shopping','cart',left?left+' grocery items left':'Grocery list is clear',[['openGroceries','Groceries'],['openShop','Start shopping mode'],['openInv','Household supplies','home']]],

@@ -119,7 +119,7 @@ const Daily=(()=>{
       <button data-act="tlPick" aria-label="Choose date, ${esc(longDate(day))}"><b>${esc(longDate(day))}${day.slice(0,4)!==t.slice(0,4)?', '+day.slice(0,4):''}</b></button>
       <button class="chip" aria-label="Next day" data-act="tlDate" data-arg="${isoAdd(day,1)}">›</button></div>
       ${day!==t?'<button class="chip dt-today" data-act="tlDate">Today</button>':''}
-      ${Schedule25.ribbons(day)}<div class="dt-line">${list.join('')}</div>
+      ${Atlas.timeline(rows,day)}<details class="dw-fold"><summary>Schedule ribbons</summary>${Schedule25.ribbons(day)}</details><div class="dt-line">${list.join('')}</div>
       ${!rows.length?'<p class="dim small">Nothing timed yet. Add a shift, meal or event below.</p>':''}
       ${flexible(day)}
       ${unknown?'<p class="dim small">Confirm both work schedules or mark days off to see shared openings.</p>':''}

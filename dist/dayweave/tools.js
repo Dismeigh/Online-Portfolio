@@ -25,7 +25,7 @@ window.DWTools=(()=>{
      ${card('<b>Look & layout</b>'+strip(chip('dwRotate','Rotation & weather'),chip('sheet','Themes & animation','appearance'),chip('editDashboard','Cards & sizes'),chip('quickEdit','Pin shortcuts'),chip('sheet','Profile colors','profile')))}
      <form data-act="rfStyle">${card(
        box('tinted','Use a custom accent',!!ME.prefs.tint)+`<label class="field">Accent color<input id="rf-tint" type="color" value="${esc(ME.prefs.tint||'#8FC4EF')}"></label>`+
-       select('font','Typography',s.font,[['system','Theme default'],['serif','Serif'],['rounded','Rounded']])+
+       select('font','Typography',s.font,[['system','Modern'],['serif','Elegant'],['rounded','Cozy'],['editorial','Editorial'],['minimal','Minimal'],['romantic','Romantic']])+
        select('cards','Cards',s.cards,[['theme','Theme default'],['compact','Compact'],['square','Soft square']])+
        select('clock','Schedule clock',s.clock,[[12,'12 hour'],[24,'24 hour']])+
        box('contrast','Stronger contrast',s.contrast)+submit('Save display'))}</form>

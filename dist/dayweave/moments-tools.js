@@ -239,7 +239,7 @@ const MOODS = { sunny: ['☀️', 'Great day'], partly: ['⛅', 'Okay'], rainy: 
 const moodOf = uid => D.mood.filter(m => m.owner === uid && m.date === todayIso()).sort((a, b) => b.updated - a.updated)[0];
 function moodPicker() {
   const m = moodOf(ME.id);
-  return `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small dim" style="width:100%">${m ? 'Your day:' : 'How’s your day?'}</span>${Object.entries(MOODS).map(([k, [em, n]]) => `<button type="button" class="chip ${m && m.weather === k ? 'on' : ''}" data-act="moodSet" data-arg="${k}" aria-label="${n}" aria-pressed="${!!(m && m.weather === k)}">${em} <span class="small">${n}</span></button>`).join('')}</div>`;
+  return `<div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><span class="small dim" style="width:100%">${m ? 'Your day:' : 'How’s your day?'}</span>${Object.entries(MOODS).map(([k, [em, n]]) => `<button type="button" class="chip ${m && m.weather === k ? 'on' : ''}" data-act="moodSet" data-arg="${k}" aria-label="${n}" aria-pressed="${!!(m && m.weather === k)}">${Atlas.feeling(k)} <span class="small">${n}</span></button>`).join('')}</div>`;
 }
 async function saveMood(weather, note) {
   const m = moodOf(ME.id), item = { date: todayIso(), weather, note: note ?? (m ? m.note : '') }; if (m) Object.assign(item, { id: m.id, version: m.version });

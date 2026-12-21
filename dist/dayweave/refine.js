@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=97;
- const release='3.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=98;
+ const release='3.2.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Your daily briefing',[
+   [version,'A place for everything',[
+     'Tap your profile for favorites and recent tools. Use the back arrow to revisit the previous screen.',
+     'See Next up on Home and compare both schedules in Calendar → Timeline. Open Us → Planning Together for the decision board.',
+     'Choose one of six type styles under Personalize. Scenic lighting, dashboard cards and the floating dock follow your theme.'
+   ]],
+   [97,'Your daily briefing',[
      'Open your briefing on Home. Ask Search about meals and days off, or have Ask DayWeaver prepare a plan for review.',
      'Send a handwritten pulse from Daily Check-in. Scenic cards pick up the sky and ground colors.',
      'Search your saved copy offline. Routine updates group for 15 minutes. You can switch grouping off in Notifications.'
@@ -142,7 +147,10 @@ const Refine=(()=>{
      if(history.state?.modal)history.replaceState({dw:v,from:VIEW},'');
      return;
    }
-   if(v!==VIEW)history.pushState({dw:v,from:VIEW},'');
+   if(v!==VIEW){
+     history.replaceState({...history.state,dw:VIEW,y:scrollY,group:$('#root .dw-group[open]')?.id},'');
+     history.pushState({dw:v,from:VIEW},'');
+   }
  }
  function open(){
    if(!ME)return;
@@ -287,7 +295,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=7';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=8';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;
@@ -319,9 +327,15 @@ const Refine=(()=>{
        else if(history.state?.dw!==VIEW)history.replaceState({dw:VIEW},'');
        return;
      }
+     if($('#sheet.on')&&Atlas.back()){history.pushState({dw:VIEW,modal:true},'');return}
      pop=true;
      if($('#sheet.on'))closeSheet();
-     if(e.state?.dw&&e.state.dw!==VIEW&&!e.state.modal)show(e.state.dw);
+     if(e.state?.dw&&e.state.dw!==VIEW&&!e.state.modal){
+       show(e.state.dw);
+       const group=document.getElementById(e.state.group);
+       if(group?.matches('.dw-group'))group.open=true;
+       scrollTo(0,e.state.y||0);
+     }
      pop=false;
    });
    try{channel=new BroadcastChannel('dw-updates');channel.onmessage=e=>{if(e.data==='lock')location.reload();else if(ME)pollSync()}}catch{}

@@ -215,6 +215,13 @@ function dashboardMounted(view){
   clearInterval(skyTimer);
   stripObserver?.disconnect();
   if(view!=='home')return;
+  if(D.pet.length&&(!petArt||artOwner!==ME.id)&&!loadingArt){
+    const owner=ME;
+    loadPortraits().then(()=>{
+      const row=$('#card-pets .pets98');
+      if(row&&ME===owner&&petArt)row.outerHTML=Atlas.pets(isoAdd(todayIso(),DAY));
+    });
+  }
   syncSky();
   skyTimer=setInterval(()=>{if(!document.hidden)syncSky();},60000);
   const rail=$('#root #quickStrip .row');
@@ -284,7 +291,7 @@ ${quietHorizon(theme,rep)}
 ${weather===5?'<path d="M340 18l-28 41h17l-25 42 48-53h-20z" fill="#fff" class="star"/>':''}
 ${[2,3,5].includes(weather)?rep(34,i=>`<path class="drip" stroke="white" opacity=".65" stroke-linecap="round" stroke-width="${weather===3?3:1}" style="animation-duration:${weather===3?5:1.2}s;animation-delay:-${i*.73}s" d="M${i*131%420} -12l-1 ${weather===3?1:9}"/>`):''}</svg>`}
   ${!tint?Edition.land(theme):''}${!sheltered&&weather===4?'<i class="mist"></i>':''}<dw-canopy aria-hidden="true" data-scene="${esc(theme)}" data-local="${c!=null}" data-code="${Number(c)}" data-weather="${sheltered?0:weather}"></dw-canopy><i class="veil"></i>${Living.sky(k,sheltered?1:weather,theme)}${Moments.decor()}<button class="enter-cinema" data-act="cinema" aria-label="Open cinematic mode"></button>
-  <small>${esc(longDate(iso).toUpperCase())}</small>
+  ${Atlas.depth(theme,k)}<small>${esc(longDate(iso).toUpperCase())}</small>
   <h1>${esc(Living.hello())}, ${esc(ME.name)}.</h1>
   <b>${esc(caption)}</b><span class="skychange">${phase}</span></section>`;
 }

@@ -60,12 +60,13 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => a
 // ---------- sheets ----------
 let lockY = null;
 function openSheet(html) {
-  Refine.open();
-  $('#sheetBody').innerHTML = html; if($("#dwCompare"))DWPlus.compare(true); DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;
+  const parent98=Atlas.before();Refine.open();
+  $('#sheetBody').innerHTML = html; if($("#dwCompare"))DWPlus.compare(true); DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;Atlas.after(parent98);
   if (lockY === null) { lockY = scrollY; Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
 function closeSheet() {
+  Atlas.exitPage();Atlas.clear();
   const resetLight=!!$('#dwSeason');Refine.close(); ThemeGallery.close();
   if(DWLook.editing&&!DWLook.previewing)DWLook.cancel();
   NEWKEY = null; $('#scrim').classList.remove('on'); $('#sheet').classList.remove('on'); if(resetLight)DWPlus.light();
@@ -73,7 +74,7 @@ function closeSheet() {
 }
 // swipe the bar down to close
 (() => { const bar = () => $('#sheetBar'); let y0 = null, dy = 0;
-  document.addEventListener('touchstart', e => { if (!e.target.closest('#sheetBar') || e.target.closest('.x')) return; y0 = e.touches[0].clientY; dy = 0; $('#sheet').style.transition = 'none'; }, { passive: true });
+  document.addEventListener('touchstart', e => { if (!e.target.closest('#sheetBar') || e.target.closest('button')||$('#sheet').dataset.surface!=='sheet') return; y0 = e.touches[0].clientY; dy = 0; $('#sheet').style.transition = 'none'; }, { passive: true });
   document.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); $('#sheet').style.transform = `translateY(${dy}px)`; }, { passive: true });
   document.addEventListener('touchend', () => { if (y0 === null) return; y0 = null; $('#sheet').style.transition = ''; if (dy > 90) closeSheet(); else $('#sheet').style.transform = ''; }, { passive: true });
   void bar; })();
@@ -85,6 +86,7 @@ function readLink() {
   if (m) { LINK = { kind: m[1], token: m[2] }; history.replaceState(null, '', location.pathname); }  // keep the token out of history
 }
 function showGate(which) {
+  Atlas.clear();
   LiveChanges.stop();
   clearPortraits();
   Moments.exit(); Living.stop();
@@ -244,6 +246,7 @@ function drawDock() {
   $('#dock').innerHTML = Organize.dock().map(([id, n, i]) => id === 'create'
     ? `<button type="button" class="create" data-act="create" aria-label="Create"><span class="plus">${ico('plus', '')}</span><span>${n}</span></button>`
     : `<button type="button" data-act="${['home','calendar','lists','us'].includes(id)?'go':id}" data-arg="${['home','calendar','lists','us'].includes(id)?id:''}" ${VIEW === id ? 'aria-current="page"' : ''}>${sceneIcon(i)}<span>${n}</span></button>`).join('');
+  Atlas.dock();
 }
 ACT.go = el => {
  const v=el.dataset.arg,owner=ME;
@@ -415,7 +418,7 @@ function viewHome() {
     surprises: current && surpriseCard(), dining: current && eatHomeCard(), leftovers: current && leftHomeCard(),
     year: current && yearBanner(), notes: current && handoffCard(), now: nowCard(), question: current && qaCard(),
     radar: current && radarCard(), dayOff: current && dayOffCard(),
-    work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${people().map(p => personDay(p, sel)).join('')}
+    work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${Atlas.work(sel)}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>`,
     time: ourPanel(sel), sleep: sleepCard(sel),
     plans: loosePlansCard(sel), reminders: current && staleCard(),
@@ -435,7 +438,7 @@ function viewHome() {
   const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
   const picker=`<div class="dw-days">${days}</div>`;
   return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>
-    ${renderDashboard(cards,picker+(current?Companion.home():''))}
+    ${renderDashboard(cards,picker+(current?Companion.home()+Atlas.next():''))}
     ${attention?'<section class="dw-attention"><h3>Needs attention</h3>'+attention+'</section>':''}
     <div id="actionReminder">${actionReminder()}</div>
     ${quickRow()}<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>`;

@@ -65,7 +65,7 @@ const Edition=(()=>{
    <g fill="var(--bib)"><ellipse cx="51" cy="69" rx="8" ry="4"/><ellipse cx="68" cy="69" rx="8" ry="4"/></g></g></svg>`;
  }
  function empty(i,copy){
-   return `<div class="pause78 dim small">${animal(i,i===0)}<span>${esc(copy)}</span></div>`;
+   return Atlas.empty(i===0?'heart':'note',copy);
  }
  function land(k){
    return `<div aria-hidden="true" class="year78 y-${k}"><div class="edge78"></div></div>`;

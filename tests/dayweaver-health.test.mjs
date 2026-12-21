@@ -303,3 +303,36 @@ test('Last Friday excludes today and never returns a future meal plan',()=>{
  assert.equal(period('what did we eat last friday?','meals')[0],'2026-12-11');
  assert.equal(period('what did we eat last monday?','meals')[0],'2026-12-14');
 });
+
+const atlas98=readFileSync(new URL('../dist/dayweave/atlas.js',import.meta.url),'utf8');
+test('The daily overview stacks overlaps, reuses adjacent lanes and places the live clock correctly',()=>{
+ const track=runInNewContext(atlas98.slice(atlas98.indexOf(' const pct='),atlas98.indexOf(' function work('))+'\ntrack',{todayIso:()=>'today',minute:()=>720,esc:String});
+ const html=track([{a:180,b:660},{a:220,b:260},{a:260,b:300}],'today');
+ assert.match(html,/height:16px/);
+ assert.equal(html.match(/top:9px/g).length,2);
+ assert.match(html,/data-clock98 style="left:50.000%"/);
+ assert.doesNotMatch(track([],'another day'),/data-clock98/);
+});
+test('Next up considers shift ends, skips completed care and rolls forward after the last appointment',()=>{
+ const rows=[{title:'Work',a:180,b:660,until:660,act:'shiftOpen'},{title:'Appointment',a:640,b:650,until:650,act:'eventOpen'}];
+ const meals=[{time:'10:00',fed:true},{time:'10:25',fed:false}];
+ const upcoming=runInNewContext(atlas98.slice(atlas98.indexOf(' function upcoming('),atlas98.indexOf(' function next('))+'\nupcoming',{
+   Daily:{blocks:d=>d==='today'?rows:[{title:'Breakfast',a:480,b:510}]},isoAdd:()=> 'tomorrow',D:{task:[],pet:[{id:'p',name:'Kitty',feedTimes:['10:00']}]},
+   people:()=>[],mealsToday:()=>meals,hm2m:s=>Number(s.slice(0,2))*60+Number(s.slice(3))
+ });
+ assert.equal(upcoming('today',590).title,'Feed Kitty');
+ meals[1].fed=true;
+ assert.equal(upcoming('today',620).title,'Appointment');
+ assert.equal(upcoming('today',650).title,'Work ends');
+ assert.equal(upcoming('today',660).at,1920);
+});
+test('Six typography settings are accepted by the profile and available in the offline shell',()=>{
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+ const profile=read('lib/dayweave.js'),ui=read('dist/dayweave/tools.js');
+ for(const id of ['system','serif','rounded','editorial','minimal','romantic']){
+   assert.ok(profile.split('.includes(font)')[0].split('\n').at(-1).includes("'"+id+"'"));
+   assert.ok(ui.split("select('font','Typography'")[1].split('\n')[0].includes("'"+id+"'"));
+ }
+ const ref=read('dist/dayweave/refine.js').match(/\/dayweave\/tools\.js\?v=\d+/)[0];
+ assert.ok(read('dist/dayweave/sw.js').includes(ref));
+});
