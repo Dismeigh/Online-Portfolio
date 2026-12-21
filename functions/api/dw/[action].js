@@ -3,11 +3,11 @@ import {nearbyGeo} from '../../../lib/dayweave-geoapify.js';
 async function checkPlaces(env){
   if(!env.GEOAPIFY_API_KEY)return;
   const db=env.ARCADE;
-  const claim=await db.prepare("INSERT OR IGNORE INTO site_settings(key,value) VALUES ('dw:geo-check107','{}')").run();
+  const claim=await db.prepare("INSERT OR IGNORE INTO site_settings(key,value) VALUES ('dw:geo-check108','{}')").run();
   if(!claim.meta?.changes)return;
-  const stats={};
+  const stats={timeout:typeof AbortSignal.timeout};
   const rows=await nearbyGeo(env.GEOAPIFY_API_KEY.trim(),{lat:36.85,lon:-75.98},10,['fast','sit'],async()=>!stats.pages,stats);
-  await db.prepare("UPDATE site_settings SET value=? WHERE key='dw:geo-check107'").bind(JSON.stringify({...stats,count:rows.length})).run();
+  await db.prepare("UPDATE site_settings SET value=? WHERE key='dw:geo-check108'").bind(JSON.stringify({...stats,count:rows.length})).run();
 }
 import { weaver } from '../../../lib/dayweave-weaver.js';
 // DayWeaver API (/api/dw/<action>). Separate from the dashboard: its own accounts and cookie (lib/dayweave.js).
