@@ -9,7 +9,7 @@ const Atlas=(()=>{
    openInbox:['Inbox','bell'],dwStudio:['Personalize','palette'],openSync:['Sync & offline','check'],openActivity:['Activity','timer']
  };
  const pages=new Set(['Meal planning','Pets','Garage','Memories','Groceries','Shopping','Schedule Manager','Decision board']);
- const catalog=new Set([...pages,'More','Kitchen Inventory','Decide Dinner','Household Tasks','Our Story','Little Things','Help & support','Personalize','Daily briefing','Tasks & chores','Chores','Recipes','Notes','Plan together','Decision room','Notifications','Quick access','Customize navigation','Arrange sections','Daily Check-in']);
+ const catalog=new Set([...pages,'Command center','More','Kitchen Inventory','Decide Dinner','Household Tasks','Our Story','Little Things','Help & support','Personalize','Daily briefing','Tasks & chores','Chores','Recipes','Notes','Plan together','Decision room','Notifications','Quick access','Customize navigation','Arrange sections','Daily Check-in']);
  const get=k=>Organize.get(k).split(',').filter(a=>Object.hasOwn(menu,a));
  const favorites=()=>Organize.get('pins98')?get('pins98'):['scheduleHub','openPets','decisions98'];
  const links=keys=>Organize.links(keys.map(a=>[a,menu[a][0],'',menu[a][1]]));
@@ -67,7 +67,7 @@ const Atlas=(()=>{
    if($('#sheetBody input[type=password]')||$('#sheetBody input[autocomplete=one-time-code]'))return;
    if(!catalog.has(active)&&!pages.has($('#sheet').dataset.parent)&&!stack.length)return;
    if(el.closest('form')||/^(save|delete|remove|tick|order|toggle|prev|next|inboxCat|mealWeek|gHide|gTick|shopTick|refresh|twVote|twClose|plAccept|pinsSave|go$)/i.test(a))return;
-   if(!/^(open|dw|sheet$|edit|dock|quick|section|pins|dayOpen|schedule|decisions|[a-z]+Hub|[a-z]+(?:Open|New|Edit|View|Slot|Form|Add|Detail|Pick)|import|bulk|sleep|memory|scrapbook|cinema|twNew|plNew|plCounter|pulse|little|favors|pet|veh|shop|shift|event|recipe|gEdit|inv|late|handoff|love|qa|plan|eat|duel|task)/.test(a))return;
+   if(!/^(continueAsk|reviewDraft|createDay|newGrocery|open|dw|sheet$|edit|dock|quick|section|pins|dayOpen|schedule|decisions|[a-z]+Hub|[a-z]+(?:Open|New|Edit|View|Slot|Form|Add|Detail|Pick)|import|bulk|sleep|memory|scrapbook|cinema|twNew|plNew|plCounter|pulse|little|favors|pet|veh|shop|shift|event|recipe|gEdit|inv|late|handoff|love|qa|plan|eat|duel|task)/.test(a))return;
    pending={owner:ME,name:active,el:$('#sheetBody').firstElementChild,live:SHEET_LIVE,scroll:$('#sheet').scrollTop,focus:el,target:el.dataset.target,at:Date.now()};
  },true);
  function before(){

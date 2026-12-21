@@ -129,3 +129,17 @@ html[data-mode=light] .near98{filter:brightness(.94)}
 @media(prefers-reduced-motion:reduce){
  #sheet,#dock,#dock:before{transition:none!important}
 }
+.cmdBox,.cmdRow{display:flex;gap:10px;align-items:center}
+.cmdBox{border:1px solid color-mix(in srgb,var(--accent) 53%,transparent);border-radius:17px;padding:4px 10px;background:var(--bg);margin:0 0 12px}
+.cmdBox input{min-width:0;flex:1;background:none;border:0;font-size:17px;padding:10px 0}
+.cmdBox button{font-size:24px;width:36px;height:40px;text-align:center}
+.cmdBox input::-webkit-search-cancel-button{display:none}
+#srBody .cmdChips{gap:6px;margin-bottom:14px;flex-wrap:wrap}
+#srBody .cmdChips button{font-size:13px;padding:8px 12px}
+#srBody .cmdGroup{padding:14px;margin:12px 0}
+#srBody .cmdGroup h3{font-size:12px;text-transform:uppercase;color:var(--accent);letter-spacing:.1em;margin:0 0 8px}
+.cmdRow{width:100%;text-align:left;padding:10px 0;overflow-wrap:anywhere;min-height:54px}
+.cmdRow+.cmdRow{border-top:1px solid var(--line)}
+.cmdRow i{width:38px;height:38px;border-radius:13px;background:var(--surface2);display:grid;place-items:center;color:var(--accent);flex-shrink:0}
+.cmdRow small{display:block;font-size:13px;color:var(--dim);margin-top:3px}
+.cmdRow>svg{color:var(--accent);width:18px}

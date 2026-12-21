@@ -336,3 +336,9 @@ test('Six typography settings are accepted by the profile and available in the o
  const ref=read('dist/dayweave/refine.js').match(/\/dayweave\/tools\.js\?v=\d+/)[0];
  assert.ok(read('dist/dayweave/sw.js').includes(ref));
 });
+
+test('Command center routes drafts, questions, shortcuts and lookups separately',()=>{
+ const src=readFileSync('dist/dayweave/organizer.js','utf8');
+ const classify=runInNewContext(src.split('const Commands=(()=>{')[1].split(' const shortcut=')[0]+'\nclassify',{Companion:{natural:q=>q.endsWith('?')}});
+ for(const [q,key] of Object.entries({'  ':'empty',Dinner:'dinner','Pet   care':'pets',Work:'work',Shopping:'shopping',Calendar:'calendar','What is for dinner?':'question','Add eggs to groceries':'draft','Schedule dinner tomorrow':'draft','Chicken Alfredo':'keyword'}))assert.equal(classify(q),key);
+});

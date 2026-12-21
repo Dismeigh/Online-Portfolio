@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=98;
- const release='3.2.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=99;
+ const release='3.3.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A place for everything',[
+   [version,'Command center',[
+     'Tap Search to find a feature, create a plan or ask a question. Try Dinner, Work or Pet care.',
+     'Use the back arrow to return to your results. Creating or changing an entry still requires review.'
+   ]],
+   [98,'A place for everything',[
      'Tap your profile for favorites and recent tools. Use the back arrow to revisit the previous screen.',
      'See Next up on Home and compare both schedules in Calendar → Timeline. Open Us → Planning Together for the decision board.',
      'Choose one of six type styles under Personalize. Scenic lighting, dashboard cards and the floating dock follow your theme.'
@@ -135,11 +139,9 @@ const Refine=(()=>{
  const settings=()=>strip(chip('dwBack','‹ Back'),chip('dwStudio','Personalize'),chip('dwPrivacy','Privacy'),chip('dwUpdates','Updates'));
  const us=()=>strip(chip('openAssist','Ask DayWeaver'),chip('dwOffers','Plan together'),chip('dwWatches','Tell me when'),chip('dwRoom','Decision room'),chip('dwIdeas','Suggestion box'),chip('go','Settings','settings'),chip('dwStudio','Personalize'),chip('dwUpdates','Updates'));
  const calendar=()=>strip(chip('dwReview','Schedule review'),chip('dwResolve','Resolve conflicts'),chip('dwRollback','Roll back imports'),chip('sleepEdit','Sleep'),chip('shiftNew','Add shift',todayIso()));
- const directory=q=>{
+ const directory=()=>{
    const choices={...QUICK,dwText:['','Quick entry'],dwResolve:['','Resolve conflicts'],dwIdeas:['','Suggestion box'],sleepEdit:['','Sleep & goals'],editDashboard:['','Dashboard layout'],quickEdit:['','Pin shortcuts'],openActivity:['','History & deleted'],dwPrivacy:['','Privacy & lock'],dwDevices:['','Security & passkeys'],openNotifySettings:['','Notification settings'],openExport:['','Export & backup'],dwRoom:['','Decision room'],dwRotate:['','Theme rotation & weather'],dwChanges:['','Since your last visit'],dwRollback:['','Roll back shift imports'],dwAbout:['','About DayWeaver · Version & release history'],dwSettings:['','Settings'],dwTimeline:['','Daily timeline']};
-   const matches=Object.keys(choices).filter(k=>choices[k][1].toLowerCase().includes(q.trim().toLowerCase()));
-   const links=ks=>strip(...ks.map(k=>chip(k,choices[k][1])));
-   return (!q&&recent.length?'<b class="small">Recently used</b>'+links(recent.filter(k=>choices[k])):'')+(matches.length?'<b class="small">Features</b>'+links(matches):'');
+   return choices;
  };
  function nav(v){
    if($('#sheet.on')){

@@ -46,31 +46,92 @@ const recent = () => { try { return JSON.parse(localStorage.getItem(recentKey())
 const KIND_NAME = { inbound: 'To review', qa: 'Daily question', qpool: 'Question pool', surprise: 'Surprise', shift: 'Work', event: 'Calendar', meal: 'Meals', recipe: 'Recipes', idea: 'Meal ideas', gitem: 'Groceries', task: 'Chores', routine: 'Routines', inv: 'Pantry', note: 'Notes', pet: 'Pets', vehicle: 'Garage', dateidea: 'Date ideas', memory: 'Memories', album: 'Albums', bucket: 'Bucket list', wish: 'Wishlist', countdown: 'Countdowns', travel: 'Trips' };
 const OPEN_BY = { qa: 'openQA', qpool: 'qaPool', surprise: 'surpriseOpen', shift: 'dayOpen', event: 'eventOpen', meal: 'dayOpen', recipe: 'recipeOpen', idea: 'openMeals', gitem: 'openGroceries', task: 'taskOpen', routine: 'routineOpen', inv: 'invOpen', note: 'noteOpen', pet: 'petOpen', vehicle: 'vehOpen', dateidea: 'ideaOpen', memory: 'memoryOpen', album: 'albumOpen', bucket: 'bucketEdit', wish: 'wishEdit', countdown: 'countdownEdit', travel: 'tripOpen' };
 let SR = { q: '', results: null, t: 0 };
-function searchSheet() {
-  const groups = {}; for (const r of SR.results || []) (groups[r.kind] = groups[r.kind] || []).push(r);
-  return `<h2>Search</h2><input id="srQ" type="search" placeholder="Search or ask about your day" maxlength="240" value="${esc(SR.q)}" data-act="srType" aria-label="Search" autocomplete="off">
-  <div id="srBody" style="margin-top:12px">${Companion.search(SR.q.trim())}${SR.smart?'':Refine.directory(SR.q)}${SR.local?'<p class="dim tiny">Searching saved items on this device</p>':''}${SR.smart?'':SR.results == null ? (recent().length ? `<p class="dim tiny" style="margin:0 2px 6px">Recent</p><div class="chips">${recent().map(q => `<button type="button" class="chip" data-act="srRecent" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}<button type="button" class="chip" data-act="srClear">Clear</button></div>` : '<p class="dim small">Shifts, meals, recipes, chores, notes, memories, trips, restaurants…</p>')
-    : Object.keys(groups).length ? Object.entries(groups).map(([k, l]) => `<p class="small" style="margin:12px 2px 4px;color:var(--accent);font-weight:700">${esc(KIND_NAME[k] || k)}</p><div class="glass card list" style="padding:2px 12px">${l.map(r => `<button type="button" class="li" style="width:100%;text-align:left" data-act="srOpen" data-arg="${esc(r.kind)}|${esc(r.id)}|${esc(r.date || '')}">${esc(r.title)}</button>`).join('')}</div>`).join('') : '<p class="dim small">Nothing found.</p>'}</div>`;
+// Keep navigation and plan drafts local. Only ordinary record searches use the household API.
+const Commands=(()=>{
+ const sections=[
+   ['dinner',/^(dinner|supper|lunch|breakfast|meals?|food|eat|recipes?|restaurant|cooking|menu)$/i,['openMeals','dinnerHub','openRecipes','eatOpen','openRestaurants']],
+   ['work',/^(work|shifts?|job|schedules?|hours)$/i,['scheduleHub','importShots','dwReview','openRadar']],
+   ['pets',/^(pets?( care)?|vet|cats?|dogs?|feeding|litter)$/i,['openPets','openChores']],
+   ['shopping',/^(shopping|grocer(y|ies)|pantry|inventory)$/i,['openGroceries','openShop','openInv']],
+   ['calendar',/^(calendar|events?|plans?|timeline|today|tomorrow)$/i,['dwTimeline','openRadar','openWeave','decisions98']],
+   ['tasks',/^(chores?|tasks?|reminders?|notes?)$/i,['openChores','openNotes','openRoutines']]
+ ];
+ function classify(q){
+   const s=q.trim().replace(/\s+/g,' ');
+   if(!s)return 'empty';
+   if(/^(?:please |can you )?(add|set|remind me|schedule |create|move|reschedule|change|cancel|remove|delete|i work|plan (?:a |an )?[\w]+ .+)\b/i.test(s))return 'draft';
+   if(Companion.natural(s))return 'question';
+   return sections.find(([,pattern])=>pattern.test(s))?.[0]||'keyword';
+ }
+ const shortcut=(act,title,desc,icon,arg='')=>`<button class="cmdRow" data-act="${act}" data-arg="${esc(arg)}"><i>${ico(icon||'chev')}</i><span class="grow"><b>${esc(title)}</b>${desc?'<small>'+esc(desc)+'</small>':''}</span>${ico('chev')}</button>`;
+ const group=(title,html)=>html?`<section class="glass card cmdGroup"><h3>${esc(title)}</h3>${html}</section>`:'';
+ const chip=Refine.chip;
+ function body(state){
+   const q=state.q.trim(),kind=classify(q),today=todayIso(),day=/^tomorrow$/i.test(q)?isoAdd(today,1):today;
+   const slot=/^(breakfast|lunch)$/i.test(q)?q.toLowerCase():'dinner';
+   const tools={...Refine.directory(),decisions98:['users','Decision board'],dailyBrief:['sparkles','Daily briefing'],openSync:['check','Sync & offline'],moreHub:['user','Profile & settings'],openMeals:['utensils','Meal planning'],openPets:['paw','Pet care'],eatOpen:['heart','Restaurant voting'],openRecipes:['note','Saved recipes']};
+   const valid=a=>Object.hasOwn(tools,a)&&typeof ACT[a]==='function'&&a!=='openAssist';
+   const link=a=>shortcut(a,tools[a][1],a==='openRecipes'?D.recipe.length+' saved':a==='openMeals'?'Browse the week':a==='dinnerHub'?'Recipes, restaurants and votes':'',tools[a][0],a==='sleepEdit'?today:'');
+   const ask=shortcut(q?'continueAsk':'openAssist','Ask DayWeaver',q?'Continue with this request':'Ask about your day or plan together','sparkles',q);
+   const examples=`<div class="chips cmdChips">${['Dinner','Work','Pet care','Shopping'].map(x=>chip('srRecent',x,x)).join('')}</div>`;
+   if(kind==='empty'){
+     const recentTools=Organize.get('recent98').split(',').filter(valid).slice(0,3);
+     return examples+group('Quick actions',shortcut('createDay','Create an entry',longDate(day),'plus',day)+shortcut('dwText','Quick entry','Type or dictate a plan','note')+ask)+
+       (recent().length?'<div class="chips">'+recent().map(v=>chip('srRecent',v,v)).join('')+chip('srClear','Clear recent searches')+'</div>':'')+
+       group(recentTools.length?'Recently used':'Shortcuts',(recentTools.length?recentTools:quickList().filter(valid).slice(0,3)).map(link).join(''))+
+       '<details class="dw-fold"><summary>All features</summary>'+Object.keys(tools).filter(valid).sort((a,b)=>tools[a][1].localeCompare(tools[b][1])).map(link).join('')+'</details>';
+   }
+   if(kind==='question')return Companion.search(q)||ask;
+   if(kind==='draft')return group('Review before saving',ask+shortcut('reviewDraft','Quick entry','Edit this wording and review the details','note',q));
+   let context='',actions='';
+   const button=(a,label,arg='')=>`<button type="button" class="btn" data-act="${a}" data-arg="${esc(arg)}">${esc(label)}</button>`;
+   if(kind==='dinner'){
+     const meal=mealsOn(day).filter(m=>m.slot===slot).map(m=>m.name).join(', ');
+     const label=slot[0].toUpperCase()+slot.slice(1),time=ourTime(day);
+     context=group('Today · '+label,`<b>${esc(meal||label+' is open')}</b><p class="small dim">${esc(time.kind==='unknown'?'Shared time needs confirmed schedules':ourTimeText(time)[0])}</p>${button('mealSlot',(meal?'Review ':'Plan ')+slot,day+'|'+slot)}`);
+   }else if(kind==='work'){
+     context=group('Work today',people().map(p=>`<p class="small">${esc(p.name)} · ${esc(shiftsOn(day,p.id).map(shiftText).join(', ')||'Unconfirmed')}</p>`).join('')+button('shiftNew','Add a shift',day));
+   }else if(kind==='pets'){
+     const rows=D.pet.map(p=>shortcut('petOpen',p.name,openTasks(t=>t.petId===p.id&&t.due&&t.due<=day).length+' tasks due','paw',p.id));
+     context=group('Pet care',rows.join('')+button(D.pet.length?'taskNew':'petNew',D.pet.length?'Add pet task':'Add a pet',D.pet.length?JSON.stringify({category:'pet',due:day,petId:D.pet.length===1?D.pet[0].id:''}):''));
+   }else if(kind==='shopping')actions=shortcut('newGrocery','Add groceries',D.gitem.filter(i=>!i.done).length+' left to buy','cart');
+   else if(kind==='calendar')actions=shortcut('eventNew','Add event',longDate(day),'calendar',day)+shortcut('dayOpen','See day',longDate(day),'timer',day);
+   else if(kind==='tasks')actions=shortcut('taskNew','Add task','','check',JSON.stringify({due:day}))+shortcut('noteNew','Write note','','note');
+   const ids=sections.find(x=>x[0]===kind)?.[2]||Object.keys(tools).filter(a=>tools[a][1].toLowerCase().includes(q.toLowerCase()));
+   const go=ids.filter(valid).map(link);
+   const matches=(state.results||[]).filter(x=>Object.hasOwn(OPEN_BY,x.kind)).map(r=>shortcut('srOpen',r.title,KIND_NAME[r.kind]||r.kind,'search',[r.kind,r.id,r.date||''].join('|')));
+   const list=(label,items)=>group(label,items.slice(0,5).join('')+(items.length>5?`<details class="dw-fold"><summary>${items.length-5} more</summary>${items.slice(5).join('')}</details>`:''));
+   return examples+context+group('Quick actions',actions)+list('Go to',go)+list(state.local?'Saved on this device':'Matching entries',matches)+
+    (!go.length&&!context&&!matches.length&&!actions?'<p class="dim small">'+(state.loading?'Searching…':state.local?'No matches in the offline copy.':'No matches. Try a shortcut above.')+'</p>':'')+group('Assistant',ask);
+ }
+ return {body,classify};
+})();
+function searchSheet(){
+ return `<h2>Command center</h2><div class="cmdBox">${ico('search')}<input id="srQ" type="search" maxlength="240" autocomplete="off" aria-label="Search DayWeaver" placeholder="Find, create or ask…" value="${esc(SR.q)}" data-act="srType"><button type="button" aria-label="Clear search" data-act="cmdClear">×</button></div><div id="srBody">${Commands.body(SR)}</div>`;
 }
-ACT.openSearch = () => { SHEET_LIVE = null; SR = { q: '', results: null }; openSheet(searchSheet()); setTimeout(() => $('#srQ') && $('#srQ').focus(), 50); };
-ACT.srType = el => { SR.q = el.value; clearTimeout(SR.t); SR.t = setTimeout(runSearch, 300); };
+ACT.openSearch=()=>{SHEET_LIVE=null;clearTimeout(SR.t);SR={q:'',results:null};openSheet(searchSheet());$('#srQ')?.focus({preventScroll:true})};
+ACT.cmdClear=()=>{ACT.srRecent({dataset:{arg:''}});$('#srQ').focus()};
+ACT.srType=el=>{
+ clearTimeout(SR.t);SR={q:el.value,results:null,loading:true};
+ $('#srBody').innerHTML=Commands.body(SR);
+ if(Commands.classify(SR.q)!=='question')SR.t=setTimeout(runSearch,250);
+};
 async function runSearch(){
- const state=SR,who=ME,q=SR.q.trim();
+ const state=SR,who=ME,q=state.q.trim(),kind=Commands.classify(q);
  let results=null,local=false;
- const smart=!!Companion.natural(q)&&Companion.natural(q)!=='write';
- if(q.length>=2&&!smart){
+ if(q.length>=2&&!['draft','question'].includes(kind)){
    try{
      if(OFFLINE||!navigator.onLine||OUT.length)throw Error();
      results=(await api('search?q='+encodeURIComponent(q))).results;
-   }catch{local=true;results=Companion.localSearch(q)}
+   }catch{if(who!==ME)return;local=true;results=Companion.localSearch(q)}
  }
- if(state!==SR||ME!==who||q!==state.q.trim()||!$('#srBody'))return;
- Object.assign(state,{results,local,smart});
- const tmp=document.createElement('div');tmp.innerHTML=searchSheet();
- $('#srBody').innerHTML=tmp.querySelector('#srBody').innerHTML;
+ if(state!==SR||ME!==who||!$('#srBody'))return;
+ Object.assign(state,{results,local,loading:false});
+ $('#srBody').innerHTML=Commands.body(state);
 }
-ACT.srRecent = el => { SR.q = el.dataset.arg; $('#srQ').value = SR.q; runSearch(); };
-ACT.srClear = () => { try { localStorage.removeItem(recentKey()); } catch {} openSheet(searchSheet()); };
+ACT.srRecent=el=>{clearTimeout(SR.t);$('#srQ').value=el.dataset.arg;ACT.srType($('#srQ'));clearTimeout(SR.t);runSearch()};
+ACT.srClear=()=>{try{localStorage.removeItem(recentKey())}catch{}$('#srBody').innerHTML=Commands.body(SR)};
+
 ACT.srOpen = async el => {
   const [kind, id, date] = el.dataset.arg.split('|');
   try { const r = [SR.q.trim(), ...recent().filter(x => x.toLowerCase() !== SR.q.trim().toLowerCase())].slice(0, 8); localStorage.setItem(recentKey(), JSON.stringify(r)); } catch {}
