@@ -238,15 +238,50 @@ test('plan keeps the goal and body details; validators clamp them', async () => 
   const it = r.json.item; assert.equal(it.goalW, 125); assert.equal(it.sex, 'm'); assert.equal(it.portions[0].k, 1, 'out-of-range factor reset'); assert.ok(!it.why.includes('<'));
 });
 
-test('Apple Health: only his key, numbers only, units converted, a typed weigh-in wins', async () => {
-  const hk = (await him.post('/api/dw/hook-key-new', { name: 'Apple Health' })).json.key, sk = (await her.post('/api/dw/hook-key-new', { name: 'Her Health' })).json.key;
-  const hook = (key, body) => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'x-fake-ip': '203.0.113.152' }, body: JSON.stringify(body) }).then(async r => ({ status: r.status, json: await r.json() }));
-  const x = await hook(sk, { do: 'health', steps: '9000', active: 400 }); assert.equal(x.status, 400); assert.match(x.json.say, /didn’t catch/);
-  const r = await hook(hk, { do: 'health', steps: '8,234', active: '512.6 kcal', exercise: '41', weight: '78 kg' });
-  assert.equal(r.status, 200, JSON.stringify(r.json)); assert.match(r.json.say, /8,234 steps, 513 active calories/);
-  const d = () => him.get('/api/dw/data?' + KINDS).then(r => r.json.fitday.find(x => x.steps));
-  let day = await d(); assert.equal(day.steps, 8234); assert.equal(day.active, 513); assert.equal(day.exMin, 41);
-  assert.equal(day.weight, 173.2, 'the weigh-in said to Siri earlier today wins over Health’s 78 kg');
-  assert.equal((await hook(hk, { do: 'health', steps: 'lots' })).json.say, 'Nothing came through from Health. Check the shortcut’s Health steps.');
-  assert.ok(!(await her.get('/api/dw/data?kinds=fitday')).json.fitday.length);
+test('Apple Health sync is gone: the action is not understood, even on his key', async () => {
+  const hk = (await him.post('/api/dw/hook-key-new', { name: 'Old Health' })).json.key;
+  const r = await fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${hk}`, 'x-fake-ip': '203.0.113.152' }, body: JSON.stringify({ do: 'health', steps: 9000 }) }).then(async r => ({ status: r.status, json: await r.json() }));
+  assert.equal(r.status, 400);
+});
+
+test('photo uploads up to 3 MB get through the site’s size check (they were refused as “too big”)', async () => {
+  const { tooBig } = await import('../functions/_middleware.js');
+  const req = n => new Request('https://x.test/api/dw/fit-read', { method: 'POST', headers: { 'Content-Length': String(n) } });
+  for (const path of ['/api/dw/fit-read', '/api/dw/fit-photo']) { assert.equal(tooBig(req(2.6 * 1024 * 1024), path), null, path); assert.equal(tooBig(req(4 * 1024 * 1024), path)?.status, 413, path); }
+});
+
+test('barcodes: short codes on cans expand; search by name and AI estimates (only for him)', async () => {
+  const { codesFor, upcE } = await import('../lib/dayweave-fit.js');
+  assert.equal(upcE('490440'), '049000000443', 'Coca-Cola short code');
+  assert.deepEqual(codesFor('490440'), ['049000000443', '0049000000443']);
+  assert.deepEqual(codesFor('0 12345 67890 5'), ['012345678905', '0012345678905']);
+  assert.deepEqual(codesFor('123'), []);
+  const keep = globalThis.fetch, keepAI = S.env.AI, asked = [];
+  try {
+    globalThis.fetch = async (u, o) => { const s = String(u); if (s.startsWith('https://world.openfoodfacts.org/')) { asked.push(s);
+      if (s.includes('/product/049000000443')) return new Response(JSON.stringify({ status: 1, product: { product_name: 'Coca-Cola mini', brands: 'Coca-Cola', serving_size: '7.5 fl oz', nutriments: { 'energy-kcal_serving': 90, proteins_serving: 0, carbohydrates_serving: 25, fat_serving: 0 } } }));
+      if (s.includes('search.pl')) return new Response(JSON.stringify({ products: [{ code: '5449000000996', product_name: 'Coca-Cola', brands: 'Coca-Cola', serving_size: '330 ml', nutriments: { 'energy-kcal_serving': 139, carbohydrates_serving: 35 } }, { product_name: '' }] }));
+      return new Response('{"status":0}', { status: 404 }); } return keep(u, o); };
+    const b = await him.post('/api/dw/fit-barcode', { code: '490440' });
+    assert.equal(b.status, 200, b.text); assert.equal(b.json.food.name, 'Coca-Cola mini · Coca-Cola'); assert.equal(b.json.food.kcal, 90);
+    const q = await him.post('/api/dw/fit-search', { q: 'coca cola' });
+    assert.equal(q.status, 200, q.text); assert.equal(q.json.foods.length, 1); assert.equal(q.json.foods[0].kcal, 139);
+    assert.ok(asked.some(u => u.includes('search_terms=coca%20cola')), 'only the words typed are sent');
+    assert.equal((await her.post('/api/dw/fit-search', { q: 'coca cola' })).status, 404);
+    S.env.AI = { run: async () => ({ response: '{"name":"Grilled chicken breast","serving":"6 oz","kcal":280,"p":52,"c":0,"f":6}' }) };
+    const g = await him.post('/api/dw/fit-guess', { text: 'chicken breast 6 oz' });
+    assert.equal(g.status, 200, g.text); assert.equal(g.json.food.p, 52);
+    assert.equal((await her.post('/api/dw/fit-guess', { text: 'chicken' })).status, 404);
+  } finally { globalThis.fetch = keep; S.env.AI = keepAI; }
+});
+
+test('exercise library: nicknames, plurals, typos; calories from MET (fitex.js)', async () => {
+  const vm = await import('node:vm'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../dist/dayweave/fitex.js', import.meta.url), 'utf8') + ';this.X=FitEx', ctx); const X = ctx.X;
+  const want = { 'db bench': 'Dumbbell bench press', RDLs: 'Romanian deadlift', 'skull crushers': 'Skull crusher', 'inclin dumbell press': 'Incline dumbbell press', OHP: 'Overhead press', 'lat raises': 'Lateral raise', squats: 'Back squat', 'bicep curls': 'Dumbbell curl', peloton: 'Cycling', 'farmers walk': 'Farmer’s carry' };
+  for (const [t, n] of Object.entries(want)) assert.equal(X.find(t)?.name, n, t);
+  assert.equal(X.find('something random'), null); assert.equal(X.find('chest'), null, 'a muscle is not an exercise');
+  assert.ok(X.find('Running').cardio); assert.deepEqual([...X.find('Bench press').muscles], ['Chest', 'Triceps', 'Shoulders']);
+  assert.equal(Math.round(X.burn(6, 80, 60)), 400, '(6 − 1) × 80 kg × 1 hour');
+  const names = new Set(X.names); assert.equal(names.size, X.names.length, 'no duplicate names');
 });

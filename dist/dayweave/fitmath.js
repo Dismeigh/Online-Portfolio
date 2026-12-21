@@ -22,15 +22,16 @@ const FitMath=(()=>{
  const latest=(days,today)=>[...days].filter(d=>d.weight&&d.date<=today).sort((a,b)=>b.date.localeCompare(a.date))[0]?.weight||null;
  function activity(days,today){const a=days.filter(d=>d.active>0&&d.date<=today&&d.date>add(today,-7));return a.length>=3?a.reduce((s,d)=>s+d.active,0)/a.length:null}
  // How much you burn in a day. Best: what you actually ate against how your weight actually moved (2+ weeks of data).
- // Then: resting burn plus Apple Health's active calories. Then: resting burn × a typical working-day factor.
- function maintenance(p,days,today){
+ // Then: resting burn × a typical working-day factor. Logged workouts are added on the day they happen, so a measured
+ // burn has the average of those taken out (burns: { date: workout calories }); it's what a day without a workout takes.
+ function maintenance(p,days,today,burns={}){
    const u=p.unit||'lb',t=trend(days,today,u,21),lb=t?.now||toLb(latest(days,today)||0,u),b=bmr(p,lb),act=activity(days,today);
-   const est=b?(act!==null?b*1.15+act:b*1.45):lb?lb*15:null;
+   const est=b?(act!==null?b*1.15+act:b*1.4):lb?lb*14.5:null;
    const logged=days.filter(d=>d.date<=today&&d.date>add(today,-21)&&eaten(d)>=800);
    if(t&&t.n>=6&&t.span>=13&&logged.length>=10){
-     const intake=logged.reduce((a,d)=>a+eaten(d),0)/logged.length,obs=intake-t.slope*KCAL_LB;
+     const intake=logged.reduce((a,d)=>a+eaten(d),0)/logged.length,trained=Object.entries(burns).filter(([d])=>d<=today&&d>add(today,-21)).reduce((a,[,k])=>a+k,0)/21,obs=intake-t.slope*KCAL_LB-trained;
      const prior=p.maint||est||obs,kcal=Math.max(1200,Math.min(6000,prior*0.4+obs*0.6));
-     return {kcal:Math.round(kcal),src:'measured',intake:Math.round(intake),slope:t.slope};
+     return {kcal:Math.round(kcal),src:'measured',intake:Math.round(intake),slope:t.slope,trained:Math.round(trained)};
    }
    if(est)return {kcal:Math.round(p.maint&&!b?p.maint:est),src:act!==null?'activity':b?'estimate':'rough'};
    return {kcal:p.maint||null,src:'none'};
@@ -43,11 +44,11 @@ const FitMath=(()=>{
    return p.pace==='steady'?Math.min(0.9,lb*0.0075):Math.min(0.6,lb*0.005);
  }
  // Calories and macros from the goal. Never below a safe floor; protein high either way.
- function targets(p,days,today){
+ function targets(p,days,today,burns={}){
    const u=p.unit||'lb',t=trend(days,today,u),cur=t?.now||toLb(latest(days,today)||0,u);
    if(!cur||!p.goalW)return null;
    const goal=toLb(p.goalW,u),diff=goal-cur,dir=Math.abs(diff)<1.5?'maintain':diff>0?'gain':'lose';
-   const m=maintenance(p,days,today);if(!m.kcal)return null;
+   const m=maintenance(p,days,today,burns);if(!m.kcal)return null;
    const wk=pace(p,dir,cur,goal,today),b=bmr(p,cur);
    const floor=Math.max(p.sex==='f'?1200:1500,b?b*1.1:0);
    let kcal=m.kcal+(dir==='gain'?1:dir==='lose'?-1:0)*wk*KCAL_LB/7;const floored=kcal<floor;kcal=r10(Math.max(floor,kcal));
@@ -60,15 +61,15 @@ const FitMath=(()=>{
    return {kcal,p:protein,c:carbs,f:fat,dir,wk:fromLb(wk,u),weeks:wk?Math.ceil(Math.abs(diff)/wk):0,cur:fromLb(cur,u),goal:p.goalW,maint:m.kcal,src:m.src,warn};
  }
  // Once a week, when it's switched on: new targets, and a plain reason if they moved
- function weekly(p,days,today){
+ function weekly(p,days,today,burns={}){
    if(!p||p.auto===false||!p.goalW)return null;
    if(p.adjusted&&daysBetween(p.adjusted,today)<7)return null;
-   const t=targets(p,days,today);if(!t)return null;
-   const m=maintenance(p,days,today),u=p.unit||'lb',dk=t.kcal-p.kcal;
+   const t=targets(p,days,today,burns);if(!t)return null;
+   const m=maintenance(p,days,today,burns),u=p.unit||'lb',dk=t.kcal-p.kcal;
    const adj=t.kcal-m.kcal,step=adj?` ${adj>0?'Adding':'Taking off'} ${Math.abs(adj)} for your ${t.dir==='gain'?'lean gain':t.dir==='lose'?'steady loss':'pace'} makes ${t.kcal.toLocaleString('en-US')}`:` Holding at ${t.kcal.toLocaleString('en-US')} keeps you steady`;
    let why='';
    if(Math.abs(dk)>=50){
-     if(m.src==='measured'){const moved=m.slope*7*(u==='kg'?1/LB:1);why=`Your weight ${Math.abs(moved)<0.05?'held steady':`went ${moved>0?'up':'down'} ${Math.abs(moved).toFixed(1)} ${u} a week`} on about ${m.intake.toLocaleString('en-US')} calories a day, so you burn about ${m.kcal.toLocaleString('en-US')}.`}
+     if(m.src==='measured'){const moved=m.slope*7*(u==='kg'?1/LB:1);why=`Your weight ${Math.abs(moved)<0.05?'held steady':`went ${moved>0?'up':'down'} ${Math.abs(moved).toFixed(1)} ${u} a week`} on about ${m.intake.toLocaleString('en-US')} calories a day, so you burn about ${m.kcal.toLocaleString('en-US')} on a day without a workout${m.trained?` (workouts add about ${m.trained} a day on average, counted on the days you train)`:''}.`}
      else why=`For your current weight${m.src==='activity'?' and this week’s activity from Apple Health':''} you burn about ${m.kcal.toLocaleString('en-US')}.`;
      why+=`${step} (${dk>0?'up':'down'} ${Math.abs(dk)} from before).`;
    }

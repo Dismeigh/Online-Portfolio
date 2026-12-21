@@ -85,3 +85,9 @@ html.calm .fit-mic.on,.fit-gym *{transition:none}
 .fit-key{display:block;word-break:break-all;padding:10px;border-radius:10px;background:var(--surface2);font-size:13px}
 .fit-steps{padding-left:20px;margin:6px 0 0}.fit-steps li{margin:0 0 8px}
 .fit .seg{margin-bottom:12px}
+.fit-sets.fit-cardio{grid-template-columns:3.4em minmax(0,1fr) 3em}
+.fit-gym-grid.one{grid-template-columns:minmax(0,1fr)}
+.fit-dbbtns{flex-wrap:wrap;gap:8px;margin:-6px 0 12px}.fit-dbbtns .ico{width:16px;height:16px}
+.fit-mus{grid-template-columns:6.2em minmax(0,1fr) 4.6em}
+.fit-low{color:var(--dw-primary,var(--accent));font-weight:600}
+.fit .row{flex-wrap:wrap}
