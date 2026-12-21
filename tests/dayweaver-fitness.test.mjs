@@ -356,3 +356,37 @@ test('plate scan (several views in one picture) and restaurant menus: read once,
     assert.ok(!(await him.get('/api/dw/data?' + KINDS)).text.includes('Fettuccine'), 'reading a menu saves nothing');
   } finally { S.env.AI = keep; }
 });
+
+test('weekly schedule: routines keep their days, optional flag, timed and each-side sets', async () => {
+  const r = await him.post('/api/dw/save', { kind: 'fitroutine', item: { name: 'Push and Core', days: [1, 4, 4, 9, 'x'], optional: 1, exercises: [{ name: 'Plank', sets: 2, reps: '30-60', unit: 'secs', each: false }, { name: 'Dead bug', sets: 2, reps: '10', each: 1 }, { name: 'Push-up', sets: 3, reps: 'max', unit: 'minutes' }] } });
+  assert.equal(r.status, 200); const it = r.json.item;
+  assert.deepEqual(it.days, [1, 4], 'only real weekdays, once each'); assert.equal(it.optional, true);
+  assert.deepEqual(it.exercises.map(e => [e.unit, e.each]), [['secs', false], ['reps', true], ['reps', false]]);
+  assert.ok(!(await her.get('/api/dw/data?' + KINDS)).text.includes('Push and Core'), 'her account never sees his routines');
+});
+
+test('plan import: a printed plan with steps and tips between exercises becomes one routine per day (fitness.js)', async () => {
+  const vm = await import('node:vm'), ctx = { console, document: {}, navigator: {}, window: {}, ACT: {}, P: new Proxy({}, { get: () => () => {} }), ico: () => '', esc: String, setTimeout, clearTimeout, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) }; ctx.globalThis = ctx; vm.createContext(ctx);
+  for (const f of ['fitex', 'fitmath']) vm.runInContext(fs.readFileSync(new URL(`../dist/dayweave/${f}.js`, import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../dist/dayweave/fitness.js', import.meta.url), 'utf8') + ';this.F=Fitness', ctx); const F = ctx.F;
+  const plan = ['At Home Workout Plan', 'Choose a weight that lets you complete the rep range. For 3 × 8–12, do three sets of 8 to 12 repetitions.',
+    'Monday Push and Core', 'Chest, shoulders, and triceps. Complete the strength exercises, then the core block.', 'Push Ups', '3 sets to near failure',
+    '1. Start on your hands and knees. Place your hands slightly wider than your shoulders.', 'Stop with about 1–2 clean reps left.',
+    'Dumbbell Floor Press', '3 × 8–12', 'Monday core', 'Dead Bugs', '2 × 10 each side', 'Plank', '2 × 30–60 seconds',
+    'Tuesday Pull and Core', 'Bent Over Dumbbell Rows', '3 × 8–12', 'Saturday Optional Arms and Shoulders', 'This session is optional. Use the same technique as during the week.',
+    'Dumbbell Bicep Curls', '3 × 10–12', 'Sunday Rest and Weekly Progress', 'No strength training or scheduled core. Easy walking is fine.'].join('\n');
+  const J = x => JSON.parse(JSON.stringify(x)), out = J(F.parsePlan(plan));
+  assert.deepEqual(out.map(r => [r.name, [...r.days], r.optional]), [['Push and Core', [1], false], ['Pull and Core', [2], false], ['Arms and Shoulders', [6], true]], 'the "Monday core" heading stays in Monday; rest day dropped');
+  assert.deepEqual(out[0].exercises.map(e => F.rx(e)), ['3 × near failure', '3 × 8-12', '2 × 10 each side', '2 × 30-60 sec']);
+  assert.deepEqual(out[0].exercises.map(e => e.name), ['Push-up', 'Dumbbell floor press', 'Dead bug', 'Plank']);
+  assert.equal(out[1].exercises[0].name, 'Bent-over dumbbell row', 'a dumbbell row is not a barbell row');
+  const inline = J(F.parsePlan('Mon/Thu - Push: Bench 4x8, Lateral raises 3x15\nDay 2: Squat 5x5; RDL 3 sets of 10\nWalk 1x20 min'));
+  assert.deepEqual(inline.map(r => [r.name, [...r.days], r.exercises.length]), [['Push', [1, 4], 2], ['Day 2', [], 3]]);
+  assert.equal(inline[1].exercises[2].reps, '1200', 'minutes become seconds');
+  assert.deepEqual(J(F.parsePlan('Just some notes.\nNothing here')), []);
+  const how = J(F.parsePlan('Monday Push\nPush Ups\n3 sets to near failure\n1. Start on your hands and knees, then extend your legs so you\nare supported by your hands and toes.\n2. Keep a straight line.\nStop with about 1-2 clean reps left.\nOptional activity\nChoose one: a walk or gentle mobility. Skip it if tired.'))[0].exercises[0];
+  assert.deepEqual(how.how, ['Start on your hands and knees, then extend your legs so you are supported by your hands and toes.', 'Keep a straight line.'], 'numbered steps, wrapped lines joined');
+  assert.equal(how.tip, 'Stop with about 1-2 clean reps left.', 'the sentence after the steps is the tip; a new heading ends it');
+  const saved = (await him.post('/api/dw/save', { kind: 'fitroutine', item: { name: 'Steps', exercises: [{ name: 'Push-up', how: ['One <b>', '', ...Array(12).fill('x'.repeat(400))], tip: 'Tip <script>' }] } })).json.item.exercises[0];
+  assert.equal(saved.how.length, 8); assert.equal(saved.how[0], 'One b'); assert.equal(saved.how[1].length, 220); assert.equal(saved.tip, 'Tip script');
+});

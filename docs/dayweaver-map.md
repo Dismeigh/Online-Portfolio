@@ -67,7 +67,7 @@ Each of these broke at least once in Builds 92–103. The tests catch all of the
 | `weaver.js` (`Weaver`) | The opt-in Weaver AI screen. |
 | `diagnostics.js` (`HealthPanel`) | Delivery and health diagnostics. |
 | `symbols.js` | Icons. |
-| `fitness.js`, `fitness.css` (`Fitness`) | Private Fitness tracker for one member (More → Just for you). Shown only when `me` says `fitness: true`; its records stay in memory, never in `D`. |
+| `fitness.js`, `fitness.css` (`Fitness`) | Private Fitness tracker for one member (More → Just for you). Shown only when `me` says `fitness: true`; its records stay in memory, never in `D`. Train has "Import a plan" (pasted text → routines with weekdays) and Today shows the day's scheduled workout. |
 
 ## The server (`lib/` and `functions/api/dw/`)
 

@@ -7,7 +7,7 @@ const Fitness=(()=>{
  Object.assign(P,{dumbbell:'<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'});
  const KINDS=['fitday','fitlift','fitfood','fitroutine','fitplan','fitphoto'];
  const SLOTS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
- let F=null,tab='today',day='',draft=null,lift=null,liftT=null,rest=null,coach=null,loading=null,gym=null,hidden=new Set();
+ let F=null,tab='today',day='',draft=null,imp=null,lift=null,liftT=null,rest=null,coach=null,loading=null,gym=null,hidden=new Set();
  const on=()=>ME?.fitness===true;
  const r0=n=>Math.round(Number(n)||0), r1=n=>Math.round((Number(n)||0)*10)/10;
  const fmt=n=>r0(n).toLocaleString();
@@ -323,6 +323,7 @@ const Fitness=(()=>{
    <section class="glass fit-card fit-sum"><div class="fit-big"><span class="fit-num">${fmt(Math.abs(left))}</span><span class="dim small">${left>=0?'calories left':'calories over'}${g?.burn?` · includes ${fmt(g.burn)} from your workout`:''}</span></div>
    ${bar('Calories',t.kcal,g.kcal,'k')}${bar('Protein',t.p,g.p,'p')}${bar('Carbs',t.c,g.c,'c')}${bar('Fat',t.f,g.f,'f')}
    <p class="small" style="margin:10px 0 0">${pLeft>0?`${fmt(pLeft)} g protein to go${pLeft>=25?` — about ${Math.ceil(pLeft/30)} more high-protein serving${Math.ceil(pLeft/30)>1?'s':''}`:''}.`:'Protein target hit.'}</p></section>
+   ${schedCard()}
    ${mine.length?`<section class="glass fit-card"><h3>From your meal plan</h3>${mine.map(m=>`<div class="spread fit-row"><span class="grow">${esc(m.name)}<small class="dim tiny" style="display:block">${esc(m.slot[0].toUpperCase()+m.slot.slice(1))}${m.recipeId&&F.food.some(f=>f.recipeId===m.recipeId)?' · macros saved':m.recipeId?' · counts from the recipe':''}</small></span><button type="button" class="chip" data-act="fitPlanMeal" data-arg="${esc(m.id)}">Log my serving</button></div>`).join('')}</section>`:''}
    ${adjCard()}
    ${dailyHtml(d)}
@@ -375,8 +376,9 @@ const Fitness=(()=>{
  const best=(name,before)=>Math.max(0,...history(name,before).flatMap(h=>h.sets.map(e1rm)));
  // what to aim for next: all sets at the top of the rep range last time -> add weight, else add a rep
  // what to aim for next time, from the reps and (when rated) how many more reps you had left
- function aim(name,reps,before){
+ function aim(name,reps,before,secs){
    const last=history(name,before)[0]; if(!last||!last.sets.length)return '';
+   if(secs){const top=Number(String(reps||'').split('-')[1])||0;return `Last: ${last.sets.map(s=>(s.w?`${r1(s.w)}×`:'')+s.r+'s').join(', ')} · ${top&&last.sets.every(s=>s.r>=top)?'top of the range: add a little weight or a harder version':'hold about 5 seconds longer'}`}
    const [lo,top]=String(reps||'').split('-').map(Number),w=Math.max(...last.sets.map(s=>s.w)),rated=last.sets.filter(s=>s.rir!==null&&s.rir!==undefined);
    const all=top&&last.sets.every(s=>s.r>=top),easy=rated.length&&rated.reduce((a,s)=>a+s.rir,0)/rated.length>=2.5&&(!lo||last.sets.every(s=>s.r>=lo)),grind=rated.length&&last.sets.at(-1).rir===0&&lo&&last.sets.at(-1).r<lo;
    const said=last.sets.map(s=>`${r1(s.w)}×${s.r}${s.rir!==null&&s.rir!==undefined?` (${s.rir>=4?'4+':s.rir} left)`:''}`).join(', ');
@@ -399,8 +401,8 @@ const Fitness=(()=>{
    const recent=[...F.lift].filter(l=>l.done).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
    const st=stalls().filter(n=>!hidden.has(n)),dup=dupes().filter(g=>!hidden.has('m:'+g.to));
    return `${dup.map(g=>`<section class="glass fit-card fit-deload"><b>Same lift, different names?</b><p class="dim small" style="margin:4px 0 10px">${g.from.map(esc).join(', ')} look like <b>${esc(g.to)}</b>. Merging keeps your history, bests and stall checks together.</p><div class="row" style="gap:8px"><button type="button" class="chip" data-act="fitMerge" data-arg="${esc(g.to)}">Merge into ${esc(g.to)}</button><button type="button" class="chip" data-act="fitDeloadNo" data-arg="m:${esc(g.to)}">Keep separate</button></div></section>`).join('')}${st.map(n=>`<section class="glass fit-card fit-deload"><b>${esc(n)} has stalled for 3 sessions</b><p class="dim small" style="margin:4px 0 10px">A lighter session usually breaks it: one fewer set at about 90% of the weight, then back to normal the time after.</p><div class="row" style="gap:8px"><button type="button" class="chip" data-act="fitDeload" data-arg="${esc(n)}">Plan a deload</button><button type="button" class="chip" data-act="fitDeloadNo" data-arg="${esc(n)}">Not now</button></div></section>`).join('')}
-   <section class="glass fit-card"><h3>Start a workout</h3>${F.routine.length?F.routine.map(r=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitStart" data-arg="${esc(r.id)}">${esc(r.name)}<small class="dim tiny">${r.exercises.map(e=>esc(e.name)).slice(0,4).join(' · ')}${r.exercises.length>4?' …':''}</small></button><button type="button" class="tag" data-act="fitRoutine" data-arg="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join(''):'<p class="dim small">No routines yet. Add a starter or make your own.</p>'}
-   <div class="btns"><button type="button" class="btn" data-act="fitStart" data-arg="">Empty workout</button><button type="button" class="btn ghost" data-act="fitRoutine" data-arg="">New routine</button></div></section>
+   <section class="glass fit-card"><h3>Start a workout</h3>${F.routine.length?byDay(F.routine).map(r=>`<div class="spread fit-row"><button type="button" class="grow fit-item" data-act="fitStart" data-arg="${esc(r.id)}">${esc(r.name)}${r.optional?' <span class="tag">Optional</span>':''}<small class="dim tiny">${daysTxt(r)?`<b>${daysTxt(r)}</b> · `:''}${r.exercises.map(e=>esc(e.name)).slice(0,4).join(' · ')}${r.exercises.length>4?' …':''}</small></button><button type="button" class="tag" data-act="fitRoutine" data-arg="${esc(r.id)}" aria-label="Edit ${esc(r.name)}">Edit</button></div>`).join(''):'<p class="dim small">No routines yet. Add a starter or make your own.</p>'}
+   <div class="btns"><button type="button" class="btn" data-act="fitStart" data-arg="">Empty workout</button><button type="button" class="btn ghost" data-act="fitRoutine" data-arg="">New routine</button></div><button type="button" class="btn ghost" style="margin-top:8px" data-act="fitImport">${ico('plus')} Import a plan</button></section>
    ${F.routine.length<3?`<section class="glass fit-card"><h3>Starter routines</h3><p class="dim tiny">Tap one to add it. Edit sets, reps and exercises any time.</p><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px">${STARTERS.filter(([n])=>!F.routine.some(r=>r.name===n)).map(([n])=>`<button type="button" class="chip" data-act="fitStarter" data-arg="${esc(n)}">${n}</button>`).join('')}</div></section>`:''}
    ${recent.length?`<h3>Recent workouts</h3><section class="glass fit-card list">${recent.map(l=>{const vol=l.exercises.reduce((a,e)=>a+e.sets.filter(s=>s.done).reduce((b,s)=>b+s.w*s.r,0),0);return `<div class="li"><span class="grow">${esc(l.name)}<small class="dim tiny" style="display:block">${esc(label(l.date))} · ${l.exercises.length} exercises · ${fmt(vol)} ${unit()} moved${l.minutes?` · ${fmt(l.minutes)} min`:''}</small></span><button type="button" class="tag" data-act="fitLiftDel" data-arg="${esc(l.id)}" aria-label="Delete workout">✕</button></div>`}).join('')}</section>`:''}`;
  }
@@ -411,24 +413,114 @@ const Fitness=(()=>{
    ${rest?`<div class="glass fit-card fit-rest" role="timer" aria-live="off"><span>Rest</span><b id="fitRestT">${clock(rest.until-Date.now())}</b><button type="button" class="chip" data-act="fitRest" data-arg="0">Skip</button></div>`:''}
    ${lift.exercises.map((e,i)=>{const plan=r?.exercises.find(x=>x.name===e.name),prior=best(e.name,lift.date),top=Math.max(0,...e.sets.map(e1rm));return `<section class="glass fit-card fit-ex" data-i="${i}">
      <div class="spread"><b>${esc(e.name)}</b>${e.deload?'<span class="tag">Deload</span>':prior&&top>prior+0.01?'<span class="tag fit-pr">New best</span>':''}</div>
-     <p class="dim tiny" style="margin:2px 0 8px">${esc([FitEx.find(e.name)?.muscles.slice(0,2).join(' · '),isCardio(e.name)?'':aim(e.name,plan?.reps,lift.date)||(plan?`${plan.sets} × ${plan.reps}`:'First time logging this')].filter(Boolean).join(' — '))}</p>
+     <p class="dim tiny" style="margin:2px 0 8px">${esc([FitEx.find(e.name)?.muscles.slice(0,2).join(' · '),isCardio(e.name)?'':[rx(plan),aim(e.name,plan?.reps,lift.date,plan?.unit==='secs')].filter(Boolean).join(' · ')||'First time logging this'].filter(Boolean).join(' — '))}</p>${isCardio(e.name)?'':howHtml(e.name,plan)}
      ${isCardio(e.name)?`<div class="fit-sets fit-cardio"><span class="dim tiny">Round</span><span class="dim tiny">Minutes</span><span class="dim tiny">Done</span>
-     ${e.sets.map((s,j)=>`<span class="small">${j+1}</span><input aria-label="${esc(e.name)} round ${j+1} minutes" type="number" inputmode="numeric" min="0" max="300" value="${s.r||''}" data-act="fitSet" data-arg="${i}.${j}.r"><input type="checkbox" aria-label="Round ${j+1} done" ${s.done?'checked':''} data-act="fitSetDone" data-arg="${i}.${j}">`).join('')}</div>`:`<div class="fit-sets fit-rated"><span class="dim tiny">Set</span><span class="dim tiny">${unit()}</span><span class="dim tiny">Reps</span><span class="dim tiny" title="Reps you had left in the tank">Left</span><span class="dim tiny">Done</span>
-     ${e.sets.map((s,j)=>`<span class="small">${j+1}</span><input aria-label="${esc(e.name)} set ${j+1} weight" type="number" inputmode="decimal" step="any" min="0" max="2000" value="${s.w||''}" data-act="fitSet" data-arg="${i}.${j}.w"><input aria-label="${esc(e.name)} set ${j+1} reps" type="number" inputmode="numeric" min="0" max="300" value="${s.r||''}" data-act="fitSet" data-arg="${i}.${j}.r">${rirSel(i,j,s.rir)}<input type="checkbox" aria-label="Set ${j+1} done" ${s.done?'checked':''} data-act="fitSetDone" data-arg="${i}.${j}">`).join('')}</div>${e.hint?`<p class="small fit-hint">${esc(e.hint)}</p>`:''}`}
+     ${e.sets.map((s,j)=>`<span class="small">${j+1}</span><input aria-label="${esc(e.name)} round ${j+1} minutes" type="number" inputmode="numeric" min="0" max="300" value="${s.r||''}" data-act="fitSet" data-arg="${i}.${j}.r"><input type="checkbox" aria-label="Round ${j+1} done" ${s.done?'checked':''} data-act="fitSetDone" data-arg="${i}.${j}">`).join('')}</div>`:`<div class="fit-sets fit-rated"><span class="dim tiny">Set</span><span class="dim tiny">${unit()}</span><span class="dim tiny">${plan?.unit==='secs'?'Sec':'Reps'}</span><span class="dim tiny" title="Reps you had left in the tank">Left</span><span class="dim tiny">Done</span>
+     ${e.sets.map((s,j)=>`<span class="small">${j+1}</span><input aria-label="${esc(e.name)} set ${j+1} weight" type="number" inputmode="decimal" step="any" min="0" max="2000" value="${s.w||''}" data-act="fitSet" data-arg="${i}.${j}.w"><input aria-label="${esc(e.name)} set ${j+1} ${plan?.unit==='secs'?'seconds':'reps'}" type="number" inputmode="numeric" min="0" max="300" value="${s.r||''}" data-act="fitSet" data-arg="${i}.${j}.r">${rirSel(i,j,s.rir)}<input type="checkbox" aria-label="Set ${j+1} done" ${s.done?'checked':''} data-act="fitSetDone" data-arg="${i}.${j}">`).join('')}</div>${e.hint?`<p class="small fit-hint">${esc(e.hint)}</p>`:''}`}
      <div class="row" style="gap:8px;margin-top:8px"><button type="button" class="chip" data-act="fitAddSet" data-arg="${i}">${ico('plus')} Set</button><button type="button" class="chip" data-act="fitDropEx" data-arg="${i}">Remove</button></div></section>`}).join('')}
    <form class="row" data-act="fitAddEx" style="gap:8px;margin-bottom:14px"><label for="fitExName" class="sr">Exercise name</label><input id="fitExName" class="grow" maxlength="50" placeholder="Add an exercise" list="fitExList"><datalist id="fitExList">${[...new Set([...F.lift.flatMap(l=>l.exercises.map(e=>e.name)),...FitEx.names])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist><button class="chip">Add</button></form>
    <div class="btns"><button type="button" class="btn" data-act="fitFinish">Finish workout</button><button type="button" class="btn ghost" data-act="fitDiscard">Discard</button></div>`;
  }
  const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+ // ---------- weekly schedule + plan import ----------
+ const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],WDN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+ const wdOf=iso=>new Date(iso+'T12:00:00').getDay();
+ const daysTxt=r=>[...(r.days||[])].sort((a,b)=>(a||7)-(b||7)).map(x=>WD[x]).join(' · ');
+ const byDay=a=>[...a].sort((x,y)=>{const f=r=>r.days?.length?Math.min(...r.days.map(d=>d||7)):9;return f(x)-f(y)||(!!x.optional-!!y.optional)});
+ // "3 × 8-12", "3 sets to near failure", "2 × 30-60 seconds each side" (one plan line, or the end of one)
+ const rx=p=>p?`${p.sets} × ${p.reps==='max'?'near failure':p.reps}${p.unit==='secs'?' sec':''}${p.each?' each side':''}`:'';
+ // step-by-step for an exercise: its own routine's steps, else the same exercise in another routine
+ function howOf(name,plan){if(plan?.how?.length||plan?.tip)return plan;return F.routine.flatMap(r=>r.exercises).find(x=>x.name===name&&(x.how?.length||x.tip))||null}
+ const howHtml=(name,plan)=>{const h=howOf(name,plan);return h?`<details class="fit-how"><summary>How to</summary>${h.how?.length?`<ol>${h.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}${h.tip?`<p class="small fit-tip">${esc(h.tip)}</p>`:''}</details>`:''};
+ function schedCard(){
+   if(day!==todayIso()||!F.routine.some(r=>r.days?.length))return '';
+   const wd=wdOf(day),on=byDay(F.routine.filter(r=>r.days?.includes(wd))),open=F.lift.find(l=>!l.done&&l.date===day);
+   if(!on.length)return `<section class="glass fit-card fit-sched"><b>Rest day</b><p class="dim small" style="margin:4px 0 0">Nothing on your plan for ${WDN[wd]}.</p></section>`;
+   return `<section class="glass fit-card fit-sched"><h3>Today’s workout</h3>${on.map(r=>{const done=F.lift.some(l=>l.done&&l.date===day&&l.routineId===r.id),going=open&&open.routineId===r.id;
+     return `<div class="spread fit-row"><span class="grow">${esc(r.name)}${r.optional?' <span class="tag">Optional</span>':''}<small class="dim tiny" style="display:block">${r.exercises.length} exercise${r.exercises.length===1?"":"s"} · ${r.exercises.map(e=>esc(e.name)).slice(0,3).join(' · ')}${r.exercises.length>3?' …':''}</small></span>${done?'<span class="tag fit-pr">Done ✓</span>':going?`<button type="button" class="chip" data-act="fitTab" data-arg="train">Continue</button>`:open?'':`<button type="button" class="chip" data-act="fitGo" data-arg="${esc(r.id)}">Start</button>`}</div>`}).join('')}</section>`;
+ }
+ const DAYW='sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?';
+ const HDR=new RegExp(`^((?:${DAYW})\\.?(?:\\s*(?:/|&|\\+|,|and)\\s*(?:${DAYW})\\.?)*)(?![a-z])[\\s.:\\-]*(.*)$`,'i');
+ const SETX=/(^|[\s:(\-,])(\d{1,2})\s*(x|sets?\b)\s*/i;
+ function parseItem(str){
+   const m=str.match(SETX);if(!m)return null;
+   let tail=str.slice(m.index+m[0].length).trim().replace(/^(of|x|by)\s+/i,'');
+   if(/^x$/i.test(m[3])&&!/^(\d|max|amrap|near|to\b)/i.test(tail))return null;
+   const name=str.slice(0,m.index+m[1].length).replace(/[\s:(\-,]+$/,'').trim();
+   let reps='8-12',unit='reps';
+   const rm=tail.match(/^(\d{1,3})(?:\s*(?:-|to)\s*(\d{1,3}))?/);
+   if(rm){let a=+rm[1],b=rm[2]?+rm[2]:0;const after=tail.slice(rm[0].length);
+     if(/^\s*(?:s|secs?|seconds?)\b/i.test(after))unit='secs';
+     else if(/^\s*(?:m|mins?|minutes?)\b/i.test(after)){unit='secs';a*=60;b*=60}
+     reps=(b?`${a}-${b}`:`${a}`).slice(0,10)}
+   else if(/fail|amrap|max/i.test(tail))reps='max';
+   return {name,sets:Math.max(1,Math.min(12,+m[2])),reps,unit,each:/\beach\b|per side|\/side|a side|per (?:leg|arm)/i.test(tail)};
+ }
+ function restFor(name){const m=FitEx.find(name);if(!m||m.score<0.75)return 90;return m.muscles[0]==='Core'?45:m.kind==='i'?75:m.kind==='b'?90:105}
+ // a workout plan pasted as text: days become routines (with their weekday), lines with sets × reps become exercises
+ function parsePlan(text){
+   const out=[];let cur=null,pend='',last=null;
+   const add=(it,name)=>{name=name.replace(/^\d+[.)]\s*/,'').trim();if(!name||name.length>50)return;if(!cur){cur={name:'Workout',days:[],optional:false,exercises:[]};out.push(cur)}
+     const n=canon(name);last={name:n,sets:it.sets,reps:it.reps,unit:it.unit,each:it.each,rest:restFor(n),how:[],tip:''};cur.exercises.push(last)};
+   const tip=t=>{last.tip=(last.tip?last.tip+' ':'')+t};
+   for(const raw of String(text||'').split(/\r?\n/)){
+     let l=raw.replace(/[×✕]/g,'x').replace(/[‐-―−]/g,'-').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim().replace(/^[•*·▪◦-]\s+/,'');
+     if(!l)continue;
+     const prose=/\.$/.test(l)&&l.split(' ').length>=6||l.length>110;
+     if(/^\d+[.)]\s/.test(l)){const it=parseItem(l.replace(/^\d+[.)]\s*/,''));if(it?.name&&!prose)add(it,it.name);else if(last)last.how.push(l.replace(/^\d+[.)]\s*/,''));pend='';continue}
+     const open=last&&(last.tip?!/[.!?]$/.test(last.tip):last.how.length&&!/[.!?]$/.test(last.how.at(-1)));
+     if(open&&/^[a-z(]/.test(l)&&!parseItem(l)){if(last.tip)tip(l);else last.how[last.how.length-1]+=' '+l;continue}  // a wrapped line carries on the step or tip above
+     const h=!prose||/:.*\d\s*(x|sets?\b)/i.test(l)?l.match(HDR):null;
+     const dn=h?h[1].toLowerCase().split(/[^a-z]+/).map(w=>WDN.findIndex(x=>x.toLowerCase().startsWith(w.slice(0,3)))).filter((d,i,a)=>d>=0&&a.indexOf(d)===i):[];
+     const dayN=!h&&l.match(/^day\s*(\d{1,2})\b[\s.:\-]*(.*)$/i);
+     if(dn.length||dayN){
+       let rest=(dayN?dayN[2]:h[2]).trim(),items=[];
+       const c=rest.indexOf(':');if(c>=0&&parseItem(rest.slice(c+1))){items=rest.slice(c+1).split(/[,;]/);rest=rest.slice(0,c).trim()}else if(parseItem(rest)?.name){items=rest.split(/[,;]/);rest=''}
+       const same=cur&&dn.length&&dn.join()===cur.days.join();
+       if(!(same&&/^(core|core block|abs|finisher|cardio|warm[\s-]?up|cool[\s-]?down)?$/i.test(rest))){
+         cur={name:(rest.replace(/^optional\s+/i,'')||(dn.length?dn.map(d=>WDN[d]).join(' & '):'Day '+dayN[1])).slice(0,40),days:dn,optional:/^optional\b/i.test(rest),exercises:[]};out.push(cur)}
+       for(const x of items){const it=parseItem(x.trim());if(it)add(it,it.name)}
+       pend='';last=null;continue}
+     if(last&&/\.$/.test(l)&&!parseItem(l)){tip(l);pend='';continue}  // a tip under the exercise
+     if(prose){pend='';continue}
+     const parts=l.split(/[,;]/);
+     if(parts.length>1){const its=parts.map(x=>parseItem(x.trim())).filter(x=>x?.name);if(its.length>=2){its.forEach(it=>add(it,it.name));pend='';continue}}
+     const it=parseItem(l);
+     if(it){add(it,it.name||pend);pend='';continue}
+     pend=l.length<=50&&!/[.:]$/.test(l)?l:'';if(pend)last=null;
+   }
+   return out.filter(r=>r.exercises.length).map(r=>({...r,exercises:r.exercises.slice(0,20).map(e=>({...e,how:e.how.map(x=>x.slice(0,220)).slice(0,8),tip:e.tip.slice(0,300)}))}));
+ }
+ const importHtml=t=>`<form data-act="fitImportGo"><div class="field"><label for="fiT">Your plan</label><textarea id="fiT" rows="12" maxlength="20000" placeholder="Monday Push&#10;Push ups 3 sets to near failure&#10;Dumbbell floor press 3x8-12&#10;Plank 2x30-60 seconds&#10;&#10;Tuesday Pull&#10;One arm dumbbell row 4x8-12 each side">${esc(t||'')}</textarea></div>
+   <p class="dim tiny">Paste it or open a text file. Start each day with its name (“Monday Push”), then each exercise with its sets × reps. Numbered steps under an exercise become its “How to”, and a sentence after them becomes its tip.</p>
+   <label class="btn ghost fit-file">Open a text file<input type="file" accept=".txt,.md,text/plain" data-act="fitImportFile"></label>
+   <button class="btn">Preview</button></form><button type="button" class="btn ghost" style="margin-top:10px" data-act="fitTab" data-arg="train">Back</button>`;
+ function previewHtml(){
+   const n=imp.list.length;
+   return `<p class="small">Found ${n} routine${n===1?'':'s'}. Untick any you don’t want.</p>${imp.list.map((r,i)=>{const old=F.routine.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
+     return `<section class="glass fit-card"><label class="spread fit-row"><span class="grow"><b>${esc(r.name)}</b>${r.optional?' <span class="tag">Optional</span>':''}<small class="dim tiny" style="display:block">${daysTxt(r)||'No day set'}${old?' · replaces your routine with this name':''}</small></span><input type="checkbox" data-k="imp" value="${i}" checked aria-label="Add ${esc(r.name)}"></label>
+     <div class="list">${r.exercises.map(e=>{const known=(FitEx.find(e.name)?.score||0)>=0.75;return `<div class="li"><span class="grow">${esc(e.name)}<small class="dim tiny" style="display:block">${esc(rx(e))} · rest ${e.rest}s${e.how.length?` · ${e.how.length} steps`:''}${e.tip?' · tip':''}${known?'':' · new to the exercise library'}</small></span></div>`}).join('')}</div></section>`}).join('')}
+   <div class="btns"><button type="button" class="btn" data-act="fitImportSave">Add routines</button><button type="button" class="btn ghost" data-act="fitImport">Edit text</button></div>`;
+ }
+ ACT.fitImport=()=>show('Import a plan',importHtml(imp?.text));
+ ACT.fitImportFile=async el=>{const f=el.files?.[0];if(!f)return;if(f.size>200000){toast('That file is too big for a workout plan.');return}$('#fiT').value=(await f.text()).slice(0,20000);el.value=''};
+ ACT.fitImportGo=(el,e)=>{e.preventDefault();const text=$('#fiT').value,list=parsePlan(text);imp={text,list};if(!list.length){toast('I couldn’t find any exercises with sets and reps in that. Try lines like “Goblet squat 4x8-12”.');return}show('Import a plan',previewHtml())};
+ ACT.fitImportSave=async el=>{if(!imp)return;el.disabled=true;let n=0;
+   for(const c of document.querySelectorAll('[data-k=imp]:checked')){const r=imp.list[Number(c.value)];if(!r)continue;const old=F.routine.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
+     if(await put('fitroutine',{...(old?{id:old.id,version:old.version}:{}),name:r.name,exercises:r.exercises,days:r.days,optional:r.optional}))n++}
+   imp=null;tab='train';draw();if(n)toast(`Added ${n} routine${n===1?'':'s'} to Train.`)};
+ ACT.fitGo=async el=>{tab='train';await ACT.fitStart(el)};
  function routineHtml(r){
    const ex=r?.exercises?.length?r.exercises:[{name:'',sets:3,reps:'8-12',rest:90}];
    return `<form data-act="fitRoutineSave" data-arg="${esc(r?.id||'')}">
    <div class="field"><label for="frN">Name</label><input id="frN" maxlength="40" value="${esc(r?.name||'')}" placeholder="Push day" required></div>
+   <fieldset class="fit-days"><legend class="tiny dim">Days</legend><div class="row">${[1,2,3,4,5,6,0].map(d=>`<label class="chip"><input type="checkbox" data-k="day" value="${d}" ${r?.days?.includes(d)?'checked':''}>${WD[d]}</label>`).join('')}</div></fieldset>
+   <label class="row small fit-opt"><input type="checkbox" id="frOpt" ${r?.optional?'checked':''}> Optional extra session</label>
    <div id="frRows">${ex.map(e=>rowHtml(e)).join('')}</div>
    <button type="button" class="chip" data-act="fitRoutineRow" style="margin-bottom:14px">${ico('plus')} Exercise</button>
    <button class="btn">Save routine</button></form>${r?`<button type="button" class="btn bad" style="margin-top:10px" data-act="fitRoutineDel" data-arg="${esc(r.id)}">Delete routine</button>`:''}<button type="button" class="btn ghost" style="margin-top:10px" data-act="fitTab" data-arg="train">Back</button>`;
  }
- const rowHtml=e=>`<div class="glass fit-card fit-rrow"><input aria-label="Exercise" maxlength="50" value="${esc(e.name)}" placeholder="Exercise" data-k="name"><div class="fit-three"><label class="tiny dim">Sets<input type="number" min="1" max="12" value="${esc(e.sets)}" data-k="sets"></label><label class="tiny dim">Reps<input maxlength="10" value="${esc(e.reps)}" data-k="reps"></label><label class="tiny dim">Rest (s)<input type="number" min="0" max="900" step="15" value="${esc(e.rest)}" data-k="rest"></label></div></div>`;
+ const rowHtml=e=>`<div class="glass fit-card fit-rrow"><input aria-label="Exercise" maxlength="50" value="${esc(e.name)}" placeholder="Exercise" data-k="name"><div class="fit-three"><label class="tiny dim">Sets<input type="number" min="1" max="12" value="${esc(e.sets)}" data-k="sets"></label><label class="tiny dim">Reps<input maxlength="10" value="${esc(e.reps)}" data-k="reps"></label><label class="tiny dim">Rest (s)<input type="number" min="0" max="900" step="15" value="${esc(e.rest)}" data-k="rest"></label></div><div class="row fit-rx"><label class="tiny dim">Count<select data-k="unit"><option value="reps">Reps</option><option value="secs" ${e.unit==='secs'?'selected':''}>Seconds</option></select></label><label class="tiny dim row"><input type="checkbox" data-k="each" ${e.each?'checked':''}> Each side</label></div><details class="fit-how"><summary>Steps and tip${e.how?.length?` (${e.how.length} steps)`:''}</summary><label class="tiny dim">Steps, one per line<textarea data-k="how" rows="4" maxlength="1800">${esc((e.how||[]).join('\n'))}</textarea></label><label class="tiny dim">Tip<textarea data-k="tip" rows="2" maxlength="300">${esc(e.tip||'')}</textarea></label></details></div>`;
  // ---------- progress ----------
  function weekly(){
    const out=[];const t=todayIso();
@@ -734,8 +826,9 @@ const Fitness=(()=>{
  ACT.fitRoutine=el=>{const r=F.routine.find(r=>r.id===el.dataset.arg);show(r?'Edit routine':'New routine',routineHtml(r))};
  ACT.fitRoutineRow=()=>$('#frRows').insertAdjacentHTML('beforeend',rowHtml({name:'',sets:3,reps:'8-12',rest:90}));
  ACT.fitRoutineSave=async(el,e)=>{e.preventDefault();const old=F.routine.find(r=>r.id===el.dataset.arg);
-   const exercises=[...el.querySelectorAll('.fit-rrow')].map(r=>{const g=k=>r.querySelector(`[data-k=${k}]`).value;return {name:canon(g('name').trim()),sets:Number(g('sets'))||3,reps:g('reps')||'8-12',rest:Number(g('rest'))||90}}).filter(x=>x.name);
-   if(await put('fitroutine',{...(old?{id:old.id,version:old.version}:{}),name:$('#frN').value,exercises})){tab='train';draw()}};
+   const exercises=[...el.querySelectorAll('.fit-rrow')].map(r=>{const g=k=>r.querySelector(`[data-k=${k}]`).value;return {name:canon(g('name').trim()),sets:Number(g('sets'))||3,reps:g('reps')||'8-12',rest:Number(g('rest'))||90,unit:g('unit')==='secs'?'secs':'reps',each:r.querySelector('[data-k=each]').checked,how:g('how').split('\n').map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(Boolean).slice(0,8),tip:g('tip').trim()}}).filter(x=>x.name);
+   const days=[...el.querySelectorAll('[data-k=day]:checked')].map(x=>Number(x.value));
+   if(await put('fitroutine',{...(old?{id:old.id,version:old.version}:{}),name:$('#frN').value,exercises,days,optional:$('#frOpt').checked})){tab='train';draw()}};
  ACT.fitRoutineDel=async el=>{if(await drop('fitroutine',el.dataset.arg)){tab='train';draw()}};
  function startRest(secs){stopRest();rest={until:Date.now()+secs*1000,t:setInterval(()=>{const n=$('#fitRestT');if(!n||!$('#sheet.on .fit')){stopRest();return}n.textContent=clock(rest.until-Date.now());if(Date.now()>=rest.until){stopRest();navigator.vibrate?.(200);const c=$('#sheetBody .fit-rest');if(c)c.remove()}},500)}}
  function stopRest(){if(rest)clearInterval(rest.t);rest=null}
@@ -784,13 +877,13 @@ const Fitness=(()=>{
    return `<div class="fit-gym">
    <div class="spread"><button type="button" class="iconbtn" data-act="fitGymEx" data-arg="-1" aria-label="Previous exercise" ${gym.i?'':'disabled'}><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><span class="dim small">Exercise ${gym.i+1} of ${lift.exercises.length}</span><button type="button" class="iconbtn" data-act="fitGymEx" data-arg="1" aria-label="Next exercise" ${gym.i<lift.exercises.length-1?'':'disabled'}>${ico('chev','')}</button></div>
    <h3 class="fit-gym-name">${esc(e.name)}${e.deload?' <span class="tag">Deload</span>':''}</h3>
-   <p class="dim small" style="margin:0 0 12px">Set ${j+1} of ${e.sets.length}${plan?` · ${esc(plan.reps)} reps`:''}${aim(e.name,plan?.reps,lift.date)?' · '+esc(aim(e.name,plan?.reps,lift.date).split(' · ')[1]):''}</p>
+   <p class="dim small" style="margin:0 0 12px">Set ${j+1} of ${e.sets.length}${plan?` · ${esc(rx(plan))}`:''}${aim(e.name,plan?.reps,lift.date,plan?.unit==='secs')?' · '+esc(aim(e.name,plan?.reps,lift.date,plan?.unit==='secs').split(' · ')[1]):''}</p>${howHtml(e.name,plan)}
    ${rest?`<div class="glass fit-card fit-rest" role="timer" aria-live="off"><span>Rest</span><b id="fitRestT">${clock(rest.until-Date.now())}</b><button type="button" class="chip" data-act="fitRest">Skip</button></div>`:''}
    <div class="fit-gym-grid ${isCardio(e.name)?'one':''}">
      ${isCardio(e.name)?'':`<div class="glass fit-card"><span class="dim small">${unit()}</span><b class="fit-gym-num">${r1(s.w)}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="w.-1" aria-label="Less weight">−${step()}</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="w.1" aria-label="More weight">+${step()}</button></div></div>`}
-     ${isCardio(e.name)?`<div class="glass fit-card"><span class="dim small">Minutes</span><b class="fit-gym-num">${s.r||'–'}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.-5" aria-label="Five minutes less">−5</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.5" aria-label="Five minutes more">+5</button></div></div>`:`<div class="glass fit-card"><span class="dim small">Reps</span><b class="fit-gym-num">${s.r||'–'}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.-1" aria-label="One less rep">−1</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.1" aria-label="One more rep">+1</button></div></div>`}
+     ${isCardio(e.name)?`<div class="glass fit-card"><span class="dim small">Minutes</span><b class="fit-gym-num">${s.r||'–'}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.-5" aria-label="Five minutes less">−5</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.5" aria-label="Five minutes more">+5</button></div></div>`:`<div class="glass fit-card"><span class="dim small">${plan?.unit==='secs'?'Seconds':'Reps'}</span><b class="fit-gym-num">${s.r||'–'}</b><div class="fit-gym-pm"><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.${plan?.unit==='secs'?-5:-1}" aria-label="One less rep">−${plan?.unit==='secs'?5:1}</button><button type="button" class="chip" data-act="fitGymAdj" data-arg="r.${plan?.unit==='secs'?5:1}" aria-label="One more rep">+${plan?.unit==='secs'?5:1}</button></div></div>`}
    </div>
-   ${isCardio(e.name)?'':`<div class="fit-gym-rir"><span class="dim small">Reps left in the tank</span><div class="row">${RIR.slice(1).map(([k,n])=>`<button type="button" class="chip" data-act="fitGymRir" data-arg="${k}" aria-pressed="${s.rir===k}">${n}</button>`).join('')}</div></div>`}
+   ${isCardio(e.name)||plan?.unit==='secs'?'':`<div class="fit-gym-rir"><span class="dim small">Reps left in the tank</span><div class="row">${RIR.slice(1).map(([k,n])=>`<button type="button" class="chip" data-act="fitGymRir" data-arg="${k}" aria-pressed="${s.rir===k}">${n}</button>`).join('')}</div></div>`}
    ${gym.hint?`<p class="small fit-hint" role="status">${esc(gym.hint)}</p>`:''}
    <button type="button" class="btn fit-gym-done" data-act="fitGymDone">${s.done?'Done ✓ · next set':'Done set'}</button>
    ${voice()?`<button type="button" class="btn ghost fit-mic ${gym.listening?'on':''}" data-act="fitMic" aria-pressed="${!!gym.listening}">${gym.listening?'Listening… tap to stop':(isCardio(e.name)?'Tap and say “30 minutes”':'Tap and say “185 for 8”')}</button><p class="dim tiny" id="fitHeard" role="status" style="text-align:center;min-height:18px">${esc(gym.heard||'Also: “same again”, “skip rest”, “next is incline dumbbell press”, “add lateral raises”')}</p>`:''}
@@ -923,5 +1016,5 @@ const Fitness=(()=>{
  ACT.fitEstimate=async el=>{el.disabled=true;el.textContent='Counting…';try{const j=await api('fit-recipe',{recipeId:el.dataset.arg});await put('fitfood',{name:j.food.name,serving:'1 serving',kcal:j.food.kcal,p:j.food.p,c:j.food.c,f:j.food.f,recipeId:el.dataset.arg});show('What can I make?',pantryHtml(),'pantry')}catch(x){toast(x.offline?'Counting needs a connection.':x.message);el.disabled=false;el.textContent='Count protein'}};
  // ---------- sign-out: nothing of Fitness stays on the phone ----------
  if(typeof ACT.signout==='function'){const out=ACT.signout;ACT.signout=async(...a)=>{const id=ME?.id;if(id&&on()){const n=await store.pending(id);if(n&&!confirm(`${n} Fitness change${n===1?' hasn’t':'s haven’t'} synced yet. Signing out deletes ${n===1?'it':'them'} from this phone. Sign out anyway?`))return}await out(...a);if(id&&!ME){await store.wipe(id);F=null;lift=null;gym=null}}}
- return {on,load,suggest,total,e1rm,heard,liftBurn,wipe:id=>store.wipe(id),reset:()=>{F=null;lift=null;draft=null;coach=null;take=null;gym=null;menu=null;stopRest();stopCam();stopPlate();day='';tab='today'}};
+ return {on,load,suggest,total,e1rm,heard,liftBurn,parsePlan,rx,wipe:id=>store.wipe(id),reset:()=>{F=null;lift=null;draft=null;imp=null;coach=null;take=null;gym=null;menu=null;stopRest();stopCam();stopPlate();day='';tab='today'}};
 })();
