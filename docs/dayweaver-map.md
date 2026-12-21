@@ -82,7 +82,7 @@ All requests go through `functions/api/dw/[action].js` → `lib/dayweave.js` (ac
 | `dayweave-hooks.js` | "Hey Siri" shortcut keys (stored only as a hash) and what each phrase does. |
 | `dayweave-questions.js`, `dayweave-question-set.js` | The daily question: 320 built-in, plus AI-written and your own. |
 | `dayweave-share.js` | Share to DayWeaver. |
-| `dayweave-eat.js`, `dayweave-spots.js`, `dayweave-weather.js` | What should we eat, places nearby, weather. |
+| `dayweave-eat.js`, `dayweave-spots.js`, `dayweave-weather.js`, `dayweave-room.js` | What should we eat or do (incl. Old favorites), places nearby, weather, and "Read the room" (energy, rain, sunset shaping a vote). |
 | `dayweave-recipe.js`, `dayweave-pantry.js`, `dayweave-schedule.js` | Recipe snap, fridge scan, schedule screenshots (drafts only; nothing saved until you confirm). |
 | `dayweave-weaver.js` | Weaver AI: opt-in per kind of information, 15 a day, stores no questions or answers (`dw_weaver`). |
 | `dayweave-planning.js`, `dayweave-shared.js`, `dayweave-diagnostics.js` | Planner helpers, shared helpers, delivery receipts. |

@@ -30,10 +30,11 @@ test('Quick Match, undo, ranked finals, no common ground, deadlines',()=>{
  assert.ok(publicBallot(n,'a').complete);assert.deepEqual(n.ballot.finals,[]);
  n.ballot.deadline=1;assert.ok(vote(n,'b',{action:'extend',revision:1}));cast(n,'a',{action:'extend'});assert.ok(n.ballot.deadline>Date.now());
 });
-function setup(){
+function setup(cap){
  const db=new DatabaseSync(':memory:');
  db.exec("CREATE TABLE dw_users(id TEXT,name TEXT,prefs TEXT,updated INTEGER);INSERT INTO dw_users VALUES ('a','A','{}',0),('b','B','{}',0);CREATE TABLE dw_items(id TEXT,kind TEXT,owner TEXT,date TEXT,data TEXT,version INTEGER,created INTEGER,updated INTEGER,updated_by TEXT,deleted INTEGER DEFAULT 0);CREATE TABLE site_settings(key TEXT PRIMARY KEY,value TEXT);CREATE TABLE dw_household(k TEXT,v TEXT)");
  const env={ARCADE:{prepare(sql){let args=[];return {bind(...a){args=a;return this},first(){return db.prepare(sql).get(...args)},async run(){return {meta:db.prepare(sql).run(...args)}},all(){return {results:db.prepare(sql).all(...args)}}}}}};
+ if(cap)db.prepare("INSERT INTO dw_household (k,v) VALUES ('roundCap',?)").run(JSON.stringify({n:cap,by:'a',at:1}));
  return {env,read:()=>JSON.parse(db.prepare('SELECT data FROM dw_items WHERE deleted=0').get().data)};
 }
 const bump=async()=>{},me={id:'a',name:'A',prefs:{}};
@@ -124,7 +125,7 @@ test('missing key, quota, bad data and timeout preserve phone fallback without l
 });
 
 test('full radius pages, branches, duplicate listings, exact boundary and expansion',async t=>{
- const {env,read}=setup();env.GEOAPIFY_API_KEY='test-key';
+ const {env,read}=setup(500);env.GEOAPIFY_API_KEY='test-key';  // 500: the largest limit you can choose
  const offsets=[];
  const place=(id,lat=36.8,name='Spot '+id)=>({properties:{place_id:'abc'+id,lat,lon:-76.2,name,categories:['catering.restaurant']}});
  t.mock.method(globalThis,'fetch',async u=>{
@@ -132,18 +133,18 @@ test('full radius pages, branches, duplicate listings, exact boundary and expans
    const features=offset?[place(0),place(500,36.81,'Spot 0'),place(501,36.8,'Spot 0'),place(502,36.889)]:Array.from({length:500},(_,i)=>place(i));
    return Response.json({features});
  });
- const first=await (await eatArea(env,me,{...nearby,ballot:{...nearby.ballot,size:10}},bump)).json();
- assert.equal(first.round.ballot.total,501);
- assert.equal(first.round.deck.filter(p=>p.name==='Spot 0').length,2);
+ const first=await (await eatArea(env,me,{...nearby,ballot:{...nearby.ballot,size:10}},bump)).json()
+ assert.equal(first.round.ballot.total,500,'501 found across both pages; the 500 limit keeps the nearest');
+ assert.equal(first.round.deck.filter(p=>p.name==='Spot 0').length,1,'the farther second Spot 0 branch is the one left out');
  const one=first.round.deck[0].id;
  await swipeRound(env,me,{id:first.id,revision:1,place:one,value:'love'},bump);
  const result=await eatArea(env,me,{...nearby,expand:first.id,radius:10},bump);
  assert.equal(result.status,200,await result.clone().text());
- assert.equal(read().deck.length,502);assert.equal(read().swipes.a[one],'love');
+ assert.equal(read().deck.length,502,'Expand search adds what the limit left out plus the new edge place');assert.equal(read().swipes.a[one],'love');
  assert.deepEqual(offsets,[0,500,0,500]);
 });
-test('phone fallback includes all returned matches above 300',async()=>{
- const {env}=setup(),places=Array.from({length:401},(_,i)=>['node',i+1,36.801,-76.2,'Place '+i,'restaurant']);
+test('phone fallback includes all returned matches above 300, up to your limit',async()=>{
+ const {env}=setup(500),places=Array.from({length:401},(_,i)=>['node',i+1,36.801,-76.2,'Place '+i,'restaurant']);
  const res=await (await startRound(env,me,{...query,places},bump)).json();
  assert.equal(res.round.deck.length,401);
 });
@@ -168,4 +169,153 @@ test('Geoapify first even when a backup list is cached, manual fallback only, de
  assert.equal((await check(request)).round.deck.length,1);
  assert.equal(fake.mock.callCount(),2);
  await Promise.all(jobs);
+});
+
+// The shared round-size limit (10–500 in steps of 10) keeps a round small enough to finish.
+test('round size: only 10–500 in steps of 10; favorites first, then nearest with cuisines mixed', async () => {
+  const { roundCap, saveHousehold } = await import('../lib/dayweave.js');
+  const { capDeck } = await import('../lib/dayweave-eat.js');
+  assert.equal(roundCap(null).n, 30, 'default');
+  for (const bad of [0, 5, 15, 505, 510, 25.5, '40x']) assert.equal(roundCap({ n: bad }).n, 30, 'invalid ' + bad + ' falls back');
+  assert.equal(roundCap({ n: 500 }).n, 500); assert.equal(roundCap({ n: 10 }).n, 10);
+  const saved = [];
+  const db = { prepare: sql => ({ bind: (...a) => ({ _sql: sql, _a: a }), all: async () => ({ results: [] }) }), batch: async ops => { saved.push(...ops); } };
+  for (const bad of [5, 505, 15, 'x']) assert.equal((await saveHousehold({ ARCADE: db }, { id: 'a' }, { roundCap: bad })).status, 400, 'rejects ' + bad);
+  const ok = await saveHousehold({ ARCADE: db }, { id: 'a' }, { roundCap: 70 });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(JSON.parse(saved.find(o => o._a[0] === 'roundCap')._a[1]).n, 70);
+
+  const deck = [];
+  for (let i = 0; i < 60; i++) deck.push({ id: 'p' + i, name: 'Taco ' + i, cuisine: 'mexican', dist: 0.1 + i / 100 });
+  for (let i = 0; i < 5; i++) deck.push({ id: 'q' + i, name: 'Pho ' + i, cuisine: 'vietnamese', dist: 3 + i });
+  deck.push({ id: 'fav', name: 'Far favorite', cuisine: 'thai', dist: 9 });
+  const kept = capDeck(deck, 20, p => p.id === 'fav');
+  assert.equal(kept.length, 20);
+  assert.ok(kept.some(p => p.id === 'fav'), 'a favorite gets in even when far');
+  assert.ok(kept.filter(p => p.cuisine === 'vietnamese').length >= 5, 'other cuisines get turns, not just the nearest kind');
+  assert.ok(kept.filter(p => p.cuisine === 'mexican').every(p => p.dist < 0.3), 'and the nearest of each kind win');
+  assert.equal(capDeck(deck.slice(0, 8), 20, () => false).length, 8, 'a small list is left alone');
+});
+
+test('At home: a round of your recipes and leftovers only, with no place search', async t => {
+  const { env } = setup();
+  const calls = t.mock.method(globalThis, 'fetch', async () => { throw new Error('no network for At home'); });
+  const none = await startRound(env, me, { mode: 'duel', home: true }, bump);
+  assert.equal(none.status, 400, 'no recipes yet: asks for a few first');
+  const put = (id, kind, data) => env.ARCADE.prepare("INSERT INTO dw_items (id,kind,owner,date,data,version,created,updated,updated_by,deleted) VALUES (?,?,?,?,?,1,0,0,'a',0)").bind(id, kind, 'a', '', JSON.stringify(data)).run();
+  await put('r1', 'recipe', { name: 'Green curry', cuisine: 'Thai', ingredients: [] });
+  await put('r2', 'recipe', { name: 'Tacos', cuisine: 'Mexican', ingredients: [] });
+  const res = await startRound(env, me, { mode: 'duel', home: true }, bump);
+  assert.equal(res.status, 200, await res.clone().text());
+  const d = JSON.parse((await env.ARCADE.prepare("SELECT data FROM dw_items WHERE kind='eatround' AND deleted=0").first()).data);
+  assert.equal(d.home, true);
+  assert.deepEqual(d.deck.map(c => c.kind).sort(), ['cook', 'cook'], 'only recipes, no restaurants');
+  assert.equal(calls.mock.callCount(), 0, 'no outside search at all');
+});
+
+test('What should we do?: stay in votes on your at-home ideas, go out votes on places nearby; votes stay private', async t => {
+  const { env } = setup();
+  const put = (id, kind, data) => env.ARCADE.prepare("INSERT INTO dw_items (id,kind,owner,date,data,version,created,updated,updated_by,deleted) VALUES (?,?,?,?,?,1,0,0,'a',0)").bind(id, kind, 'a', '', JSON.stringify(data)).run();
+  const round = async () => JSON.parse((await env.ARCADE.prepare("SELECT data FROM dw_items WHERE kind='eatround' AND deleted=0").first()).data);
+  assert.equal((await startRound(env, me, { mode: 'do', go: 'in', ballot: { mode: 'quick' } }, bump)).status, 400, 'no at-home ideas yet');
+  await put('i1', 'dateidea', { title: 'Movie marathon', category: 'home' });
+  await put('i2', 'dateidea', { title: 'Game night', category: 'home' });
+  await put('i3', 'dateidea', { title: 'Kayaking', category: 'outdoor' });
+  const res = await startRound(env, me, { mode: 'do', go: 'in', ballot: { mode: 'quick' }, lean: ['i2'] }, bump);
+  assert.equal(res.status, 200, await res.clone().text());
+  let d = await round();
+  assert.equal(d.mode, 'do'); assert.equal(d.where, 'in');
+  assert.deepEqual(d.deck.map(c => c.name), ['Game night', 'Movie marathon'], 'only ideas for staying in, the one you lean toward first');
+  assert.ok(d.deck.every(c => c.activity && c.ideaId));
+  // the same private voting: both say yes to Game night, and it wins
+  const id = (await env.ARCADE.prepare("SELECT id FROM dw_items WHERE kind='eatround' AND deleted=0").first()).id;
+  const card = d.deck[0].id;
+  await swipeRound(env, me, { id, revision: d.ballot.revision, place: card, value: 'yes' }, bump);
+  const partial = roundForViewer({ id, kind: 'eatround', ...(await round()) }, 'b');
+  assert.deepEqual(partial.swipes, { b: {} }, 'your partner cannot see your votes');
+  d = await round();
+  await swipeRound(env, { id: 'b', name: 'B', prefs: {} }, { id, revision: d.ballot.revision, place: card, value: 'love' }, bump);
+  assert.equal((await round()).match, card);
+  const prefsOf = async u => JSON.parse((await env.ARCADE.prepare('SELECT prefs FROM dw_users WHERE id=?').bind(u).first()).prefs);
+  const ha = (await prefsOf('a')).doHistory, hb = (await prefsOf('b')).doHistory;
+  assert.equal(ha.length, 1); assert.deepEqual(ha[0].match, ['idea:' + d.deck[0].ideaId, 'Game night'], 'the match is remembered for both');
+  assert.ok(!JSON.stringify(ha).includes('love'), 'your history holds only your own votes, not hers');
+  assert.equal(hb.length, 1);
+
+  // going out: Geoapify, the kinds you lean toward first
+  env.GEOAPIFY_API_KEY = 'test-key';
+  const place = (id, name, cat, dLat) => ({ properties: { place_id: 'p' + id, name, lat: 36.8 + dLat, lon: -76.2, categories: [cat.split('.')[0], cat] } });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ features: [place(1, 'Near Park', 'leisure.park', 0.001), place(2, 'Far Escape', 'entertainment.escape_game', 0.05), place(3, 'Mid Museum', 'entertainment.museum', 0.02)] }));
+  const out = await startRound(env, me, { mode: 'do', go: 'out', kinds: ['parks', 'escape', 'museums'], radius: 10, lat: 36.8, lon: -76.2, ballot: { mode: 'best' }, lean: ['escape'] }, bump);
+  assert.equal(out.status, 200, await out.clone().text());
+  d = await round();
+  assert.deepEqual(d.deck.map(c => c.name), ['Far Escape', 'Near Park', 'Mid Museum'], 'kinds you lean toward first, then nearest');
+  assert.equal(d.deck[0].spot, 'escape'); assert.equal(d.deck[0].label, 'Escape rooms');
+});
+
+test('Read the room: low energy, rain and sunset shape a date night vote; can be turned off', async t => {
+  const { readRoom } = await import('../lib/dayweave-room.js');
+  const { env } = setup();
+  const db = env.ARCADE, today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const hours = Object.fromEntries([...Array(28).keys()].map(h => [h, { rain: 80, temp: 50, code: 61 }]));
+  await db.prepare("INSERT INTO dw_household (k,v) VALUES ('near',?)").bind(JSON.stringify({ lat: 36.79, lon: -76.08, label: 'Home' })).run();
+  await db.prepare("INSERT INTO site_settings (key,value) VALUES ('dw:wx',?)").bind(JSON.stringify({ at: Date.now(), lat: 36.79, lon: -76.08, data: { days: { [today]: { sunset: '23:59', hours } } } })).run();
+  await db.prepare("INSERT INTO dw_items (id,kind,owner,date,data,version,created,updated,updated_by,deleted) VALUES ('e1','energy','b',?,?,1,0,5,'b',0)").bind(today, JSON.stringify({ date: today, level: 2 })).run();
+  let room = await readRoom(db);
+  assert.equal(room.low, true, 'someone checked in Low energy'); assert.equal(room.rainy, true); assert.equal(room.sunset, '', 'no sunset note when it’s raining');
+  // sunset only within the next 3 hours and dry
+  const dry = { days: { '2026-06-01': { sunset: '20:30', hours: { 18: { rain: 10 }, 19: { rain: 5 } } } } };
+  assert.equal((await readRoom(db, { now: new Date('2026-06-01T22:00:00Z'), fc: dry })).sunset, '20:30', '6 PM local, sunset at 8:30');
+  assert.equal((await readRoom(db, { now: new Date('2026-06-01T16:00:00Z'), fc: dry })).sunset, '', 'noon is too early');
+
+  env.GEOAPIFY_API_KEY = 'test-key';
+  const place = (id, name, cat, dLat) => ({ properties: { place_id: 'p' + id, name, lat: 36.8 + dLat, lon: -76.2, categories: [cat.split('.')[0], cat] } });
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ features: [place(1, 'Near Park', 'leisure.park', 0.001), place(2, 'Far Escape', 'entertainment.escape_game', 0.08), place(3, 'Mid Museum', 'entertainment.museum', 0.02)] }));
+  const round = async () => JSON.parse((await db.prepare("SELECT data FROM dw_items WHERE kind='eatround' AND deleted=0").first()).data);
+  const go = room => startRound(env, me, { mode: 'do', go: 'out', kinds: ['parks', 'escape', 'museums'], radius: 10, lat: 36.8, lon: -76.2, ballot: { mode: 'best' }, lean: ['escape'], room }, bump);
+  assert.equal((await go(undefined)).status, 200);
+  let d = await round();
+  assert.deepEqual(d.deck.map(c => c.name), ['Mid Museum', 'Far Escape'], 'rain drops the park; low energy puts the closest first, over what you lean toward');
+  assert.equal(d.room.notes.length, 2); assert.match(d.room.notes[0], /Rain is likely tonight \(80%\)/); assert.match(d.room.notes[1], /Low energy/);
+  assert.ok(!JSON.stringify(d.room).includes('"b"'), 'notes never say who is tired');
+  const seen = roundForViewer({ id: 'x', kind: 'eatround', ...d }, 'b');
+  assert.deepEqual(seen.room.notes, d.room.notes, 'both of you see why');
+  assert.equal((await go(false)).status, 200);
+  d = await round();
+  assert.deepEqual(d.deck.map(c => c.name), ['Far Escape', 'Near Park', 'Mid Museum'], 'turned off: the usual order');
+  assert.deepEqual(d.room.notes, []);
+  // staying in on a low-energy day just says so
+  await db.prepare("INSERT INTO dw_items (id,kind,owner,date,data,version,created,updated,updated_by,deleted) VALUES ('h1','dateidea','a','',?,1,0,0,'a',0)").bind(JSON.stringify({ title: 'Movie night', category: 'home' })).run();
+  assert.equal((await startRound(env, me, { mode: 'do', go: 'in', ballot: { mode: 'quick' } }, bump)).status, 200);
+  assert.match((await round()).room.notes[0], /night in/);
+});
+
+test('Old favorites: hearted, would-go-back and past winners; no if anyone said no; your restaurants only if you choose', async () => {
+  const { env } = setup();
+  const db = env.ARCADE;
+  const put = (id, data) => db.prepare("INSERT INTO dw_items (id,kind,owner,date,data,version,created,updated,updated_by,deleted) VALUES (?,'dateidea','a','',?,1,0,0,'a',0)").bind(id, JSON.stringify(data)).run();
+  const round = async () => JSON.parse((await db.prepare("SELECT data FROM dw_items WHERE kind='eatround' AND deleted=0").first()).data);
+  const fav = b => startRound(env, me, { mode: 'do', go: 'fav', ballot: { mode: 'quick' }, room: false, ...b }, bump);
+  await put('f1', { title: 'Sunset kayak', category: 'outdoor', favs: ['b'] });
+  const none = await fav({});
+  assert.equal(none.status, 400, 'needs two'); assert.equal((await none.json()).needFavs, true);
+  await put('f2', { title: 'Taco Tuesday spot', category: 'restaurant', ratings: { a: 'yes', b: 'yes' } });
+  await put('f3', { title: 'Arcade bar', category: 'entertainment', favs: ['a'], ratings: { b: 'no' } });
+  await put('f4', { title: 'Board games', category: 'home' });
+  await put('f5', { title: 'Plain idea', category: 'custom' });
+  await db.prepare("UPDATE dw_users SET prefs=? WHERE id='b'").bind(JSON.stringify({ doHistory: [{ round: 'r1', at: 1, match: ['idea:f4', 'Board games'], votes: [['idea:f5', 'Plain idea', 'no']] }] })).run();
+  const mine = { id: 'a', name: 'A', prefs: { dining: [{ round: 'x', name: 'Noodle House', cuisine: 'ramen', food: 5, value: 4, again: 'yes', order: 'spicy miso' }, { name: 'Meh Diner', again: 'no' }] } };
+  const res = await startRound(env, mine, { mode: 'do', go: 'fav', ballot: { mode: 'quick' }, room: false, lean: ['f4'] }, bump);
+  assert.equal(res.status, 200, await res.clone().text());
+  let d = await round();
+  assert.equal(d.where, 'fav');
+  assert.deepEqual(d.deck.map(c => c.name).slice(0, 1), ['Board games'], 'what Weaver says you like comes first');
+  assert.deepEqual(d.deck.map(c => c.name).sort(), ['Board games', 'Noodle House', 'Sunset kayak', 'Taco Tuesday spot']);
+  assert.equal(d.deck.find(c => c.name === 'Board games').fav.won, 1, 'a past winner');
+  const noodle = d.deck.find(c => c.name === 'Noodle House');
+  assert.deepEqual(noodle.fav, { visit: true }); assert.equal(noodle.cat, 'restaurant');
+  assert.ok(!JSON.stringify(d).includes('spicy miso') && !JSON.stringify(d).includes('"food"'), 'your visit ratings and notes stay private');
+  assert.ok(!JSON.stringify(d).includes('Plain idea'), 'her private votes are not used');
+  assert.equal((await startRound(env, mine, { mode: 'do', go: 'fav', ballot: { mode: 'quick' }, room: false, visits: false }, bump)).status, 200);
+  assert.ok(!(await round()).deck.some(c => c.name === 'Noodle House'), 'left out when you choose');
 });

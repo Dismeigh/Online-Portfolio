@@ -103,3 +103,30 @@ test('forget, negative feedback and changing a preference are separate actions',
  assert.equal(T.pick([{name:'Ramen'}],'recipe'),null);
  assert.equal(env.ME.prefs.tastes.hide.length,1);
 });
+
+test('activity votes teach Weaver kinds of places, only from your own votes and shared matches', () => {
+  const { D, T } = setup();
+  const started = Date.parse('2026-12-14');
+  D.eatround.push({ mode: 'do', where: 'out', started, match: 'c1', ballot: {}, swipes: { a: { c1: 'yes', c2: 'love', c3: 'no' }, b: { c4: 'love' } }, deck: [
+    { id: 'c1', name: 'Mystery Escape', spot: 'escape', label: 'Escape rooms', activity: true },
+    { id: 'c2', name: 'Lost Room', spot: 'escape', label: 'Escape rooms', activity: true },
+    { id: 'c3', name: 'Lanes', spot: 'bowling', label: 'Bowling', activity: true },
+    { id: 'c4', name: 'Her pick', spot: 'theater', label: 'Theaters & shows', activity: true } ] });
+  const t = T.learn();
+  const escape = t.likes.find(x => x.key === 'spot:escape');
+  assert.ok(escape, 'escape rooms learned');
+  assert.ok(!t.likes.some(x => x.key === 'spot:theater'), 'her private vote teaches your phone nothing');
+  assert.equal(JSON.stringify(T.lean('out')), '["escape"]', 'and the next vote leans toward it');
+  const why = T.score({ name: 'New Escape', spot: 'escape', label: 'Escape rooms', activity: true }, 'spot', t).why;
+  assert.match(why, /Escape rooms/);
+});
+
+test('finished date night votes are still remembered after the round is closed', () => {
+  const D = { meal: [], recipe: [], dateidea: [], plan: [], eatround: [] };
+  const prefs = { tastes: {}, doHistory: [{ round: 'gone', at: Date.parse('2026-12-15'), match: ['spot:escape', 'Escape rooms'], votes: [['spot:bowling', 'Bowling', 'no'], ['spot:escape', 'Escape rooms', 'love']] }] };
+  const env = { ME: { id: 'a', prefs }, PARTNER: { id: 'b', name: 'Sam' }, D, ACT: {}, todayIso: () => '2026-12-21', esc: String, Math };
+  runInNewContext(source + '\nthis.T=DWTastes;', env);
+  const t = env.T.learn();
+  assert.ok(t.likes.some(x => x.key === 'spot:escape'), 'learned from the saved history');
+  assert.equal(JSON.stringify(env.T.lean('out')), '["escape"]');
+});

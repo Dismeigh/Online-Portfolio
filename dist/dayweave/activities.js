@@ -172,6 +172,7 @@ function activitiesSheet() {
   const group = (name, l) => l.length ? `<p class="dim tiny" style="margin:12px 4px 6px">${name}</p><div class="glass card list" style="padding:2px 12px;margin:0">${l.map(row).join('')}</div>` : '';
   const body = ACTF === 'free' ? group('Free', free) || '<p class="dim small">Nothing marked free yet. Open an activity → Edit → Free.</p>' : ACTF === 'paid' ? group('Paid', paid) || '<p class="dim small">Nothing marked paid yet.</p>' : group('Free', free) + group('Paid', paid) + group(free.length || paid.length ? 'Not marked' : 'Your activities', other);
   return `<div class="spread"><h2 style="margin:0">✨ Activities</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="activityNew">+ Add</button></div><p class="dim small" style="margin:6px 2px 12px">Walks, markets, outings — the things you like to do. Add one to any day with no set time.</p>
+  <button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px;margin:0 0 12px" data-act="doAsk"><span style="font-size:26px" aria-hidden="true">🎟️</span><span class="grow"><b>What should we do?</b><span class="dim tiny" style="display:block">Stay in or go out, and vote on it together</span></span>${ico('chev')}</button>
   <button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px;margin:0 0 12px;border-color:color-mix(in srgb,var(--accent) 50%,var(--line))" data-act="openSpots"><span style="font-size:26px" aria-hidden="true">🔎</span><span class="grow"><b>Find places nearby</b><span class="dim tiny" style="display:block">Parks, beaches, museums, markets, arcades…</span></span>${ico('chev')}</button>
   ${all.length ? `<div class="seg" role="tablist" aria-label="Cost">${[['all', `All (${all.length})`], ['free', `Free (${free.length})`], ['paid', `Paid (${paid.length})`]].map(([k, n]) => `<button type="button" role="tab" aria-selected="${ACTF === k}" class="${ACTF === k ? 'on' : ''}" data-act="actFilter" data-arg="${k}">${n}</button>`).join('')}</div>` : ''}
   ${all.length ? body : '<div class="glass card dim small">Nothing yet. Find places nearby, or add the boardwalk, your favorite markets, parks — anything you two like to do.</div>'}`;
@@ -179,7 +180,7 @@ function activitiesSheet() {
 ACT.actFilter = el => { ACTF = el.dataset.arg; live(() => openSheet(activitiesSheet())); };
 
 // ---------- Find places nearby (for Activities) ----------
-const SPOT_KINDS = { parks: ['🌳', 'Parks & trails'], beaches: ['🏖️', 'Beaches'], museums: ['🖼️', 'Museums'], markets: ['🛍️', 'Markets & antiques'], bowling: ['🎳', 'Bowling'], arcades: ['🕹️', 'Arcades'], minigolf: ['⛳', 'Mini golf'], movies: ['🎬', 'Movies'] };
+const SPOT_KINDS = { parks: ['🌳', 'Parks & trails'], beaches: ['🏖️', 'Beaches'], museums: ['🖼️', 'Museums & zoos'], markets: ['🛍️', 'Markets & antiques'], bowling: ['🎳', 'Bowling'], arcades: ['🕹️', 'Arcades'], minigolf: ['⛳', 'Mini golf'], movies: ['🎬', 'Movies'], themeparks: ['🎢', 'Theme & water parks'], escape: ['🔐', 'Escape rooms'], climbing: ['🧗', 'Climbing & trampolines'], theater: ['🎭', 'Theaters & shows'], views: ['🌅', 'Viewpoints & lighthouses'] };
 let SP = { kinds: ['parks', 'markets'], radius: 10, cost: 'any', places: null, busy: false, msg: '', where: 'home', other: '', pick: false };
 const spotAdded = p => D.dateidea.some(i => i.title.toLowerCase() === p.name.toLowerCase());
 function spotsSheet() {
@@ -193,7 +194,8 @@ function spotsSheet() {
   <div class="seg" role="tablist" aria-label="Cost">${[['any', 'Any'], ['free', 'Free only'], ['paid', 'Paid']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${SP.cost === k}" class="${SP.cost === k ? 'on' : ''}" data-act="spCost" data-arg="${k}">${n}</button>`).join('')}</div>
   <button type="button" class="btn" data-act="spGo" ${SP.busy ? 'disabled' : ''}>${SP.busy ? esc(SP.msg || 'Searching…') : SP.places ? '🔎 Search again' : '🔎 Search'}</button>
   ${SP.places ? (shown.length ? `<div style="display:grid;gap:10px;margin-top:12px">${shown.map(p => { const added = spotAdded(p); return `<div class="glass card row" style="gap:12px;margin:0;align-items:center"><span style="width:52px;height:52px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:26px;background:color-mix(in srgb,var(--accent) 14%,transparent)" aria-hidden="true">${p.icon}</span><span class="grow" style="min-width:0"><b style="display:block">${esc(p.name)}</b><span class="dim tiny" style="display:block">${esc(p.label)} · ${p.dist} mi</span>${p.addr ? `<span class="tiny" style="display:block">📍 ${esc(p.addr)}</span>` : ''}${ctag(p) ? `<span style="display:block;margin-top:4px">${ctag(p)}</span>` : ''}</span><button type="button" class="${added ? 'btn' : 'tag'}" style="${added ? 'width:auto;padding:10px 12px' : ''}" data-act="spAdd" data-arg="${esc(p.id)}" ${added ? 'disabled' : ''} aria-label="${added ? 'Added' : 'Add'} ${esc(p.name)}">${added ? '✓ Added' : '+ Add'}</button></div>`; }).join('')}</div>` : `<p class="dim small" style="margin-top:12px">${(SP.places || []).length ? 'Nothing matches that cost filter.' : 'Nothing found — try a bigger distance or other kinds.'}</p>`) : ''}
-  <p class="dim tiny" style="margin-top:12px">Places come from OpenStreetMap. “Free?” and “Paid?” are a guess from the kind of place; you can change it after adding. Never prices.</p>`;
+  <p class="dim tiny" style="margin-top:12px">“Free” and “Paid” come from the place’s listing when it has one; “Free?” and “Paid?” are a guess from the kind of place, and you can change it after adding. Never prices. Geoapify receives only the rounded search area and the kinds of places.</p>
+  <p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>`;
 }
 function spWhereText() {
   const n = homeNear(), lab = n ? String(n.label || '').replace(/^[,\s]+/, '') : '';
@@ -227,7 +229,7 @@ ACT.spGo = async () => {
     if (SP.where === 'here') { step('Getting your location…'); Object.assign(where, await here()); }
     else if (SP.where === 'else') { const w = ($('#spElse')?.value || SP.other).trim(); if (!w) { SP.pick = true; openSheet(spotsSheet()); return toast('Type a town or ZIP'); } SP.other = w; where.where = w; }
     else if (!homeNear()) { SP.pick = true; openSheet(spotsSheet()); return toast('Set your home area first'); }
-    step('Finding the area…');
+    step('Finding places…');
     const body = { kinds: SP.kinds, radius: SP.radius }, area = await api('spots-area', { ...body, ...where });
     if (SP.where === 'else' && area.center?.label) SP.other = area.center.label;
     let res;

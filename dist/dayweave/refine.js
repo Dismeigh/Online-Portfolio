@@ -1,9 +1,17 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=109;
- const release='3.6.4', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=110;
+ const release='3.6.5', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Smoother voting and Our time',[
+   [version,'What should we eat? What should we do?',[
+     'New: What should we do? Stay in votes on your date ideas for staying in; Go out votes on real places nearby. Same private voting as restaurants, and Weaver learns which kinds of places you both pick, then leans the next vote toward them and says why.',
+     'Find places nearby for date nights now searches with Geoapify first: faster, and your phone no longer contacts OpenStreetMap unless Geoapify can’t answer. New kinds: theme & water parks, escape rooms, climbing & trampolines, theaters & shows, and viewpoints & lighthouses.',
+     'Dinner duel is replaced by one question: What should we eat? At home swipes through your recipes and leftovers together; Eating out goes to restaurant voting.',
+     'Choose how many places go into a vote, 10 to 500. It’s shared: either of you can change it, and you both see who set it last. Saved places and favorites go in first, then the nearest, mixing cuisines.',
+     'Votes read the room: on a low-energy day closer places come first, when rain is likely outdoor places drop out, and when sunset is close beaches and viewpoints move up. The vote says why, and you can turn it off for any vote.',
+     'New: Old favorites. Vote on date ideas either of you hearted or would go back to, past date night winners, and, if you choose, restaurants you said you’d go back to.'
+   ]],
+   [109,'Smoother voting and Our time',[
      'Swiping restaurants no longer shows “Bad request.” after each vote.',
      'Switching Our time between Summary and Timeline keeps your place instead of jumping to the top.',
      'Past meals now teach Weaver unless you mark them “We skipped it”. Less-used voting controls moved under More options. Settings → Privacy lists the outside services DayWeaver uses.'
@@ -339,7 +347,7 @@ const Refine=(()=>{
  }
  async function tools(){
    if(!launch)launch=new Promise((ok,no)=>{
-     const el=document.createElement('script');el.src='/dayweave/tools.js?v=10';
+     const el=document.createElement('script');el.src='/dayweave/tools.js?v=11';
      el.onload=ok;el.onerror=()=>{launch=null;no(Error('Reconnect to open this tool.'))};document.head.append(el);
    });
    return launch;

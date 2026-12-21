@@ -17,7 +17,7 @@ const Organize=(()=>{
  const links=rows=>'<div class="list glass card dw-links">'+rows.map(r=>button(...r)).join('')+'</div>';
  const sheet=(name,html)=>{SHEET_LIVE=null;openSheet('<h2>'+esc(name)+'</h2>'+html)};
  const tools={
-   dinnerHub:['Decide Dinner',['wvCreative','Suggest a meal','Suggest two dinners and a short grocery list using any ingredients provided. Avoid recent meals.'],['openRandom','Pick a recipe'],['eatOpen','Vote on nearby restaurants'],['duelOpen','Cook or go out?'],['openMeals','Meal plan & suggestions']],
+   dinnerHub:['Decide Dinner',['wvCreative','Suggest a meal','Suggest two dinners and a short grocery list using any ingredients provided. Avoid recent meals.'],['openRandom','Pick a recipe'],['eatAsk','What should we eat?'],['eatOpen','Vote on nearby restaurants'],['openMeals','Meal plan & suggestions']],
    kitchenHub:['Kitchen Inventory',['openInv','Pantry','pantry'],['openLeftovers','Leftovers'],['openScan','Scan fridge or pantry']],
    choresHub:['Household Tasks',['wvSmart','Help us divide chores','Suggest a fair split of chores and pet care for two people.'],['openChores','Tasks & chores'],['openRoutines','Routines'],['favors','Household requests']],
    scheduleHub:['Schedule Manager',['shiftNew','Add a shift'],['bulkOpen','Enter several shifts'],['importShots','Import screenshots'],['dwReview','Schedule review'],['dwResolve','Resolve conflicts'],['dwRollback','Import history & rollback']],

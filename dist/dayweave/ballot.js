@@ -9,14 +9,16 @@ globalThis.DWBallot=(()=>{
  const links=p=>{
    const link=(url,text)=>/^https?:\/\//i.test(url||'')?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${text}</a>`:'';
    const name=encodeURIComponent(p.name+' '+(p.addr||[p.lat,p.lon].join(',')));
-   return row(link('https://www.google.com/maps/dir/?api=1&destination='+name,'Directions')+link(p.menu||'https://www.google.com/search?q='+name+'+menu','Menu'+(p.menu?'':' search'))+link(p.web,'Website'));
+   // Activities ("What should we do?") have no menu, and an idea for staying in has no directions either.
+   return row((p.dist==null&&p.activity?'':link('https://www.google.com/maps/dir/?api=1&destination='+name,'Directions'))+(p.activity?'':link(p.menu||'https://www.google.com/search?q='+name+'+menu','Menu'+(p.menu?'':' search')))+link(p.web,'Website'));
  };
  function info(p,why=''){
-   const meta=[p.cuisine||({sit:'Sit-down',fast:'Fast food',sweet:'Coffee & dessert',bar:'Bar'}[p.kind]),p.price,p.dist!=null?p.dist+' mi':'',p.estimated?'~'+p.estimated+' min drive':''].filter(Boolean);
+   const cost=p.activity&&p.cost?(p.cost==='free'?'Free':'Paid')+(p.sure?'':'?'):'';
+   const meta=[p.label||p.cuisine||({sit:'Sit-down',fast:'Fast food',sweet:'Coffee & dessert',bar:'Bar'}[p.kind]),cost,p.price,p.dist!=null?p.dist+' mi':'',p.estimated?'~'+p.estimated+' min drive':''].filter(Boolean);
    return `<div style="overflow-wrap:anywhere"><b style="font-size:20px">${esc(p.name)}</b>
     ${small(meta.join(' · '))}${why?`<b class="small" style="color:var(--accent)">${esc(why)}</b>`:''}
     ${p.addr?small(p.addr):''}${p.facts?.length?small(p.facts.join(' · ')):''}
-    ${small([p.open===true?'Open at search time':p.open===false?'Closed at search time':'Hours unknown',p.hours].filter(Boolean).join(' · '))}
+    ${p.activity?(p.about?small(p.about):''):small([p.open===true?'Open at search time':p.open===false?'Closed at search time':'Hours unknown',p.hours].filter(Boolean).join(' · '))}
     ${links(p)}</div>`;
  }
  function tieWheel(names){
@@ -51,11 +53,11 @@ globalThis.DWBallot=(()=>{
    const image=p.img||p.logo;
    return wrap(`<div class="glass card" data-swipe style="padding:0;overflow:hidden;touch-action:pan-y;user-select:none">
    <div style="position:relative;background:linear-gradient(120deg,var(--surface2),color-mix(in srgb,var(--accent) 30%,var(--surface2)));height:116px;display:grid;place-items:center">
-   <svg width="84" height="84" viewBox="0 0 80 80" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="40" cy="40" r="23"/><circle cx="40" cy="40" r="17" opacity=".6"/><path d="M7 16v12q4 9 8 0V16M11 16v47M70 63V16q-7 8-5 24h5M32 43q8 9 16 0M36 33h.1m8 0h.1"/></svg>
+   ${p.icon?`<span style="font-size:58px" aria-hidden="true">${esc(p.icon)}</span>`:`<svg width="84" height="84" viewBox="0 0 80 80" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="40" cy="40" r="23"/><circle cx="40" cy="40" r="17" opacity=".6"/><path d="M7 16v12q4 9 8 0V16M11 16v47M70 63V16q-7 8-5 24h5M32 43q8 9 16 0M36 33h.1m8 0h.1"/></svg>`}
    ${image?`<img alt="" data-food-img src="${esc(image)}" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${p.img?'cover':'contain'};background:var(--surface2)">`:''}</div>
    <div style="padding:13px">${info(p,reason(p))}</div></div>
    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">${Object.entries({no:'×',maybe:'?',yes:'✓',love:'♥'}).map(([k,icon])=>`<button type="button" data-ballot="vote" data-choice="${k}" class="btn ghost" style="padding:9px 1px;display:block;min-width:0;font-size:13px"><span aria-hidden="true" style="display:block;font-size:21px;color:${k==='love'?'#fa92b6':'var(--accent)'}">${icon}</span>${opts[k]}</button>`).join('')}</div>`+
-   small('Swipe left to pass or right for yes. Drive times are rough estimates, without traffic.')+controls);
+   small('Swipe left to pass or right for yes.'+(p.dist!=null?' Drive times are rough estimates, without traffic.':''))+controls);
  }
  function bind(root,a,deck,mine,save,expand){
    const box=root.querySelector('[data-ballot-root]');if(!box)return;

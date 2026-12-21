@@ -61,7 +61,7 @@ let DNV = 'plans', DNC = '';
 function datesSheet() {
   const t = todayIso(), up = dateEvents().filter(e => e.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)), past = dateEvents().filter(e => e.date < t).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const head = `<div class="spread"><h2 style="margin:0">Date nights</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="${DNV === 'ideas' ? 'ideaNew' : 'dateNew'}">+ ${DNV === 'ideas' ? 'Idea' : 'Plan'}</button></div>
-  <div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="eatOpen">🍔 What should we eat?</button><button type="button" class="btn ghost" data-act="duelOpen">🥘 Dinner duel</button><button type="button" class="btn ghost" data-act="openDraft">💜 Date Night Draft</button></div>
+  <div class="btns" style="margin-top:12px"><button type="button" class="btn" data-act="eatAsk">🍔 What should we eat?</button><button type="button" class="btn ghost" data-act="doAsk">🎟️ What should we do?</button><button type="button" class="btn ghost" data-act="openDraft">💜 Date Night Draft</button></div>
   <button type="button" class="glass card row" style="width:100%;text-align:left;margin:12px 0 0" data-act="openRestaurants">${ico('utensils')}<span class="grow"><b>Restaurants</b><span class="dim tiny" style="display:block">${restaurants().filter(i => !i.visited).length} to try · ${restaurants().filter(i => i.visited).length} been there</span></span>${ico('chev')}</button>
   <button type="button" class="glass card row" style="width:100%;text-align:left;margin:10px 0 0" data-act="openActivities">${ico('sparkles')}<span class="grow"><b>Activities</b><span class="dim tiny" style="display:block">${activities().length} things you like to do · boardwalk walks, markets, outings</span></span>${ico('chev')}</button>
   <div class="seg" style="margin-top:12px"><button type="button" class="${DNV === 'plans' ? 'on' : ''}" data-act="dnView" data-arg="plans">Plans</button><button type="button" class="${DNV === 'ideas' ? 'on' : ''}" data-act="dnView" data-arg="ideas">Ideas (${D.dateidea.length})</button></div>`;
@@ -114,7 +114,7 @@ function ideaForm(i, pre = {}) {
 }
 ACT.costPick = el => { document.querySelectorAll('[name="diCost"]').forEach(r => r.closest('label').classList.toggle('on', r.checked)); };
 ACT.ideaCat = el => { const box = $('#diS'); if (box && ['market', 'restaurant'].includes(el.value)) box.checked = true; };
-ACT.ideaNew = () => { SHEET_LIVE = null; openSheet(ideaForm(null)); };
+ACT.ideaNew = el => { SHEET_LIVE = null; openSheet(el?.dataset?.arg === 'home' ? ideaForm(null, { category: 'home', heading: 'New idea for staying in', placeholder: 'e.g. Movie marathon with homemade pizza' }) : ideaForm(null)); };
 ACT.ideaEdit = el => { SHEET_LIVE = null; openSheet(ideaForm(D.dateidea.find(x => x.id === el.dataset.arg))); };
 ACT.ideaSave = async (el, e) => { e.preventDefault(); const old = el.dataset.arg && D.dateidea.find(x => x.id === el.dataset.arg); const f = { title: $('#diT').value, category: $('#diC').value, description: $('#diD').value, location: $('#diL').value, website: $('#diW').value.trim(), notes: $('#diN').value, spot: $('#diS').checked, setting: $('#diO').value, cost: (document.querySelector('[name="diCost"]:checked') || {}).value || '' }; if (f.website && !/^https:\/\//i.test(f.website)) return toast('Websites need to start with https://'); const r = await save('dateidea', old ? strip(old, f) : f); if (r && (f.spot || f.category === 'restaurant')) setTimeout(enrichDraft, 300); if (r) ACT.ideaOpen({ dataset: { arg: r.id } }); };
 ACT.ideaDelete = async el => { if (await remove('dateidea', el.dataset.arg)) { DNV = 'ideas'; live(() => openSheet(datesSheet())); } };
@@ -550,8 +550,9 @@ function usTiles() {
     ['energyOpen','sparkles','Daily energy','Check in and plan together'],
     ['cinema','palette','Cinematic mode','Open your scenery'],
     ['openDates', 'heart', 'Date nights', nextDate ? `Next: ${whenLabel(nextDate.date)}` : `${D.dateidea.length} ideas saved`],
-    ['eatOpen', 'utensils', 'What should we eat?', 'Swipe nearby places together'],
-    ['duelOpen', 'utensils', 'Dinner duel', 'Cook at home or go out?'],
+    ['eatAsk', 'utensils', 'What should we eat?', 'At home or eating out?'],
+    ['doAsk', 'map', 'What should we do?', 'Stay in or go out?'],
+    ['eatOpen', 'utensils', 'Restaurant voting', 'Vote on places nearby'],
     ['openDraft', 'heart', 'Date Night Draft', `${D.dateidea.filter(isMatch).length} matches`],
     ['loveWrite', 'heart', 'Love letter', 'Handwrite a letter and seal it for later'],
     ['handoffNew', 'note', 'Note for later', PARTNER ? `Photo, voice or text at shift end, wake-up or a time you pick` : 'Unlocks at a time you pick'],

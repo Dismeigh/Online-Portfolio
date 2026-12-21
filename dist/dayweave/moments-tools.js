@@ -270,14 +270,14 @@ function moodCareCard() {
 ACT.moodCare = async () => { await loadData(['mood', 'task']).catch(() => {}); SHEET_LIVE = null; const c = moodCareCard(); openSheet(c ? c.replace('<section class="glass card"', '<section') : `<h2>All good</h2><p class="dim">${PARTNER ? esc(PARTNER.name) + '’s' : 'Their'} day looks better now.</p>`); };
 ACT.moodTake = async el => { const t = D.task.find(x => x.id === el.dataset.arg); if (!t) return; if (await save('task', strip(t, { assign: 'me', who: ME.id }))) { toast(`You’ve got “${t.title}” 💪`); if ($('#sheet') && $('#sheet').classList.contains('open')) ACT.moodCare(); refresh(); } };
 
-// ---------- What should we eat? / Dinner duel ----------
+// ---------- What should we eat? (at home, or restaurant voting) ----------
 const EAT_KINDS = { fast: ['🍔', 'Fast food'], sit: ['🍽️', 'Sit-down'], sweet: ['☕', 'Coffee & dessert'], bar: ['🍺', 'Bars & breweries'] };
-const EATS = { eat: { kinds: ['fast', 'sit'], radius: 5, where: 'home', open: true }, duel: { kinds: ['fast', 'sit'], radius: 5, where: 'home', open: true } };
+const EATS = { eat: { kinds: ['fast', 'sit'], radius: 5, where: 'home', open: true }, duel: { kinds: ['fast', 'sit'], radius: 5, where: 'home', open: true }, do: { kinds: ['parks', 'museums', 'escape'], radius: 10, where: 'home', open: false } };
 let EM = 'eat', EAT = EATS.eat;
-const setMode = m => { EM = m === 'duel' ? 'duel' : 'eat'; EAT = EATS[EM]; };
-const modeOf = r => r && ['duel', 'roll'].includes(r.mode) ? r.mode : 'eat';
+const setMode = m => { EM = m === 'duel' || m === 'do' ? m : 'eat'; EAT = EATS[EM]; };
+const modeOf = r => r && ['duel', 'roll', 'do'].includes(r.mode) ? r.mode : 'eat';
 const eatRound = (m = EM) => D.eatround.find(r => modeOf(r) === m);
-const EAT_TITLE = { eat: 'Where should we eat?', duel: '🥘 Dinner duel' };
+const EAT_TITLE = { eat: 'Where should we eat?', duel: '🍳 Eat at home', do: '🎟️ What should we do?' };
 function homeAreaBox() {
   const n = homeNear();
   return `<h3 style="font-size:17px;margin:22px 0 6px">Home area</h3><p class="dim small" style="margin:0 2px 10px">Used for your dashboard forecast, restaurants and nearby places. A rough area (about half a mile), never your address.</p>
@@ -304,17 +304,146 @@ function eatStartSheet() {
     <div id="eatHomeBox" ${EAT.where === 'home' && !near ? '' : 'hidden'}><form data-act="eatHomeSave" class="row" style="gap:8px;margin-top:8px"><input id="eatHq" maxlength="80" placeholder="Your town or ZIP" class="grow" aria-label="Home town or ZIP"><button class="btn" style="width:auto;padding:12px 16px">Save</button></form><p class="dim tiny" style="margin:4px 2px 0">Saved for both of you as a rough area (about half a mile), not your address.</p></div>
     <input id="eatElse" maxlength="80" placeholder="Town or ZIP (e.g. Norfolk, VA)" aria-label="Town or ZIP" style="margin-top:8px" ${EAT.where === 'else' ? '' : 'hidden'}></div>
   <label class="row" style="margin-bottom:12px"><input id="eatO" type="checkbox" ${EAT.open ? 'checked' : ''}><span class="small">Only places open now<span class="dim tiny" style="display:block">Places without listed hours still show, marked “hours unknown”</span></span></label>
+  ${duel ? '' : roomField()}
   <button type="button" class="btn" data-act="eatGo" id="eatGo105">Start swiping</button>
   ${duel?'':'<div id="eatFallback" hidden><p class="small" role="status">Geoapify couldn’t load the full list. Retry above or use the backup.</p><button type="button" class="btn ghost" data-act="eatBackup">Use OpenStreetMap</button></div>'}
   <p class="dim tiny" style="margin-top:10px">Geoapify may receive the rounded search area and place categories. Your phone can also ask OpenStreetMap directly, which shares your IP address. Votes stay in DayWeaver.${duel ? ' Recipes and pantry stay in DayWeaver.' : ''}</p>`;
 }
-ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.ballot || r.started > Date.now() - 12 * 3600000)) return showEat(); openSheet(eatStartSheet()); };
-ACT.duelOpen = () => ACT.eatOpen({ dataset: { arg: 'duel' } });
-ACT.eatNew = () => { SHEET_LIVE = null; openSheet(eatStartSheet()); };
+ACT.eatOpen = async el => { setMode(el && el.dataset && el.dataset.arg); SHEET_LIVE = null; await loadData(EM === 'duel' ? ['eatround', 'leftover', 'recipe'] : ['eatround']).catch(() => {}); const r = eatRound(); if (r && (r.match || r.ballot || r.started > Date.now() - 12 * 3600000)) return showEat(); if (EM === 'duel') return ACT.eatHome(); openSheet(eatStartSheet()); };
+// "What should we eat?": one question, two answers. At home swipes your recipes and leftovers together; eating out
+// goes to restaurant voting. (This replaced Dinner duel; old links to it open this question.)
+function eatAskSheet(){
+  const live=mode=>{const r=eatRound(mode);return r&&!r.match&&r.started>Date.now()-12*3600000?r:null};
+  const home=live('duel'),out=live('eat');
+  const big=(act,arg,emoji,title,sub,extra='')=>`<button type="button" class="glass card row" style="width:100%;text-align:left;gap:14px;padding:18px" data-act="${act}"${arg?` data-arg="${arg}"`:''}><span style="font-size:34px" aria-hidden="true">${emoji}</span><span class="grow"><b style="font-size:17px">${title}</b><span class="dim small" style="display:block">${sub}</span>${extra}</span>${ico('chev')}</button>`;
+  const left=D.leftover.filter(x=>x.status==='open').length;
+  return `<h2>What should we eat?</h2>
+  <div style="display:grid;gap:12px;margin-top:6px">
+  ${big('eatHome','','🍳','At home',home?'Pick up where you left off':D.recipe.length?`Swipe through your ${D.recipe.length} recipe${D.recipe.length===1?'':'s'}${left?` and ${left} leftover${left===1?'':'s'}`:''} together. First one you both like wins.`:'Add a few recipes and swipe through them together.')}
+  ${big('eatOpen','','🍽️','Eating out',out?'Pick up the restaurant vote':'Vote on restaurants nearby. Best Match or Quick Match.')}
+  </div>`;
+}
+// ---------- What should we do? Stay in (your at-home date ideas) or go out (places nearby), same private voting ----------
+const DO_SPOTS = { parks: ['🌳', 'Parks & trails', 'outdoor'], beaches: ['🏖️', 'Beaches', 'outdoor'], museums: ['🖼️', 'Museums & zoos', 'daytrip'], markets: ['🛍️', 'Markets & antiques', 'market'], bowling: ['🎳', 'Bowling', 'entertainment'], arcades: ['🕹️', 'Arcades', 'entertainment'], minigolf: ['⛳', 'Mini golf', 'entertainment'], movies: ['🎬', 'Movies', 'entertainment'], themeparks: ['🎢', 'Theme & water parks', 'daytrip'], escape: ['🔐', 'Escape rooms', 'entertainment'], climbing: ['🧗', 'Climbing & trampolines', 'entertainment'], theater: ['🎭', 'Theaters & shows', 'entertainment'], views: ['🌅', 'Viewpoints & lighthouses', 'outdoor'] };
+let DO_WHERE = 'out';
+// "Read the room": the server shapes the vote from today's energy check-ins, rain in the next few hours and sunset
+let ROOM_ON = true;
+const roomField = () => `<label class="row" style="margin-bottom:12px"><input id="roomOn" type="checkbox" ${ROOM_ON ? 'checked' : ''} data-act="roomOn"><span class="small">Read the room<span class="dim tiny" style="display:block">Uses today’s energy check-ins, the forecast and sunset to shape this vote</span></span></label>`;
+ACT.roomOn = el => { ROOM_ON = !!el.checked; };
+const roomNotes = r => r?.room?.notes?.length ? `<div class="glass card small" role="note" style="padding:10px 14px;margin-bottom:10px"><b>Reading the room</b>${r.room.notes.map(n => `<span class="dim" style="display:block">${esc(n)}</span>`).join('')}</div>` : '';
+const lowToday = () => people().some(p => [1, 2].includes(D.energy.filter(e => e.owner === p.id && e.date === todayIso()).sort((a, b) => b.updated - a.updated)[0]?.level));
+// Old favorites: ideas one of you hearted or would go back to (none said no), and past date night winners
+const favIdeas = () => { const won = new Set((ME.prefs?.doHistory || []).map(h => h?.match?.[0]).filter(k => typeof k === 'string' && k.startsWith('idea:')).map(k => k.slice(5))); return D.dateidea.filter(i => { const r = Object.values(i.ratings || {}); return !r.includes('no') && ((i.favs || []).length || r.includes('yes') || won.has(i.id)); }); };
+const goBack = () => (ME.prefs?.dining || []).filter(v => v.again === 'yes');
+const homeIdeas = () => D.dateidea.filter(i => i.category === 'home');
+function doAskSheet() {
+  const r = eatRound('do'), live = r && !r.match && r.started > Date.now() - 12 * 3600000 ? r : null;
+  const big = (act, emoji, title, sub) => `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:14px;padding:18px" data-act="${act}"><span style="font-size:34px" aria-hidden="true">${emoji}</span><span class="grow"><b style="font-size:17px">${title}</b><span class="dim small" style="display:block">${sub}</span></span>${ico('chev')}</button>`;
+  const n = homeIdeas().length;
+  return `<h2>What should we do?</h2>${live ? `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px;border-color:var(--accent)" data-act="doOpen"><span style="font-size:26px">🎟️</span><span class="grow"><b>Pick up the current vote</b><span class="dim small" style="display:block">${live.where === 'in' ? 'Staying in' : live.where === 'fav' ? 'Old favorites' : 'Going out'} · ${live.deck.length} options</span></span>${ico('chev')}</button>` : ''}
+  <div style="display:grid;gap:12px;margin-top:6px">
+  ${big('doIn', '🏠', 'Stay in', n ? `Vote on your ${n} date idea${n === 1 ? '' : 's'} for staying in.` : 'Save a few ideas for staying in, then vote on them together.')}
+  ${big('doOut', '🌆', 'Go out', 'Vote on real places nearby: parks, escape rooms, museums, shows and more.')}
+  ${big('doFav', '💛', 'Old favorites', favIdeas().length || goBack().length ? 'Pick one of the things you already know you love.' : 'Heart a few date ideas or rate a visit, and they’ll show up here.')}
+  </div>${lowToday() ? '<p class="dim small" style="margin-top:12px">Low energy today, so staying in or an old favorite might suit tonight.</p>' : ''}`;
+}
+function doStartSheet() {
+  const out = DO_WHERE === 'out', near = homeNear();
+  const choice = (id, label, items) => `<div class="field"><label for="${id}">${label}</label><select id="${id}">${items.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
+  const fav = DO_WHERE === 'fav';
+  return `<h2>${out ? '🌆 Go out' : fav ? '💛 Old favorites' : '🏠 Stay in'}</h2><p class="dim small" style="margin:-6px 0 12px">Vote privately. Best Match gives you up to three finalists for a second vote. Quick Match stops at the first thing you both like.${out ? '' : fav ? ' Date ideas either of you hearted or would go back to (if nobody said no), plus past date night winners.' : ' Your ideas are ordered by what Weaver has learned you enjoy.'}</p>
+  <section class="glass card" style="padding:14px">${choice('doMode', 'How to decide', [['best', 'Best Match · vote on finalists'], ['quick', 'Quick Match · first agreement']])}${capField()}</section>
+  ${fav && goBack().length ? `<label class="row" style="margin-bottom:12px"><input id="doVisits" type="checkbox" checked><span class="small">Add restaurants I said I’d go back to (${goBack().length})<span class="dim tiny" style="display:block">They join the vote by name. Your ratings and notes stay private.</span></span></label>` : ''}
+  ${roomField()}
+  ${out ? `<div class="field"><label>Kinds of places</label><div class="chips">${Object.entries(DO_SPOTS).map(([k, [em, n]]) => `<button type="button" class="chip ${EAT.kinds.includes(k) ? 'on' : ''}" data-act="doKind" data-arg="${k}" aria-pressed="${EAT.kinds.includes(k)}">${em} ${esc(n)}</button>`).join('')}</div></div>
+  <div class="field"><label for="doR">Within <b id="doRv">${EAT.radius}</b> miles</label><input id="doR" type="range" min="1" max="25" step="1" value="${EAT.radius}" data-act="doRadius" style="width:100%;padding:0;accent-color:var(--accent)"></div>
+  <div class="field"><label for="doW">Around</label><select id="doW"><option value="home" ${EAT.where === 'home' ? 'selected' : ''}>Home${near ? ' · ' + esc(near.label) : ' (not set yet)'}</option><option value="here" ${EAT.where === 'here' ? 'selected' : ''}>Where I am now (rounded, not saved)</option></select></div>` : ''}
+  <button type="button" class="btn" data-act="doGo">${out ? '🔎 Find places and start' : 'Start the vote'}</button>
+  ${out ? '<p class="dim tiny" style="margin-top:10px">Geoapify receives only the rounded search area and the kinds of places. Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>' : ''}`;
+}
+function doReason(p) {
+  const t = DWTastes.learn(), r = DWTastes.score(p, 'spot', t);
+  if (r.excluded || r.avoid) return 'Matches a preference you avoid';
+  const room = p.room === 'sunset' ? 'Catch the sunset' : p.room === 'close' ? 'Close by, for an easy night' : '';
+  let fav = '';
+  if (p.fav?.visit) fav = goBack().some(v => v.name.toLowerCase() === p.name.toLowerCase()) ? 'You said you’d go back' : 'A restaurant you’ve been to';
+  else if (p.fav) {
+    const i = D.dateidea.find(x => x.id === p.ideaId), yes = Object.values(i?.ratings || {}).filter(v => v === 'yes').length;
+    fav = p.fav.won ? (p.fav.won > 1 ? `Won ${p.fav.won} date night votes` : 'Won a past date night vote') : yes > 1 ? 'You’d both go back' : yes ? 'One of you would go back' : (i?.favs || []).length > 1 ? 'You both love it' : 'One of your favorites';
+  }
+  // Weaver's own reason already explains ratings (“Because Sam said they’d go back”), so the favorite line only fills in
+  return [room, p.fav?.won || !r.why ? fav : '', r.why ? 'Because ' + r.why : ''].filter(Boolean).join(' · ');
+}
+function doView(r) {
+  const a = r.ballot, winner = r.deck.find(p => p.id === r.match), out = r.where === 'out' || !r.where;
+  const credit = out ? '<p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>' : '';
+  if (winner) return `<h2>${out ? 'Tonight we’re going to…' : r.where === 'fav' ? 'Tonight’s favorite…' : 'Tonight we’re staying in with…'}</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${DWBallot.info(winner, doReason(winner))}</div>
+  <div class="btns"><button type="button" class="btn" data-act="doPlan" data-arg="${esc(r.id)}">Plan it</button><button type="button" class="btn ghost" data-act="doAsk">New vote</button></div>${credit}`;
+  const progress = a.anonymous ? '' : (PARTNER ? PARTNER.name + ' ' + (r.others?.[PARTNER.id] || 0) + '/' + a.total : '');
+  return roomNotes(r) + DWBallot.render(a, r.deck, r.swipes?.[ME.id] || {}, doReason, progress) +
+  `<details class="eat-more"><summary>More options</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${Refine.chip('eatRefresh', 'Refresh')}${Refine.chip('eatRestart', 'Start over')}${Refine.chip('eatEnd', 'End round')}</div></details>${credit}`;
+}
+ACT.doAsk = async () => { SHEET_LIVE = null; setMode('do'); await loadData(['eatround', 'dateidea']).catch(() => {}); live(() => openSheet(doAskSheet())); };
+ACT.doOpen = async () => { setMode('do'); SHEET_LIVE = null; await loadData(['eatround']).catch(() => {}); const r = eatRound('do'); if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat(); ACT.doAsk(); };
+ACT.doIn = () => {
+  setMode('do'); DO_WHERE = 'in'; SHEET_LIVE = null;
+  if (!homeIdeas().length) return openSheet(`<h2>🏠 Stay in</h2><div class="glass card"><p class="small" style="margin:0 0 12px">You don’t have any date ideas for staying in yet. Add a few, like a movie marathon, a cooking night or a game night, and you can vote on them together.</p><div class="btns"><button type="button" class="btn" data-act="ideaNew" data-arg="home">Add an idea</button><button type="button" class="btn ghost" data-act="doAsk">‹ Back</button></div></div>`);
+  openSheet(doStartSheet());
+};
+ACT.doOut = () => { setMode('do'); DO_WHERE = 'out'; SHEET_LIVE = null; openSheet(doStartSheet()); };
+ACT.doFav = () => {
+  setMode('do'); DO_WHERE = 'fav'; SHEET_LIVE = null;
+  if (favIdeas().length + goBack().length < 2) return openSheet(`<h2>💛 Old favorites</h2><div class="glass card"><p class="small" style="margin:0 0 12px">You need at least two favorites first. Heart a date idea, mark one you’d go back to, or rate a restaurant visit, and it shows up here. Date night winners count too.</p><div class="btns"><button type="button" class="btn" data-act="openDates">Date ideas</button><button type="button" class="btn ghost" data-act="doAsk">‹ Back</button></div></div>`);
+  openSheet(doStartSheet());
+};
+ACT.doKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on', EAT.kinds.includes(k)); el.setAttribute('aria-pressed', String(EAT.kinds.includes(k))); };
+ACT.doRadius = el => { EAT.radius = Number(el.value); $('#doRv').textContent = EAT.radius; };
+ACT.doGo = async el => {
+  if (el.disabled) return;
+  await capFlush();
+  try { const m = await api('me'); if (m?.me?.id === ME.id) ME.prefs = m.me.prefs; } catch {}  // picks up votes saved from your last finished vote
+  const out = DO_WHERE === 'out', body = { mode: 'do', go: DO_WHERE, ballot: { mode: $('#doMode').value }, lean: DWTastes.lean(DO_WHERE), room: ROOM_ON };
+  if (DO_WHERE === 'fav') body.visits = !!$('#doVisits')?.checked;
+  if (out) {
+    if (!EAT.kinds.length) return toast('Pick at least one kind of place');
+    EAT.where = $('#doW').value; Object.assign(body, { kinds: EAT.kinds, radius: EAT.radius });
+    if (EAT.where === 'here') { try { Object.assign(body, await here()); } catch (x) { return toast(x.message); } }
+    else if (!homeNear()) return toast('Set your home area first (Settings → Household)');
+  }
+  const owner = ME; el.disabled = true; el.textContent = out ? 'Finding places…' : 'Starting…';
+  try { await api('eat-start', body); if (owner !== ME) return; await loadData(['eatround']); showEat(); }
+  catch (x) { if (owner === ME) { toast(x.message); el.disabled = false; el.textContent = out ? '🔎 Find places and start' : 'Start the vote'; } }
+};
+// "Plan it": an idea for staying in opens as itself; a place is saved to your date ideas first, then opens to plan.
+ACT.doPlan = async el => {
+  const r = eatRound('do'), w = r && r.id === el.dataset.arg && r.deck.find(p => p.id === r.match); if (!w) return;
+  if (w.ideaId) return ACT.ideaOpen({ dataset: { arg: w.ideaId } });
+  let idea = D.dateidea.find(i => i.title.toLowerCase() === w.name.toLowerCase());
+  if (!idea) {
+    const cat = w.cat || DO_SPOTS[w.spot]?.[2] || 'outdoor';
+    const saved = await save('dateidea', { title: w.name, category: cat, cost: w.cost || '', setting: ['parks', 'beaches', 'views', 'themeparks'].includes(w.spot) ? 'outdoor' : 'indoor', spot: true, description: w.about || '', website: /^https:/.test(w.web || '') ? w.web : '', place: { addr: w.addr, web: w.web, lat: w.lat, lon: w.lon } });
+    if (!saved) return;
+    await loadData(['dateidea']).catch(() => {});
+    idea = D.dateidea.find(i => i.title.toLowerCase() === w.name.toLowerCase());
+  }
+  if (idea) ACT.ideaOpen({ dataset: { arg: idea.id } });
+};
+ACT.eatAsk = async () => { SHEET_LIVE = null; await loadData(['eatround','recipe','leftover']).catch(() => {}); live(() => openSheet(eatAskSheet())); };
+ACT.duelOpen = () => ACT.eatAsk();
+ACT.eatHome = async () => {
+  SHEET_LIVE = null; setMode('duel');
+  const r = eatRound('duel');
+  if (r && (r.match || r.started > Date.now() - 12 * 3600000)) return showEat();
+  if (!D.recipe.length && !D.leftover.some(x => x.status === 'open')) return openSheet(`<h2>🍳 Eat at home</h2><div class="glass card"><p class="small" style="margin:0 0 12px">You don’t have any recipes yet. Add a few, by pasting a link, snapping a photo or typing one in, and you can swipe through them together.</p><div class="btns"><button type="button" class="btn" data-act="recipeNew">Add a recipe</button><button type="button" class="btn ghost" data-act="openRecipes">Recipes</button><button type="button" class="btn ghost" data-act="eatAsk">‹ Back</button></div></div>`);
+  const owner = ME;
+  try { const res = await api('eat-start', { mode: 'duel', home: true }); if (owner !== ME) return; await loadData(['eatround']); showEat(); }
+  catch (x) { if (owner === ME) toast(x.message); }
+};
+ACT.eatNew = () => { SHEET_LIVE = null; if (EM === 'duel') return ACT.eatAsk(); if (EM === 'do') return ACT.doAsk(); openSheet(eatStartSheet()); };
 // end the round for both of you (a new one also ends the old one); "Start over" ends it and opens the settings
 async function endRound() { const r = eatRound(); if (!r) return true; if (!confirm(`End this round${PARTNER ? ` for you and ${PARTNER.name}` : ''}? Nobody’s swipes are kept.`)) return false; try { await api('eat-end', { id: r.id }); D.eatround = D.eatround.filter(x => x.id !== r.id); refresh(); return true; } catch (x) { toast(x.message); return false; } }
 ACT.eatEnd = async () => { if (await endRound()) { SHEET_LIVE = null; closeSheet(); toast('Round ended'); } };
-ACT.eatRestart = async () => { if (await endRound()) { SHEET_LIVE = null; openSheet(eatStartSheet()); } };
+ACT.eatRestart = async () => { if (EM === 'duel') { if (await endRound()) ACT.eatHome(); return; } if (EM === 'do') { if (await endRound()) ACT.doAsk(); return; } if (await endRound()) { SHEET_LIVE = null; openSheet(eatStartSheet()); } };
 ACT.eatKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on'); el.setAttribute('aria-pressed', EAT.kinds.includes(k));
   const hint = $('#eatAllKinds');
   if (hint) hint.textContent = EAT.kinds.length ? '' : ' · All included';
@@ -352,13 +481,14 @@ ACT.eatBackup = () => beginDining($('#eatGo105'),true);
 ACT.eatGo = el => beginDining(el,false);
 async function beginDining(el,backup) {
   if(!el || el.disabled)return;
+  await capFlush();  // a limit changed a moment ago is saved before the round starts
   const fallback=$('#eatFallback');
   if(fallback)fallback.hidden=true;
   EAT.open = $('#eatO').checked; if (EM === 'duel' && !EAT.kinds.length) return toast('Pick at least one kind of place');
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
   const body = { mode: EM, kinds: EAT.kinds.length ? EAT.kinds : Object.keys(EAT_KINDS), radius: EAT.radius, openNow: EAT.open }, where = {};
   if(EM==='eat'){
-    body.ballot=diningOptions();
+    body.ballot=diningOptions();body.room=ROOM_ON;
     if(el.dataset.expand){
       const active=eatRound();if(!active||active.id!==el.dataset.expand)return toast('Reopen this round.');
       body.expand=active.id;body.ballot=active.filters;body.kinds=active.kinds;body.openNow=active.openNow;
@@ -471,7 +601,7 @@ function eatSheet() {
   if (r.match) return matchSheet(r, r.deck.find(d => d.id === r.match));
   if (r.best) { const b = r.deck.find(d => d.id === r.best.id); if (b) return matchSheet(r, b, r.best); }
   const gs = r.guests || [], others = eatOthers(r);
-  const head = `<div class="spread"><h2 style="margin:0">${EAT_TITLE[modeOf(r)]}</h2><span class="dim small">${done}/${r.deck.length}</span></div><p class="dim tiny" style="margin:4px 2px 8px">${esc(r.center.label)} · within ${r.radius} mi${PARTNER ? ` · ${esc(PARTNER.name)} has swiped ${theirs}` : ''}</p>
+  const head = `<div class="spread"><h2 style="margin:0">${EAT_TITLE[modeOf(r)]}</h2><span class="dim small">${done}/${r.deck.length}</span></div><p class="dim tiny" style="margin:4px 2px 8px">${r.home ? 'Your recipes and leftovers' : `${esc(r.center.label)} · within ${r.radius} mi`}${PARTNER ? ` · ${esc(PARTNER.name)} has swiped ${theirs}` : ''}</p>
   <div class="row" style="gap:8px;margin:0 0 12px"><button type="button" class="tag" data-act="eatRestart">↺ Start over</button><button type="button" class="tag" data-act="eatEnd">End this round</button></div>${guestBox(r)}`;
   if (!p) { const allDone = theirs >= r.deck.length && gs.every(g => g.n > 0);
     return `${head}<div class="glass card" style="text-align:center;padding:26px 16px"><p style="font-size:40px;margin:0">${allDone && !gs.length ? '🤷' : '⏳'}</p><h3 style="justify-content:center">${allDone && !gs.length ? 'No match this time' : `Waiting for ${esc(others.map(o => o.name).join(', ') || 'your partner')}`}</h3><p class="dim small">${allDone && !gs.length ? 'You both went through everything. Try a bigger distance or different kinds.' : 'You’ll get a notification the moment it’s settled.'}</p></div><button type="button" class="btn ghost" data-act="eatNew">New round</button>`; }
@@ -498,11 +628,31 @@ ACT.diningForget=async el=>{
  const owner=ME;
  try{const r=await api('profile',{forgetDining:el.dataset.arg});if(owner===ME){ME.prefs=r.prefs;saveSnap();ACT.diningHistory()}}catch(e){toast(e.message)}
 };
+// The round-size limit is shared: either of you can change it, both see it, and the server applies the saved value.
+function capNote(c){
+ const who=!c.by?'':c.by===ME.id?'you':(PARTNER&&c.by===PARTNER.id?PARTNER.name:'');
+ return who?'Shared with '+(PARTNER?esc(PARTNER.name):'your partner')+' · last set by '+esc(who):'Shared with '+(PARTNER?esc(PARTNER.name):'your partner')+' · change it any time';
+}
+function capField(){
+ const c=HH?.roundCap||{n:30};
+ return `<div class="field"><label for="eatCap">Up to <b id="eatCapV">${c.n}</b> places a round</label><input id="eatCap" type="range" min="10" max="500" step="10" value="${c.n}" data-act="eatCap" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${c.n} places"><p class="dim tiny" id="eatCapNote" style="margin:4px 2px 0">${capNote(c)}. Used for restaurant and date night votes. Saved places and favorites go in first, then the nearest, mixing kinds.</p></div>`;
+}
+let capTimer=0,capSave=null;
+async function capFlush(){if(capTimer){clearTimeout(capTimer);capTimer=0;await capSave?.()}}
+ACT.eatCap=el=>{
+ const n=Number(el.value);$('#eatCapV').textContent=n;el.setAttribute('aria-valuetext',n+' places');
+ clearTimeout(capTimer);capSave=async()=>{
+   capTimer=0;const owner=ME;
+   try{const r=await api('household',{roundCap:n});if(owner!==ME)return;HH=r.household;saveSnap();const note=$('#eatCapNote');if(note)note.innerHTML=capNote(HH.roundCap)+'. Used for restaurant and date night votes. Saved places and favorites go in first, then the nearest, mixing kinds.'}
+   catch(x){toast(x.message)}
+ };capTimer=setTimeout(capSave,700);
+};
 function diningSetup(){
  const choice=(id,label,items)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${items.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div>`;
  const toggle=(id,label)=>`<label class="row small" style="min-height:42px"><input id="${id}" type="checkbox">${label}</label>`;
  return `<section class="glass card" style="padding:14px">
  ${choice('eatMode','How to decide',[['best','Best Match · vote on finalists'],['quick','Quick Match · first agreement']])}
+ ${capField()}
  <details><summary>Travel & preferences</summary>
  ${choice('eatDrive','Max estimated drive',[['0','Any drive'],...[10,15,20,30,45].map(n=>[n,n+' minutes'])])}
  ${toggle('eatChains','Hide tagged chains')}${toggle('eatRecent','Skip my visits from the past 30 days')}
@@ -529,12 +679,13 @@ function diningReason(p){
  return '';
 }
 function diningView(r){
+ if(modeOf(r)==='do')return doView(r);
  const a=r.ballot,winner=r.deck.find(p=>p.id===r.match);
  if(winner)return `<h2>Tonight’s pick</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${DWBallot.info(winner,diningReason(winner))}</div><p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>
  <button class="btn" data-act="eatReview" data-arg="${esc(r.id)}">Rate your visit</button>
  <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
  const progress=a.anonymous?'':[PARTNER&&PARTNER.name+' '+(r.others?.[PARTNER.id]||0)+'/'+a.total,...(r.guests||[]).map(g=>g.name+' '+g.n+'/'+a.total)].filter(Boolean).join(' · ');
- return DWBallot.render(a,r.deck,r.swipes?.[ME.id]||{},diningReason,progress)+
+ return roomNotes(r)+DWBallot.render(a,r.deck,r.swipes?.[ME.id]||{},diningReason,progress)+
  // Less-used controls stay out of the way under one "More options" so the card and vote buttons have room.
  `<details class="eat-more"><summary>More options</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${a.host&&!a.finals.length&&!r.match?'<button type="button" class="chip" data-ballot="expand" data-choice="">Expand search</button>':''}${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
  (a.finals.length?'':`<p class="dim tiny" style="margin:12px 2px 4px">Invite friends</p>${guestBox(r)}`)+'</details>'+
@@ -560,7 +711,7 @@ function bindDining(r){
    if(res.round)acceptDining(res.round);else try{await loadData(['eatround'])}catch{toast('Vote saved. Refresh for current results.');return}
    if(SHEET_LIVE===here&&ME===owner){if(res.match){heartsBurst();buzz()}here()}
  },()=>{
-   if(r.radius>=25||r.deck.length>=60)return toast('This round is at its search limit.');
+   if(r.radius>=25)return toast('This round is at its search limit.');
    EAT.radius=Math.min(25,r.radius+5);EAT.kinds=r.kinds.slice();EAT.open=r.openNow;
    SHEET_LIVE=null;openSheet(eatStartSheet());
    $('#eatGo105').dataset.expand=r.id;
@@ -597,13 +748,22 @@ ACT.duelPlan = async el => { const rc = D.recipe.find(x => x.id === el.dataset.a
 ACT.duelGroceries = async () => { const r = eatRound('duel'), m = r && r.deck.find(d => d.id === r.match); if (!m) return; const have = new Set(D.gitem.filter(g => !g.done).map(g => g.name.toLowerCase())), items = m.missing.filter(n => !have.has(n.toLowerCase())).map(name => ({ name, category: guessCat(name) })); if (!items.length) return toast('They’re already on the list'); try { const res = await api('bulk-groceries', { items }); await loadData(['gitem']); toast(`${res.added} added to groceries`); } catch (x) { toast(x.message); } };
 function eatHomeCard() {
   const tr = tonightRound(), tonightCard = tr && !tr.match && tr.deck.some(c => !((tr.swipes || {})[ME.id] || {})[c.id] && !(tr.picks || {})[c.slot]) ? `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openTonight"><span style="font-size:28px">🎲</span><span class="grow"><b>${tr.by === ME.id ? 'Tonight’s cards are dealt' : `${esc(nameOf(tr.by))} dealt tonight`}</b><span class="dim tiny" style="display:block">Swipe to pick something to do, eat and something sweet</span></span>${ico('chev')}</button>` : '';
-  return tonightCard + ['eat', 'duel'].map(mode => {
+  // A date night vote ("What should we do?") in progress or decided in the last 12 hours
+  const dr = eatRound('do'); let doCard = '';
+  if (dr && dr.started > Date.now() - 12 * 3600000) {
+    const win = dr.match && dr.deck.find(x => x.id === dr.match), mine = Object.keys((dr.swipes || {})[ME.id] || {}).length, finals = dr.ballot?.finals?.length;
+    const card = (emoji, title, sub) => `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="doOpen"><span style="font-size:28px" aria-hidden="true">${emoji}</span><span class="grow"><b>${title}</b><span class="dim tiny" style="display:block">${sub}</span></span>${ico('chev')}</button>`;
+    if (win) doCard = card('🎉', 'Tonight: ' + esc(win.name), 'You both picked it · tap to plan it');
+    else if (finals && !dr.ballot.voted) doCard = card('🎟️', 'Final vote: what should we do?', 'Cast your private vote');
+    else if (mine < dr.deck.length) doCard = card('🎟️', dr.by === ME.id ? 'Your date night vote' : esc(nameOf(dr.by)) + ' wants to pick what to do', (dr.deck.length - mine) + ' left to vote on');
+  }
+  return tonightCard + doCard + ['eat', 'duel'].map(mode => {
     const r = eatRound(mode); if (!r || r.started < Date.now() - 12 * 3600000) return '';
     const arg = mode === 'duel' ? 'duel' : '', win = r.match ? r.deck.find(d => d.id === r.match) : r.best ? r.deck.find(d => d.id === r.best.id) : null;
     if (win) return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${win.kind === 'leftover' ? '🥡' : win.kind === 'cook' ? '🍳' : r.match ? '🎉' : '🏆'}</span><span class="grow"><b>${win.kind === 'leftover' ? `Leftover ${esc(win.name)} tonight` : win.kind === 'cook' ? `Cooking ${esc(win.name)} tonight` : `${r.match ? ((r.guests || []).length ? 'You all picked' : 'You both picked') : 'Most picked:'} ${esc(win.name)}`}</b><span class="dim tiny" style="display:block">${esc(cardMeta(win))}</span></span>${ico('chev')}</button>`;
     const mine = Object.keys((r.swipes || {})[ME.id] || {}).length; if(r.ballot&&mine>=r.deck.length)return `<button class="chip" data-act="eatOpen">${r.ballot.finals.length?'Open final vote':'Check restaurant votes'}</button>`;
     if (mine >= r.deck.length) return '';
-    return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${mode === 'duel' ? '🥘' : '🍔'}</span><span class="grow"><b>${r.by === ME.id ? (mode === 'duel' ? 'Your Dinner duel' : 'Your food round') : `${esc(nameOf(r.by))} ${mode === 'duel' ? 'started a Dinner duel' : 'wants to pick a place to eat'}`}</b><span class="dim tiny" style="display:block">${r.deck.length - mine} cards left to swipe</span></span>${ico('chev')}</button>`;
+    return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="eatOpen" data-arg="${arg}"><span style="font-size:28px">${mode === 'duel' ? '🍳' : '🍔'}</span><span class="grow"><b>${r.by === ME.id ? (mode === 'duel' ? 'Your at-home pick' : 'Your food round') : `${esc(nameOf(r.by))} ${mode === 'duel' ? 'wants to pick what to make' : 'wants to pick a place to eat'}`}</b><span class="dim tiny" style="display:block">${r.deck.length - mine} cards left to swipe</span></span>${ico('chev')}</button>`;
   }).join('');
 }
 
@@ -643,7 +803,7 @@ const leftWhen = x => { const d = daysTo(x.expires); return d < 0 ? `⚠️ Past
 function leftSheet() {
   const open = openLeft(), done = D.leftover.filter(x => x.status !== 'open').sort((a, b) => b.made.localeCompare(a.made)).slice(0, 5);
   return `<div class="spread"><h2 style="margin:0">🥡 Leftovers</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="leftNew">+ Add</button></div>
-  <p class="dim small" style="margin:6px 2px 12px">What’s already made. They show up first in Dinner duel, and you’ll get a nudge at 5 PM the day before they should be eaten.</p>
+  <p class="dim small" style="margin:6px 2px 12px">What’s already made. They show up first when you pick “At home” in What should we eat?, and you’ll get a nudge at 5 PM the day before they should be eaten.</p>
   ${open.length ? `<div class="glass card list" style="padding:4px 14px">${open.map(x => { const d = daysTo(x.expires); return `<div class="li" style="gap:10px;align-items:flex-start;padding:10px 0"><span style="font-size:24px" aria-hidden="true">${d <= 1 ? '🔥' : '🥡'}</span><span class="grow"><b>${esc(x.name)}</b><span class="tiny" style="display:block;color:${d <= 1 ? 'var(--warn)' : 'var(--dim)'};font-weight:${d <= 1 ? 700 : 400}">${leftWhen(x)}</span><span class="dim tiny" style="display:block">${x.servings} serving${x.servings === 1 ? '' : 's'} · made ${esc(fmtDate(x.made, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>
     <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tag" data-act="leftServe" data-arg="${esc(x.id)}" aria-label="Ate one serving of ${esc(x.name)}">Ate one</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|eaten" aria-label="Finished ${esc(x.name)}">All gone ✓</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|tossed" aria-label="Threw out ${esc(x.name)}">Tossed</button></span></span></div>`; }).join('')}</div>` : '<div class="glass card" style="text-align:center;padding:22px 14px"><p style="font-size:36px;margin:0">🥡</p><p class="small dim" style="margin:6px 0 0">No leftovers right now. Made extra? Add it so it doesn’t get forgotten.</p></div>'}
   ${done.length ? `<p class="small dim" style="margin:14px 4px 6px">Recently finished</p><div class="glass card list" style="padding:2px 14px">${done.map(x => `<div class="li small"><span class="grow">${esc(x.name)}</span><span class="dim tiny">${x.status === 'tossed' ? 'Tossed' : 'Eaten'}</span></div>`).join('')}</div>` : ''}`;

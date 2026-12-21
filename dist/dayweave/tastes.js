@@ -69,8 +69,27 @@ const DWTastes=(()=>{
      for(const i of D.dateidea)if(i.category==='restaurant'&&norm(i.title)===norm(x.name))add('idea:'+i.id,'dates',i.title,score*w,'your visit rating');
      if(x.cuisine)add('cuisine:'+norm(x.cuisine.split(',')[0]),'food',cap(norm(x.cuisine.split(',')[0])),score*w*.7,'your visit rating');
    }
+   // Date night votes you finished (kept in your own profile when a vote ends in a match)
+   const open=new Set((D.eatround||[]).map(r=>r.id));
+   for(const h of ME.prefs?.doHistory||[]){
+     if(open.has(h.round))continue;  // still on the phone: counted below
+     const w=weight(new Date(h.at).toISOString().slice(0,10));if(!w)continue;
+     if(h.match)add(h.match[0],'dates',h.match[1],1.5*w,'you both picked it');
+     for(const [k,label,v] of h.votes||[])add(k,'dates',label,(v==='love'?.8:v==='yes'?.4:-.3)*w,v==='love'?'you loved it in a vote':v==='yes'?'you said yes':'you passed');
+   }
    for(const r of D.eatround||[]){
      const w=weight(new Date(r.matchedAt||r.started||0).toISOString().slice(0,10));if(!w)continue;
+     if(r.mode==='do'){  // "What should we do?": kinds of places (going out) and ideas (staying in) you vote for
+       const mine=(r.swipes||{})[me]||{};
+       for(const c of r.deck||[]){
+         const key=c.ideaId?'idea:'+c.ideaId:c.spot?'spot:'+c.spot:'';if(!key)continue;
+         const label=c.ideaId?c.name:c.label,v=mine[c.id];
+         if(c.id===r.match)add(key,'dates',label,1.5*w,'you both picked it');
+         else if(v==='love'||v==='yes')add(key,'dates',label,(v==='love'?.8:.4)*w,v==='love'?'you loved it in a vote':'you said yes');
+         else if(v==='no')add(key,'dates',label,-.3*w,'you passed');
+       }
+       continue;
+     }
      const won=r.match&&(r.deck||[]).find(x=>x.id===r.match);
      if(won&&!r.ballot){add('dish:'+norm(won.name),'food',won.name,1.5*w,'you both picked it');if(won.cuisine)add('cuisine:'+norm(won.cuisine.split(',')[0]),'food',cap(norm(won.cuisine.split(',')[0])),w,'you both picked it')}
      const mine=(r.swipes||{})[ME.id]||{};
@@ -129,7 +148,7 @@ const DWTastes=(()=>{
    if(level==='dislike')return {score:-Infinity,why:'',excluded:true};
    if(level==='avoid')return {score:-5,why:'',avoid:true};
    if(settings().off&&!level)return {score:0,why:''};
-   const keys=kind==='recipe'?['recipe:'+item.id,'cuisine:'+norm(item.cuisine),'dish:'+norm(item.name)]:['idea:'+item.id,'cat:'+item.category,'setting:'+item.setting];
+   const keys=kind==='recipe'?['recipe:'+item.id,'cuisine:'+norm(item.cuisine),'dish:'+norm(item.name)]:kind==='spot'?['spot:'+item.spot,'idea:'+item.ideaId]:['idea:'+item.id,'cat:'+item.category,'setting:'+item.setting];
    const hits=[...t.likes,...t.avoid].filter(x=>keys.includes(x.key));
    let total=hits.reduce((a,x)=>a+x.score,0),why=hits.sort((a,b)=>Math.abs(b.score)-Math.abs(a.score))[0];
    if(level==='like')return {score:total+3,why:'you told Weaver you like '+word};
@@ -199,6 +218,12 @@ const DWTastes=(()=>{
    };
    ACT.tasteAdd=(form,e)=>{e.preventDefault();return setPreference($('#tasteWord').value,$('#tasteLevel').value)};
  }
- return {install,learn,eligible,pick,score,summary,because};
+  // What to lean an activity vote toward, from your own choices: kinds of places, or ids of ideas for staying in.
+ function lean(where){
+   const t=learn();if(t.off)return [];
+   if(where==='out')return t.likes.filter(x=>x.mine&&x.key.startsWith('spot:')).map(x=>x.key.slice(5)).slice(0,8);
+   return D.dateidea.filter(i=>where==='fav'||i.category==='home').map(i=>({id:i.id,...score(i,'idea',t)})).filter(x=>!x.excluded).sort((a,b)=>b.score-a.score).map(x=>x.id).slice(0,40);
+ }
+ return {install,learn,eligible,pick,score,summary,because,lean};
 })();
 DWTastes.install();

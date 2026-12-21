@@ -1,6 +1,6 @@
 // DayWeaver home. The existing profile API owns layout storage. No household data goes into preferences.
 const dashboardLabels = {
-  surprises:'Surprises', dining:'Dining votes', leftovers:'Leftovers', year:'Year in Weave',
+  surprises:'Surprises', dining:'Dining & date votes', leftovers:'Leftovers', year:'Year in Weave',
   notes:'Notes for later', now:'Daily Check-in', question:'Daily question', radar:'Best time together',
   dayOff:'Days off', work:'Work schedules', time:'Our time', sleep:'Sleep planner', plans:'Loose plans', reminders:'Reminders',
   meals:'Meal plan', events:'On the calendar', together:'Coming up together', memories:'Memories',
