@@ -258,14 +258,17 @@ test('barcodes: short codes on cans expand; search by name and AI estimates (onl
   assert.deepEqual(codesFor('123'), []);
   const keep = globalThis.fetch, keepAI = S.env.AI, asked = [];
   try {
-    globalThis.fetch = async (u, o) => { const s = String(u); if (s.startsWith('https://world.openfoodfacts.org/')) { asked.push(s);
+    globalThis.fetch = async (u, o) => { const s = String(u); if (s.startsWith('https://api.nal.usda.gov/')) { asked.push(s); return new Response(JSON.stringify({ foods: [{ description: 'Beverages, carbonated, cola, regular', foodNutrients: [{ nutrientNumber: '208', value: 42, unitName: 'KCAL' }, { nutrientNumber: '205', value: 10.6 }], foodMeasures: [{ disseminationText: '1 can, 12 fl oz', gramWeight: 368, rank: 1 }] }] })); }
+      if (s.startsWith('https://world.openfoodfacts.org/')) { asked.push(s);
       if (s.includes('/product/049000000443')) return new Response(JSON.stringify({ status: 1, product: { product_name: 'Coca-Cola mini', brands: 'Coca-Cola', serving_size: '7.5 fl oz', nutriments: { 'energy-kcal_serving': 90, proteins_serving: 0, carbohydrates_serving: 25, fat_serving: 0 } } }));
       if (s.includes('search.pl')) return new Response(JSON.stringify({ products: [{ code: '5449000000996', product_name: 'Coca-Cola', brands: 'Coca-Cola', serving_size: '330 ml', nutriments: { 'energy-kcal_serving': 139, carbohydrates_serving: 35 } }, { product_name: '' }] }));
       return new Response('{"status":0}', { status: 404 }); } return keep(u, o); };
     const b = await him.post('/api/dw/fit-barcode', { code: '490440' });
     assert.equal(b.status, 200, b.text); assert.equal(b.json.food.name, 'Coca-Cola mini · Coca-Cola'); assert.equal(b.json.food.kcal, 90);
     const q = await him.post('/api/dw/fit-search', { q: 'coca cola' });
-    assert.equal(q.status, 200, q.text); assert.equal(q.json.foods.length, 1); assert.equal(q.json.foods[0].kcal, 139);
+    assert.equal(q.status, 200, q.text); assert.equal(q.json.foods.length, 2);
+    assert.deepEqual([q.json.foods[0].src, q.json.foods[0].name, q.json.foods[0].serving, q.json.foods[0].kcal], ['usda', 'Beverages, carbonated, cola, regular', '1 can (368 g)', 155], 'USDA first, scaled to its usual portion');
+    assert.equal(q.json.foods[1].kcal, 139); assert.ok(asked.some(u => u.startsWith('https://api.nal.usda.gov/') && u.includes('query=coca%20cola') && u.includes('api_key=DEMO_KEY')));
     assert.ok(asked.some(u => u.includes('search_terms=coca%20cola')), 'only the words typed are sent');
     assert.equal((await her.post('/api/dw/fit-search', { q: 'coca cola' })).status, 404);
     S.env.AI = { run: async () => ({ response: '{"name":"Grilled chicken breast","serving":"6 oz","kcal":280,"p":52,"c":0,"f":6}' }) };
@@ -284,4 +287,55 @@ test('exercise library: nicknames, plurals, typos; calories from MET (fitex.js)'
   assert.ok(X.find('Running').cardio); assert.deepEqual([...X.find('Bench press').muscles], ['Chest', 'Triceps', 'Shoulders']);
   assert.equal(Math.round(X.burn(6, 80, 60)), 400, '(6 − 1) × 80 kg × 1 hour');
   const names = new Set(X.names); assert.equal(names.size, X.names.length, 'no duplicate names');
+});
+
+test('live barcode reader: EAN-13, UPC-A, EAN-8 and short UPC-E codes, either way up, with noise (fitscan.js)', async () => {
+  const vm = await import('node:vm'), ctx = {}; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../dist/dayweave/fitscan.js', import.meta.url), 'utf8') + ';this.S=FitScan', ctx); const S = ctx.S;
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const row = (code, m, noise = 14, rev = false) => { const mods = []; let dark = true; for (const x of S.widths(code)) { for (let i = 0; i < x; i++) mods.push(dark); dark = !dark; }
+    const out = new Uint8Array(1000); for (let i = 0; i < out.length; i++) { const k = Math.floor((i - 80) / m); out[i] = Math.max(0, Math.min(255, (k >= 0 && k < mods.length && mods[k] ? 35 : 215) + (rnd() - 0.5) * 2 * noise)); } return rev ? out.reverse() : out; };
+  for (const [code, read] of [['5449000000996', '5449000000996'], ['0049000000443', '049000000443'], ['96385074', '96385074'], ['04252614', '04252614']])
+    for (const m of [3.5, 6]) for (const rev of [false, true]) assert.ok(S.readLine(row(code, m, 14, rev)).includes(read), `${code} at ${m}px ${rev ? 'upside down' : ''}`);
+  let wrong = 0; for (let t = 0; t < 200; t++) { const r = new Uint8Array(900); let v = 128; for (let i = 0; i < r.length; i++) { if (rnd() < 0.15) v = rnd() < 0.5 ? 30 : 220; r[i] = v; } wrong += S.readLine(r).length; }
+  assert.equal(wrong, 0, 'random bars never read as a barcode');
+  // a whole frame: votes across lines
+  const W = 1000, H = 60, lum = new Uint8Array(W * H); for (let y = 0; y < H; y++) lum.set(row('5449000000996', 5), y * W);
+  assert.equal(S.readFrame(lum, W, H), '5449000000996');
+});
+
+test('camera is allowed on DayWeaver pages only', async () => {
+  const dw = await S.visitor(80).get('/dayweave/'), home = await S.visitor(80).get('/');
+  assert.match(dw.headers.get('permissions-policy') || '', /camera=\(self\)/);
+  assert.match(home.headers.get('permissions-policy') || '', /camera=\(\)/);
+});
+
+test('meal photos can ask one size question; sets keep “reps left”; water and supplements', async () => {
+  const { cleanAsk } = await import('../lib/dayweave-fit.js');
+  assert.deepEqual(cleanAsk({ ask: { item: 0, question: 'How much rice?', options: [{ label: '1 cup', factor: 1 }, { label: '2 cups', factor: 2 }, { label: 'x', factor: 99 }] } }, 2), { item: 0, question: 'How much rice?', options: [{ label: '1 cup', factor: 1 }, { label: '2 cups', factor: 2 }] });
+  assert.equal(cleanAsk({ ask: { item: 5, question: 'q', options: [{ label: 'a', factor: 1 }, { label: 'b', factor: 2 }] } }, 2), null, 'item must exist');
+  const l = await him.post('/api/dw/save', { kind: 'fitlift', item: { id: 'fitlift000003', date: today, exercises: [{ name: 'Bench press', sets: [{ w: 185, r: 8, done: true, rir: 2 }, { w: 185, r: 6, done: true, rir: 9 }, { w: 185, r: 6, rir: '' }] }] } });
+  assert.deepEqual(l.json.item.exercises[0].sets.map(s => s.rir), [2, null, null], 'out of range is dropped, not guessed');
+  const p = (await him.get('/api/dw/data?' + KINDS)).json.fitplan[0];
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitplan', item: { ...p, supps: [{ name: 'Creatine', dose: '5 g' }, { name: '' }], waterGoal: 100 } })).json.item.supps.length, 1);
+  const hk = (await him.post('/api/dw/hook-key-new', { name: 'Gym' })).json.key, sk = (await her.post('/api/dw/hook-key-new', { name: 'Hers' })).json.key;
+  const hook = (key, text) => fetch(S.url + '/api/dw/hook', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}`, 'x-fake-ip': '203.0.113.153' }, body: JSON.stringify({ do: 'say', text }) }).then(async r => ({ status: r.status, json: await r.json() }));
+  assert.match((await hook(hk, 'took my creatine')).json.say, /Checked off Creatine/);
+  assert.match((await hook(hk, 'drank 16 oz of water')).json.say, /Added 16 oz of water: 16 of 100 oz/);
+  assert.match((await hook(hk, 'log 500 ml of water')).json.say, /Added 17 oz/);
+  assert.match((await hook(hk, 'took my fish oil')).json.say, /isn’t on your supplement list/);
+  for (const t of ['took my creatine', 'drank 16 oz of water']) assert.equal((await hook(sk, t)).status, 400, 'not for her');
+  const d = (await him.get('/api/dw/data?' + KINDS)).json.fitday.find(x => x.date === today);
+  assert.deepEqual(d.took, ['Creatine']); assert.equal(d.water, 33);
+});
+
+test('weekly report: the coach gets only the report’s numbers, kept to known fields', async () => {
+  const keep = S.env.AI; let sent = '';
+  try {
+    S.env.AI = { run: async (m, o) => { sent = o.messages[0].content; return { response: 'Solid week: protein was close and your bench moved. Keep the plan and add the leg sets.' }; } };
+    const r = await him.post('/api/dw/fit-coach', { stats: { logged: 6, kcal: 2700, protein: 160, proteinTarget: 170, workouts: 3, prs: ['Bench press', '<img src=x onerror=1>'], goal: 'gain', secret: 'my password', supplements: [{ name: 'Creatine', days: 7 }] }, next: ['Add 3–4 sets for Quads'] });
+    assert.equal(r.status, 200, r.text); assert.match(r.json.text, /Solid week/);
+    assert.ok(!sent.includes('my password'), 'unknown fields dropped'); assert.ok(!sent.includes('<img'), 'markup stripped'); assert.ok(sent.includes('Add 3–4 sets for Quads'));
+    assert.equal((await her.post('/api/dw/fit-coach', { stats: { logged: 6 } })).status, 404);
+  } finally { S.env.AI = keep; }
 });

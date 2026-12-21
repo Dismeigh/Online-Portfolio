@@ -91,3 +91,21 @@ html.calm .fit-mic.on,.fit-gym *{transition:none}
 .fit-mus{grid-template-columns:6.2em minmax(0,1fr) 4.6em}
 .fit-low{color:var(--dw-primary,var(--accent));font-weight:600}
 .fit .row{flex-wrap:wrap}
+.fit-live{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.fit-live video{width:100%;height:100%;object-fit:cover;display:block}
+.fit-live-box{position:absolute;left:8%;right:8%;top:32%;bottom:32%;border:3px solid var(--dw-primary,var(--accent));border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.fit-live-box::after{content:'';position:absolute;left:4%;right:4%;top:50%;height:2px;background:color-mix(in srgb,var(--dw-primary,var(--accent)) 80%,#fff);opacity:.8}
+.fit-ask{border-left:4px solid var(--dw-primary,var(--accent))}.fit-ask .chip[aria-pressed=true]{background:var(--dw-primary,var(--accent));color:var(--accent-ink,#fff)}.fit-src{font-size:10.5px;padding:1px 6px;vertical-align:1px}
+.fit-sets.fit-rated{grid-template-columns:2.2em minmax(0,1fr) minmax(0,1fr) 3.6em 2.6em}
+.fit-rir{min-height:42px;padding:6px 4px;font-size:15px;border-radius:10px;width:100%}
+.fit-hint{margin:8px 0 0;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--dw-primary,var(--accent)) 14%,var(--surface2))}
+.fit-gym-rir{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px 0 2px}
+.fit-gym-rir .row{gap:6px;justify-content:center}.fit-gym-rir .chip{min-width:48px;min-height:44px;justify-content:center}
+.fit-gym-rir .chip[aria-pressed=true]{background:var(--dw-primary,var(--accent));color:var(--accent-ink,#fff)}
+.fit-supps .chip[aria-pressed=true]{background:color-mix(in srgb,var(--dw-primary,var(--accent)) 26%,var(--surface2));border-color:var(--dw-primary,var(--accent))}.fit-daily .fit-bar{margin:10px 0 4px}
+.fit-tiles2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.fit-tile2{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--dw-primary,var(--accent)) 10%,var(--surface2))}
+.fit-tile2 b{font:700 24px/1.15 var(--font-head,inherit);font-variant-numeric:tabular-nums}
+.fit-list{margin:4px 0 0;padding-left:20px}.fit-list li{margin:0 0 6px}
+.fit-list.ok li::marker{content:'✓  ';color:var(--dw-primary,var(--accent))}
+.fit-next{border-left:4px solid var(--dw-primary,var(--accent))}
