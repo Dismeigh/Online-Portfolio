@@ -5,6 +5,7 @@ import { adminOnly, noStore } from '../../../lib/admin.js';
 import { assignScheduleAdmin, ownerView, makeInvite, cancelInvites } from '../../../lib/dayweave.js';
 import { logAdmin } from '../../../lib/stats.js';
 import { usage } from '../../../lib/dayweave-data.js';
+import { setFitOwner } from '../../../lib/dayweave-fit.js';
 export const onRequestGet = adminOnly(async ({ env }) => noStore({ ...(await ownerView(env)), usage: await usage(env).catch(() => null) }));
 export const onRequestPost = adminOnly(async ({ env, request }) => {
   const b = await request.json().catch(() => ({}));
@@ -12,6 +13,13 @@ export const onRequestPost = adminOnly(async ({ env, request }) => {
     const result=await assignScheduleAdmin(env,b.user);
     if(result.error)return noStore(result,400);
     await logAdmin(env.ARCADE,request,b.user?'DayWeaver schedule admin assigned':'DayWeaver schedule admin removed');
+    return noStore(result);
+  }
+  // Private fitness tracker: only this member sees it (lib/dayweave-fit.js). The other member is never told.
+  if(b.action==='fitness-owner'){
+    const result=await setFitOwner(env,b.user);
+    if(result.error)return noStore(result,400);
+    await logAdmin(env.ARCADE,request,b.user?'DayWeaver fitness tracker assigned':'DayWeaver fitness tracker turned off');
     return noStore(result);
   }
   let r;

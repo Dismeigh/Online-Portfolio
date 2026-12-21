@@ -1,0 +1,159 @@
+// DayWeaver Fitness (lib/dayweave-fit.js): one member's private tracker. Tries everything the other member could do to
+// see it, count it, change it or be told about it, and checks the macro and barcode helpers.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { site } from './helpers.mjs';
+import { weekStats, fromOff, cleanMeal, cleanLabel, FIT_KINDS } from '../lib/dayweave-fit.js';
+import { installedRelease } from '../lib/dayweave-notify.js';
+
+let S, A, him, her, himCookie, herCookie, himId, herId;
+const cookieFrom = r => (r.headers.getSetCookie?.() || []).map(c => c.split(';')[0]).filter(c => c.startsWith('dw_session=') && !c.endsWith('=')).join('; ');
+const member = (n, cookie) => { const v = S.visitor(n); return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }) }; };
+const KINDS = 'kinds=' + FIT_KINDS.join(',') + '&from=0000-01-01&to=9999-12-31';
+const today = new Date().toISOString().slice(0, 10);
+
+before(async () => {
+  S = await site(); A = await S.admin();
+  const join = async (n, name, email) => { const inv = await A.post('/api/admin/dayweave', { action: 'invite' }); const r = await S.visitor(n).post('/api/dw/join', { token: inv.json.path.split('=')[1], name, email, password: 'a long test password ' + n }); assert.equal(r.status, 200, r.text); return cookieFrom(r); };
+  himCookie = await join(61, 'Him', 'him@example.com'); herCookie = await join(62, 'Her', 'her@example.com');
+  him = member(61, himCookie); her = member(62, herCookie);
+  himId = (await him.get('/api/dw/me')).json.me.id; herId = (await her.get('/api/dw/me')).json.me.id;
+});
+after(() => S.close());
+
+test('off until the site owner turns it on for one member, from the dashboard only', async () => {
+  assert.equal((await him.get('/api/dw/me')).json.me.fitness, undefined);
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitplan', item: { kcal: 2900 } })).status, 404, 'nobody has it yet');
+  assert.equal((await S.visitor(70).post('/api/admin/dayweave', { action: 'fitness-owner', user: himId })).status, 401);
+  assert.equal((await S.visitor(70).post('/api/admin/dayweave', { action: 'fitness-owner', user: himId }, { Cookie: himCookie })).status, 401, 'a DayWeaver sign-in is not the dashboard');
+  assert.equal((await A.post('/api/admin/dayweave', { action: 'fitness-owner', user: 'nobody-like-this' })).status, 400);
+  assert.equal((await A.post('/api/admin/dayweave', { action: 'fitness-owner', user: himId })).status, 200);
+  assert.equal((await A.get('/api/admin/dayweave')).json.fitOwner, himId);
+  assert.equal((await him.get('/api/dw/me')).json.me.fitness, true);
+  const hers = (await her.get('/api/dw/me')).json;
+  assert.ok(!('fitness' in hers.me), 'her own profile never mentions it');
+  assert.ok(!JSON.stringify(hers).includes('fit'), 'nothing about it anywhere in her me');
+});
+
+let foodId, dayId, liftId;
+test('the owner saves and reads his own records; one day and one plan each', async () => {
+  const plan = await him.post('/api/dw/save', { kind: 'fitplan', item: { id: 'fitplan000001', kcal: 2900, p: 170, c: 330, f: 85, unit: 'lb', goal: 'muscle', admin: true } });
+  assert.equal(plan.status, 200, plan.text); assert.ok(!('admin' in plan.json.item));
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitplan', item: { id: 'fitplan000002', kcal: 2000 } })).status, 409, 'only one plan');
+  const day = await him.post('/api/dw/save', { kind: 'fitday', item: { id: 'fitday0000001', date: today, weight: 172.4, foods: [{ id: 'f1abcd', name: 'Protein shake <script>', kcal: 280, p: 50, c: 10, f: 4, qty: 1, slot: 'snack', src: 'saved' }, { name: '' }] } });
+  assert.equal(day.status, 200, day.text); dayId = day.json.item.id;
+  assert.equal(day.json.item.foods.length, 1); assert.ok(!day.json.item.foods[0].name.includes('<'), 'markup stripped');
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitday', item: { id: 'fitday0000002', date: today, foods: [] } })).status, 409, 'one record a day');
+  const food = await him.post('/api/dw/save', { kind: 'fitfood', item: { id: 'fitfood000001', name: 'Greek yogurt', serving: '1 cup', kcal: 130, p: 23, c: 9, f: 0, barcode: '0123456789012' } });
+  assert.equal(food.status, 200); foodId = food.json.item.id;
+  const lift = await him.post('/api/dw/save', { kind: 'fitlift', item: { id: 'fitlift000001', date: today, name: 'Push', done: true, exercises: [{ name: 'Bench press', sets: [{ w: 185, r: 8, done: true }, { w: 185, r: 7, done: true }] }] } });
+  assert.equal(lift.status, 200); liftId = lift.json.item.id;
+  const r = (await him.get('/api/dw/data?' + KINDS)).json;
+  assert.equal(r.fitday.length, 1); assert.equal(r.fitfood.length, 1); assert.equal(r.fitlift.length, 1); assert.equal(r.fitplan.length, 1);
+});
+
+test('the other member can’t see, count, find, change, delete or restore any of it', async () => {
+  const seqBefore = (await her.get('/api/dw/sync?since=0')).json;
+  const r = (await her.get('/api/dw/data?' + KINDS)).json;
+  for (const k of FIT_KINDS) assert.deepEqual(r[k], [], k);
+  // saves: her own (not hers to have) and his (by id)
+  assert.equal((await her.post('/api/dw/save', { kind: 'fitday', item: { date: today, foods: [] } })).status, 404);
+  assert.equal((await her.post('/api/dw/save', { kind: 'fitfood', item: { id: foodId, version: 1, name: 'Changed' } })).status, 404);
+  assert.equal((await her.post('/api/dw/save', { kind: 'fitlift', item: { id: liftId, version: 1, date: today, exercises: [] } })).status, 404);
+  // deletes are silently ignored
+  assert.equal((await her.post('/api/dw/remove', { id: foodId })).status, 200);
+  assert.equal((await him.get('/api/dw/data?' + KINDS)).json.fitfood.length, 1, 'still there');
+  // sync: his saves never moved the counter she watches
+  assert.ok(!(seqBefore.kinds || []).some(k => FIT_KINDS.includes(k)), 'no fitness kinds in sync');
+  // search, history, trash, export
+  for (const term of ['Greek', 'yogurt', 'Bench', 'Protein shake']) { const q = await her.get('/api/dw/search?q=' + encodeURIComponent(term)); assert.equal(q.status, 200); assert.deepEqual(q.json.results, [], term); }
+  const act = await her.get('/api/dw/activity'); assert.equal(act.status, 200); assert.ok(!JSON.stringify(act.json).match(/yogurt|Bench|fitday|fitfood|fitlift/i), 'not in history');
+  const exp = await her.get('/api/dw/export'); assert.equal(exp.status, 200); assert.ok(!/fitday|fitfood|fitlift|fitplan|fitroutine|yogurt|Bench press/i.test(exp.text), 'not in her export');
+  assert.ok(!exp.text.includes('fitOwner'), 'the export doesn’t name who has it');
+  // his own history doesn't log it either (history is shared between you two)
+  assert.ok(!JSON.stringify((await him.get('/api/dw/activity')).json).match(/yogurt|Bench|fitday|fitfood|fitlift/i));
+  // Recently deleted: delete one of his, she still sees nothing
+  assert.equal((await him.post('/api/dw/save', { kind: 'fitfood', item: { id: 'fitfood000009', name: 'Old bar', kcal: 200 } })).status, 200);
+  assert.equal((await him.post('/api/dw/remove', { id: 'fitfood000009' })).status, 200);
+  const del = await her.get('/api/dw/deleted'); assert.equal(del.status, 200); assert.ok(!/Old bar|fitfood/.test(del.text));
+  assert.equal((await her.post('/api/dw/restore', { id: 'fitfood000009' })).status, 404);
+  // fitness routes
+  for (const [p, b] of [['/api/dw/fit-barcode', { code: '0123456789012' }], ['/api/dw/fit-recipe', { recipeId: 'abcdefgh12' }], ['/api/dw/fit-coach', {}]]) assert.equal((await her.post(p, b)).status, 404, p);
+  const fd = new FormData(); fd.append('image', new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' }), 'x.jpg'); fd.append('mode', 'meal');
+  assert.equal((await fetch(S.url + '/api/dw/fit-read', { method: 'POST', headers: { Origin: S.url, Cookie: herCookie, 'x-fake-ip': '203.0.113.62' }, body: fd })).status, 404);
+});
+
+test('no bell for either of you, and no release announcement', async () => {
+  for (const m of [him, her]) {
+    const inbox = await m.get('/api/dw/inbox'); assert.equal(inbox.status, 200);
+    assert.ok(!/fitness|workout|macro|yogurt|bench/i.test(inbox.text), 'nothing in the bell');
+  }
+  assert.equal(installedRelease, '3.6.5', 'release unchanged, so no "new version" notice goes out');
+  const v = JSON.parse(fs.readFileSync(new URL('../dist/dayweave/version.json', import.meta.url)));
+  assert.equal(v.release, installedRelease);
+  const refine = fs.readFileSync(new URL('../dist/dayweave/refine.js', import.meta.url), 'utf8');
+  assert.ok(!/fitness|macro|workout/i.test(refine), 'release notes the other member reads say nothing about it');
+});
+
+test('diagnostics record counts leave it out for the other member, even as schedule admin', async () => {
+  await A.post('/api/admin/dayweave', { action: 'schedule-admin', user: herId });
+  const d = await her.post('/api/dw/diagnostics', { action: 'admin' });
+  assert.equal(d.status, 200, d.text);
+  assert.ok(!(d.json.tables || []).some(t => FIT_KINDS.includes(t.kind)));
+  await A.post('/api/admin/dayweave', { action: 'schedule-admin', user: '' });
+});
+
+test('barcode: saved foods answer without a lookup; only the digits go to Open Food Facts', async () => {
+  const keep = globalThis.fetch, asked = [];
+  try {
+    globalThis.fetch = async (u, o) => { const s = String(u); if (s.startsWith('https://world.openfoodfacts.org/')) { asked.push(s); return new Response(JSON.stringify({ status: 1, product: { product_name: 'Oats', brands: 'Acme, Other', serving_size: '40 g', nutriments: { 'energy-kcal_serving': 150, proteins_serving: 5, carbohydrates_serving: 27, fat_serving: 3 } } }), { status: 200 }); } return keep(u, o); };
+    const saved = await him.post('/api/dw/fit-barcode', { code: '0123456789012' });
+    assert.equal(saved.status, 200); assert.equal(saved.json.saved, true); assert.equal(asked.length, 0);
+    const r = await him.post('/api/dw/fit-barcode', { code: '000111222333' });
+    assert.equal(r.status, 200, r.text); assert.equal(r.json.food.name, 'Oats · Acme'); assert.equal(r.json.food.kcal, 150);
+    assert.equal(asked.length, 1); assert.match(asked[0], /\/product\/000111222333\.json/);
+    assert.equal((await him.post('/api/dw/fit-barcode', { code: '12ab' })).status, 400);
+  } finally { globalThis.fetch = keep; }
+});
+
+test('photo reads: checked like other pictures, nothing saved; check-in works without AI', async () => {
+  const keep = S.env.AI;
+  try {
+    S.env.AI = { run: async () => ({ response: 'Here: {"items":[{"name":"Chicken breast","portion":"6 oz","kcal":280,"p":52,"c":0,"f":6},{"name":"<b>Rice</b>","kcal":"bad"}]}' }) };
+    const webp = fs.readFileSync(new URL('../dist/cat/photos/pluto-stare.webp', import.meta.url));
+    const send = (bytes, type, mode) => { const fd = new FormData(); fd.append('image', new Blob([bytes], { type }), 'x'); fd.append('mode', mode); return fetch(S.url + '/api/dw/fit-read', { method: 'POST', headers: { Origin: S.url, Cookie: himCookie, 'x-fake-ip': '203.0.113.61' }, body: fd }).then(async r => ({ status: r.status, json: await r.json().catch(() => ({})) })); };
+    assert.equal((await send(new TextEncoder().encode('<svg onload=alert(1)>'), 'image/svg+xml', 'meal')).status, 415);
+    const before = (await him.get('/api/dw/data?' + KINDS)).json.fitday[0].foods.length;
+    const r = await send(webp, 'image/webp', 'meal');
+    assert.equal(r.status, 200, JSON.stringify(r.json));
+    assert.deepEqual(r.json.items.map(x => [x.name, x.kcal, x.p]), [['Chicken breast', 280, 52], ['b Rice /b', 0, 0]], 'markup can’t survive (angle brackets become spaces)');
+    assert.equal((await him.get('/api/dw/data?' + KINDS)).json.fitday[0].foods.length, before, 'reading saves nothing');
+  } finally { S.env.AI = keep; }
+  S.env.AI = undefined;
+  try { const c = await him.post('/api/dw/fit-coach', {}); assert.equal(c.status, 200); assert.match(c.json.text, /logged 1 of 7 days/); assert.equal(c.json.stats.workouts, 1); }
+  finally { S.env.AI = keep; }
+});
+
+test('turning it off hides it again, and keeps his records for when it comes back', async () => {
+  await A.post('/api/admin/dayweave', { action: 'fitness-owner', user: '' });
+  assert.equal((await him.get('/api/dw/me')).json.me.fitness, undefined);
+  assert.deepEqual((await him.get('/api/dw/data?' + KINDS)).json.fitday, []);
+  await A.post('/api/admin/dayweave', { action: 'fitness-owner', user: himId });
+  assert.equal((await him.get('/api/dw/data?' + KINDS)).json.fitday.length, 1);
+});
+
+test('helpers: weekly numbers, Open Food Facts, AI answers cleaned', () => {
+  const d = (n, foods, weight) => ({ date: new Date(Date.parse('2026-12-21T12:00:00Z') - n * 864e5).toISOString().slice(0, 10), foods, weight });
+  const f = (kcal, p) => [{ kcal, p, c: 0, f: 0, qty: 1 }];
+  const days = [d(0, f(3000, 180), 172), d(1, f(2800, 150), 172.4), d(2, f(2900, 175)), d(8, [], 171.2), d(9, [], 171)];
+  const lifts = [{ date: '2026-12-10', exercises: [{ name: 'Bench press', sets: [{ w: 185, r: 6 }] }, { name: 'Squat', sets: [{ w: 225, r: 5 }] }] },
+    { date: '2026-12-20', exercises: [{ name: 'Bench press', sets: [{ w: 185, r: 8, done: true }] }, { name: 'Squat', sets: [{ w: 225, r: 5, done: true }] }] }];
+  const s = weekStats(days, lifts, { kcal: 2900, p: 170, unit: 'lb', goal: 'muscle' }, '2026-12-21');
+  assert.equal(s.daysLogged, 3); assert.equal(s.avgKcal, 2900); assert.equal(s.proteinDays, 2); assert.equal(s.workouts, 1);
+  assert.equal(s.weightChange, 1.1); assert.deepEqual(s.prs, ['Bench press']); assert.deepEqual(s.stalled, ['Squat']);
+  assert.equal(fromOff({ product_name: 'X', nutriments: { 'energy-kcal_100g': 389, proteins_100g: 17 } }, '12345678').serving, '100 g');
+  assert.equal(fromOff({ nutriments: {} }, '12345678'), null);
+  assert.equal(cleanMeal({ items: [{ name: '' }, { name: 'Egg', kcal: 70, p: 6 }] }).length, 1);
+  assert.equal(cleanLabel({ kcal: null }), null); assert.equal(cleanLabel({ name: 'Oats', serving: '40 g', kcal: '150', p: 5 }).kcal, 150);
+});

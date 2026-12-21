@@ -1,9 +1,9 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=110;
+ const root=document.documentElement, key='dw-device-locked', version=111;
  const release='3.6.5', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'What should we eat? What should we do?',[
+   [110,'What should we eat? What should we do?',[
      'New: What should we do? Stay in votes on your date ideas for staying in; Go out votes on real places nearby. Same private voting as restaurants, and Weaver learns which kinds of places you both pick, then leans the next vote toward them and says why.',
      'Find places nearby for date nights now searches with Geoapify first: faster, and your phone no longer contacts OpenStreetMap unless Geoapify can’t answer. New kinds: theme & water parks, escape rooms, climbing & trampolines, theaters & shows, and viewpoints & lighthouses.',
      'Dinner duel is replaced by one question: What should we eat? At home swipes through your recipes and leftovers together; Eating out goes to restaurant voting.',

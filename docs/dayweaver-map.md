@@ -67,6 +67,7 @@ Each of these broke at least once in Builds 92–103. The tests catch all of the
 | `weaver.js` (`Weaver`) | The opt-in Weaver AI screen. |
 | `diagnostics.js` (`HealthPanel`) | Delivery and health diagnostics. |
 | `symbols.js` | Icons. |
+| `fitness.js`, `fitness.css` (`Fitness`) | Private Fitness tracker for one member (More → Just for you). Shown only when `me` says `fitness: true`; its records stay in memory, never in `D`. |
 
 ## The server (`lib/` and `functions/api/dw/`)
 
@@ -84,6 +85,7 @@ All requests go through `functions/api/dw/[action].js` → `lib/dayweave.js` (ac
 | `dayweave-share.js` | Share to DayWeaver. |
 | `dayweave-eat.js`, `dayweave-spots.js`, `dayweave-weather.js`, `dayweave-room.js` | What should we eat or do (incl. Old favorites), places nearby, weather, and "Read the room" (energy, rain, sunset shaping a vote). |
 | `dayweave-recipe.js`, `dayweave-pantry.js`, `dayweave-schedule.js` | Recipe snap, fridge scan, schedule screenshots (drafts only; nothing saved until you confirm). |
+| `dayweave-fit.js` | Fitness: who has it (dashboard, `dw:fitOwner`), its validators, photo/label/barcode reads, Open Food Facts lookups, recipe estimates, weekly check-in. Its kinds are SELF_ONLY. |
 | `dayweave-weaver.js` | Weaver AI: opt-in per kind of information, 15 a day, stores no questions or answers (`dw_weaver`). |
 | `dayweave-planning.js`, `dayweave-shared.js`, `dayweave-diagnostics.js` | Planner helpers, shared helpers, delivery receipts. |
 | `workers/dayweaver/` | The once-a-minute clock that runs reminders on time. |

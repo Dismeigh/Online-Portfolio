@@ -8,7 +8,7 @@ const Atlas=(()=>{
    storyHub:['Our story','heart'],checkHub:['Daily check-in','users'],dailyBrief:['Daily briefing','sparkles'],openAssist:['Ask DayWeaver','sparkles'],
    openInbox:['Inbox','bell'],dwStudio:['Personalize','palette'],openSync:['Sync & offline','check'],openActivity:['Activity','timer']
  };
- const pages=new Set(['Meal planning','Pets','Garage','Memories','Groceries','Shopping','Schedule Manager','Decision board']);
+ const pages=new Set(['Meal planning','Pets','Garage','Memories','Groceries','Shopping','Schedule Manager','Decision board','Fitness']);
  const catalog=new Set([...pages,'Command center','More','Kitchen Inventory','Decide Dinner','Household Tasks','Our Story','Little Things','Help & support','Personalize','Daily briefing','Tasks & chores','Chores','Recipes','Notes','Plan together','Decision room','Notifications','Quick access','Customize navigation','Arrange sections','Daily Check-in']);
  const get=k=>Organize.get(k).split(',').filter(a=>Object.hasOwn(menu,a));
  const favorites=()=>Organize.get('pins98')?get('pins98'):['scheduleHub','openPets','decisions98'];
@@ -22,6 +22,7 @@ const Atlas=(()=>{
      ${pins.length?shortcuts(pins):'<p class="dim small">Choose your go-to features.</p>'}
      ${recent.length?'<h3>Recently used</h3>'+links(recent):''}
      <h3>Explore</h3>${Organize.links([['go','Home','home','home'],['go','Calendar','calendar','calendar'],['go','Organize','lists','list'],['go','Us','us','heart'],['decisions98','Decision board','','users']])}
+     ${typeof Fitness!=='undefined'&&Fitness.on()?'<h3>Just for you</h3>'+Organize.links([['openFit','Fitness','','dumbbell']]):''}
      ${[['Display & navigation',[['dwStudio','Personalize & typography'],['sheet','Appearance & themes','appearance'],['cinema','Cinematic mode'],['editDashboard','Dashboard layout'],['quickEdit','Home shortcuts'],['dockEdit','Customize navigation'],['sectionEdit','Arrange sections']]],
        ['Account & settings',[['sheet','Household','household'],['openNotifySettings','Notifications'],['dwPrivacy','Privacy'],['sheet','Security & devices','security'],['go','All settings','settings']]],
        ['Support',[['openSync','Sync & offline'],['dwUpdates','Update Center'],['helpHub','Help & support']]]].map(([label,rows])=>`<details class="dw-fold"><summary>${label}</summary>${Organize.links(rows)}</details>`).join('')}`);

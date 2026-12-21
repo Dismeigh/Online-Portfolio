@@ -16,7 +16,7 @@ async function api(path,body){
 }
 async function requestDW(path, body) {
   if(body&&ME)warnDuplicates(path,body,D,ME);
-  const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind));
+  const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind)) && !(['save', 'remove'].includes(path) && /^fit/.test(String(body.kind || '')));  // Fitness never waits in the offline queue
   if(queueable&&path==='save'&&body.item?.id?.startsWith?.('waiting-'))throw Error('Sync this import before editing it.');
   if(queueable&&path==='remove'&&body.id?.startsWith?.('waiting-'))throw Error('Sync this import before removing it.');
   if(queueable&&ME&&(OUT.length||!navigator.onLine)){const queued={...body,op:body.op||newOp()};await enqueue(path,queued);if(navigator.onLine&&!SYNCING)setTimeout(flushOut,100);return {ok:true,queued:true}}
