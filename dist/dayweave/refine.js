@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=95;
- const release='2.7.3', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=96;
+ const release='3.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Rain on city streets',[
+   [version,'A simpler day together',[
+     'Home puts work, shared time and meals first. Use the three dots on any card to collapse it or change its size.',
+     'Find chores, pets and shopping in Organize. Use the profile icon to open More, change your navigation or find settings.',
+     'Hold a calendar date to create a plan. Check Action needed in the bell for requests, and Activity for history and undo.'
+   ]],
+   [95,'Rain on city streets',[
      'Kyoto After Rain, Tokyo Nights and Cyberpunk Rooftop keep a steady shower when the local forecast is clear. Watch the drops splash on wet pavement.',
      'The weather beside your greeting still shows local conditions.'
    ]],

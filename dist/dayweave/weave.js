@@ -215,7 +215,7 @@ ACT.obPasskey = async () => { if (await addPasskey()) ACT.obDone(); };
 ACT.obDone = async () => { try { const r = await api('profile', { onboarded: true }); ME.prefs = r.prefs; OB = {}; boot(); } catch (x) { toast(x.message); } };
 
 // ---------- navigation ----------
-const NAV = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'calendar'], ['create', 'Create', 'plus'], ['lists', 'Lists', 'list'], ['us', 'Us', 'users']];
+const NAV = [['home', 'Home', 'home'], ['calendar', 'Calendar', 'calendar'], ['create', 'Create', 'plus'], ['lists', 'Organize', 'list'], ['us', 'Us', 'users']];
 // Keep the destination recognizable and give its icon a scene-specific detail.
 function sceneIcon(name){
  const key=document.documentElement.dataset.theme;
@@ -238,9 +238,11 @@ function sceneIcon(name){
  return `<svg viewBox="0 0 24 24" data-motif="${group}" aria-hidden="true"><path d="${shapes[name]}"/><g transform="translate(14 14) scale(.9)"><path class="nav-detail" d="${mark}"/></g></svg>`;
 }
 function drawDock() {
-  $('#dock').innerHTML = NAV.map(([id, n, i]) => id === 'create'
+  if(ME)initCalendar();
+  if(inboxOwner!==ME?.id&&INBOX){INBOX=null;inboxOwner=null;setBadge(0)}
+  $('#dock').innerHTML = Organize.dock().map(([id, n, i]) => id === 'create'
     ? `<button type="button" class="create" data-act="create" aria-label="Create"><span class="plus">${ico('plus', '')}</span><span>${n}</span></button>`
-    : `<button type="button" data-act="go" data-arg="${id}" ${VIEW === id ? 'aria-current="page"' : ''}>${sceneIcon(i)}<span>${n}</span></button>`).join('');
+    : `<button type="button" data-act="${['home','calendar','lists','us'].includes(id)?'go':id}" data-arg="${['home','calendar','lists','us'].includes(id)?id:''}" ${VIEW === id ? 'aria-current="page"' : ''}>${sceneIcon(i)}<span>${n}</span></button>`).join('');
 }
 ACT.go = el => {
  const v=el.dataset.arg,owner=ME;
@@ -329,7 +331,10 @@ async function pollSync() {
         patchPartnerView();
       }
       if(reader!==ME)throw Error('Account changed');
-      if (typeof s.unread === 'number' && s.unread !== UNREAD) { const more = s.unread > UNREAD; setBadge(s.unread); if (more) { checkPulse().then(()=>Refine.sound()); } }
+      if (typeof s.unread === 'number' && s.unread !== INBOX?.unread) {
+        const more=s.unread>(INBOX?.unread||0);
+        if(more)checkPulse().then(()=>Refine.sound());else loadInbox().catch(()=>{});
+      }
       SEQ = Math.max(SEQ, s.seq || 0);LiveChanges.synced();
     } catch {}
   }
@@ -399,7 +404,8 @@ function personDay(p, iso) {
 }
 function viewHome() {
   const today = dayParts().iso, sel = isoAdd(today, DAY), a = annivInfo(), [oh, os] = ourTimeText(ourTime(sel));
-  const days = [0, 1, 2].map(i => `<button type="button" class="chip ${DAY === i ? 'on' : ''}" data-act="day" data-arg="${i}" aria-pressed="${DAY === i}">${i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : esc(shortDay(isoAdd(today, i)))}</button>`).join('');
+  const days=[0,1].map(i=>`<button class="chip ${DAY===i?'on':''}" data-act="day" data-arg="${i}">${i?'Tomorrow':'Today'}</button>`).join('')+
+    `<button class="chip ${DAY!==0&&DAY!==1?'on':''}" data-act="pickDay">${DAY===0||DAY===1?'Select date':esc(whenLabel(sel))}</button><button class="tag" data-act="tlDate" data-arg="${sel}">Timeline</button>`;
   const meals = mealsOn(sel), slot = s => meals.filter(m => m.slot === s);
   const left = D.gitem.filter(g => !g.done).length, evs = eventsOn(sel);
   const mealRow = (s, i, l) => { const m = slot(s); return `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="mealSlot" data-arg="${sel}|${s}">${ico(i)}<span class="grow">${l}</span><span class="${m.length ? '' : 'dim'}" style="text-align:right">${m.length ? m.map(x => esc(x.name)).join(', ') : 'Not planned'}</span></button>`; };
@@ -422,10 +428,16 @@ function viewHome() {
   <button type="button" class="tile glass" data-act="openNotes">${ico('note')}<div><div class="t">Notes</div><div class="s">${D.note.filter(n => !n.archived).length} notes</div></div></button>
   <button type="button" class="tile glass" data-act="openDates">${ico('heart')}<div><div class="t">Date night</div><div class="s">${esc(freeEvenings(7)[0] ? `Both free ${whenLabel(freeEvenings(7)[0].iso).toLowerCase()}` : 'Ideas and plans')}</div></div></button></div>`
   };
-  const picker = `<div class="chips" style="margin-bottom:8px">${days}</div>`;
-  return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>${Together.summary()}${Living.strip()}${quickRow()}
-    ${current ? Moments.incoming()+inboundCard() + clashCard() : ''}
-    ${renderDashboard(cards, picker)}`;
+  cards.now=current?cards.now:'';
+  if(!a)cards.anniversary='<button class="glass card dw-empty" data-act="sheet" data-arg="household">Set your anniversary</button>';
+  if(!cards.pets)cards.pets='<button class="glass card dw-empty" data-act="openPets">Set up pet care</button>';
+  const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
+  const picker=`<div class="dw-days">${days}</div>`;
+  return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>
+    ${renderDashboard(cards,picker)}
+    ${attention?'<section class="dw-attention"><h3>Needs attention</h3>'+attention+'</section>':''}
+    <div id="actionReminder">${actionReminder()}</div>
+    ${quickRow()}<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>`;
 }
 ACT.day = el => { DAY = Number(el.dataset.arg); show('home'); };
 function eventRow(e) {
@@ -460,6 +472,7 @@ function patchPartnerView(){
        if(match.matches('.top'))continue;
        if(match.contains(document.activeElement)&&document.activeElement.matches(input))continue;
        if(match.matches('.tiles,.cal')&&match.className===node.className){reconcile(match,node);continue}
+       if(match.tagName==='DETAILS')node.open=match.open;
        const x=match.scrollLeft,y=match.scrollTop;
        match.replaceWith(node);if(x)node.scrollLeft=x;if(y)node.scrollTop=y;
      }

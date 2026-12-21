@@ -24,10 +24,11 @@ function taskRow(t) {
 let CHV = 'due';
 function choresSheet() {
   const t = todayIso(), wk = isoAdd(t, 7);
-  const list = CHV === 'due' ? openTasks(x => !x.due || x.due <= wk) : CHV === 'all' ? openTasks() : [];
+  const list = Organize.sort('tasks',CHV === 'due' ? openTasks(x => !x.due || x.due <= wk) : CHV === 'all' ? openTasks() : []);
   const hist = CHV === 'done' ? D.task.flatMap(x => (x.history || []).map(h => ({ ...h, title: x.title, id: x.id }))).concat(D.task.filter(x => x.done).map(x => ({ by: (x.history || []).at(-1)?.by, at: x.doneAt, title: x.title, id: x.id }))).sort((a, b) => b.at - a.at).slice(0, 40) : [];
   return `<div class="spread"><h2 style="margin:0">Chores</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="taskNew">+ Add</button></div>
   <div class="seg" style="margin-top:12px">${[['due', 'This week'], ['all', 'All'], ['done', 'History']].map(([k, n]) => `<button type="button" class="${CHV === k ? 'on' : ''}" data-act="chView" data-arg="${k}">${n}</button>`).join('')}</div>
+  ${CHV==='done'?'':Organize.sortBar('tasks',[['due','Due date'],['priority','Priority'],...Organize.sorts],[...Organize.owners,['high','High priority']])}
   ${CHV === 'done' ? `<div class="glass card list" style="padding:4px 14px">${hist.map(h => `<div class="li"><span class="grow"><span style="display:block">${esc(h.title)}</span><span class="dim tiny">${esc(nameOf(h.by) || 'Someone')} · ${esc(new Date(h.at).toLocaleString())}</span></span></div>`).join('') || '<div class="li dim small">Nothing finished yet.</div>'}</div>`
     : `<div class="glass card" style="padding:6px 14px">${list.map(taskRow).join('') || Edition.empty(2,CHV==='due'?'Nothing due this week.':'No chores yet.')}</div>`}
   <p class="dim tiny" style="margin:6px 2px 0">No scores or rankings — just what needs doing and whose turn it is.</p>`;
@@ -192,11 +193,12 @@ const NOTE_COLORS = { default: 'var(--surface)', blue: '#2C4566', lavender: '#43
 const noteBg = c => document.documentElement.dataset.mode === 'light' ? { default: 'var(--surface)', blue: '#DCE6F3', lavender: '#E7E0F4', sage: '#DFE9DC', rose: '#F3DEE1', sand: '#F1E8D8' }[c] : NOTE_COLORS[c];
 function notesSheet() {
   const q = NV.q.toLowerCase();
-  const list = D.note.filter(n => (NV.f === 'archived' ? n.archived : !n.archived) && (NV.f === 'all' || NV.f === 'archived' || n.visibility === NV.f) && (!q || (n.title + ' ' + n.body + ' ' + n.checklist.map(c => c.t).join(' ')).toLowerCase().includes(q)))
-    .sort((a, b) => ((b.pins || []).includes(ME.id) - (a.pins || []).includes(ME.id)) || b.updated - a.updated);
+  const list = Organize.sort('notes',D.note.filter(n => (NV.f === 'archived' ? n.archived : !n.archived) && (NV.f === 'all' || NV.f === 'archived' || n.visibility === NV.f) && (!q || (n.title + ' ' + n.body + ' ' + n.checklist.map(c => c.t).join(' ')).toLowerCase().includes(q)))
+    .sort((a, b) => ((b.pins || []).includes(ME.id) - (a.pins || []).includes(ME.id)) || b.updated - a.updated));
   return `<div class="spread"><h2 style="margin:0">Notes</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="noteNew">+ New</button></div>
   <div class="chips" style="margin:12px 0">${[['all', 'All'], ['shared', 'Shared'], ['private', 'Just me'], ['surprise', 'Surprises'], ['archived', 'Archived']].map(([k, n]) => `<button type="button" class="chip ${NV.f === k ? 'on' : ''}" data-act="noteFilter" data-arg="${k}">${n}</button>`).join('')}</div>
-  <input id="ntQ" placeholder="Search notes" value="${esc(NV.q)}" data-act="noteSearch" aria-label="Search notes" style="margin-bottom:12px">
+  ${Organize.sortBar('notes',[['pin','Pinned first'],...Organize.sorts],[['all','All'],['favorite','Pinned']])}
+  <input id="ntQ"  placeholder="Search notes" value="${esc(NV.q)}" data-act="noteSearch" aria-label="Search notes" style="margin-bottom:12px">
   <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">${list.map(n => `<button type="button" style="text-align:left;background:${noteBg(n.color)};border:1px solid var(--line);border-radius:16px;padding:12px;min-height:96px" data-act="noteOpen" data-arg="${esc(n.id)}"><div class="spread"><b class="small">${esc(n.title || 'Untitled')}</b><span class="tiny">${(n.pins || []).includes(ME.id) ? '📌' : ''}${n.visibility === 'private' ? '🔒' : n.visibility === 'surprise' ? (n.revealed ? '🎁' : '🤫') : ''}</span></div><p class="dim tiny" style="margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden">${esc(n.body || n.checklist.map(c => (c.done ? '☑ ' : '☐ ') + c.t).join('\n'))}</p></button>`).join('')}</div>
   ${list.length ? '' : '<p class="dim">No notes here.</p>'}`;
 }

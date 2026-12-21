@@ -2,12 +2,26 @@
 // ---------- Calendar ----------
 let CALM_M = null, CALV = 'month', CALF = { me: true, partner: true, events: true, meals: true };
 
+let calOwner;
+function initCalendar() {
+  if(calOwner!==ME.id){
+    calOwner=ME.id;const view=Organize.get('calendar');
+    CALV=['month','week','agenda','timeline','free'].includes(view)?view:'month';
+    CALM_M=null;CALF={me:true,partner:true,events:true,meals:true};
+  }
+}
 function viewCalendar() {
+  initCalendar();
   const today = dayParts().iso; CALM_M = CALM_M || today.slice(0, 7);
-  const seg = Refine.calendar()+`<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
-  if(CALV==="timeline")return topBar("Calendar")+seg+Daily.view();
-  const filt = `<div class="chips" style="margin-bottom:10px">${[['me', ME.name, colorOf(ME.id)], ...(PARTNER ? [['partner', PARTNER.name, colorOf(PARTNER.id)]] : []), ['events', 'Events', ''], ['meals', 'Meals', '']].map(([k, n, c]) => `<button type="button" class="chip ${CALF[k] ? 'on' : ''}" aria-pressed="${CALF[k]}" data-act="calFilter" data-arg="${k}">${c ? `<span class="dot" style="background:${esc(c)}"></span>` : ''}${esc(n)}</button>`).join('')}</div>`;
-  const actions = `<div class="btns" style="margin:0 0 12px"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${today}">+ Shift</button><button type="button" class="btn ghost" data-act="bulkOpen">Bulk add</button><button type="button" class="btn ghost" data-act="eventNew" data-arg="${today}">+ Event</button></div>`;
+  const seg = `<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline'],['free','Free']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
+
+  const actions=`<div class="dw-cal-tools">${['timeline','free'].includes(CALV)?'':`<button class="chip" data-act="calFilters">Filters${Object.values(CALF).includes(false)?' •':''}</button>`}<button class="chip" data-act="calMore">More ···</button></div>`;
+  const filt=clashCard();
+  if(CALV==='free')return topBar('Calendar')+seg+actions+filt+`<section class="glass card"><h3>Shared availability</h3><p class="dim small">Next two weeks</p><div class="list">${Array.from({length:14},(_,i)=>{
+    const d=isoAdd(today,i),[text,desc]=ourTimeText(ourTime(d));
+    return `<button data-act="dayOpen" data-arg="${d}"><span class="grow"><b>${esc(whenLabel(d))}</b><small>${esc(text)} · ${esc(desc)}</small></span>${ico('chev')}</button>`;
+  }).join('')}</div></section>`;
+  if(CALV==='timeline')return topBar('Calendar')+seg+actions+filt+Daily.view();
   let body = '';
   if (CALV === 'month') {
     const [y, m] = CALM_M.split('-').map(Number), first = new Date(Date.UTC(y, m - 1, 1)), lead = first.getUTCDay(), n = new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -15,7 +29,7 @@ function viewCalendar() {
     for (let d = 1; d <= n; d++) { const iso = `${CALM_M}-${String(d).padStart(2, '0')}`; cells.push(`<button type="button" class="${iso === today ? 'today' : ''}" data-act="dayOpen" data-arg="${iso}" aria-label="${esc(longDate(iso))}${iso === today ? ', today' : ''}"><span>${d}</span>${calendarMarks(iso)}</button>`); }
     const label = first.toLocaleDateString(undefined, { timeZone: 'UTC', month: 'long', year: 'numeric' });
     body = `<section class="glass card"><div class="spread month87">${monthScene(CALM_M,n,today)}<button type="button" class="iconbtn" data-act="calMove" data-arg="-1" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2 style="font-size:19px">${esc(label)}</h2><button type="button" class="iconbtn" data-act="calMove" data-arg="1" aria-label="Next month">${ico('chev', '')}</button></div>
-      <div class="cal" style="margin-top:12px">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div>${calendarKey()}
+      <div class="cal" style="margin-top:12px">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="dow" aria-hidden="true">${d}</span>`).join('')}${cells.join('')}</div><details class="dw-fold"><summary>Calendar key</summary>${calendarKey()}</details>
       ${CALM_M !== today.slice(0, 7) ? `<button type="button" class="btn ghost" style="margin-top:12px" data-act="calToday">Today</button>` : ''}</section>`;
   } else {
     const start = CALV === 'week' ? isoAdd(today, -((new Date(today + 'T12:00:00Z').getUTCDay() + 6) % 7) + WEEK * 7) : today, n = CALV === 'week' ? 7 : 21;
@@ -32,11 +46,11 @@ function viewCalendar() {
     }
     body = (CALV === 'week' ? `<div class="spread" style="margin-bottom:10px"><button type="button" class="iconbtn" data-act="weekMove" data-arg="-1" aria-label="Previous week"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><b>${WEEK === 0 ? 'This week' : WEEK === 1 ? 'Next week' : WEEK === -1 ? 'Last week' : esc(longDate(start))}</b><button type="button" class="iconbtn" data-act="weekMove" data-arg="1" aria-label="Next week">${ico('chev', '')}</button></div>` : '') + (rows.join('') || '<p class="dim">Nothing in the next three weeks yet.</p>');
   }
-  return `${topBar('Calendar')}${seg}${filt}${actions}${body}`;
+  return `${topBar('Calendar')}${seg}${actions}${filt}${body}`;
 }
 let WEEK = 0;
-ACT.calView = el => { CALV = el.dataset.arg; show('calendar'); };
-ACT.calFilter = el => { CALF[el.dataset.arg] = !CALF[el.dataset.arg]; show('calendar'); };
+ACT.calView = el => { CALV = el.dataset.arg; Organize.put('calendar',CALV); show('calendar'); };
+ACT.calFilter = el => { CALF[el.dataset.arg] = !CALF[el.dataset.arg]; show('calendar');ACT.calFilters(); };
 ACT.weekMove = async el => { WEEK += Number(el.dataset.arg); await ensureRange(isoAdd(dayParts().iso, WEEK * 7)); show('calendar'); };
 ACT.calMove = async el => { const [y, m] = CALM_M.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + Number(el.dataset.arg), 1)); CALM_M = d.toISOString().slice(0, 7); await ensureRange(CALM_M + '-15'); show('calendar'); };
 ACT.calToday = () => { CALM_M = null; show('calendar'); };
@@ -44,7 +58,7 @@ ACT.calToday = () => { CALM_M = null; show('calendar'); };
 // ---------- one day ----------
 function daySheet(iso) {
   const o = ourTime(iso), [oh, os] = ourTimeText(o);
-  return `<h2>${esc(longDate(iso))}</h2><button class="chip" style="margin-bottom:12px" data-act="tlDate" data-arg="${iso}">View timeline</button>
+  return `<h2>${esc(longDate(iso))}</h2><button class="chip" data-act="createDay" data-arg="${iso}">Create here</button><button class="chip" style="margin-bottom:12px" data-act="tlDate" data-arg="${iso}">View timeline</button>
   <div class="glass card"><h3>${ico('briefcase')}Work</h3>${people().map(p => { const sh = shiftsOn(iso, p.id); return `<div style="padding:6px 0"><div class="row"><span class="dot" style="background:${esc(p.color)}"></span><b class="grow">${esc(p.name)}</b>${sh.length ? '' : '<span class="tag">Not confirmed</span>'}</div>${sh.map(s => `<button type="button" class="row" style="width:100%;padding:6px 0 6px 24px;text-align:left" data-act="shiftOpen" data-arg="${esc(s.id)}"><span class="grow">${esc(shiftText(s))}${s.workplace ? ` · ${esc(s.workplace)}` : ''}${s.notes ? `<span class="dim tiny" style="display:block">${esc(s.notes)}</span>` : ''}</span>${p.me||ME.scheduleAdmin ? ico('chev') : ''}</button>`).join('')}</div>`; }).join('')}
     <div class="btns"><button type="button" class="btn ghost" data-act="shiftNew" data-arg="${iso}">${ME.scheduleAdmin?'+ Add shift':'+ My shift'}</button><button type="button" class="btn ghost" data-act="shiftOff" data-arg="${iso}">I’m off</button></div></div>
   ${ourPanel(iso,true)}

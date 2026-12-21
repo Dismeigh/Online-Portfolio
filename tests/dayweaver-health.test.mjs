@@ -234,3 +234,33 @@ test('City rain continues with a clear forecast, without changing dry or snowy s
  assert.equal(level('hawaii',2,51),0);
  assert.equal(level('cabin',3,71),-1);
 });
+
+test('Default dashboard keeps check-in, anniversary and pet care while custom layouts retain user choices',()=>{
+ const code=readFileSync(new URL('../dist/dayweave/dashboard.js',import.meta.url),'utf8');
+ const ME={prefs:{}};
+ const layout=runInNewContext(code.slice(0,code.indexOf('let dashboardDraft'))+'\ndashboardLayout',{ME});
+ const visible=()=>Array.from(layout().items.filter(x=>!x.hide),x=>x.id);
+ assert.deepEqual(visible(),['work','time','meals','events','now','anniversary','pets','reminders','alerts']);
+ ME.prefs.dashboard={name:'Custom',items:[{id:'pets',pin:true},{id:'meals',hide:true}]};
+ assert.equal(visible()[0],'pets');
+ assert.ok(!visible().includes('meals'));
+ assert.equal(layout().items[0].pin,true);
+});
+test('Inbox counts actionable notices separately from activity and system updates',()=>{
+ const code=readFileSync(new URL('../dist/dayweave/notices.js',import.meta.url),'utf8');
+ const tab=runInNewContext(code.slice(code.indexOf('function noticeTab'),code.indexOf('function actionReminder'))+'\nnoticeTab');
+ assert.equal(tab({cat:'meals',choices:[['cook','Cook']]}),'action');
+ assert.equal(tab({cat:'pets',read:true}),'activity');
+ assert.equal(tab({cat:'security'}),'system');
+ assert.equal(tab({cat:'together'}),'activity');
+});
+test('Work quiet time uses the right owner and the end of an overnight shift is exclusive',()=>{
+ const code=readFileSync(new URL('../lib/dayweave-notify.js',import.meta.url),'utf8');
+ const during=runInNewContext([code.match(/const addDays = .*/)[0],code.match(/const tmin = .*/)[0],code.slice(code.indexOf('export function duringShift')+7,code.indexOf('async function quietForSleep')),'duringShift'].join('\n'));
+ const s=[{owner:'a',date:'2026-12-20',start:'22:00',end:'03:00',overnight:true,status:'scheduled'}];
+ assert.equal(during(s,'a','2026-12-20',1319),false);
+ assert.equal(during(s,'a','2026-12-20',1320),true);
+ assert.equal(during(s,'b','2026-12-21',20),false);
+ assert.equal(during(s,'a','2026-12-21',179),true);
+ assert.equal(during(s,'a','2026-12-21',180),false);
+});

@@ -1,13 +1,13 @@
 // DayWeaver home. The existing profile API owns layout storage. No household data goes into preferences.
 const dashboardLabels = {
   surprises:'Surprises', dining:'Dining votes', leftovers:'Leftovers', year:'Year in Weave',
-  notes:'Notes for later', now:'Right now', question:'Daily question', radar:'Best time together',
+  notes:'Notes for later', now:'Daily Check-in', question:'Daily question', radar:'Best time together',
   dayOff:'Days off', work:'Work schedules', time:'Our time', sleep:'Sleep planner', plans:'Loose plans', reminders:'Reminders',
   meals:'Meal plan', events:'On the calendar', together:'Coming up together', memories:'Memories',
   chores:'Responsibilities', pets:'Pet care', alerts:'Heads up', anniversary:'Anniversary', shortcuts:'Groceries, recipes, notes & dates'
 };
 const dashboardOrders = {
-  Default: Object.keys(dashboardLabels),
+  Default: ['work','time','meals','events','now','anniversary','pets','reminders','alerts'],
   Essentials: ['work','time','sleep','meals','events','plans','reminders'],
   Relationship: ['now','time','together','notes','memories','question','radar','dayOff','anniversary','year','surprises','events'],
   Household: ['shortcuts','chores','meals','leftovers','pets','alerts','work','events','dining'],
@@ -15,14 +15,14 @@ const dashboardOrders = {
 };
 function dashboardPreset(name) {
   const ids = dashboardOrders[name];
-  return { name, items: [...new Set([...ids,...dashboardOrders.Default])].map(id => ({
-    id, hide: name !== 'Custom' && !ids.includes(id), pin: name === 'Custom' && id === 'work', small: false
+  return { name, items: [...new Set([...ids,...Object.keys(dashboardLabels)])].map(id => ({
+    id, hide: name !== 'Custom' && !ids.includes(id), pin: name === 'Custom' && id === 'work', small: name==='Default' && ['time','meals','anniversary','pets'].includes(id)
   })) };
 }
 function dashboardLayout() {
   const saved = ME.prefs.dashboard;
-  if (!saved || !Array.isArray(saved.items)) return dashboardPreset('Default');
-  const known = new Set(dashboardOrders.Default);
+  if (!saved || saved.name==='Default' || !Array.isArray(saved.items)) return dashboardPreset('Default');
+  const known = new Set(Object.keys(dashboardLabels));
   const items = saved.items.filter(x => known.delete(x.id)).map(x => ({...x}));
   for (const id of known) {
     const item={id,hide:false,small:false,pin:false};
@@ -33,15 +33,39 @@ function dashboardLayout() {
   return {name:saved.name,items};
 }
 let dashboardDraft, dashboardPreview = false, dashboardSaving = false;
-function renderDashboard(cards, picker) {
-  const layout = dashboardPreview ? dashboardDraft : dashboardLayout();
-  let result = layout.name === 'Default' ? '' : picker;
-  for (const x of layout.items) {
-    if (layout.name === 'Default' && x.id === 'work') result += picker;
-    if (x.hide || !cards[x.id]) continue;
-    result += `<div class="dw-card${x.small?' compact':''}${x.pin?' pinned':''}">${cards[x.id]}</div>`;
-  }
-  return result + '<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>';
+function homeSummary(id,sel){
+ const a=annivInfo();
+ switch(id){
+   case 'work':return people().map(p=>p.name+' · '+(shiftsOn(sel,p.id).map(shiftText).join(', ')||'No shift')).join(' / ');
+   case 'time':return ourTimeText(ourTime(sel))[0];
+   case 'meals':return mealsOn(sel).map(m=>m.slot+' · '+m.name+(m.time?' · '+tfmt(tmin(m.time)):'')).join(' / ')||'Choose meals';
+   case 'anniversary':return a?(a.days?a.days+' days to go':'Today!'):'Set a date';
+   case 'pets':return D.pet.map(p=>p.name).join(', ')||'Set up pet care';
+   case 'events':return eventsOn(sel).length+' scheduled';
+   case 'now':return 'Mood & energy today';
+   case 'chores':return openTasks().length+' open';
+   default:return 'Show details';
+ }
+}
+function renderDashboard(cards,picker){
+ const layout=dashboardPreview?dashboardDraft:dashboardLayout(),sel=isoAdd(todayIso(),DAY);
+ const items=layout.items.filter(x=>!x.hide&&cards[x.id]);
+ const smart=layout.name==='Default'&&!dashboardPreview&&Organize.get('smart')==='on'&&!DAY;
+ if(smart){
+   const hour=dayParts().hour;
+   const priority=hour>=16?['meals','time']:hour<10?['work','events']:['events','meals'];
+   const weight=x=>x.pin?-1:priority.includes(x.id)?priority.indexOf(x.id):2;
+   items.sort((a,b)=>weight(a)-weight(b));
+ }
+ let result=picker;
+ for(const x of items){
+   const id=x.id, label=dashboardLabels[id];
+   const size=(!dashboardPreview&&Organize.get('size-'+id))||(x.small?'compact':'expanded');
+   const control=`<button type="button" class="dw-size" data-act="cardSize" data-arg="${id}" aria-label="Display options for ${esc(label)}">•••</button>`;
+   const body=size==='collapsed'?`<button class="dw-closed" data-act="cardSet" data-arg="${id}|expanded"><b>${esc(label)}</b><small>${esc(homeSummary(id,sel))}</small></button>`:cards[id];
+   result+=`<div id="card-${id}" class="dw-card dw-block ${size}${x.pin?' pinned':''}">${control}${body}</div>`;
+ }
+ return result;
 }
 const dashboardFooter = preview => `<div class="btns editfoot">
   <button class="btn ghost" data-act="${preview?'layoutBack':'layoutPreview'}">${preview?'Back to edit':'Preview'}</button>
@@ -54,6 +78,8 @@ function dashboardEditor(keep=false) {
   <div class="row" style="flex-wrap:wrap;gap:6px;margin:14px 0">
     ${Object.keys(dashboardOrders).map(n=>`<button class="chip ${name===n?'on':''}" data-act="layoutPreset" aria-pressed="${name===n}" data-arg="${n}">${n}</button>`).join('')}
   </div><div class="spread"><b>Dashboard cards</b><button data-act="layoutPreset" data-arg="Default">Reset</button></div>
+  <button class="chip" data-act="smartOrder" aria-pressed="${Organize.get('smart')==='on'}">Default layout · Smart order ${Organize.get('smart')==='on'?'on':'off'}</button>
+  <p class="dim small">Smart order brings up work in the morning, events at midday and meals in the evening. Card display overrides and smart order apply on this device.</p>
   <p class="dim small">Drag to reorder or tap a handle to move up. Pinned cards stay first. Some cards only appear when relevant.</p>
   ${items.map(({id,hide,pin,small},i)=>`<div class="dw-line" data-index="${i}">
     <button class="grip" aria-label="Move ${dashboardLabels[id]} up" data-act="layoutAdjust" data-arg="${i}:up">⠿</button>
@@ -71,15 +97,34 @@ function dashboardMove(i,j) {
   dashboardEditor(true);
 }
 function installDashboard() {
-  ACT.editDashboard=()=>{ SHEET_LIVE=null; dashboardDraft=dashboardLayout(); dashboardEditor(); };
+ACT.cardSize=el=>{
+ const id=el.dataset.arg;
+ SHEET_LIVE=null;
+ openSheet('<h2>'+esc(dashboardLabels[id])+'</h2>'+Organize.links(['Collapsed','Compact','Expanded'].map(s=>['cardSet',s,id+'|'+s.toLowerCase()]))+'<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>');
+};
+ACT.cardSet=el=>{
+ const [id,size]=el.dataset.arg.split('|');
+ Organize.put('size-'+id,size);
+ if(el.closest('#sheet'))closeSheet();
+ patchPartnerView();
+};
+ACT.smartOrder=()=>{
+ Organize.put('smart',Organize.get('smart')==='on'?'off':'on');
+ dashboardEditor(true);patchPartnerView();
+};
+
+  const resets=new Set();
+  ACT.editDashboard=()=>{ resets.clear(); SHEET_LIVE=null; dashboardDraft=dashboardLayout(); dashboardEditor(); };
   ACT.layoutPreset=el=>{
     const name=el.dataset.arg;
+    Object.keys(dashboardLabels).forEach(id=>resets.add(id));
     dashboardDraft=name==='Custom' && ME.prefs.dashboard?.name==='Custom' ? dashboardLayout() : dashboardPreset(name);
     dashboardEditor();
   };
   ACT.layoutAdjust=el=>{
     const [index,key]=el.dataset.arg.split(':'), i=Number(index), item=dashboardDraft.items[i];
     if (key==='up') return dashboardMove(i,Math.max(0,i-1));
+    if(key==='small')resets.add(item.id);
     item[key]=!item[key];
     if (key==='pin' && item.pin) item.hide=false;
     if (key==='hide' && item.hide) item.pin=false;
@@ -104,6 +149,7 @@ function installDashboard() {
       const r=await api('profile',{dashboard:dashboardDraft});
       if (ME!==user) return;
       ME.prefs=r.prefs;
+      resets.forEach(id=>Organize.put('size-'+id,''));
       saveSnap();
       if (el.isConnected) closeSheet();
       show(VIEW);

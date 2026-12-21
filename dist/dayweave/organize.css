@@ -1,0 +1,44 @@
+/* Keep the landscape and its glass palette intact. */
+.dw-tools{gap:6px}
+.dw-group,.dw-together{display:block;border-radius:20px;margin-bottom:10px;width:100%;overflow:hidden}
+.dw-group summary,.dw-together,.dw-fold summary,.dw-days,.dw-cal-tools{display:flex;align-items:center;gap:12px}
+.dw-group summary,.dw-together{padding:15px 16px;text-align:left;font-size:17px;font-weight:650;min-height:75px}
+.dw-group summary,.dw-fold summary{cursor:pointer;list-style:none}
+.dw-group summary::-webkit-details-marker,.dw-fold summary::-webkit-details-marker{display:none}
+.dw-group summary:after,.dw-fold summary:after{content:'+';margin-left:auto;font-size:19px;color:var(--accent)}
+.dw-group[open] summary:after,.dw-fold[open] summary:after{content:'−'}
+.dw-group small,.dw-together small,.dw-closed small,.list button small{display:block;font-size:14px;font-weight:400;color:var(--dim);margin-top:4px;line-height:1.4}
+.dw-group summary>.ico,.dw-together>.ico{box-sizing:content-box;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.dw-links.glass{padding:0 14px}
+.dw-group .dw-links,.dw-fold .dw-links{background:none!important;box-shadow:none!important;backdrop-filter:none!important;border:0;border-radius:0;margin:0 12px 8px;padding:0 4px}
+.dw-group[open] summary{border-bottom:1px solid var(--line)}
+.dw-fold{margin:4px 0 8px;border-bottom:1px solid var(--line)}
+.dw-fold summary{font-weight:600;font-size:15px;padding:12px 3px;min-height:44px}
+.dw-fold .chips{flex-wrap:wrap;margin-bottom:10px}
+.dw-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 16px}
+.dw-create button{display:flex;align-items:center;text-align:left;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:16px;min-height:56px;padding:12px;font-weight:600}
+.dw-create button svg:last-child{display:none}
+.dw-cal-tools{margin:0 0 12px;gap:8px;justify-content:flex-end}
+.dw-days{gap:6px;flex-wrap:wrap;margin:2px 0 12px}
+.dw-days .tag{margin-left:auto;min-height:38px}
+.dw-block{position:relative;isolation:isolate}
+.dw-block>.dw-size{position:absolute;right:5px;top:4px;z-index:2;width:39px;height:38px;font-weight:700;color:var(--dim);letter-spacing:1px;font-size:12px}
+.dw-block>:nth-child(2)>:first-child:not(svg),.dw-block>.dw-empty{padding-inline-end:36px}
+.dw-block .spread{flex-wrap:wrap;gap:5px}
+.dw-block.compact .spread .tag{font-size:12px}
+.dw-empty,.dw-closed{text-align:left;padding:14px 18px;width:100%}
+.dw-closed{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding-right:50px;margin-bottom:10px}
+.dw-attention{margin-bottom:12px}
+.dw-inbox{margin-block:14px}
+.dw-inbox button{min-width:0;padding:10px 4px;font-size:13px}
+.dw-inbox button:first-child{flex:1.55}
+.cal [data-act=dayOpen]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.seg.calendar-seg button{padding-inline:2px;font-size:clamp(11px,3.2vw,14px)}
+@media(max-width:380px){
+ .dw-tools{gap:3px}
+ .dw-tools .iconbtn{width:37px;height:37px}
+ .top .brand{font-size:18px}
+ nav.dock button{font-size:10.5px}
+ .dw-days .chip{padding-inline:7px}
+ .dw-create button{font-size:14px;padding-inline:7px}
+}
