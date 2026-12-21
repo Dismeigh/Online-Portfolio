@@ -252,7 +252,7 @@ const DayGuide=(()=>{
    const sample=q=>`<button type="button" class="btn ghost" data-act="askChip" data-arg="${esc(q)}" style="text-align:left;white-space:normal;justify-content:flex-start;margin:5px 0;padding:12px 14px;font-size:15px">${esc(q)}</button>`;
    const c=current?.ctx;
    const type=c?.topic==='off'?'sat':c?.topic==='movie'?'movie':['dinner','free'].includes(c?.topic)?'evening':'';
-   const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together')];
+   const buttons=[link('dwWatches','Tell me when'),link('dwOffers','Plan together'),link('aiPlan','AI planning preview')];
    openSheet(`<h2>${ico('sparkles')} Ask DayWeaver</h2>${hint('Questions stay on this device. Review and save to make changes.')}
    ${OFFLINE||OUT.length?hint('Using this device’s copy. Some changes may still be syncing.'):''}
    <form data-act="askGo" class="row" style="gap:8px"><input class="grow" style="min-width:0;width:0" id="askQ" aria-label="Ask DayWeaver" autocomplete="off" maxlength="240" placeholder="${c?'Ask a follow-up…':'Ask about your week…'}" required><button class="btn" style="width:auto;padding:12px 16px">Ask</button></form>

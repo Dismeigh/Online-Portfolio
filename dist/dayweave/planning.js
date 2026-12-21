@@ -130,11 +130,57 @@ const Planning=(()=>{
    if(quiet){const scroll=$('#sheet').scrollTop;$('#plBoard').outerHTML=offers();$('#sheet').scrollTop=scroll}
    else open(which==='watch'?watchList():offers());
  }
+ // Build the preview from an allowlist. Never copy a calendar row or a recipe object.
+ function requestPreview(date,activity,length,recipe,day){
+   const options=day.known?DWMatch.gaps(day.rows,1020,1439,length).slice(0,3).map(([start])=>[start,start+length]):[];
+   return {date,activity,minutes:length,...(recipe?{recipe}:{}),options};
+ }
+ let preview;
+ const recipeChoices=()=>D.recipe.filter(r=>r.name&&!r.private&&r.visibility!=='private');
+ function aiForm(prev={}){
+   preview=null;
+   open(`<h2>AI planning preview</h2>${note('External AI is off. Try planning an evening together on this device.')}
+   <form data-act="aiCheck">
+   ${field('Day','Evening','date',prev.date||plus(todayIso(),1),`min="${todayIso()}" max="${plus(todayIso(),60)}"`)}
+   <div class="field"><label for="plnActivity">After dinner</label><select id="plnActivity">${['Movie','Walk','Bowling','Mini golf'].map(a=>`<option ${a===prev.activity?'selected':''}>${a}</option>`).join('')}</select></div>
+   ${field('Activity minutes','Minutes','number',prev.duration||120,'min="15" max="300"')}
+   ${note('Includes one hour for dinner. Looks for time after 5 PM.')}
+   <div class="field"><label for="plnRecipe">Include a recipe title</label><select id="plnRecipe"><option value="">No recipe</option>${recipeChoices().map(r=>`<option value="${esc(r.id)}" ${r.id===prev.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></div>
+   <button class="btn">Preview request</button></form>`);
+ }
+ function snapshot(input){
+   const {date,activity,duration,id}=input;
+   return requestPreview(date,activity,duration+60,recipeChoices().find(r=>r.id===id)?.name,
+     PARTNER?local().day(date):{known:false});
+ }
+ function aiCheck(input){
+   const payload=snapshot(input);
+   preview={input,payload,owner:ME.id};
+   const {date,activity,recipe,options,minutes}=payload;
+   open(`<h2>What AI would see</h2>${note('Nothing has been sent. External AI is off.')}
+   ${card(`<b>${esc(date)} · ${minutes} minutes</b><p>Dinner${recipe?' · '+esc(recipe):''} + ${esc(activity)}</p>
+   ${options.map(([a,b])=>note(restRange(a,b))).join('')||note(!PARTNER?'Link both accounts to plan together.':!local().day(date).known?'Confirm both work schedules to see openings.':'No opening fits. Try a shorter activity or another day.')}`)}
+   ${note('Only the plan details and proposed times above would be included. Names, shift records, notes and mood stay out of the request.')}
+   ${strip(chip('aiEdit','Edit request'),chip('openAssist','Back to Ask'))}
+   ${options.length?'<h3>Review on this device</h3>'+note('Choose a time to review before sending a proposal.')+options.map(([a,b],i)=>btn('aiPick',restRange(a,b),i)).join(''):''}`);
+ }
+ function aiPick(el){
+   if(preview?.owner!==ME.id)return;
+   const {input,payload}=preview;
+   if(input.date<todayIso())return aiForm();
+   if(JSON.stringify(payload)!==JSON.stringify(snapshot(input))){aiCheck(input);toast('Availability or recipe changed. Review again.');return}
+   const slot=payload.options[+el.dataset.arg];if(!slot)return;
+   const {activity,recipe,date,minutes}=payload;
+   review({date,start:slot[0],length:minutes,split:60,title:(activity+(recipe?' after '+recipe:'')).slice(0,70),forId:ME.id,known:true});
+ }
+
  function install(){
    const respond=action=>protect(el=>{const o=get(el);return fetchList('offers',{action,id:o.id,rev:o.rev})});
    const manage=action=>protect(el=>fetchList('watch',{action,id:el.dataset.arg}));
    const guard=fn=>el=>{if(draft?.owner===ME.id)return fn(el)};
    Object.assign(ACT,{
+    aiPlan:()=>aiForm(),aiEdit:()=>{if(preview?.owner===ME.id)aiForm(preview.input)},aiPick,
+    aiCheck:protect(()=>aiCheck({date:val('Evening'),activity:val('Activity'),duration:+val('Minutes'),id:val('Recipe')})),
     dwWatches:protect(()=>fetchList('watch')),dwOffers:protect(()=>fetchList('offers')),
     plWatch:el=>watchForm(el.dataset.arg),plPause:manage('pause'),plResume:manage('resume'),plRemove:manage('remove'),
     plWatchSave:protect(el=>fetchList('watch',{action:'watch',type:el.dataset.arg,...($('#plnLength')?{after:tmin(val('After')),length:+val('Length'),week:$('#plnWeek').checked}:{})})),

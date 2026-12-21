@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=99;
- const release='3.3.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=100;
+ const release='3.4.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Command center',[
+   [version,'Plan an evening privately',[
+     'Open AI planning preview in Ask DayWeaver to see proposed times and optionally include one recipe title.',
+     'Review a proposal on this device. External AI is off.'
+   ]],
+   [99,'Command center',[
      'Tap Search to find a feature, create a plan or ask a question. Try Dinner, Work or Pet care.',
      'Use the back arrow to return to your results. Creating or changing an entry still requires review.'
    ]],

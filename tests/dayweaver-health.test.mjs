@@ -342,3 +342,15 @@ test('Command center routes drafts, questions, shortcuts and lookups separately'
  const classify=runInNewContext(src.split('const Commands=(()=>{')[1].split(' const shortcut=')[0]+'\nclassify',{Companion:{natural:q=>q.endsWith('?')}});
  for(const [q,key] of Object.entries({'  ':'empty',Dinner:'dinner','Pet   care':'pets',Work:'work',Shopping:'shopping',Calendar:'calendar','What is for dinner?':'question','Add eggs to groceries':'draft','Schedule dinner tomorrow':'draft','Chicken Alfredo':'keyword'}))assert.equal(classify(q),key);
 });
+
+test('Planning preview limits context to confirmed slots and an optional shared title',()=>{
+ const src=readFileSync('dist/dayweave/planning.js','utf8');
+ const D={recipe:[{id:'private',name:'Secret',private:true},{name:'Secret',visibility:'private'},{id:'r',name:'Pasta',notes:'Secret'}]};
+ const {requestPreview,recipeChoices}=runInNewContext(src.slice(src.indexOf(' function requestPreview('),src.indexOf(' function aiForm('))+'\n({requestPreview,recipeChoices})',{D,DWMatch:globalThis.DWMatch});
+ assert.equal(recipeChoices().length,1);
+ const day={known:false,rows:[[1080,1150,'Secret']],owner:'Secret'};
+ const make=r=>JSON.parse(JSON.stringify(requestPreview('2026-12-21','Movie',180,r,day)));
+ assert.deepEqual(make(),{date:'2026-12-21',activity:'Movie',minutes:180,options:[]});
+ day.known=true;
+ assert.deepEqual(make(recipeChoices()[0].name),{date:'2026-12-21',activity:'Movie',minutes:180,recipe:'Pasta',options:[[1150,1330]]});
+});
