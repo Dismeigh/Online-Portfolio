@@ -204,6 +204,36 @@ const b64uToBytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g,
 async function deviceSub() { try { const r = await navigator.serviceWorker.getRegistration('/dayweave/'); return r && await r.pushManager.getSubscription(); } catch { return null; } }
 function rememberPhone(id,on){
   try{if(on)localStorage.setItem('dw-alerts-'+id,'1');else localStorage.removeItem('dw-alerts-'+id)}catch{}
+  keepAlive(on).catch(()=>{});
+}
+// Lets the service worker keep this phone registered in the background (it needs the public server key), and asks
+// the browser to wake it twice a day to check. Chrome only allows the wake-ups for DayWeaver installed as an app.
+async function keepAlive(on){
+  const c=await caches.open('dayweave-meta');
+  if(!on)return c.delete('/dayweave/__alerts');
+  const k=(INBOX||await loadInbox())?.key;if(k&&ME)await c.put('/dayweave/__alerts',new Response(JSON.stringify({k,uid:String(ME.id)})));
+  const reg=await navigator.serviceWorker.getRegistration('/dayweave/');
+  if(reg?.periodicSync&&(await navigator.permissions.query({name:'periodic-background-sync'}).catch(()=>({}))).state==='granted')await reg.periodicSync.register('dw-keep-alerts',{minInterval:12*3600000}).catch(()=>{});
+}
+// Quietly reconnect this phone when the push service dropped its registration (Android/Chrome does this now and
+// then) but notifications are still allowed here. No prompt is shown: the browser only allows this while permission
+// is already granted. At most one try every 30 minutes, so a broken phone never loops.
+async function healPhone(owner, old) {
+  const key = 'dw-alert-heal-' + owner.id;
+  try {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted' || !('PushManager' in window)) return false;
+    if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 1800000) return false;
+    sessionStorage.setItem(key, Date.now());
+    const reg = await navigator.serviceWorker.getRegistration('/dayweave/'); if (!reg) return false;
+    const k = (INBOX || await loadInbox())?.key; if (!k || owner !== ME) return false;
+    if (old) await old.unsubscribe().catch(() => {});
+    const fresh = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(k) });
+    if (owner !== ME) return false;
+    const r = await api('push', { sub: fresh.toJSON() });
+    if (!r?.registered) return false;
+    rememberPhone(owner.id, true); toast('Notifications reconnected on this phone.');
+    return true;
+  } catch { return false; }
 }
 async function checkPhone(sub) {
   const owner=ME;
@@ -211,17 +241,26 @@ async function checkPhone(sub) {
     const s=sub || await deviceSub();
     if(!owner||owner!==ME)return;
     if(!s){
-      if(localStorage.getItem('dw-alerts-'+owner.id)&&!sub)toast('Phone disconnected. Open Notification reliability.');
+      if(localStorage.getItem('dw-alerts-'+owner.id)&&!sub){
+        if(await healPhone(owner,null))return true;
+        const off=typeof Notification!=='undefined'&&Notification.permission!=='granted';
+        const key='dw-alert-check-'+owner.id;
+        if(Date.now()-Number(sessionStorage.getItem(key)||0)>1800000){
+          toast(off?'Notifications are turned off for DayWeaver on this phone. Tap the bell, then Notification settings, to turn them back on.':'This phone stopped getting notifications. Tap the bell, then Notification settings, to reconnect.');
+          sessionStorage.setItem(key,Date.now());
+        }
+      }
       return false;
     }
     const result=await api('push',{sub:s.toJSON(),refresh:true});
     if(owner!==ME)return;
     if(result.registered)rememberPhone(owner.id,true);
+    else if(!sub&&localStorage.getItem('dw-alerts-'+owner.id)&&await healPhone(owner,s))return true;
     if(!sub&&(!result.registered||result.trouble||s.expirationTime&&s.expirationTime<=Date.now())){
-      const label=!result.registered?'Phone disconnected':result.trouble||'Subscription expired';
+      const label=!result.registered?'This phone stopped getting notifications':result.trouble||'Subscription expired';
       const key='dw-alert-check-'+owner.id;
       if(Date.now()-Number(sessionStorage.getItem(key)||0)>1800000){
-        toast(label+'. Open Notification reliability.');sessionStorage.setItem(key,Date.now());
+        toast(label+'. Tap the bell, then Notification reliability.');sessionStorage.setItem(key,Date.now());
       }
     }
     return result.registered;

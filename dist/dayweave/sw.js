@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v117';
-const SHELL = ['/dayweave/ballot.js?v=3','/dayweave/feeding.js?v=1','/dayweave/weaver.js?v=3','/dayweave/atlas.js?v=4','/dayweave/atlas.css?v=3','/dayweave/fitmath.js?v=2','/dayweave/fitex.js?v=2','/dayweave/fitscan.js?v=1','/dayweave/fitness.js?v=7','/dayweave/fitness.css?v=7','/dayweave/companion.js?v=2','/dayweave/companion.css?v=1','/dayweave/organize.js?v=5','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=6','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=20', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=4', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=2', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=27', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=5', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=51','/dayweave/refine.css?v=3','/dayweave/tools.js?v=11','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=7','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=2','/dayweave/match.js?v=2','/dayweave/planning.js?v=4','/dayweave/guide.js?v=6','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=80', '/dayweave/calendar.js?v=5', '/dayweave/kitchen.js?v=5', '/dayweave/household.js?v=4', '/dayweave/pets.js?v=2', '/dayweave/couple.js?v=6', '/dayweave/notices.js?v=7', '/dayweave/organizer.js?v=9', '/dayweave/moments-tools.js?v=12', '/dayweave/activities.js?v=5', '/dayweave/tastes.js?v=4', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v118';
+const SHELL = ['/dayweave/ballot.js?v=3','/dayweave/feeding.js?v=1','/dayweave/weaver.js?v=3','/dayweave/atlas.js?v=4','/dayweave/atlas.css?v=3','/dayweave/fitmath.js?v=2','/dayweave/fitex.js?v=2','/dayweave/fitscan.js?v=1','/dayweave/fitness.js?v=7','/dayweave/fitness.css?v=7','/dayweave/companion.js?v=2','/dayweave/companion.css?v=1','/dayweave/organize.js?v=5','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=6','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=20', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=4', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=2', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=27', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=5', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=51','/dayweave/refine.css?v=3','/dayweave/tools.js?v=11','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=7','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=2','/dayweave/match.js?v=2','/dayweave/planning.js?v=4','/dayweave/guide.js?v=6','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=80', '/dayweave/calendar.js?v=5', '/dayweave/kitchen.js?v=5', '/dayweave/household.js?v=4', '/dayweave/pets.js?v=2', '/dayweave/couple.js?v=6', '/dayweave/notices.js?v=8', '/dayweave/organizer.js?v=9', '/dayweave/moments-tools.js?v=12', '/dayweave/activities.js?v=5', '/dayweave/tastes.js?v=4', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 // The previous complete shell remains available for automatic recovery.
 const rescue='dw-last-healthy',home='/dayweave/';
 // The v77 worker cached newer navigation HTML under its own key. Re-link that
@@ -162,3 +162,24 @@ self.addEventListener('notificationclick', e => {
     return self.clients.openWindow(url.href);
   })());
 });
+
+// Keep this phone registered without opening DayWeaver: Android/Chrome sometimes rotates or drops a phone's push
+// registration. Only runs while notifications are allowed and were turned on in DayWeaver (the saved key below);
+// turning them off in DayWeaver removes the key, so nothing turns itself back on.
+const META='dayweave-meta';
+const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+async function keepRegistered(fresh){
+  try{
+    let k,uid;try{({k,uid}=JSON.parse(await (await (await caches.open(META)).match('/dayweave/__alerts')).text()))}catch{return}if(!k||!uid)return;
+    const pm=self.registration.pushManager;
+    if(await pm.permissionState({userVisibleOnly:true,applicationServerKey:keyBytes(k)})!=='granted')return;
+    const send=(sub,extra)=>fetch('/api/dw/push',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-DayWeaver-Account':uid},body:JSON.stringify({sub:sub.toJSON(),...extra})}).then(r=>r.json()).catch(()=>({}));
+    let sub=fresh||await pm.getSubscription();
+    if(sub&&!fresh&&(await send(sub,{refresh:true})).registered)return;
+    if(sub&&!fresh)await sub.unsubscribe().catch(()=>{});
+    if(!fresh)sub=await pm.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(k)});
+    await send(sub,{});
+  }catch{}
+}
+self.addEventListener('pushsubscriptionchange',e=>e.waitUntil(keepRegistered(e.newSubscription||null)));
+self.addEventListener('periodicsync',e=>{if(e.tag==='dw-keep-alerts')e.waitUntil(keepRegistered())});

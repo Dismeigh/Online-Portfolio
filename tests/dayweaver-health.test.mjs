@@ -379,3 +379,22 @@ test('Early breakfast uses the same scheduled meal online and offline and still 
  assert.equal(api.feedSlot(['07:00','13:00','20:00'],iso,300).time,'07:00');
  assert.equal(api.feedSlot(['07:00','13:00','20:00'],iso,660).time,'13:00');
 });
+test('The phone keeps its notification registration in the background, only while alerts are on',async()=>{
+ const src=readFileSync(new URL('../dist/dayweave/sw.js',import.meta.url),'utf8');
+ const run=async({meta,perm='granted',current,known,fresh})=>{
+  const calls=[],sub=e=>({endpoint:e,toJSON:()=>({endpoint:e}),async unsubscribe(){calls.push('unsubscribe '+e)}});
+  const store=meta===undefined?null:new Response(meta);
+  const pushManager={async permissionState(){return perm},async getSubscription(){return current?sub(current):null},async subscribe(){calls.push('subscribe');return sub('new')}};
+  const ctx={self:{registration:{pushManager},addEventListener(){}},caches:{async open(){return {async match(){return store}}}},atob,Uint8Array,Response,
+   async fetch(u,o){const b=JSON.parse(o.body);calls.push(`${o.headers['X-DayWeaver-Account']} ${b.refresh?'check':'register'} ${b.sub.endpoint}`);return {async json(){return {registered:b.refresh?known:true}}}}};
+  const keep=runInNewContext(src.slice(src.indexOf('// Keep this phone registered'))+'\nkeepRegistered',ctx);
+  await keep(fresh?sub(fresh):null);return calls;
+ };
+ const on=JSON.stringify({k:'AAAA',uid:'u1'});
+ assert.deepEqual(await run({meta:on,current:'old',known:true}),['u1 check old'],'still known: nothing to do');
+ assert.deepEqual(await run({meta:on,current:'old',known:false}),['u1 check old','unsubscribe old','subscribe','u1 register new'],'dropped by the push service: a fresh one');
+ assert.deepEqual(await run({meta:on}),['subscribe','u1 register new'],'gone from the phone: a fresh one');
+ assert.deepEqual(await run({meta:on,fresh:'rotated'}),['u1 register rotated'],'the browser rotated it');
+ assert.deepEqual(await run({}),[],'turned off in DayWeaver: never turns itself back on');
+ assert.deepEqual(await run({meta:on,perm:'denied'}),[],'not allowed on this phone: no prompt, nothing sent');
+});

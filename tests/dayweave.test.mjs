@@ -420,6 +420,23 @@ test('running late and status: only the owner changes them; the partner gets not
   assert.ok(himId);
 });
 
+test('a phone the push service drops: removed, told in the bell, and the other person hears once a day', async t => {
+  const b64u = a => Buffer.from(a).toString('base64url');
+  const kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/gone-' + Date.now(), keys: { p256dh: b64u(await crypto.subtle.exportKey('raw', kp.publicKey)), auth: b64u(crypto.getRandomValues(new Uint8Array(16))) } };
+  assert.equal((await her.post('/api/dw/push', { sub })).status, 200);
+  assert.equal((await her.post('/api/dw/push', { sub, refresh: true })).json.registered, true);
+  const real = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (u, o) => String(u).startsWith('https://fcm.googleapis.com/') ? Promise.resolve(new Response('', { status: 410 })) : real(u, o));
+  for (const m of [20, 25]) assert.equal((await him.post('/api/dw/save', { kind: 'late', item: { minutes: m, arrive: '18:00', message: 'Traffic' } })).status, 200);
+  await new Promise(r => setTimeout(r, 300));
+  assert.equal((await her.post('/api/dw/push', { sub, refresh: true })).json.registered, false, 'the dead registration is gone');
+  const hers = (await her.get('/api/dw/inbox')).json.items.filter(i => /Notifications stopped reaching your phone/.test(i.title));
+  assert.equal(hers.length, 1); assert.equal(hers[0].act, 'openNotifySettings');
+  const his = (await him.get('/api/dw/inbox')).json.items.filter(i => /phone isn’t getting DayWeaver notifications/.test(i.title));
+  assert.equal(his.length, 1, 'once, not per failed alert'); assert.ok(!/Traffic|late/i.test(his[0].title + his[0].body), 'nothing about what the alert said');
+});
+
 test('reminders: the timed check sends each one once, respects settings and never reads private details', async () => {
   const { runTick } = await import('../lib/dayweave-notify.js');
   await him.post('/api/dw/household', { timezone: 'America/New_York' });
