@@ -261,13 +261,16 @@ test('notes: private and unrevealed surprises never reach the other person', asy
 });
 
 test('chores: repeat, rotate between you, undo; one-time ones finish', async () => {
-  const t = await him.post('/api/dw/save', { kind: 'task', item: { title: 'Take out trash', due: '2026-12-21', assign: 'rotate', rule: { freq: 'weekly', every: 1 } } });
+  // due a month out, so the next one is always a week after it (an overdue chore moves ahead from today instead)
+  const iso = d => new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + d)).toISOString().slice(0, 10);
+  const due = iso(30), next = iso(37);
+  const t = await him.post('/api/dw/save', { kind: 'task', item: { title: 'Take out trash', due, assign: 'rotate', rule: { freq: 'weekly', every: 1 } } });
   const id = t.json.item.id, herId = (await her.get('/api/dw/me')).json.me.id;
   const d1 = await him.post('/api/dw/task-done', { id });
-  assert.equal(d1.json.due, '2026-12-28'); assert.equal(d1.json.who, herId);
+  assert.equal(d1.json.due, next); assert.equal(d1.json.who, herId);
   await her.post('/api/dw/task-undo', { id });
   const back = (await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === id);
-  assert.equal(back.due, '2026-12-21'); assert.notEqual(back.who, herId);
+  assert.equal(back.due, due); assert.notEqual(back.who, herId);
   const once = await her.post('/api/dw/save', { kind: 'task', item: { title: 'Call the landlord', assign: 'either', subtasks: [{ t: 'Find lease' }] } });
   await her.post('/api/dw/task-done', { id: once.json.item.id });
   assert.equal((await him.get('/api/dw/data?kinds=task')).json.task.find(x => x.id === once.json.item.id).done, true);
