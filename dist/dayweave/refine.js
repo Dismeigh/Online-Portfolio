@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=122;
- const release='4.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=123;
+ const release='4.1.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Centered button labels',['Dashboard shortcuts and other pill buttons now center their labels, including when the text wraps.']],
+   [version,'A Little Love',[
+     'Read a shared daily quotation or a complete short poem. Save your favorites under Us, react together or send a personal note.',
+     'Choose your favorite tones, a morning reminder and optional personalized Weaver poems in Love preferences.'
+   ]],
+   [122,'Centered button labels',['Dashboard shortcuts and other pill buttons now center their labels, including when the text wraps.']],
    [121,'A clearer day together',[
      'Open Household for the next tasks, Activity for a grouped feed, or Briefing for today’s plan.',
      'Compare availability on Calendar → Free. Scan a schedule or import a recipe and review it before saving.',

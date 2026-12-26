@@ -43,7 +43,7 @@ const Organize=(()=>{
    const rows=us?[
      ['Our Story','images',D.memory.length+' memories · Milestones & scrapbook',[['storyHub','Open our story'],['memoryNew','Add a memory']]],
      ['Date Nights','heart','Dates, restaurants & activities',[['openDates','Date nights & ideas'],['openDraft','Date Night Draft'],['openActivities','Activities'],['openTonight','Tonight'],['openSpots','Places nearby'],['openRestaurants','Saved restaurants'],['dinnerHub','Decide Dinner']]],
-     ['Connection','users','Mood, energy, questions & letters',[['checkHub','Daily Check-in'],['littleHub','Little Things'],['openQA','Daily questions'],['qaPool','Add a question']]],
+     ['Connection','users','Mood, energy, questions & letters',[['checkHub','Daily Check-in'],['littleOpen','A Little Love'],['littleStars','Favorite quotes & poems'],['littleHub','Little Things'],['openQA','Daily questions'],['qaPool','Add a question']]],
      ['Adventures','plane',D.travel.length+' trips · Bucket list',[['openTrips','Trips & packing'],['openBucket','Bucket list']]],
      ['Something Special','gift','Surprises & wishlists',[['openSurprise','Surprise Mode'],['surpriseNew','Plan a surprise'],['openWish','Wishlist']]],
      ['Planning Together','calendar','Free time, decisions & countdowns',[['openRadar','Shared availability'],['openWeave','Weekly Weave'],['decisions98','Decision board'],['dwWatches','Tell me when'],['openCountdowns','Countdowns'],['planNew','Loose plan']]]
