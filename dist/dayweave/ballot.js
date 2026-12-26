@@ -10,7 +10,7 @@ globalThis.DWBallot=(()=>{
    const link=(url,text)=>/^https?:\/\//i.test(url||'')?`<a class="chip" style="text-decoration:none" target="_blank" rel="noopener noreferrer" href="${esc(url)}">${text}</a>`:'';
    const name=encodeURIComponent(p.name+' '+(p.addr||[p.lat,p.lon].join(',')));
    // Activities ("What should we do?") have no menu, and an idea for staying in has no directions either.
-   return row((p.dist==null&&p.activity?'':link('https://www.google.com/maps/dir/?api=1&destination='+name,'Directions'))+(p.activity?'':link(p.menu||'https://www.google.com/search?q='+name+'+menu','Menu'+(p.menu?'':' search')))+link(p.web,'Website'));
+   return row((p.dist==null&&p.activity?'':link('https://www.google.com/maps/dir/?api=1&destination='+name,'Directions'))+(p.activity?'':link(p.menu||'https://www.google.com/search?q='+name+'+menu','Menu'+(p.menu?'':' search')))+link(p.web,'Website')+(/^\+?[0-9 ()-]{7,25}$/.test(p.phone||'')?`<a class="chip" href="tel:${p.phone.replace(/[^+0-9]/g,'')}">Call</a>`:''));
  };
  function photos(p){
    const images=[...new Set([p.img,...(p.photos||[])].filter(url=>/^https:\/\//i.test(url)))];
@@ -20,11 +20,11 @@ globalThis.DWBallot=(()=>{
  function info(p,why=''){
    const cost=p.activity&&p.cost?(p.cost==='free'?'Free':'Paid')+(p.sure?'':'?'):'';
    const meta=[p.label||p.cuisine||({sit:'Sit-down',fast:'Fast food',sweet:'Coffee & dessert',bar:'Bar'}[p.kind]),cost,p.price,p.dist!=null?p.dist+' mi':'',p.estimated?'~'+p.estimated+' min drive':''].filter(Boolean);
-   return `<div style="overflow-wrap:anywhere"><b style="font-size:20px">${esc(p.name)}</b>
+   return `<div class="v5place" style="overflow-wrap:anywhere"><b style="font-size:20px">${esc(p.name)}</b>
     ${small(meta.join(' · '))}${why?`<b class="small" style="color:var(--accent)">${esc(why)}</b>`:''}
-    ${p.addr?small(p.addr):''}${p.facts?.length?small(p.facts.join(' · ')):''}
-    ${p.activity?(p.about?small(p.about):''):small([p.open===true?'Open at search time':p.open===false?'Closed at search time':'Hours unknown',p.hours].filter(Boolean).join(' · '))}
-    ${links(p)}</div>`;
+    ${p.activity?'':`<div class="v5hours" data-tone="${p.open===true?'ok':p.open===false?'bad':'warn'}">${p.open===true?'Open at search time':p.open===false?'Closed at search time':'Hours unknown'}</div><details><summary>Details & directions</summary>`}${p.addr?small(p.addr):''}${p.facts?.length?small(p.facts.join(' · ')):''}
+    ${p.activity?(p.about?small(p.about):''):(p.hours?small(p.hours):'')}
+    ${links(p)}${p.activity?'':'</details>'}</div>`;
  }
  function tieWheel(names){
    const colors=['#df8c62','#3b928b','#7162b9'];
@@ -40,7 +40,7 @@ globalThis.DWBallot=(()=>{
    let html=`<div class="spread"><h2 style="margin:0">${title}</h2><span class="tag">${a.finals.length?a.finalCount+' / '+a.people+' voted':(deck.length-left.length)+' / '+deck.length}</span></div>
     <progress style="width:100%;accent-color:var(--accent);height:7px" aria-label="Round progress" max="${a.finals.length?a.people:total}" value="${a.finals.length?a.finalCount:a.progress}"></progress>
     ${small([a.rule==='ranked'?'Ranked final':a.rule==='majority'?'Majority':'Everyone',a.anonymous?'Anonymous':'Private votes',a.finished+' of '+a.people+' finished swiping',progress].filter(Boolean).join(' · '))}`;
-   if(a.loading)html+=small('Finding more places while you vote…');
+   if(a.loading)html+=small(deck.length+' ready · Finding more places while you vote…');
    if(a.incomplete)html+=small('Some places couldn’t load. You can finish with these choices.');
    const wrap=body=>`<section data-ballot-root>${html}${body}<div role="status" class="small" data-status></div></section>`;
    if(a.ties.length)return wrap(tieWheel(a.ties.map(id=>find(id)?.name))+(a.host?small('Weaver picks the tied place with the highest first-round score. The wheel picks at random.')+row(btn('resolve','Let Weaver pick','weaver')+btn('resolve','Spin the wheel','spin')):small('Waiting for the host to break the tie.')));
@@ -62,10 +62,10 @@ globalThis.DWBallot=(()=>{
    const image=images[0]||p.logo;
    return wrap(`<div class="glass card" data-swipe style="padding:0;overflow:hidden;touch-action:pan-y;user-select:none">
    <div style="position:relative;background:linear-gradient(120deg,var(--surface2),color-mix(in srgb,var(--accent) 30%,var(--surface2)));height:${images.length?182:116}px;display:grid;place-items:center">
-   ${p.icon?`<span style="font-size:58px" aria-hidden="true">${esc(p.icon)}</span>`:`<svg width="84" height="84" viewBox="0 0 80 80" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="40" cy="40" r="23"/><circle cx="40" cy="40" r="17" opacity=".6"/><path d="M7 16v12q4 9 8 0V16M11 16v47M70 63V16q-7 8-5 24h5M32 43q8 9 16 0M36 33h.1m8 0h.1"/></svg>`}
+   ${!p.activity&&globalThis.V5?V5.dish(p):p.icon?`<span style="font-size:58px" aria-hidden="true">${esc(p.icon)}</span>`:`<svg width="84" height="84" viewBox="0 0 80 80" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="40" cy="40" r="23"/><circle cx="40" cy="40" r="17" opacity=".6"/><path d="M7 16v12q4 9 8 0V16M11 16v47M70 63V16q-7 8-5 24h5M32 43q8 9 16 0M36 33h.1m8 0h.1"/></svg>`}
    ${image?`<img alt="${esc(p.name)}" decoding="async" data-food-img src="${esc(image)}" referrerpolicy="no-referrer" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${images.length?'cover':'contain'};background:var(--surface2)">`:''}${images.length>1?'<button type="button" class="chip" data-photo-next style="position:absolute;bottom:10px;right:10px;background:#132033df;color:white">Photo 1 / '+images.length+'</button>':''}</div>
    <div style="padding:13px">${info(p,reason(p))}</div></div>
-   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">${Object.entries({no:'×',maybe:'?',yes:'✓',love:'♥'}).map(([k,icon])=>`<button type="button" data-ballot="vote" data-choice="${k}" class="btn ghost" style="padding:9px 1px;display:block;min-width:0;font-size:13px"><span aria-hidden="true" style="display:block;font-size:21px;color:${k==='love'?'#fa92b6':'var(--accent)'}">${icon}</span>${opts[k]}</button>`).join('')}</div>`+
+   <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">${Object.entries({no:'×',maybe:'?',yes:'✓',love:'♥'}).map(([k,icon])=>`<button type="button" data-ballot="vote" data-choice="${k}" class="btn ghost" style="padding:9px 1px;display:block;min-width:0;font-size:13px"><span aria-hidden="true" style="display:block;font-size:21px;color:${k==='love'?'#fa92b6':'var(--accent)'}">${globalThis.V5?V5.vote(k):icon}</span>${opts[k]}</button>`).join('')}</div>`+
    small('Swipe left to pass or right for yes.'+(p.dist!=null?' Drive times are rough estimates, without traffic.':''))+controls);
  }
  function bind(root,a,deck,mine,save,expand){
@@ -120,7 +120,7 @@ globalThis.DWBallot=(()=>{
    });
    const c=box.querySelector('[data-swipe]');if(!c)return;
    let start=null;
-   c.onpointerdown=e=>{if(busy||e.target.closest('a,button'))return;start=e.clientX;c.setPointerCapture(e.pointerId)};
+   c.onpointerdown=e=>{if(busy||e.target.closest('a,button,summary,details'))return;start=e.clientX;c.setPointerCapture(e.pointerId)};
    c.onpointermove=e=>{if(start!==null)c.style.transform='translateX('+Math.min(90,Math.max(-90,e.clientX-start))+'px)'};
    c.onpointercancel=()=>{start=null;c.style.transform=''};
    c.onpointerup=e=>{if(start===null)return;const dx=e.clientX-start;c.onpointercancel();if(Math.abs(dx)>75)send({action:'vote',place:current.id,value:dx>0?'yes':'no'})};

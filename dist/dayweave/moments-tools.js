@@ -10,7 +10,7 @@ function draftSheet() {
   ${D.dateidea.some(mySwipe) ? '<div class="row" style="gap:8px;margin:8px 0 0"><button type="button" class="tag" data-act="drReset">↺ Start over</button></div>' : ''}
   <div class="seg" style="margin-top:12px"><button type="button" class="${DRV === 'swipe' ? 'on' : ''}" data-act="drView" data-arg="swipe">Swipe</button><button type="button" class="${DRV === 'tonight' ? 'on' : ''}" data-act="drView" data-arg="tonight">${Four.icon('dice')} Tonight</button><button type="button" class="${DRV === 'matches' ? 'on' : ''}" data-act="drView" data-arg="matches">Matches (${matches.length})</button></div>`;
   if (DRV === 'tonight') return head + tonightView();
-  if (DRV === 'matches') return `${head}<div class="glass card list" style="padding:2px 12px">${matches.map(m => `<button type="button" class="li" style="width:100%;text-align:left" data-act="ideaOpen" data-arg="${esc(m.id)}">💜<span class="grow"><b>${esc(m.title)}</b><span class="dim tiny" style="display:block">${esc([catName(DATE_CATS, m.category), m.location || (m.place && !m.place.none ? m.place.addr : '')].filter(Boolean).join(' · '))}</span></span>${ico('chev')}</button>`).join('') || `<div class="li dim small">No matches yet. ${PARTNER ? `When you and ${esc(PARTNER.name)} both say yes to something, it shows up here.` : ''}</div>`}</div>
+  if (DRV === 'matches') return `${head}<div class="glass card list" style="padding:2px 12px">${matches.map(m => `<button type="button" class="li" style="width:100%;text-align:left" data-act="ideaOpen" data-arg="${esc(m.id)}">${ico('heart')}<span class="grow"><b>${esc(m.title)}</b><span class="dim tiny" style="display:block">${esc([catName(DATE_CATS, m.category), m.location || (m.place && !m.place.none ? m.place.addr : '')].filter(Boolean).join(' · '))}</span></span>${ico('chev')}</button>`).join('') || `<div class="li dim small">No matches yet. ${PARTNER ? `When you and ${esc(PARTNER.name)} both say yes to something, it shows up here.` : ''}</div>`}</div>
     ${matches.length ? `<button type="button" class="btn" data-act="drPick">${ico('sparkles')} Pick one of our matches</button>` : ''}`;
   if (!i) return `${head}<div class="glass card" style="text-align:center;padding:28px 16px"><p style="font-size:40px;margin:0">✨</p><h3 style="justify-content:center">You’ve swiped everything</h3><p class="dim small">${D.dateidea.length ? 'Add more date ideas or restaurants to keep going.' : 'Add some date ideas or restaurants first.'}</p><div class="btns"><button type="button" class="btn ghost" data-act="ideaNew">Add an idea</button><button type="button" class="btn ghost" data-act="drReset">Start over</button></div></div>`;
   return `${head}<p class="dim tiny" style="margin:0 2px 10px">${PARTNER ? esc(PARTNER.name) + ' can’t see your answers — only the ones you both say yes to.' : 'Your answers stay secret.'}</p>
@@ -47,7 +47,7 @@ async function doSwipe(id, v) {
   const i = D.dateidea.find(x => x.id === id); i.swipes = { ...(i.swipes || {}), [ME.id]: v };
   let r = {}; try { r = await api('idea-swipe', { id, value: v }); } catch (x) { toast(x.message); }
   if (r.match || r.queued) await loadData(['dateidea']).catch(() => {});
-  if (r.match) { SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:20px 0"><p style="font-size:56px;margin:0">💜</p><h2>It’s a match!</h2><p>You both said yes to <b>${esc(i.title)}</b>.</p></div><button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(id)}">Plan it</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openDraft">Keep swiping</button>`); return; }
+  if (r.match) { SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:20px 0"><p style="font-size:56px;margin:0">${ico('heart')}</p><h2>It’s a match!</h2><p>You both said yes to <b>${esc(i.title)}</b>.</p></div><button type="button" class="btn" data-act="dateNew" data-arg="idea:${esc(id)}">Plan it</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openDraft">Keep swiping</button>`); return; }
   setTimeout(() => { openSheet(draftSheet()); bindDraftCard(); }, 180);
 }
 ACT.openDraft = () => { SHEET_LIVE = null; DRV = 'swipe'; openSheet(draftSheet()); bindDraftCard(); enrichDraft(); };
@@ -78,14 +78,14 @@ function yearData(y) {
 function yearSlides(d) {
   const S = [], big = (n, label) => `<div class="head" style="font-size:72px;line-height:1">${n}</div><p style="font-size:20px;margin:8px 0 0">${label}</p>`;
   S.push(`<p class="small" style="letter-spacing:.2em;text-transform:uppercase;opacity:.8">DayWeaver</p><h1 style="font-size:46px;margin:6px 0">${d.y}<br>Year in Weave</h1><p style="font-size:18px">${people().map(p => esc(p.name)).join(' & ')}</p><p class="small" style="opacity:.75;margin-top:30px">Tap to start →</p>`);
-  if (d.rest.length) S.push(`${big(d.rest.length, `new restaurant${d.rest.length === 1 ? '' : 's'} tried`)}<div class="chips" style="justify-content:center;margin-top:18px">${d.rest.slice(0, 9).map(i => `<span class="chip">🍽️ ${esc(i.title)}</span>`).join('')}</div>`);
+  if (d.rest.length) S.push(`${big(d.rest.length, `new restaurant${d.rest.length === 1 ? '' : 's'} tried`)}<div class="chips" style="justify-content:center;margin-top:18px">${d.rest.slice(0, 9).map(i => `<span class="chip">${ico('utensils')} ${esc(i.title)}</span>`).join('')}</div>`);
   if (d.dates.length) S.push(`${big(d.dates.length, `date night${d.dates.length === 1 ? '' : 's'}`)}${d.favCat ? `<p style="margin-top:14px">Your favorite kind: <b>${esc(d.favCat.toLowerCase())}</b></p>` : ''}`);
   if (d.trips.length) S.push(`${big(d.trips.length, `trip${d.trips.length === 1 ? '' : 's'} together`)}<p style="margin-top:14px">${d.away} day${d.away === 1 ? '' : 's'} away</p><div class="chips" style="justify-content:center;margin-top:12px">${d.trips.map(t => `<span class="chip">✈️ ${esc(t.name)}</span>`).join('')}</div>`);
   if (d.photos.length || d.mems.length) S.push(`${big(d.mems.length, `memor${d.mems.length === 1 ? 'y' : 'ies'} saved`)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px">${d.photos.slice(-9).map(p => `<img src="${photoSrc(p.id, true)}" alt="" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px">`).join('')}</div>`);
   if (d.top) S.push(`<p style="font-size:18px;margin:0">Your most-made meal</p><div class="head" style="font-size:40px;margin:10px 0">${esc(d.top.name)}</div><p>${d.topN} time${d.topN === 1 ? '' : 's'} · ${d.meals} meals planned in all</p>`);
   if (d.chores) S.push(`${big(d.chores, 'chores and pet care handled')}<p style="margin-top:14px;opacity:.85">Together. No scoreboard.</p>`);
   if (d.ms.length || d.bucket.length) S.push(`<h2 style="font-size:28px">Milestones</h2><div style="text-align:left;margin-top:12px">${[...d.ms.map(m => [m.date, m.title]), ...d.bucket.map(b => [b.doneAt, `🏔️ ${b.title}`])].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 8).map(([dt, t]) => `<p style="margin:8px 0"><span class="small" style="opacity:.75">${esc(fmtDate(dt, { month: 'short', day: 'numeric' }))}</span> · ${esc(t)}</p>`).join('')}</div>`);
-  const a = annivInfo(); S.push(`<p style="font-size:44px;margin:0">💞</p><h2 style="font-size:30px">${a ? `Together ${esc(a.together)}` : 'Here’s to us'}</h2><p style="font-size:18px">Here’s to ${d.y + 1}.</p><button type="button" class="btn" style="margin-top:20px;width:auto;padding:12px 22px" data-act="yrClose">Done</button>`);
+  const a = annivInfo(); S.push(`<p style="font-size:44px;margin:0">${ico('heart')}</p><h2 style="font-size:30px">${a ? `Together ${esc(a.together)}` : 'Here’s to us'}</h2><p style="font-size:18px">Here’s to ${d.y + 1}.</p><button type="button" class="btn" style="margin-top:20px;width:auto;padding:12px 22px" data-act="yrClose">Done</button>`);
   return S;
 }
 function yearView() {
@@ -108,16 +108,16 @@ const incoming = () => D.handoff.filter(h => h.to === ME.id).sort((a, b) => a.un
 const unlockText = ms => { const d = new Date(ms), t = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; return `${whenLabel(iso) === 'Today' ? 'today' : whenLabel(iso)} at ${t}`; };
 function handoffCard() {
   const inc = incoming().filter(h => h.locked || h.unlockAt > Date.now() - 2 * 864e5); if (!inc.length) return '';
-  return `<section class="glass card"><h3>💌 ${inc.length === 1 ? 'A note for you' : `${inc.length} notes for you`}</h3>${inc.map(h => h.locked ? `<div class="row" style="padding:7px 0">🔒<span class="grow">From ${esc(nameOf(h.owner))}<span class="dim tiny" style="display:block">Unlocks ${esc(h.label || unlockText(h.unlockAt))}</span></span></div>` : `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="handoffOpen" data-arg="${esc(h.id)}">💌<span class="grow"><b>From ${esc(nameOf(h.owner))}</b><span class="dim tiny" style="display:block">Tap to read</span></span>${ico('chev')}</button>`).join('')}</section>`;
+  return `<section class="glass card"><h3>${ico('note')} ${inc.length === 1 ? 'A note for you' : `${inc.length} notes for you`}</h3>${inc.map(h => h.locked ? `<div class="row" style="padding:7px 0">🔒<span class="grow">From ${esc(nameOf(h.owner))}<span class="dim tiny" style="display:block">Unlocks ${esc(h.label || unlockText(h.unlockAt))}</span></span></div>` : `<button type="button" class="row" style="width:100%;padding:7px 0;text-align:left" data-act="handoffOpen" data-arg="${esc(h.id)}">${ico('note')}<span class="grow"><b>From ${esc(nameOf(h.owner))}</b><span class="dim tiny" style="display:block">Tap to read</span></span>${ico('chev')}</button>`).join('')}</section>`;
 }
 ACT.handoffOpen = async el => { await loadData(['handoff', 'audio']).catch(() => {}); const h = D.handoff.find(x => x.id === el.dataset.arg); if (!h) return toast('That note isn’t here.'); if (h.locked) return toast(`It unlocks ${h.label || unlockText(h.unlockAt)}.`); SHEET_LIVE = null;
   if(h.letter)return LetterDesk.open(h,voicePlayer(h.voice));
-  openSheet(`<div class="envelope" style="text-align:center;padding:10px 0"><p style="font-size:54px;margin:0">💌</p><p class="dim small">From ${esc(nameOf(h.owner))}${h.label ? ` · ${esc(h.label)}` : ''}</p></div>${h.picture?`<img alt="Photo enclosed with the note" style="width:100%;border-radius:18px;max-height:50vh;object-fit:contain" src="${esc(h.picture)}">`:''}${voicePlayer(h.voice)}${h.body ? `<div class="glass card" style="white-space:pre-wrap;font-size:18px;line-height:1.5">${esc(h.body)}</div>` : ''}${h.owner === ME.id ? '' : `<button type="button" class="btn ghost" data-act="handoffNew">Write one back</button>`}`); };
+  openSheet(`<div class="envelope" style="text-align:center;padding:10px 0"><p style="font-size:54px;margin:0">${ico('note')}</p><p class="dim small">From ${esc(nameOf(h.owner))}${h.label ? ` · ${esc(h.label)}` : ''}</p></div>${h.picture?`<img alt="Photo enclosed with the note" style="width:100%;border-radius:18px;max-height:50vh;object-fit:contain" src="${esc(h.picture)}">`:''}${voicePlayer(h.voice)}${h.body ? `<div class="glass card" style="white-space:pre-wrap;font-size:18px;line-height:1.5">${esc(h.body)}</div>` : ''}${h.owner === ME.id ? '' : `<button type="button" class="btn ghost" data-act="handoffNew">Write one back</button>`}`); };
 function handoffForm() {
   if (!PARTNER) return '<h2>Note for later</h2><p class="dim">Your partner needs to join first.</p>';
   const now = Date.now(), ends = D.shift.filter(s => s.owner === PARTNER.id && WORKS.includes(s.status) && s.end).map(s => { return {at:Edition.instant(DWRest.base(s.date)+tmin(s.end)+(s.overnight?1440:0)),s}; }).filter(x => x.at > now && x.at < now + 14 * 864e5).sort((a, b) => a.at - b.at).slice(0, 6);
   const sent = D.handoff.filter(h => h.owner === ME.id).sort((a, b) => b.unlockAt - a.unlockAt).slice(0, 8);
-  return `<h2>💌 A note for ${esc(PARTNER.name)}</h2><form data-act="handoffSave">${LetterDesk.compose()}
+  return `<h2>${ico('note')} A note for ${esc(PARTNER.name)}</h2><form data-act="handoffSave">${LetterDesk.compose()}
   <div class="field"><label for="hoB">Your note</label>${ta('hoB', '', 5)}</div>
   <label class="field">Enclose a photo<input id="hoPhoto" type="file" accept="image/*" data-act="notePicture"></label>
   <div id="hoPreview" class="small" role="status"></div>
@@ -158,12 +158,12 @@ const bothOff = (span = 28) => { if (!PARTNER) return null; const t = todayIso()
 const offWhen = x => x.n === 0 ? 'today' : x.n === 1 ? 'tomorrow' : x.n < 7 ? `on ${fmtDate(x.d, { weekday: 'long' })}` : `on ${fmtDate(x.d, { weekday: 'short', month: 'short', day: 'numeric' })}`;
 function dayOffCard() {
   const mine = nextOff(ME.id), theirs = PARTNER && nextOff(PARTNER.id), both = bothOff();
-  if (!mine && !theirs) return D.shift.some(x => x.owner === ME.id && x.date >= todayIso()) ? '' : `<section class="glass card row" style="gap:12px"><span style="font-size:26px">🎉</span><span class="grow small">Add your days off (or import a schedule screenshot) to see a countdown to your next one.</span><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">${Four.icon('camera')}</button></section>`;
+  if (!mine && !theirs) return D.shift.some(x => x.owner === ME.id && x.date >= todayIso()) ? '' : `<section class="glass card row" style="gap:12px"><span style="font-size:26px">${ico('sparkles')}</span><span class="grow small">Add your days off (or import a schedule screenshot) to see a countdown to your next one.</span><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">${Four.icon('camera')}</button></section>`;
   const big = mine ? (mine.n === 0 ? '<span class="head" style="font-size:30px">You’re off today 🎉</span>' : `<span class="head" style="font-size:44px;line-height:1">${mine.n}</span><span class="small" style="display:block">day${mine.n === 1 ? '' : 's'} until your ${mine.kind === 'vacation' ? 'vacation' : mine.kind === 'pto' ? 'PTO' : 'day off'} · ${esc(fmtDate(mine.d, { weekday: 'long' }))}</span>`) : '<span class="small dim">No day off confirmed in the next 4 weeks.</span>';
   const plan = both || mine;
-  return `<section class="glass card" aria-labelledby="hOff"><h3 id="hOff">🎉 Next day off</h3><div style="margin:8px 0 4px">${big}</div>
+  return `<section class="glass card" aria-labelledby="hOff"><h3 id="hOff">${ico('sparkles')} Next day off</h3><div style="margin:8px 0 4px">${big}</div>
   ${theirs ? `<p class="small" style="margin:6px 0 0">${esc(PARTNER.name)} is off ${esc(offWhen(theirs))}</p>` : ''}
-  ${both ? `<p class="small" style="margin:4px 0 0;color:var(--accent);font-weight:700">💜 You’re both off ${esc(offWhen(both))}</p>` : ''}
+  ${both ? `<p class="small" style="margin:4px 0 0;color:var(--accent);font-weight:700">${ico('heart')} You’re both off ${esc(offWhen(both))}</p>` : ''}
   ${plan ? `<div class="btns" style="margin-top:10px"><button type="button" class="btn ghost" data-act="dateNew" data-arg="${plan.d}|${11 * 60}|${23 * 60}">Plan something${both ? ' together' : ''}</button><button type="button" class="btn ghost" data-act="planNew" data-arg='${esc(JSON.stringify({ date: plan.d }))}'>Loose plan</button></div>` : ''}</section>`;
 }
 
@@ -179,7 +179,7 @@ const REC = { mr: null, chunks: [], blob: null, url: '', secs: 0, t: 0, started:
 const recMime = () => { const M = window.MediaRecorder; if (!M) return ''; for (const t of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']) if (M.isTypeSupported && M.isTypeSupported(t)) return t; return ''; };
 function recorderHtml() {
   if (!window.MediaRecorder || !navigator.mediaDevices) return '<p class="dim tiny">This browser can’t record voice notes.</p>';
-  return `<div id="recBox" class="glass card row" style="gap:10px;margin:0 0 12px">${REC.blob ? `<audio controls src="${REC.url}" style="flex:1;min-width:0;height:40px"></audio><button type="button" class="tag" data-act="recClear" aria-label="Delete this recording">✕</button>` : REC.mr ? `<span style="width:12px;height:12px;border-radius:50%;background:var(--bad)" aria-hidden="true"></span><span class="grow" id="recTime" role="timer">0:00</span><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="recStop">Stop</button>` : `<button type="button" class="btn ghost" data-act="recStart">🎙️ Record a voice note</button><span class="dim tiny">Up to 2 minutes</span>`}</div>`;
+  return `<div id="recBox" class="glass card row" style="gap:10px;margin:0 0 12px">${REC.blob ? `<audio controls src="${REC.url}" style="flex:1;min-width:0;height:40px"></audio><button type="button" class="tag" data-act="recClear" aria-label="Delete this recording">✕</button>` : REC.mr ? `<span style="width:12px;height:12px;border-radius:50%;background:var(--bad)" aria-hidden="true"></span><span class="grow" id="recTime" role="timer">0:00</span><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="recStop">Stop</button>` : `<button type="button" class="btn ghost" data-act="recStart">${ico('mic')} Record a voice note</button><span class="dim tiny">Up to 2 minutes</span>`}</div>`;
 }
 const redrawRec = () => { const b = $('#recBox'); if (b) b.outerHTML = recorderHtml(); };
 ACT.recStart = async () => {
@@ -259,9 +259,9 @@ ACT.moodNote = async (el, e) => { e.preventDefault(); if (await saveMood(el.data
 function careIdeas(p) {
   const t = todayIso(), out = [], late = shiftsOn(t, p.id).filter(s => WORKS.includes(s.status) && s.end && tmin(s.end) > new Date().getHours() * 60 + new Date().getMinutes());
   out.push(`<button type="button" class="btn ghost" data-act="pulse">${Four.icon('heart')} Send a Pulse</button>`);
-  if (late.length) out.push(`<button type="button" class="btn ghost" data-act="handoffNew">💌 A note for when ${esc(p.name)} gets off at ${esc(tfmt(tmin(late[0].end)))}</button>`);
+  if (late.length) out.push(`<button type="button" class="btn ghost" data-act="handoffNew">${ico('note')} A note for when ${esc(p.name)} gets off at ${esc(tfmt(tmin(late[0].end)))}</button>`);
   const chores = openTasks(x => x.due && x.due <= t && ((x.assign === 'person' || x.assign === 'rotate') && x.who === p.id));
-  for (const c of chores.slice(0, 3)) out.push(`<button type="button" class="btn ghost" data-act="moodTake" data-arg="${esc(c.id)}">🧹 I’ll do “${esc(c.title)}” today</button>`);
+  for (const c of chores.slice(0, 3)) out.push(`<button type="button" class="btn ghost" data-act="moodTake" data-arg="${esc(c.id)}">${ico('clean')} I’ll do “${esc(c.title)}” today</button>`);
   const fav = restaurants().filter(i => (i.ratings || {})[p.id] === 'yes'), dinner = mealsOn(t).some(m => m.slot === 'dinner');
   if (fav.length) { const f = fav[Math.floor(Date.now() / 864e5) % fav.length]; out.push(`<button type="button" class="btn ghost" data-act="ideaOpen" data-arg="${esc(f.id)}">${Four.icon('sit')} Bring home ${esc(f.title)} (${esc(p.name)} loved it)</button>`); }
   else if (!dinner) out.push(`<button type="button" class="btn ghost" data-act="mealSlot" data-arg="${t}|dinner">${Four.icon('sit')} Take care of dinner tonight</button>`);
@@ -413,7 +413,7 @@ ACT.doIn = () => {
 ACT.doOut = () => { setMode('do'); DO_WHERE = 'out'; SHEET_LIVE = null; openSheet(doStartSheet()); };
 ACT.doFav = () => {
   setMode('do'); DO_WHERE = 'fav'; SHEET_LIVE = null;
-  if (favIdeas().length + goBack().length < 2) return openSheet(`<h2>💛 Old favorites</h2><div class="glass card"><p class="small" style="margin:0 0 12px">You need at least two favorites first. Heart a date idea, mark one you’d go back to, or rate a restaurant visit, and it shows up here. Date night winners count too.</p><div class="btns"><button type="button" class="btn" data-act="openDates">Date ideas</button><button type="button" class="btn ghost" data-act="doAsk">‹ Back</button></div></div>`);
+  if (favIdeas().length + goBack().length < 2) return openSheet(`<h2>${ico('heart')} Old favorites</h2><div class="glass card"><p class="small" style="margin:0 0 12px">You need at least two favorites first. Heart a date idea, mark one you’d go back to, or rate a restaurant visit, and it shows up here. Date night winners count too.</p><div class="btns"><button type="button" class="btn" data-act="openDates">Date ideas</button><button type="button" class="btn ghost" data-act="doAsk">‹ Back</button></div></div>`);
   openSheet(doStartSheet());
 };
 ACT.doKind = el => { const k = el.dataset.arg; EAT.kinds = EAT.kinds.includes(k) ? EAT.kinds.filter(x => x !== k) : [...EAT.kinds, k]; el.classList.toggle('on', EAT.kinds.includes(k)); el.setAttribute('aria-pressed', String(EAT.kinds.includes(k))); };
@@ -508,7 +508,7 @@ async function beginDining(el,backup) {
   if (EM === 'duel' && !D.recipe.length && !D.leftover.some(x => x.status === 'open')) return toast('Add a few recipes first');
   const body = { mode: EM, kinds: EAT.kinds.length ? EAT.kinds : Object.keys(EAT_KINDS), radius: EAT.radius, openNow: EAT.open }, where = {};
   if(EM==='eat'){
-    body.ballot=diningOptions();body.room=ROOM_ON;
+    body.allPlaces=true;body.ballot=diningOptions();body.room=ROOM_ON;
     if(el.dataset.expand){
       const active=eatRound();if(!active||active.id!==el.dataset.expand)return toast('Reopen this round.');
       body.expand=active.id;body.ballot=active.filters;body.kinds=active.kinds;body.openNow=active.openNow;
@@ -568,7 +568,7 @@ const HERO = { fast: ['#F2994A', '#EB5757'], sit: ['#6C5CE7', '#A29BFE'], sweet:
 const cardHero = p => { const [a, b] = HERO[p.kind] || HERO.sit; return `<div aria-hidden="true" style="position:absolute;left:0;right:0;top:0;height:150px;background:linear-gradient(135deg,${a},${b});display:grid;place-items:center;font-size:64px">${cardEmoji(p)}${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-hero="1" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">` : p.logo ? `<span data-hero="1" style="position:absolute;inset:0;background:#fff;display:grid;place-items:center"><img src="${esc(p.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-hero="1" style="max-width:62%;max-height:96px;object-fit:contain"></span>` : ''}</div>`; };
 const cardMore = p => {
   const bits = [];
-  if (p.addr) bits.push(`<p class="small" style="margin:6px 0 0">📍 ${esc(p.addr)}</p>`);
+  if (p.addr) bits.push(`<p class="small" style="margin:6px 0 0">${ico('map')} ${esc(p.addr)}</p>`);
   if (p.facts && p.facts.length) bits.push(`<p class="tiny" style="margin:6px 0 0;display:flex;gap:6px;flex-wrap:wrap">${p.facts.map(f => `<span class="tag" style="font-size:11px">${esc(f)}</span>`).join('')}</p>`);
   if (p.about) bits.push(`<p class="small dim" style="margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.about)}</p>`);
   if (p.web) bits.push(`<p class="small" style="margin:6px 0 0"><a href="${esc(p.web)}" target="_blank" rel="noopener noreferrer">🌐 Website</a></p>`);
@@ -584,7 +584,7 @@ const cardLine = p => p.kind === 'leftover' ? (p.daysLeft <= 0 ? '⏰ Eat it tod
 function guestBox(r) {
   if (modeOf(r) !== 'eat' || r.match) return '';
   const gs = r.ballot?.anonymous?[]:r.guests || [];
-  return `<div class="glass card" style="padding:12px 14px;margin:0 0 12px"><div class="row" style="gap:10px"><span style="font-size:22px" aria-hidden="true">👥</span><span class="grow"><b class="small">${gs.length ? `With ${esc(gs.map(g => `${g.name} (${g.n})`).join(', '))}` : 'Eating with friends?'}</b><span class="dim tiny" style="display:block">${r.guestLink ? `Link works until ${esc(new Date(r.guestExp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))} · they only see these places` : 'Send a link — they swipe without an account and only see this round'}</span></span></div>
+  return `<div class="glass card" style="padding:12px 14px;margin:0 0 12px"><div class="row" style="gap:10px"><span style="font-size:22px" aria-hidden="true">${ico('users')}</span><span class="grow"><b class="small">${gs.length ? `With ${esc(gs.map(g => `${g.name} (${g.n})`).join(', '))}` : 'Eating with friends?'}</b><span class="dim tiny" style="display:block">${r.guestLink ? `Link works until ${esc(new Date(r.guestExp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))} · they only see these places` : 'Send a link — they swipe without an account and only see this round'}</span></span></div>
   <div class="row" style="gap:8px;margin-top:10px"><button type="button" class="btn ${r.guestLink ? 'ghost' : ''}" style="padding:10px 12px" data-act="eatInvite">${r.guestLink ? 'New link' : 'Invite friends'}</button>${r.guestLink ? '<button type="button" class="btn ghost" style="padding:10px 12px" data-act="eatInviteOff">Turn off link</button>' : ''}</div>${EAT_LINK && EAT_LINK.id === r.id ? `<input class="tiny" readonly value="${esc(EAT_LINK.url)}" aria-label="Guest link" style="margin-top:8px" data-act="eatLinkSel">` : ''}</div>`;
 }
 let EAT_LINK = null;
@@ -604,16 +604,16 @@ ACT.eatLinkSel = el => el.select();
 function matchSheet(r, m, best) {
   const saved = m.kind !== 'cook' && restaurants().some(i => i.title.toLowerCase() === m.name.toLowerCase()), all = (r.guests || []).length ? 'You all' : 'You both';
   const top = best ? `<h2 style="margin:6px 0">No one place won everyone</h2><p class="dim small" style="margin:0">Most picked — ${best.yes} of ${best.of} said yes</p>` : `<h2 style="margin:6px 0">${all} picked</h2>`;
-  if (m.kind === 'leftover') return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">🔥</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Leftover ${esc(m.name)}</p><p class="dim">Already made — just heat it up</p></div>
+  if (m.kind === 'leftover') return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">${ico('flame')}</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Leftover ${esc(m.name)}</p><p class="dim">Already made — just heat it up</p></div>
     <div style="display:grid;gap:10px;margin-top:8px"><button type="button" class="btn" data-act="leftEat" data-arg="${esc(m.leftoverId)}">We’re eating it tonight</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
   if (m.kind === 'cook') {
     const planned = mealsOn(todayIso()).some(x => x.slot === 'dinner' && x.recipeId === m.recipeId);
-    return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">🍳</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Cooking ${esc(m.name)}</p><p class="dim">${esc(cardMeta(m))}</p><p class="small">${cardLine(m)}</p></div>
-    <div style="display:grid;gap:10px;margin-top:8px">${planned ? '<p class="small" style="text-align:center;margin:0">✓ It’s tonight’s dinner</p>' : `<button type="button" class="btn" data-act="duelPlan" data-arg="${esc(m.recipeId)}">Make it tonight’s dinner</button>`}${m.missing && m.missing.length ? `<button type="button" class="btn ghost" data-act="duelGroceries">🛒 Add ${m.missing.length} missing to groceries</button>` : ''}<button type="button" class="btn ghost" data-act="recipeOpen" data-arg="${esc(m.recipeId)}">Open recipe</button><button type="button" class="btn ghost" data-act="leftNew" data-arg="${esc(m.name)}|${esc(m.recipeId)}">🥡 Made extra? Save leftovers</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
+    return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">${ico('utensils')}</p>${top}<p class="head" style="font-size:30px;margin:4px 0">Cooking ${esc(m.name)}</p><p class="dim">${esc(cardMeta(m))}</p><p class="small">${cardLine(m)}</p></div>
+    <div style="display:grid;gap:10px;margin-top:8px">${planned ? '<p class="small" style="text-align:center;margin:0">✓ It’s tonight’s dinner</p>' : `<button type="button" class="btn" data-act="duelPlan" data-arg="${esc(m.recipeId)}">Make it tonight’s dinner</button>`}${m.missing && m.missing.length ? `<button type="button" class="btn ghost" data-act="duelGroceries">${ico('cart')} Add ${m.missing.length} missing to groceries</button>` : ''}<button type="button" class="btn ghost" data-act="recipeOpen" data-arg="${esc(m.recipeId)}">Open recipe</button><button type="button" class="btn ghost" data-act="leftNew" data-arg="${esc(m.name)}|${esc(m.recipeId)}">${ico('takeout')} Made extra? Save leftovers</button><button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
   }
-  return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">${best ? '🏆' : '🎉'}</p>${top}<p class="head" style="font-size:30px;margin:4px 0">${esc(m.name)}</p><p class="dim">${esc([m.cuisine, m.dist != null ? `${m.dist} mi` : ''].filter(Boolean).join(' · '))}</p>${m.addr ? `<p class="small" style="margin:4px 0">📍 ${esc(m.addr)}</p>` : ''}${m.web ? `<p class="small" style="margin:4px 0"><a href="${esc(m.web)}" target="_blank" rel="noopener noreferrer">🌐 Website</a></p>` : ''}</div>
+  return `<div style="text-align:center;padding:16px 0 6px"><p style="font-size:54px;margin:0">${best ? '🏆' : '🎉'}</p>${top}<p class="head" style="font-size:30px;margin:4px 0">${esc(m.name)}</p><p class="dim">${esc([m.cuisine, m.dist != null ? `${m.dist} mi` : ''].filter(Boolean).join(' · '))}</p>${m.addr ? `<p class="small" style="margin:4px 0">${ico('map')} ${esc(m.addr)}</p>` : ''}${m.web ? `<p class="small" style="margin:4px 0"><a href="${esc(m.web)}" target="_blank" rel="noopener noreferrer">🌐 Website</a></p>` : ''}</div>
     <a class="btn" href="${esc(placeUrl(m))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">📍 Directions</a>
-    <div class="btns">${saved || m.kind === 'mine' ? '' : `<button type="button" class="btn ghost" data-act="eatSave" data-arg="${esc(m.name)}">💜 Save to our restaurants</button>`}<button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
+    <div class="btns">${saved || m.kind === 'mine' ? '' : `<button type="button" class="btn ghost" data-act="eatSave" data-arg="${esc(m.name)}">${ico('heart')} Save to our restaurants</button>`}<button type="button" class="btn ghost" data-act="eatNew">New round</button></div>`;
 }
 function eatSheet() {
   const r = eatRound(); if (!r) return eatStartSheet(); if(r.ballot)return diningView(r);
@@ -655,7 +655,7 @@ function capNote(c){
 }
 function capField(){
  const c=HH?.roundCap||{n:30};
- return `<div class="field"><label for="eatCap">Up to <b id="eatCapV">${c.n}</b> places a round</label><input id="eatCap" type="range" min="10" max="500" step="10" value="${c.n}" data-act="eatCap" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${c.n} places"><p class="dim tiny" id="eatCapNote" style="margin:4px 2px 0">${capNote(c)}. Used for restaurant and date night votes. Saved places and favorites go in first, then the nearest, mixing kinds.</p></div>`;
+ return `<div class="field"><label for="eatCap">Up to <b id="eatCapV">${c.n}</b> places a round</label><input id="eatCap" type="range" min="10" max="500" step="10" value="${c.n}" data-act="eatCap" style="width:100%;padding:0;accent-color:var(--accent)" aria-valuetext="${c.n} places"><p class="dim tiny" id="eatCapNote" style="margin:4px 2px 0">${capNote(c)}. Used for activity votes. Saved places and favorites go in first, then the nearest, mixing kinds.</p></div>`;
 }
 let capTimer=0,capSave=null;
 async function capFlush(){if(capTimer){clearTimeout(capTimer);capTimer=0;await capSave?.()}}
@@ -672,7 +672,7 @@ function diningSetup(){
  const toggle=(id,label)=>`<label class="row small" style="min-height:42px"><input id="${id}" type="checkbox">${label}</label>`;
  return `<section class="glass card" style="padding:14px">
  ${choice('eatMode','How to decide',[['best','Best Match · vote on finalists'],['quick','Quick Match · first agreement']])}
- ${capField()}
+ <p class="small dim">Includes all matching locations in your radius.</p>
  <details><summary>Travel & preferences</summary>
  ${choice('eatDrive','Max estimated drive',[['0','Any drive'],...[10,15,20,30,45].map(n=>[n,n+' minutes'])])}
  ${toggle('eatChains','Hide tagged chains')}${toggle('eatRecent','Skip my visits from the past 30 days')}
@@ -687,23 +687,26 @@ function diningOptions(){
  return {mode:$('#eatMode').value,rule:$('#eatRule').value,minutes:+$('#eatTimer').value,drive:+$('#eatDrive').value,hideChains:$('#eatChains').checked,recent:$('#eatRecent').checked,anonymous:$('#eatAnon').checked};
 }
 function diningReason(p){
- const rating=ME.prefs.dining?.find(x=>x.name.toLowerCase()===p.name.toLowerCase()&&(x.lat==null||x.lat===p.lat&&x.lon===p.lon));
- if(rating)return (rating.favorite?'Favorite · '+rating.favorite+' · ':'')+'Your visit · '+rating.food+'/5 food · '+rating.value+'/5 value · '+(rating.again==='yes'?'would return':rating.again==='no'?'would skip':'maybe again')+(rating.order?' · '+rating.order:'');
+ const visits=ME.prefs.dining?.filter(x=>x.name.toLowerCase()===p.name.toLowerCase()&&(x.lat==null||x.lat===p.lat&&x.lon===p.lon));
+ const rating=visits?.[0];
+ const recent=rating&&Date.now()-rating.at<30*86400000;
+ if(rating)return (visits.length>=3?'Regular · ':'')+(recent?'Recently visited':'Last visited '+new Date(rating.at).toLocaleDateString())+' · '+(rating.favorite?'Favorite · '+rating.favorite+' · ':'')+'Your visit · '+rating.food+'/5 food · '+rating.value+'/5 value · '+(rating.again==='yes'?'would return':rating.again==='no'?'would skip':'maybe again')+(rating.order?' · '+rating.order:'');
  const saved=restaurants().find(x=>x.title.toLowerCase()===p.name.toLowerCase());
- if(saved)return saved.favs?.includes(ME.id)?'One of your favorites':saved.visited?'Visited before':'On your saved list';
+ if(saved)return saved.favs?.includes(ME.id)?'One of your favorites':saved.visited?'Visited '+(saved.visitedOn||'before'):'On your saved list';
+ const fresh='New to your passport · ';
  const result=DWTastes.score({...p,title:p.name,category:'restaurant'},'idea',DWTastes.learn());
  if(result.excluded||result.avoid)return 'Matches a preference you avoid';
- if(result.why)return 'Because '+result.why;
+ if(result.why)return fresh+result.why;
  const cuisine=(p.cuisine||'').split(',')[0].toLowerCase();
- if(cuisine&&DWTastes.learn().likes.some(x=>x.key==='cuisine:'+cuisine))return 'You often choose '+cuisine;
- return '';
+ if(cuisine&&DWTastes.learn().likes.some(x=>x.key==='cuisine:'+cuisine))return fresh+'You often choose '+cuisine;
+ return 'New to your passport';
 }
 function diningView(r){
  if(modeOf(r)==='do')return doView(r);
  const a=r.ballot,winner=r.deck.find(p=>p.id===r.match);
  if(winner)return `<h2>Tonight’s pick</h2><p class="dim small">${esc(a.reason)}</p><div class="glass card">${Four.withPhotos([winner])[0].album?`<img alt="" style="width:100%;border-radius:14px" src="${esc(Four.withPhotos([winner])[0].album)}">`:''}${DWBallot.info(winner,diningReason(winner))}${Four.collect(r)}</div><p class="dim tiny">Places © OpenStreetMap contributors · Powered by <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a></p>
  <button class="btn" data-act="eatReview" data-arg="${esc(r.id)}">Rate your visit</button>
- <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
+ <div class="chips" style="flex-wrap:wrap">${restaurants().some(x=>x.title===winner.name)?'':Refine.chip('eatSave','Save restaurant',winner.name)}${Refine.chip('passport5','Restaurant passport')}${Refine.chip('diningHistory','My restaurant visits')}${Refine.chip('eatNew','New round')}</div>`;
  return roomNotes(r)+Four.progress(r)+DWBallot.render(a,Four.withPhotos(r.deck),Four.mine(r),diningReason,a.anonymous?'':(r.guests||[]).map(g=>g.name+' '+g.n+'/'+a.total).join(' · '))+Four.collect(r)+
  // Less-used controls stay out of the way under one "More options" so the card and vote buttons have room.
  `<details class="eat-more"><summary>More options</summary><div class="chips" style="flex-wrap:wrap;margin-top:10px">${a.host&&!a.finals.length&&!r.match?'<button type="button" class="chip" data-ballot="expand" data-choice="">Expand search</button>':''}${Refine.chip('eatRefresh','Refresh')}${Refine.chip('diningHistory','My visits')}${Refine.chip('eatRestart','Start over')}${Refine.chip('eatEnd','End round')}</div>`+
@@ -782,7 +785,7 @@ ACT.eatSave = async el => { try { const r = await api('bulk-ideas', { items: [{ 
 ACT.duelPlan = async el => { const rc = D.recipe.find(x => x.id === el.dataset.arg); if (!rc) return toast('That recipe is gone'); const ok = await save('meal', { date: todayIso(), slot: 'dinner', name: rc.name, kind: 'homemade', recipeId: rc.id }); if (ok) { await loadData(['meal']).catch(() => {}); toast('It’s tonight’s dinner 🍳'); if (SHEET_LIVE) SHEET_LIVE(); } };
 ACT.duelGroceries = async () => { const r = eatRound('duel'), m = r && r.deck.find(d => d.id === r.match); if (!m) return; const have = new Set(D.gitem.filter(g => !g.done).map(g => g.name.toLowerCase())), items = m.missing.filter(n => !have.has(n.toLowerCase())).map(name => ({ name, category: guessCat(name) })); if (!items.length) return toast('They’re already on the list'); try { const res = await api('bulk-groceries', { items }); await loadData(['gitem']); toast(`${res.added} added to groceries`); } catch (x) { toast(x.message); } };
 function eatHomeCard() {
-  const tr = tonightRound(), tonightCard = tr && !tr.match && tr.deck.some(c => !((tr.swipes || {})[ME.id] || {})[c.id] && !(tr.picks || {})[c.slot]) ? `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openTonight"><span style="font-size:28px">🎲</span><span class="grow"><b>${tr.by === ME.id ? 'Tonight’s cards are dealt' : `${esc(nameOf(tr.by))} dealt tonight`}</b><span class="dim tiny" style="display:block">Swipe to pick something to do, eat and something sweet</span></span>${ico('chev')}</button>` : '';
+  const tr = tonightRound(), tonightCard = tr && !tr.match && tr.deck.some(c => !((tr.swipes || {})[ME.id] || {})[c.id] && !(tr.picks || {})[c.slot]) ? `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openTonight"><span style="font-size:28px">${ico('dice')}</span><span class="grow"><b>${tr.by === ME.id ? 'Tonight’s cards are dealt' : `${esc(nameOf(tr.by))} dealt tonight`}</b><span class="dim tiny" style="display:block">Swipe to pick something to do, eat and something sweet</span></span>${ico('chev')}</button>` : '';
   // A date night vote ("What should we do?") in progress or decided in the last 12 hours
   const dr = eatRound('do'); let doCard = '';
   if (dr && dr.started > Date.now() - 12 * 3600000) {
@@ -805,7 +808,7 @@ function eatHomeCard() {
 
 // ---------- Recipe snap: a link or a screenshot -> recipe form, filled in ----------
 function snapSheet(msg = '') {
-  return `<h2>📸 Recipe snap</h2><p class="dim small" style="margin:-4px 0 12px">Paste a recipe link (any recipe site, TikTok or Instagram), or use a screenshot or photo of a recipe. DayWeaver fills in the recipe for you to check before saving.</p>
+  return `<h2>${ico('camera')} Recipe snap</h2><p class="dim small" style="margin:-4px 0 12px">Paste a recipe link (any recipe site, TikTok or Instagram), or use a screenshot or photo of a recipe. DayWeaver fills in the recipe for you to check before saving.</p>
   <form data-act="recipeLink" class="glass card"><label for="snU" class="small" style="font-weight:700">Recipe link</label><input id="snU" type="url" inputmode="url" placeholder="https://" style="margin:8px 0 10px" required><button class="btn">Read the link</button></form>
   <label class="btn ghost" style="display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer">${ico('images')}Use a screenshot or photo<input type="file" accept="image/*" data-act="recipeShot" class="sr"></label>
   <div id="snMsg" class="small" style="margin-top:12px;min-height:20px" role="status">${esc(msg)}</div>
@@ -843,15 +846,15 @@ const leftLabel = () => { const l = openLeft(); if (!l.length) return 'Nothing i
 const leftWhen = x => { const d = daysTo(x.expires); return d < 0 ? `⚠️ Past its time (${Math.abs(d)} day${d === -1 ? '' : 's'} ago)` : d === 0 ? '⏰ Eat it today' : d === 1 ? '⏰ Eat by tomorrow' : `Good for ${d} more days`; };
 function leftSheet() {
   const open = openLeft(), done = D.leftover.filter(x => x.status !== 'open').sort((a, b) => b.made.localeCompare(a.made)).slice(0, 5);
-  return `<div class="spread"><h2 style="margin:0">🥡 Leftovers</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="leftNew">+ Add</button></div>
+  return `<div class="spread"><h2 style="margin:0">${ico('takeout')} Leftovers</h2><button type="button" class="btn" style="width:auto;padding:10px 16px" data-act="leftNew">+ Add</button></div>
   <p class="dim small" style="margin:6px 2px 12px">What’s already made. They show up first when you pick “At home” in What should we eat?, and you’ll get a nudge at 5 PM the day before they should be eaten.</p>
   ${open.length ? `<div class="glass card list" style="padding:4px 14px">${open.map(x => { const d = daysTo(x.expires); return `<div class="li" style="gap:10px;align-items:flex-start;padding:10px 0"><span style="font-size:24px" aria-hidden="true">${d <= 1 ? '🔥' : '🥡'}</span><span class="grow"><b>${esc(x.name)}</b><span class="tiny" style="display:block;color:${d <= 1 ? 'var(--warn)' : 'var(--dim)'};font-weight:${d <= 1 ? 700 : 400}">${leftWhen(x)}</span><span class="dim tiny" style="display:block">${x.servings} serving${x.servings === 1 ? '' : 's'} · made ${esc(fmtDate(x.made, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>
-    <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tag" data-act="leftServe" data-arg="${esc(x.id)}" aria-label="Ate one serving of ${esc(x.name)}">Ate one</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|eaten" aria-label="Finished ${esc(x.name)}">All gone ✓</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|tossed" aria-label="Threw out ${esc(x.name)}">Tossed</button></span></span></div>`; }).join('')}</div>` : '<div class="glass card" style="text-align:center;padding:22px 14px"><p style="font-size:36px;margin:0">🥡</p><p class="small dim" style="margin:6px 0 0">No leftovers right now. Made extra? Add it so it doesn’t get forgotten.</p></div>'}
+    <span class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button type="button" class="tag" data-act="leftServe" data-arg="${esc(x.id)}" aria-label="Ate one serving of ${esc(x.name)}">Ate one</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|eaten" aria-label="Finished ${esc(x.name)}">All gone ✓</button><button type="button" class="tag" data-act="leftDone" data-arg="${esc(x.id)}|tossed" aria-label="Threw out ${esc(x.name)}">Tossed</button></span></span></div>`; }).join('')}</div>` : `<div class="glass card" style="text-align:center;padding:22px 14px"><p style="font-size:36px;margin:0">${ico('takeout')}</p><p class="small dim" style="margin:6px 0 0">No leftovers right now. Made extra? Add it so it doesn’t get forgotten.</p></div>`}
   ${done.length ? `<p class="small dim" style="margin:14px 4px 6px">Recently finished</p><div class="glass card list" style="padding:2px 14px">${done.map(x => `<div class="li small"><span class="grow">${esc(x.name)}</span><span class="dim tiny">${x.status === 'tossed' ? 'Tossed' : 'Eaten'}</span></div>`).join('')}</div>` : ''}`;
 }
 ACT.openLeftovers = async () => { SHEET_LIVE = null; await loadData(['leftover']).catch(() => {}); live(() => openSheet(leftSheet())); };
 function leftForm(name = '', recipeId = '') {
-  return `<h2>🥡 Save leftovers</h2><form data-act="leftSave" data-arg="${esc(recipeId)}">
+  return `<h2>${ico('takeout')} Save leftovers</h2><form data-act="leftSave" data-arg="${esc(recipeId)}">
   <div class="field"><label for="lfN">What is it?</label><input id="lfN" maxlength="50" value="${esc(name)}" placeholder="e.g. Chicken Alfredo" required></div>
   ${grid2(`<div class="field"><label for="lfS">Servings left</label><input id="lfS" inputmode="numeric" value="2"></div><div class="field"><label for="lfM">Made</label><input id="lfM" type="date" value="${esc(todayIso())}" max="${esc(todayIso())}"></div>`)}
   <div class="field"><label for="lfD">Good for</label><select id="lfD">${[1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} day${n === 1 ? '' : 's'}${n === 4 ? ' (most cooked food)' : n === 3 ? ' (seafood, rice)' : ''}</option>`).join('')}</select></div>
@@ -862,10 +865,10 @@ ACT.leftSave = async (el, e) => { e.preventDefault(); const r = await save('left
 const leftUpdate = async (id, patch) => { const x = D.leftover.find(y => y.id === id); if (!x) return null; const r = await save('leftover', { ...x, ...patch, id: x.id, version: x.version }); if (r) { await loadData(['leftover']).catch(() => {}); refresh(); if (SHEET_LIVE) SHEET_LIVE(); } return r; };
 ACT.leftServe = async el => { const x = D.leftover.find(y => y.id === el.dataset.arg); if (!x) return; const n = Math.max(0, (x.servings || 1) - 1); await leftUpdate(x.id, n ? { servings: n } : { servings: 0, status: 'eaten' }); toast(n ? `${n} serving${n === 1 ? '' : 's'} left` : 'All gone ✓'); };
 ACT.leftDone = async el => { const [id, st] = el.dataset.arg.split('|'); if (await leftUpdate(id, { status: st })) toast(st === 'tossed' ? 'Tossed' : 'All gone ✓'); };
-ACT.leftEat = async el => { const x = D.leftover.find(y => y.id === el.dataset.arg); if (!x) return toast('That’s gone'); const ok = await save('meal', { date: todayIso(), slot: 'dinner', name: x.name, kind: 'leftovers', recipeId: x.recipeId || '' }); if (ok) { await loadData(['meal']).catch(() => {}); SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:16px 0"><p style="font-size:48px;margin:0">🍽️</p><h2>Leftover ${esc(x.name)} for dinner</h2><p class="dim small">Want to update how much is left?</p></div><div style="display:grid;gap:10px"><button type="button" class="btn" data-act="leftDone" data-arg="${esc(x.id)}|eaten">We’ll finish it</button><button type="button" class="btn ghost" data-act="leftServe" data-arg="${esc(x.id)}">Just one serving</button><button type="button" class="btn ghost" data-act="openLeftovers">Leftovers</button></div>`); } };
+ACT.leftEat = async el => { const x = D.leftover.find(y => y.id === el.dataset.arg); if (!x) return toast('That’s gone'); const ok = await save('meal', { date: todayIso(), slot: 'dinner', name: x.name, kind: 'leftovers', recipeId: x.recipeId || '' }); if (ok) { await loadData(['meal']).catch(() => {}); SHEET_LIVE = null; openSheet(`<div style="text-align:center;padding:16px 0"><p style="font-size:48px;margin:0">${ico('utensils')}</p><h2>Leftover ${esc(x.name)} for dinner</h2><p class="dim small">Want to update how much is left?</p></div><div style="display:grid;gap:10px"><button type="button" class="btn" data-act="leftDone" data-arg="${esc(x.id)}|eaten">We’ll finish it</button><button type="button" class="btn ghost" data-act="leftServe" data-arg="${esc(x.id)}">Just one serving</button><button type="button" class="btn ghost" data-act="openLeftovers">Leftovers</button></div>`); } };
 function leftHomeCard() {
   const soon = openLeft().filter(x => daysTo(x.expires) <= 1); if (!soon.length) return '';
-  return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openLeftovers"><span style="font-size:28px">🔥</span><span class="grow"><b>${soon.length === 1 ? `Eat the ${esc(soon[0].name)} ${daysTo(soon[0].expires) <= 0 ? 'today' : 'by tomorrow'}` : `${soon.length} leftovers to eat soon`}</b><span class="dim tiny" style="display:block">${esc(soon.map(x => x.name).join(', '))}</span></span>${ico('chev')}</button>`;
+  return `<button type="button" class="glass card row" style="width:100%;text-align:left;gap:12px" data-act="openLeftovers"><span style="font-size:28px">${ico('flame')}</span><span class="grow"><b>${soon.length === 1 ? `Eat the ${esc(soon[0].name)} ${daysTo(soon[0].expires) <= 0 ? 'today' : 'by tomorrow'}` : `${soon.length} leftovers to eat soon`}</b><span class="dim tiny" style="display:block">${esc(soon.map(x => x.name).join(', '))}</span></span>${ico('chev')}</button>`;
 }
 
 // ---------- Fridge scan: photo -> pantry (shelf, or one item at a time) ----------
@@ -873,10 +876,10 @@ let SCAN = { mode: 'shelf', items: [], added: 0 };
 const normName = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').map(w => w.length > 3 ? w.replace(/(es|s)$/, '') : w).join(' ');
 const scanMatch = name => { const n = normName(name); return D.inv.find(i => i.area === 'pantry' && normName(i.name) === n); };
 function scanStart(msg = '') {
-  return `<h2>📸 Fridge scan</h2><p class="dim small" style="margin:-4px 0 12px">Take a photo and DayWeaver adds what it sees to the pantry — you check everything before it’s saved.</p>
+  return `<h2>${ico('camera')} Fridge scan</h2><p class="dim small" style="margin:-4px 0 12px">Take a photo and DayWeaver adds what it sees to the pantry — you check everything before it’s saved.</p>
   <div style="display:grid;gap:10px">
-  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🧊</span><span class="grow"><b>A whole shelf</b><span class="dim tiny" style="display:block">Fridge, freezer or pantry — finds everything it can see</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="shelf" class="sr"></label>
-  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">🔎</span><span class="grow"><b>One item at a time</b><span class="dim tiny" style="display:block">Reads the label, size and expiration date — great after a grocery run</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="one" class="sr"></label></div>
+  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">${ico('bowl')}</span><span class="grow"><b>A whole shelf</b><span class="dim tiny" style="display:block">Fridge, freezer or pantry — finds everything it can see</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="shelf" class="sr"></label>
+  <label class="glass card row" style="gap:12px;cursor:pointer;margin:0"><span style="font-size:30px" aria-hidden="true">${ico('search')}</span><span class="grow"><b>One item at a time</b><span class="dim tiny" style="display:block">Reads the label, size and expiration date — great after a grocery run</span></span>${ico('chev')}<input type="file" accept="image/*" capture="environment" data-act="scanFile" data-arg="one" class="sr"></label></div>
   <div id="scMsg" class="small" style="margin-top:12px;min-height:20px" role="status">${esc(msg)}</div>
   <p class="dim tiny" style="margin-top:8px">The photo is read once by Cloudflare’s AI and isn’t kept. It can get things wrong, so nothing is added until you say so.</p>`;
 }

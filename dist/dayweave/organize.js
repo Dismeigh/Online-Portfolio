@@ -88,11 +88,11 @@ const Organize=(()=>{
      ['Kitchen & shopping',[['recipeNew','Recipe'],['leftNew','Leftovers'],['invNew','Inventory item'],['openMeals','Meal suggestion',d]]],
      ['Household & pets',[['routineNew','Routine'],['taskNew','Pet-care task',JSON.stringify({category:'pet',due:d})],['logService','Vehicle maintenance'],['favorNew','Household request']]],
      ['Relationship & memories',[['dateNew','Date night'],['ideaNew','Date idea'],['memoryNew','Memory'],['countdownNew','Countdown'],['wishNew','Wishlist item'],['bucketNew','Bucket list item'],['tripNew','Trip'],['surpriseNew','Surprise'],['openSurprise','Private surprise'],['handoffNew','Note for later'],['pulse','Send a pulse'],['qaPool','Add a question']]],
-     ['Import & scan',[['importShots','Shifts from screenshot'],['openShare','Share or paste'],['openScan','Scan fridge or pantry'],['recipeSnap','Recipe from link or photo']]]
+     ['Import & scan',[['importShots','Shifts from screenshot'],['openShare','DayWeaver Clipboard'],['openScan','Scan fridge or pantry'],['recipeSnap','Recipe from link or photo']]]
    ];
    if(VIEW==='lists')basics.push(...basics.splice(0,2));
    if(VIEW==='us')sections.unshift(sections.splice(3,1)[0]);
-   sheet('Create',`<button class="btn" data-act="dwText">Quick add with Weaver</button><p class="small dim">Try “I work Friday from 8 to 4 and we’re having tacos for dinner.” Review before saving.</p><h3>${esc(longDate(d))}</h3><div class="dw-create">${basics.map(r=>button(...r)).join('')}</div>`+sections.map(([title,items])=>`<details class="dw-fold" name="create-group"><summary>${title}</summary>${links(items)}</details>`).join(''));
+   sheet('Create',`<button class="btn" data-act="dwText">Quick add with Weaver</button><button class="btn ghost" data-act="openShare">DayWeaver Clipboard</button><p class="small dim">Try “I work Friday from 8 to 4 and we’re having tacos for dinner.” Review before saving.</p><h3>${esc(longDate(d))}</h3><div class="dw-create">${basics.map(r=>button(...r)).join('')}</div>`+sections.map(([title,items])=>`<details class="dw-fold" name="create-group"><summary>${title}</summary>${links(items)}</details>`).join(''));
  }
  ACT.newMeal=el=>{
    const d=el.dataset.arg;

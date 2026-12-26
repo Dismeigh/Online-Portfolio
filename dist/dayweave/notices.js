@@ -130,6 +130,9 @@ ACT.noticeChoice=async el=>{
   el.disabled=true;
   try{
     let reply, after, success='Done';
+    if(key==='fed'){
+      await api('phone-action',{id:i.id,at:i.at,action:key});await loadData(['pet']);await loadInbox();closeSheet();refresh();return toast('Feeding recorded');
+    }
     if(key==='complete'){
       await loadData(['task']);
       const task=D.task.find(t=>t.id===i.arg);

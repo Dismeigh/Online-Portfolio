@@ -77,7 +77,7 @@ const DWLook = (() => {
     }
   }
   function loading(){
-    return `<div class="dw-loading" role="status">${LOGO}<strong>DayWeaver</strong><span class="sr">Loading your planner</span></div>`;
+    return `<div class="dw-loading" role="status"><div class="v5shell" aria-hidden="true"><i></i><i></i><i></i></div>${LOGO}<strong>DayWeaver</strong><span class="sr">Loading your planner</span></div>`;
   }
   function appear(){
     draft=settings(ME.prefs);

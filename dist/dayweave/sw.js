@@ -1,7 +1,7 @@
 // DayWeaver's own service worker (scope /dayweave/). Keeps only the app's shell (page, script, styles, icons) for
 // opening offline. Never stores anything from /api/: private data always comes fresh from the server.
-const CACHE = 'dayweave-v123';
-const SHELL = ['/dayweave/little.js?v=1','/dayweave/little.css?v=1','/dayweave/hub.js?v=1','/dayweave/hub.css?v=1','/dayweave/four.js?v=2','/dayweave/four.css?v=1','/dayweave/ballot.js?v=4','/dayweave/feeding.js?v=1','/dayweave/weaver.js?v=3','/dayweave/atlas.js?v=4','/dayweave/atlas.css?v=3','/dayweave/fitmath.js?v=2','/dayweave/fitex.js?v=2','/dayweave/fitscan.js?v=1','/dayweave/fitness.js?v=7','/dayweave/fitness.css?v=7','/dayweave/companion.js?v=3','/dayweave/companion.css?v=1','/dayweave/organize.js?v=7','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=7','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=21', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=4', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=2', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=28', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=5', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=56','/dayweave/refine.css?v=3','/dayweave/tools.js?v=11','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=7','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=3','/dayweave/match.js?v=2','/dayweave/planning.js?v=4','/dayweave/guide.js?v=6','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=83', '/dayweave/calendar.js?v=7', '/dayweave/kitchen.js?v=7', '/dayweave/household.js?v=7', '/dayweave/pets.js?v=5', '/dayweave/couple.js?v=8', '/dayweave/notices.js?v=8', '/dayweave/organizer.js?v=10', '/dayweave/moments-tools.js?v=14', '/dayweave/activities.js?v=6', '/dayweave/tastes.js?v=4', '/dayweave/start.js?v=3', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
+const CACHE = 'dayweave-v124';
+const SHELL = ['/dayweave/decode.js?v=1','/dayweave/five.js?v=1','/dayweave/five.css?v=1','/dayweave/joint.js?v=1','/dayweave/solo.js?v=1','/dayweave/records.js?v=1','/dayweave/little.js?v=1','/dayweave/little.css?v=1','/dayweave/hub.js?v=2','/dayweave/hub.css?v=1','/dayweave/four.js?v=3','/dayweave/four.css?v=1','/dayweave/ballot.js?v=5','/dayweave/feeding.js?v=1','/dayweave/weaver.js?v=3','/dayweave/atlas.js?v=5','/dayweave/atlas.css?v=3','/dayweave/fitmath.js?v=2','/dayweave/fitex.js?v=2','/dayweave/fitscan.js?v=1','/dayweave/fitness.js?v=7','/dayweave/fitness.css?v=7','/dayweave/companion.js?v=3','/dayweave/companion.css?v=1','/dayweave/organize.js?v=8','/dayweave/organize.css?v=1','/dayweave/letters.js?v=1','/dayweave/edition.js?v=8','/dayweave/recovery.js?v=2','/dayweave/', '/dayweave/dayweave.css?v=21', '/dayweave/appearance.css?v=2', '/dayweave/living.css?v=2', '/dayweave/living.js?v=6', '/dayweave/appearance.js?v=5', '/dayweave/rest.js?v=1', '/dayweave/sleep.js?v=2', '/dayweave/motion.js?v=13','/dayweave/dashboard.js?v=29', '/dayweave/timeline.css?v=1', '/dayweave/timeline.js?v=5', '/dayweave/gallery.css?v=3', '/dayweave/gallery.js?v=4', '/dayweave/moments.css?v=3', '/dayweave/moments.js?v=6', '/dayweave/refine.js?v=57','/dayweave/refine.css?v=3','/dayweave/tools.js?v=11','/dayweave/shifts.js?v=2','/dayweave/pulse.js?v=7','/dayweave/pulse.css?v=2','/dayweave/together.js?v=6','/dayweave/assist.js?v=3','/dayweave/match.js?v=2','/dayweave/planning.js?v=4','/dayweave/guide.js?v=6','/dayweave/symbols.js?v=1', '/dayweave/threads.js?v=2', '/dayweave/diagnostics.js?v=3', '/dayweave/weave.js?v=84', '/dayweave/calendar.js?v=7', '/dayweave/kitchen.js?v=8', '/dayweave/household.js?v=8', '/dayweave/pets.js?v=6', '/dayweave/couple.js?v=9', '/dayweave/notices.js?v=9', '/dayweave/organizer.js?v=11', '/dayweave/moments-tools.js?v=15', '/dayweave/activities.js?v=7', '/dayweave/tastes.js?v=4', '/dayweave/start.js?v=4', '/dayweave/materials.css?v=16', '/dayweave/coast.js?v=4', '/dayweave/icons/icon-192.png', '/dayweave/icons/apple-touch-icon.png'];
 // The previous complete shell remains available for automatic recovery.
 const rescue='dw-last-healthy',home='/dayweave/';
 // The v77 worker cached newer navigation HTML under its own key. Re-link that
@@ -118,9 +118,10 @@ async function showBundle(d,options){
   const active=await self.registration.getNotifications({tag}).catch(()=>[]);
   const n=(active.find(x=>x.tag===tag)?.data?.count||0)+1;
   const data={...options.data,count:n};
+  const label=({love:'A Little Love',meals:'Meals',travel:'Travel',events:'Events',schedule:'Schedule',together:'Together'})[d.bundle.split('-')[0]]||'DayWeaver';
   if(n>1)data.url='/dayweave/#activity';
-  return self.registration.showNotification(n>1?'DayWeaver':d.title,{...options,tag,data,renotify:false,
-    body:n>1?n+' related updates. Open Activity to see them all.':options.body});
+  return self.registration.showNotification(n>1&&d.title!=='DayWeaver'?label:d.title,{...options,tag,data,renotify:false,
+    body:n>1?n+' updates'+(d.title&&d.title!=='DayWeaver'?' · Latest — '+d.title:'')+'. Open Activity.':options.body});
 }
 self.addEventListener('push', e => {
   e.waitUntil(self.clients.matchAll({type:'window'}).then(windows=>windows.filter(w=>new URL(w.url).pathname.startsWith('/dayweave/')).forEach(w=>w.postMessage({dwChange:true}))));
@@ -146,7 +147,7 @@ self.addEventListener('notificationclick', e => {
   if (e.action && /^#n=\d+$/.test(url.hash)) url.hash+='&choice='+encodeURIComponent(e.action);
   e.waitUntil((async()=>{
     const id=Number(url.hash.match(/^#n=(\d+)&/)?.[1]),at=e.notification.data?.at;
-    if(id&&at&&['complete','snooze','delay','ack','accept'].includes(e.action)){
+    if(id&&at&&['fed','complete','snooze','delay','ack','accept'].includes(e.action)){
       try{
         const r=await fetch('/api/dw/phone-action',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,at,action:e.action})});
         if(r.ok&&(await r.json()).ok){

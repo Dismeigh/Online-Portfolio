@@ -275,7 +275,10 @@ const Atlas=(()=>{
    }).join('')}</div>`;
  }
  function empty(icon,copy){
-   const symbol=icon==='car'?'<path d="M41 52v-9l6-4 7-13h32l7 13 6 4v9H41zM47 39h46M48 46h8m28 0h8M48 52v5m44-5v5"/>':icon==='cart'?'<path d="M46 36h48l-7 20H53zM58 36l9-14m15 14-9-14M62 42v8m9-8v8m8-8v8"/>':
+   const symbol=icon==='paw'?'<path d="M52 47q18-32 36 0Q95 65 70 56Q45 65 52 47ZM46 24a6 9 0 1 0 1 0M61 14a6 9 0 1 0 1 0M78 14a6 9 0 1 0 1 0M93 24a6 9 0 1 0 1 0"/>':
+     icon==='tasks'?'<path d="M58 18H48V61H92V18H82M60 13H80V23H60ZM56 34l4 4 6-8M72 35h12M56 48l4 4 6-8M72 49h12"/>':
+     icon==='utensils'?'<path d="M39 51h62M46 58h48M45 45a25 25 0 0 1 50 0ZM70 19v-6m-4 0h8M54 37q2-7 10-9"/>':
+     icon==='car'?'<path d="M41 52v-9l6-4 7-13h32l7 13 6 4v9H41zM47 39h46M48 46h8m28 0h8M48 52v5m44-5v5"/>':icon==='cart'?'<path d="M46 36h48l-7 20H53zM58 36l9-14m15 14-9-14M62 42v8m9-8v8m8-8v8"/>':
      icon==='heart'?'<path d="M70 56C19 21 70 14 70 34 71 14 121 21 70 56Z"/>':
      '<path d="M48 28h44v29H48zM48 29l22 16 22-16M48 56l16-15m28 15L76 41"/>';
    return `<div class="empty98 dim small"><svg aria-hidden="true" viewBox="0 0 140 74"><circle cx="70" cy="37" r="34" fill="currentColor" opacity=".09"/><path d="M18 57h104M32 45q-10-4-9-12 11 2 9 12v11m0-5q1-8 10-9-1 7-10 9m69-29h10m-5-5v10m7 6h6m-3-3v6"/>${symbol}</svg>${esc(copy)}</div>`;

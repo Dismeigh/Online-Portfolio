@@ -365,3 +365,24 @@ test('private collections use actual locations, allow removal and skip only the 
  const removed=await (await saveProfile(env,{...me,prefs:result.prefs},{restaurantList:{remove:JSON.stringify([p.name,p.lat,p.lon])}})).json();
  assert.deepEqual(removed.prefs.restaurantLists,[]);
 });
+
+test('All-places dining publishes each page and preserves votes across more than 500 choices',async t=>{
+ const {env,read}=setup(10),tasks=[];
+ env.GEOAPIFY_API_KEY='sample';
+ t.mock.method(globalThis,'fetch',async url=>{
+   const offset=+new URL(url).searchParams.get('offset');
+   if(offset===512)assert.equal(read().deck.length,512);
+   return Response.json({features:Array.from({length:offset===0?12:offset===12?500:2},(_,i)=>({properties:{
+     ...query.center,place_id:'r'+(offset+i),name:'Place '+(offset+i),categories:['catering.restaurant'],contact:{phone:'555-123-1234'}
+   }}))});
+ });
+ const {round,id}=await (await eatArea(env,me,{...nearby,progressive:true,allPlaces:true},bump,x=>tasks.push(x))).json();
+ assert.equal(round.deck.length,12);
+ const card=round.deck[0];
+ assert.equal(card.phone,'555-123-1234');
+ await swipeRound(env,me,{id,place:card.id,action:'vote',value:'love',revision:1},bump);
+ await Promise.all(tasks);
+ assert.equal(read().deck.length,514);
+ assert.equal(read().swipes.a[card.id],'love');
+ assert.equal(new Set(read().deck.map(x=>x.id)).size,514);
+});

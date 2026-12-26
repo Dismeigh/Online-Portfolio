@@ -1,9 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=123;
- const release='4.1.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=124;
+ const release='5.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A Little Love',[
+   [version,'Better Together',[
+    'Try Cook together from a recipe for shared steps, assignments and timers. Paste or scan into DayWeaver Clipboard from Create.',
+    'Explore restaurant passports and redesigned voting cards. Open a pet for their personality and care timeline.',
+    'Customize your profile banner. Look for the sync indicator on Home, lighter navigation and grouped alerts.'
+   ]],
+   [123,'A Little Love',[
      'Read a shared daily quotation or a complete short poem. Save your favorites under Us, react together or send a personal note.',
      'Choose your favorite tones, a morning reminder and optional personalized Weaver poems in Love preferences.'
    ]],

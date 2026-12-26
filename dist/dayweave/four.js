@@ -58,7 +58,7 @@ const Four=(()=>{
    const w=current&&PARTNER&&nextWindow(day,m,ourTime);
    const title=!current?whenLabel(day):!PARTNER?'Today':!w?'No confirmed time together yet':w.wait<=0?'Free on both calendars · '+duration(w.left):'Free together in '+duration(w.wait);
    const hint=w?((w.date===day?'Today':whenLabel(w.date))+' · '+tfmt(w.a)+' – '+tfmt(w.b)):'Daily timeline';
-   const pair=current?people().map(p=>`<button type="button" data-act="${p.me?'statusOpen':'checkHub'}"><span class="dot" style="background:${esc(p.color)}"></span>${esc(p.name)}<small>${esc(status(p,rows,m))}</small></button>`).join(''):'';
+   const pair=current?people().map(p=>`<button type="button" data-act="${p.me?'statusOpen':'checkHub'}">${window.V5?.badge(p.me?ME.prefs.portrait:PARTNER?.portrait)||`<span class="dot" style="background:${esc(p.color)}"></span>`}${esc(p.name)}<small>${esc(status(p,rows,m))}</small></button>`).join(''):'';
    const items=rows.map(x=>`<button type="button" class="four-event ${current&&x.a<=m&&x.b>m?'current':''}" ${x.act?'data-act="'+esc(x.act)+'" data-arg="'+esc(x.arg)+'"':'disabled'}><time>${x.allDay?'All day':tfmt(x.display??x.a)}</time>${ico(x.icon)}<span>${esc(x.title)}${x.clash?'<small>Overlaps another plan</small>':''}</span></button>`).join('');
    return `<section id="fourToday" class="glass card" data-day="${day}"><details><summary><span>${ico('timer')}<strong>${esc(title)}</strong></span><small>${esc(hint)}${w?' · Timeline':''}</small></summary>${items||'<p class="small dim">No timed plans yet.</p>'}<button class="chip" data-act="tlDate" data-arg="${day}">Open full day</button></details>${pair?'<div class="four-pair">'+pair+'</div>':''}</section>`;
  }

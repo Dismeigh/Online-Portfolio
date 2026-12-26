@@ -61,9 +61,11 @@ function renderDashboard(cards,picker){
  for(const x of items){
    const id=x.id, label=dashboardLabels[id];
    const size=(!dashboardPreview&&Organize.get('size-'+id))||(x.small?'compact':'expanded');
-   const control=`<button type="button" class="dw-size" data-act="cardSize" data-arg="${id}" aria-label="Display options for ${esc(label)}">•••</button>`;
+   const count=({events:()=>eventsOn(sel).length,meals:()=>mealsOn(sel).length,pets:()=>D.pet.length,chores:()=>openTasks().length})[id]?.();
+   const density=count==null?'':count===0?'quiet':count>=3?'busy':'normal';
+   const control=`<button type="button" class="dw-size"  data-act="cardSize" data-arg="${id}" aria-label="Display options for ${esc(label)}">•••</button>`;
    const body=size==='collapsed'?`<button class="dw-closed" data-act="cardSet" data-arg="${id}|expanded"><b>${esc(label)}</b><small>${esc(homeSummary(id,sel))}</small></button>`:cards[id];
-   result+=`<div id="card-${id}" class="dw-card dw-block ${size}${x.pin?' pinned':''}">${control}${body}</div>`;
+   result+=`<div id="card-${id}" data-density="${density}" class="dw-card dw-block ${size}${x.pin?' pinned':''}">${control}${body}</div>`;
  }
  return result;
 }

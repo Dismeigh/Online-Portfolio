@@ -8,7 +8,14 @@ function fire(e, kind) {
   if ((kind === 'input' || kind === 'change') && !/^(INPUT|SELECT)$/.test(el.tagName)) return;
   if (kind === 'input' && (el.type === 'checkbox' || el.type === 'file')) return;
   if (kind === 'change' && el.type !== 'checkbox' && el.type !== 'color' && el.type !== 'file') return;
-  const f = ACT[el.dataset.act]; if (f) f(el, e);
+  const f = ACT[el.dataset.act]; if(!f)return;
+  if(kind!=='submit'&&kind!=='click')return f(el,e);
+  if(el.dataset.pending){e.preventDefault();return}
+  const result=f(el,e);
+  if(result?.then){
+    el.dataset.pending='1';el.setAttribute('aria-busy','true');
+    result.catch(x=>toast(x.message||'Please try again.')).finally(()=>{delete el.dataset.pending;el.removeAttribute('aria-busy')});
+  }
 }
 document.addEventListener('click', e => fire(e, 'click'));
 document.addEventListener('submit', e => fire(e, 'submit'));

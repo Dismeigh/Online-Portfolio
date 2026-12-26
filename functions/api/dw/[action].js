@@ -49,7 +49,7 @@ async function changes({env,request}) {
           if(closed)break;
           if(seq>cursor){cursor=seq;write('data: '+seq)}
           else if(i%8===7)write(': alive');
-          await new Promise(resolve=>setTimeout(resolve,950));
+          await new Promise(resolve=>setTimeout(resolve,750));
         }
       }finally{if(!closed)controller.close()}
     }

@@ -65,7 +65,7 @@ const Edition=(()=>{
    <g fill="var(--bib)"><ellipse cx="51" cy="69" rx="8" ry="4"/><ellipse cx="68" cy="69" rx="8" ry="4"/></g></g></svg>`;
  }
  function empty(i,copy){
-   return Atlas.empty(i===0?'heart':'note',copy);
+   return Atlas.empty(i===0?'heart':i===2?'tasks':'note',copy);
  }
  function land(k){
    return `<div aria-hidden="true" class="year78 y-${k}"><div class="edge78"></div></div>`;
@@ -125,7 +125,7 @@ const LiveChanges=(()=>{
    const text=!navigator.onLine||OFFLINE?'Offline':!PARTNER?'Waiting for partner':source?.readyState===1?'Live connection':failures?'Reconnecting · periodic checks active':'Checking for changes';
    return text+(last?' · Last sync '+new Date(last).toLocaleTimeString():'');
  }
- function display(){const el=document.getElementById('live87');if(el)el.textContent=status()}
+ function display(){window.V5?.connection();const el=document.getElementById('live87');if(el)el.textContent=status()}
  function synced(){last=Date.now();display();window.dwSyncShown?.()}
  function stop(){
    clearTimeout(timer);clearTimeout(retry);source?.close();source=owner=null;if(!ME)last=0;display();

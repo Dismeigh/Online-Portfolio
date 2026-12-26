@@ -27,7 +27,7 @@ const HomeHub=(()=>{
  };
  ACT.homeHub=()=>live(()=>openSheet(`<h2>Household</h2><div class="chips">${chip('dailyBrief','Briefing')}${chip('lifeFeed','Activity')}${chip('privacyHub','Privacy')}</div>${heads()||'<p class="glass card">Nothing needs your attention right now.</p>'}<div class="chips">${chip('decisions98','All decisions')}${chip('openGroceries','Groceries')}${chip('openSitter','Sitter')}${chip('loveWrite','Love letter')}</div>`));
  function toolbar(){
-   return `<div class="hubBar">${chip('homeHub','Household')}${chip('lifeFeed','Activity')}${chip('dwText','Quick add')}</div>`;
+   return `<div class="hubBar">${chip('homeHub','Household')}${chip('lifeFeed','Activity')}${chip('dwText','Quick add')}</div>${V5.syncBadge()}`;
  }
  function grouped(events){
    const groups=[];

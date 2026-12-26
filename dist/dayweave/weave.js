@@ -9,14 +9,22 @@ const unb64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); const
 let ME = null, PARTNER = null, HH = null, VIEW = 'home', DAY = 0, CALM = 0, ACT = {};
 
 // ---------- helpers ----------
+const pendingWrites=new Map();
 async function api(path,body){
+ if(!body||!ME||['diagnostics','weaver'].includes(path))return timedApi(path,body);
+ const key=JSON.stringify([ME.id,path,body]);
+ if(pendingWrites.has(key))return pendingWrites.get(key);
+ const job=timedApi(path,body).finally(()=>pendingWrites.delete(key));
+ pendingWrites.set(key,job);return job;
+}
+async function timedApi(path,body){
  const start=performance.now();let failed=false;
  try{return await requestDW(path,body)}catch(x){failed=true;throw x}
  finally{if(path!=='diagnostics')HealthPanel.metric(performance.now()-start,failed)}
 }
 async function requestDW(path, body) {
   if(body&&ME)warnDuplicates(path,body,D,ME);
-  const queueable = body && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind)) && !(['save', 'remove'].includes(path) && /^fit/.test(String(body.kind || '')));  // Fitness never waits in the offline queue
+  const queueable = body && body.kind!=='cooking' && typeof QUEUEABLE !== 'undefined' && QUEUEABLE.has(path) && !(path === 'save' && ['secret', 'vault', 'late', 'status'].includes(body.kind)) && !(['save', 'remove'].includes(path) && /^fit/.test(String(body.kind || '')));  // Fitness never waits in the offline queue
   if(queueable&&path==='save'&&body.item?.id?.startsWith?.('waiting-'))throw Error('Sync this import before editing it.');
   if(queueable&&path==='remove'&&body.id?.startsWith?.('waiting-'))throw Error('Sync this import before removing it.');
   if(queueable&&ME&&(OUT.length||!navigator.onLine)){const queued={...body,op:body.op||newOp()};await enqueue(path,queued);if(navigator.onLine&&!SYNCING)setTimeout(flushOut,100);return {ok:true,queued:true}}
@@ -27,7 +35,7 @@ async function requestDW(path, body) {
   catch { if (typeof OFFLINE !== 'undefined') { OFFLINE = true; drawSync(); } if (queueable && ME && ME===actor) { await enqueue(path, body); return { ok: true, queued: true }; } throw Object.assign(new Error('You’re offline. This needs a connection.'), { offline: true }); }
   if (queueable&&actor&&actor===ME&&[502,503,504].includes(r.status)){await enqueue(path,body);return {ok:true,queued:true}}
   if (r.status >= 200 && r.status < 500 && typeof OFFLINE !== 'undefined' && OFFLINE) { OFFLINE = false; drawSync(); }
-  let j = {}; try { j = await r.json(); } catch {}
+  let j = {}; try { j = path.startsWith('data?')&&window.V5?await V5.decode(r):await r.json(); } catch {}
   if (r.status === 401 && j.signedOut) {
     clearTimeout(SNAP_T);
     try{await idbS('data','readwrite',st=>st.delete('last'))}catch{}
@@ -60,8 +68,9 @@ matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => a
 // ---------- sheets ----------
 let lockY = null;
 function openSheet(html) {
+  const previous=$('#sheet.on #sheetBody h2')?.textContent,scroll=$('#sheet').scrollTop;
   const parent98=Atlas.before();Refine.open();
-  $('#sheetBody').innerHTML = html; if($("#dwCompare"))DWPlus.compare(true); DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = 0;Atlas.after(parent98);
+  $('#sheetBody').innerHTML = html; if($("#dwCompare"))DWPlus.compare(true); DWLook.saved(); $('#scrim').classList.add('on'); const s = $('#sheet'); s.classList.add('on'); s.style.transform = ''; s.scrollTop = previous&&previous===$('#sheetBody h2')?.textContent?scroll:0;Atlas.after(parent98);
   if (lockY === null) { lockY = scrollY; Object.assign(document.body.style, { position: 'fixed', top: -lockY + 'px', left: '0', right: '0' }); }
   setTimeout(() => { const f = s.querySelector('h2'); if (f) { f.id = 'sheetTitle'; } }, 0);
 }
@@ -152,11 +161,11 @@ async function boot() {
   if (!ME.prefs.onboarded) return onboarding(1);
   $('#dock').hidden = false; drawDock();
   $('#root').innerHTML = DWLook.loading();
-  await loadOut();
-  const local=await loadSnap();
+  const [,local]=await Promise.all([loadOut(),loadSnap()]);
   if(local?.ME.id===ME.id&&!ME.prefs.studio?.idle){Object.assign(D,local.D);lastSnapshot=local.at;RANGE=local.range||wantRange()}
   DWPlus.overlay();
-  if(navigator.onLine)await api('letter-open',{}).catch(()=>{});
+  if(lastSnapshot)show(VIEW);
+  if(navigator.onLine)V5.background(async()=>{await api('letter-open',{});await pollSync()});
   try { await loadData(); } catch (x) { toast(x.message); }
   show(VIEW); Four.specialDay(); LiveChanges.start(); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
@@ -255,7 +264,7 @@ ACT.go = el => {
  const move=()=>{if(!ME||owner!==ME)return;Refine.nav(v);show(v);scrollTo(0,0)};
  move();
 };
-function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings, about: Refine.about }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); HealthPanel.sync(); }  // cards are level-2 headings on a page (level 3 inside sheets)
+function show(v) { const changed=VIEW!==v; VIEW = v;document.documentElement.dataset.section=v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings, about: Refine.about }[v] || viewHome; $('#root').innerHTML = `<div class="wrap ${changed?'v5enter':''}">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); HealthPanel.sync(); }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
 
 // ---------- Home: Daily Weave ----------
@@ -279,7 +288,7 @@ function annivInfo() {
   return { days, next, together, nth: ty + (next.slice(0, 4) > String(ty) ? 1 : 0) - y };
 }
 // ---------- Phase 2 data: loaded once, kept in step with the other phone by polling /api/dw/sync ----------
-const D = { little: [], energy: [], favor: [], love: [], shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
+const D = { cooking: [], little: [], energy: [], favor: [], love: [], shift: [], event: [], meal: [], recipe: [], idea: [], gitem: [], task: [], routine: [], inv: [], note: [], pet: [], vehicle: [], trip: [], dateidea: [], memory: [], album: [], photo: [], bucket: [], wish: [], countdown: [], travel: [], late: [], status: [], weekplan: [], handoff: [], audio: [], raincheck: [], mood: [], eatround: [], leftover: [], plan: [], sitter: [], surprise: [], qa: [], qpool: [], inbound: [] };
 let SEQ = 0, RANGE = null, SYNC_T = null, DIRTY = false;
 const ALL_KINDS = Object.keys(D);
 function wantRange(iso) { const t = dayParts().iso; return { from: isoAdd(iso && iso < isoAdd(t, -45) ? iso : t, -45), to: isoAdd(iso && iso > isoAdd(t, 75) ? iso : t, 75) }; }
@@ -327,6 +336,12 @@ async function pollSync() {
           const changed=JSON.stringify([before,PARTNER?.sleep])!==JSON.stringify([me.prefs.sleep,partner?.sleep]);
           if(changed||JSON.stringify([ME.prefs.buffers,PARTNER?.buffers])!==JSON.stringify([me.prefs.buffers,partner?.buffers])){ ME.prefs.buffers=me.prefs.buffers; ME.prefs.sleep=me.prefs.sleep; PARTNER=partner; saveSnap(); refresh(); }
         }
+      }
+      if(s.kinds?.includes('portrait')){
+        const updated=await api('me');
+        if(reader!==ME||reader.id!==updated.me.id)throw Error('Account changed');
+        ME.prefs.portrait=updated.me.prefs.portrait; ME.name=updated.me.name;
+        PARTNER=updated.partner;saveSnap();patchPartnerView()
       }
       if(s.kinds?.includes('suggestion')&&$('#sheet.on #dwIdeaList'))ACT.dwIdeas();
       if(s.kinds?.includes('decision'))Together.refreshRoom();
@@ -495,6 +510,11 @@ function patchPartnerView(){
  }
  if(SHEET_LIVE){
    if(Four.keepVote())return;
+   if($('#sheet.on #joint')&&[...document.querySelectorAll('#joint input')].some(n=>n.value)){
+     const btn=$('#joint form button');
+     if(btn&&+$('#joint').dataset.ver!==(D.cooking.find(c=>c.recipe===$('#joint').dataset.id)?.version||0))btn.textContent='Review update';
+     return;
+   }
    const field=document.activeElement;
    if(field.matches(input)&&field.closest('#sheet')){
      const refreshList=SHEET_LIVE;
