@@ -260,7 +260,7 @@ function bucketSheet() {
 }
 ACT.openBucket = () => { BKV = 'open'; live(() => openSheet(bucketSheet())); };
 ACT.bkView = el => { BKV = el.dataset.arg; live(() => openSheet(bucketSheet())); };
-ACT.bucketDone = async el => { const b = D.bucket.find(x => x.id === el.dataset.arg), r = await save('bucket', strip(b, { done: true, doneAt: todayIso() })); if (!r) return; SHEET_LIVE = null; openSheet(`<div style="text-align:center"><p style="font-size:44px;margin:8px 0">🎉</p><h2>You did it!</h2><p class="dim">“${esc(r.title)}” is crossed off. Add it to your timeline with photos?</p></div><button type="button" class="btn" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: r.title, date: todayIso(), location: r.location, category: 'milestone', bucketId: r.id }))}'>Add to our timeline</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openBucket">Not now</button>`); };
+ACT.bucketDone = async el => { const b = D.bucket.find(x => x.id === el.dataset.arg), r = await save('bucket', strip(b, { done: true, doneAt: todayIso() })); if (!r) return; Four.milestone('Goal completed!','check'); SHEET_LIVE = null; openSheet(`<div style="text-align:center"><p style="font-size:44px;margin:8px 0">🎉</p><h2>You did it!</h2><p class="dim">“${esc(r.title)}” is crossed off. Add it to your timeline with photos?</p></div><button type="button" class="btn" data-act="memoryNew" data-arg='${esc(JSON.stringify({ title: r.title, date: todayIso(), location: r.location, category: 'milestone', bucketId: r.id }))}'>Add to our timeline</button><button type="button" class="btn ghost" style="margin-top:10px" data-act="openBucket">Not now</button>`); };
 function bucketForm(b) {
   const x = b || { title: '', description: '', category: 'travel', location: '', target: '', priority: 'normal', done: false };
   return `<h2>${b ? 'Edit' : 'Add to the bucket list'}</h2><form data-act="bucketSave" data-arg="${b ? esc(b.id) : ''}"><div class="field"><label for="bkT">What</label><input id="bkT" maxlength="80" value="${esc(x.title)}" required></div>
@@ -649,7 +649,7 @@ ACT.impFiles=async el=>{
 };
 function importReview(errs = [],uid=scheduleMember()) {
   const mine = iso => shiftsOn(iso, uid);
-  return `<h2>Check your days</h2>${schedulePicker(uid,'impOwner')}<p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
+  return `<h2>Check your days</h2><p class="small">${IMP.length} rows · ${IMP.filter(x=>mine(x.date).length).length} on existing dates · ${IMP.filter(x=>x.start&&x.end<x.start).length} overnight</p>${schedulePicker(uid,'impOwner')}<p class="dim small" style="margin:-4px 0 12px">Fix anything that was misread, uncheck what you don’t want, then add them.</p>
   <section class="glass card small" id="dwCompare" hidden></section>
   ${errs.length ? `<p class="small" style="color:var(--warn)">${esc(errs[0])}</p>` : ''}
   <div class="glass card" style="padding:4px 12px">${IMP.map((d, i) => { const have = mine(d.date), same = have.some(s => s.status === d.status && s.start === d.start && s.end === d.end), clash = have.length && !same; return `<div style="padding:10px 0;border-bottom:1px solid var(--line)">

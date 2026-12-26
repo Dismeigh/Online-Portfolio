@@ -17,6 +17,19 @@
   let V = null, busy = false;
   async function call(a, extra) { const r = await fetch('/api/dw/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: S.t, name: S.name, ...extra }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong.'), { status: r.status, data: j }); return j; }
   const gone = m => { $('#root').innerHTML = `<div style="text-align:center;padding:30px 0"><p style="font-size:48px;margin:0">🐾</p><h1 style="font-size:22px">This link isn’t working</h1><p class="dim">${esc(m)}</p></div>`; };
+  function dayPlan(){
+    const steps=V.pets.flatMap(p=>p.meals.map(m=>({time:m.time,done:!!m.fed,label:'Feed '+p.name})));
+    for(const t of V.tasks)steps.push({time:t.time,done:t.done,label:t.title+' · '+(V.pets.find(p=>p.id===t.petId)?.name||'')});
+    if(V.requestPhoto)steps.push({label:'Send a photo',done:V.photoToday});
+    if(V.requestNote)steps.push({label:'Send a check-in',done:!!V.checkin});
+    if(!steps.length)return '';
+    const left=steps.filter(s=>!s.done).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));
+    return `<section class="glass card"><b>Today · ${steps.length-left.length} of ${steps.length} done</b>
+      <progress max="${steps.length}" value="${steps.length-left.length}" style="width:100%;accent-color:var(--accent)" aria-label="Daily care"></progress>
+      ${left.map(s=>{const due=s.time&&+s.time.slice(0,2)*60+Number(s.time.slice(3))<=V.minute;
+        return `<p class="small" style="margin:6px 0">${due?'<strong>Due · </strong>':''}${s.time?t12(s.time)+' · ':''}${esc(s.label)}</p>`}).join('')||'<p>All caught up. Thank you!</p>'}
+      <small>Reminders update while this page is open.</small></section>`;
+  }
   function draw() {
     const root = $('#root'); if (!V) return;
     if (!S.name) {
@@ -26,7 +39,7 @@
     }
     const tasksFor = id => V.tasks.filter(t => t.petId === id).sort((a, b) => (a.done - b.done) || String(a.time).localeCompare(String(b.time)));
     root.innerHTML = `<h1 style="margin:0 0 2px;font-size:24px">🐾 Pet sitting</h1><p class="dim small" style="margin:0 2px 12px">Hi ${esc(S.name)} · for ${esc(V.owners)} · until ${esc(fmt(V.to))}</p>
-      ${V.note ? `<section class="glass card"><h2 style="font-size:17px;margin:0 0 6px">📝 Notes from ${esc(V.owners)}</h2><p class="small" style="margin:0;white-space:pre-wrap">${esc(V.note)}</p></section>` : ''}
+      ${dayPlan()}${V.note ? `<section class="glass card"><h2 style="font-size:17px;margin:0 0 6px">📝 Notes from ${esc(V.owners)}</h2><p class="small" style="margin:0;white-space:pre-wrap">${esc(V.note)}</p></section>` : ''}
       ${V.pets.map(p => { const ts = tasksFor(p.id); return `<section class="glass card"><div class="row" style="gap:12px;align-items:center">${avatar(p)}<span style="flex:1;min-width:0"><h2 style="font-size:20px;margin:0">${esc(p.name)}</h2>${p.species || p.breed ? `<p class="dim small" style="margin:2px 0 0">${esc([p.species, p.breed].filter(Boolean).join(' · '))}</p>` : ''}</span></div>
         ${p.looks || p.food ? `<p class="small" style="margin:10px 0 0">${p.looks ? `👀 ${esc(p.looks)}` : ''}${p.looks && p.food ? '<br>' : ''}${p.food ? `🥣 ${esc(p.food)}` : ''}</p>` : ''}${p.notes ? `<p class="small" style="margin:8px 0 0;white-space:pre-wrap">${esc(p.notes)}</p>` : ''}
         ${feeding(p)}
@@ -80,5 +93,5 @@
   }
   async function load() { try { V = await call('sitter-view'); draw(); } catch (x) { if (x.status === 404) gone(x.message); } }
   if (!S.t) return gone('Open the link the pet owners sent you.');
-  load(); setInterval(() => { if (!document.hidden && !busy && S.name) load(); }, 60000);
+  load(); setInterval(() => { if (!document.hidden && !busy && S.name && !$('#ckN')?.value && !document.activeElement.matches('input,textarea,select')) load(); }, 60000);
 })();

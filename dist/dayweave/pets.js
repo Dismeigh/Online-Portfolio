@@ -98,7 +98,11 @@ ACT.petFed = async el => {
   const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt,slot:slot?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
     if (x.status === 409 && x.data && x.data.already) { const a = x.data.already, who = a.sitter ? `${a.sitter} (sitter)` : a.by === ME.id ? 'you' : nameOf(a.by); if (confirm(`${p.name} was already fed at ${clock(a.at)} by ${who}${x.data.time ? ` (for ${tfmt(hm2m(x.data.time))})` : ''}. Feed again anyway?`)) return go(true); await loadData(['pet']).catch(() => {}); return false; }
     toast(x.message); return false; } };
-  if(await go(false))Four.celebrate("paw"); el.disabled = false; refresh();
+  if(await go(false)){
+    const meal=D.pet.filter(x=>slot&&x.feedTimes?.includes(slot.time));
+    if(meal.length&&meal.every(x=>x.fed?.some(f=>!f.pending&&f.slot===slot.key)))Four.milestone('Everyone’s fed!','paw');
+    else Four.celebrate("paw");
+  } el.disabled = false; refresh();
 };
 ACT.petUnfed = async el => { const [id, at] = el.dataset.arg.split('|'); try { await api('pet-unfed', { id, at: Number(at) }); await loadData(['pet']); toast('Undone'); refresh(); } catch (x) { toast(x.message); } };
 ACT.petPhotoPick = el => { const p = D.pet.find(x => x.id === el.dataset.arg); SHEET_LIVE = null;

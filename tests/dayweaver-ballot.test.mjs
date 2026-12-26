@@ -61,8 +61,10 @@ test('SQLite round reuses a covering cache, adds places without losing votes, gu
  const view=roundForViewer(read(),'a');assert.equal(view.guests[0].name,'Guest');assert.equal(view.origin,undefined);assert.deepEqual(view.others,{});
  const final={action:'final',order:[one]};await send('a',final);await send('b',final);
  const out=await submit(final);assert.ok(out.match);assert.equal(out.ballot.votes,undefined);assert.equal(read().match,one);
- const result=await saveProfile(env,me,{diningReview:{id,food:5,value:4,again:'yes',order:'House salad'}});
- assert.equal((await result.json()).prefs.dining[0].order,'House salad');
+ const result=await saveProfile(env,me,{diningReview:{id,food:5,value:4,again:'yes',order:'House salad',service:4,spent:'$35',favorite:'Pasta'}});
+ const visit=(await result.json()).prefs.dining[0];
+ assert.equal(visit.order,'House salad');
+ assert.deepEqual([visit.favorite,visit.spent,visit.service],['Pasta','$35',4]);
 });
 
 test('a deadline cannot silently declare a winner, and a single pass vetoes a couple’s pick',()=>{

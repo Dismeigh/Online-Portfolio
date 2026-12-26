@@ -1,9 +1,15 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=120;
- const release='4.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=121;
+ const release='4.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Feeding summaries',[
+   [version,'A clearer day together',[
+     'Open Household for the next tasks, Activity for a grouped feed, or Briefing for today’s plan.',
+     'Compare availability on Calendar → Free. Scan a schedule or import a recipe and review it before saving.',
+     'Send a letter for the next app open or difficult check-in. Request sitter updates and save favorite dishes.',
+     'Explore the new theme finishes and find permissions, sessions and backups in Privacy & security.'
+   ]],
+   [120,'Feeding summaries',[
      'See how many pets have eaten on Home. When everyone is fed, tap the notification to see who fed each pet and when.',
      'If a meal is still unfinished after 30 minutes, the reminder names the pets still waiting.'
    ]],

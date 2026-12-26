@@ -3,21 +3,12 @@ const Companion=(()=>{
  const chip=Refine.chip;
  function briefing(){
    const d=todayIso(),due=openTasks(t=>t.due&&t.due<=d&&(!['person','rotate'].includes(t.assign)||t.who===ME.id));
-   const dinner=mealsOn(d).filter(m=>m.slot==='dinner').map(m=>m.name+(m.time?' · '+tfmt(tmin(m.time)):''));
    const events=eventsOn(d).map(e=>(e.start?tfmt(tmin(e.start))+' · ':'')+(e.busy||e.visibility==='private'&&e.owner!==ME.id?'Busy':e.title));
    const plans=plansOn(d).map(x=>x.title);
-   const [free,why]=ourTimeText(ourTime(d));
    const row=(title,lines,act,arg='')=>`<button class="briefLine" data-act="${act}" data-arg="${esc(arg)}"><span class="grow"><b>${esc(title)}</b>${lines.map(x=>'<span>'+esc(x)+'</span>').join('')}</span>${ico('chev')}</button>`;
-   return `<h2>Daily briefing</h2><p class="dim small">${esc(longDate(d))}</p>${syncLine()}
+   return `<h2>Daily briefing</h2><p class="dim small">${esc(longDate(d))}</p>${syncLine()}${HomeHub.brief()}
     <section class="glass card">
-    ${row('Work',people().map(p=>{
-      const times=shiftsOn(d,p.id).map(shiftText);
-      if(Daily.blocks(d).some(x=>x.carry&&x.act==='shiftOpen'&&x.who.includes(p.id)))times.unshift('Overnight shift continues');
-      return p.name+' · '+(times.join(', ')||'Unconfirmed');
-    }),'dayOpen',d)}
-    ${row('Time together',[free,why],'openRadar')}
     ${row('Today’s plans',events.length+plans.length?[...events,...plans]:['No plans yet'],'tlDate',d)}
-    ${row('Dinner',dinner.length?dinner:['Choose dinner'],'mealSlot',d+'|dinner')}
     ${row('Due by today',due.length?due.slice(0,4).map(t=>(t.due<d?'Overdue · ':'')+t.title).concat(due.length>4?['+'+(due.length-4)+' more']:[]):['All caught up'],'openChores')}
     </section><div class="chips">${chip('openAssist','Ask DayWeaver')}${chip('wvSmart','Help me prioritize','Suggest a low-stress order for our shared tasks, meals and pet care today.')}${chip('openNotifySettings','Briefing time')}</div>`;
  }

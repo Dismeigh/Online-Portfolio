@@ -122,26 +122,30 @@ function handoffForm() {
   <label class="field">Enclose a photo<input id="hoPhoto" type="file" accept="image/*" data-act="notePicture"></label>
   <div id="hoPreview" class="small" role="status"></div>
   ${recorderHtml()}
-  <p class="dim small">Times stay fixed once sealed. Wake-up uses the saved sleep schedule.</p>
-  <div class="field"><label>Unlocks</label><div class="list glass card" style="padding:2px 12px">${Edition.wakeChoices()}${ends.map((x, i) => `<label class="li" style="gap:10px"><input type="radio" name="hoW" value="${x.at}" data-label="when you get off ${esc(new Date(x.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}" ${i === 0 ? 'checked' : ''}><span class="grow">When ${esc(PARTNER.name)} gets off<span class="dim tiny" style="display:block">${esc(unlockText(x.at))}</span></span></label>`).join('') || `<div class="li dim small">No upcoming shifts for ${esc(PARTNER.name)} — pick a time below.</div>`}
+  <p class="dim small">Scheduled times stay fixed once sealed. Conditional notes wait for the next matching action. Wake-up uses the saved sleep schedule.</p>
+  <div class="field"><label>Unlocks</label><div class="list glass card" style="padding:2px 12px"><label class="li"><input type="radio" name="hoW" value="open" data-label="on the next app open">When they next open DayWeaver online</label>
+    <label class="li"><input type="radio" name="hoW" value="rough" data-label="after a tough check-in">After their next rough or extra-love check-in</label>
+    ${Edition.wakeChoices()}${ends.map((x, i) => `<label class="li" style="gap:10px"><input type="radio" name="hoW" value="${x.at}" data-label="when you get off ${esc(new Date(x.at).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' }))}" ${i === 0 ? 'checked' : ''}><span class="grow">When ${esc(PARTNER.name)} gets off<span class="dim tiny" style="display:block">${esc(unlockText(x.at))}</span></span></label>`).join('') || `<div class="li dim small">No upcoming shifts for ${esc(PARTNER.name)} — pick a time below.</div>`}
     <label class="li" style="gap:10px"><input type="radio" name="hoW" value="custom" ${ends.length ? '' : 'checked'}><span class="grow">At a time I pick</span></label></div>
     <input id="hoT" type="datetime-local" style="margin-top:8px" aria-label="Unlock time"></div>
   <label class="row" style="margin-bottom:12px"><input id="hoS" type="checkbox"><span class="small">Total surprise — don’t even tell ${esc(PARTNER.name)} a note is waiting</span></label>
   <button class="btn">Seal it</button></form>
-  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${h.letter?'💌 Letter ':''}${h.picture?'📷 ':''}${h.voice ? '🎙️ ' : ''}${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
+  ${sent.length ? `<h3 style="font-size:16px;margin:16px 2px 6px">Sent</h3><div class="glass card list" style="padding:2px 12px">${sent.map(h => `<div class="li"><span class="grow small">${h.letter?'💌 Letter ':''}${h.picture?'📷 ':''}${h.voice ? '🎙️ ' : ''}${esc(h.body.slice(0, 50))}${h.body.length > 50 ? '…' : ''}<span class="dim tiny" style="display:block">${h.trigger?esc(h.label):h.unlockAt > Date.now() ? `🔒 Unlocks ${esc(h.label || unlockText(h.unlockAt))}` : '✓ Unlocked'}</span></span><button type="button" class="tag" data-act="handoffDelete" data-arg="${esc(h.id)}">Delete</button></div>`).join('')}</div>` : ''}
   <p class="dim tiny" style="margin-top:10px">The server keeps it sealed until then — ${esc(PARTNER.name)} can’t open it early.</p>`;
 }
 ACT.handoffNew = () => { SHEET_LIVE = null; recReset(); openSheet(handoffForm()); };
 ACT.handoffSave = async (el, e) => {
   e.preventDefault(); const pick = document.querySelector('[name="hoW"]:checked'); let at, label = '';
-  if (!pick || pick.value === 'custom') { const v = $('#hoT').value; if (!v) return toast('Pick when it unlocks'); at = +new Date(v); label = new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } else { at = Number(pick.value); label = pick.dataset.label; }
+  const trigger=['open','rough'].includes(pick?.value)?pick.value:'';
+  if(trigger){if(REC.blob)return toast('Voice notes need a scheduled time');label=pick.dataset.label;at=Date.now()+60000}
+  else if (!pick || pick.value === 'custom') { const v = $('#hoT').value; if (!v) return toast('Pick when it unlocks'); at = +new Date(v); label = new Date(at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); } else { at = Number(pick.value); label = pick.dataset.label; }
   if (!Number.isFinite(at)||at<=Date.now())return toast('Choose a future time');
   const picture=$('#hoPhoto').picture||'';
   if($('#hoPhoto').files.length&&!picture)return toast('Wait for the photo preview or remove the image.');
   const letter=LetterDesk.read();
   if (!letter?.lines.length && !picture && !$('#hoB').value.trim() && !REC.blob) return toast('Write a note or record one');
   let voice = ''; try { voice = await uploadVoice(at); } catch (x) { return toast(x.message); }
-  const sealed=await save('handoff', { letter, picture, body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice });if(sealed) { toast(sealed.pending?'Waiting for connection. Delivery starts after sync.':'Sealed 💌'); openSheet(handoffForm()); }
+  const sealed=await save('handoff', { trigger,letter, picture, body: $('#hoB').value, unlockAt: at, label, tease: !$('#hoS').checked, voice });if(sealed) { toast(sealed.pending?'Waiting for connection. Delivery starts after sync.':'Sealed 💌'); openSheet(handoffForm()); }
 };
 ACT.handoffDelete = async el => { const h = D.handoff.find(x => x.id === el.dataset.arg); if (await remove('handoff', el.dataset.arg)) { if (h && h.voice) await remove('audio', h.voice).catch(() => {}); openSheet(handoffForm()); } };
 
@@ -243,7 +247,7 @@ function moodPicker() {
 }
 async function saveMood(weather, note) {
   const m = moodOf(ME.id), item = { date: todayIso(), weather, note: note ?? (m ? m.note : '') }; if (m) Object.assign(item, { id: m.id, version: m.version });
-  const r = await save('mood', item); if (r) { refresh(); toast(['rainy', 'stormy'].includes(weather) && PARTNER ? `${PARTNER.name} will know to go easy 💜` : 'Got it'); } return r;
+  const r = await save('mood', item); if (r) { if(!r.pending&&['rainy','stormy'].includes(weather))await loadData(['handoff']).catch(()=>{});refresh(); toast(['rainy', 'stormy'].includes(weather) && PARTNER ? `${PARTNER.name} will know to go easy 💜` : 'Got it'); } return r;
 }
 ACT.moodSet = el => {
   const w = el.dataset.arg;
@@ -637,7 +641,7 @@ function bindEatCard() {
 ACT.diningHistory=()=>{
  SHEET_LIVE=null;
  const entries=ME.prefs.dining||[];
- openSheet(`<h2>My restaurant visits</h2>${entries.length?entries.map(v=>`<section class="glass card" style="overflow-wrap:anywhere"><b>${esc(v.name)}</b><p class="small">${esc(new Date(v.at).toLocaleDateString())} · Food ${v.food}/5 · Value ${v.value}/5</p><p class="small">Return? ${esc(v.again)}${v.order?' · '+esc(v.order):''}</p>${Refine.chip('diningForget','Forget visit',v.round)}</section>`).join(''):'<p>Rate a winning restaurant after you visit.</p>'}${Refine.chip('eatOpen','Back to restaurant voting')}`);
+ openSheet(`<h2>My restaurant visits</h2>${entries.length?entries.map(v=>`<section class="glass card" style="overflow-wrap:anywhere"><b>${esc(v.name)}</b><p class="small">${esc(new Date(v.at).toLocaleDateString())} · Food ${v.food}/5 · Value ${v.value}/5</p><p class="small">Return? ${esc(v.again)}${v.order?' · '+esc(v.order):''}</p>${v.photo&&havePhoto(v.photo)?thumb(v.photo,88):''}<p class="small">${esc([v.favorite&&'Favorite · '+v.favorite,v.service&&'Service '+v.service+'/5',v.spent].filter(Boolean).join(' · '))}</p>${Refine.chip('diningForget','Forget visit',v.round)}</section>`).join(''):'<p>Rate a winning restaurant after you visit.</p>'}${Refine.chip('eatOpen','Back to restaurant voting')}`);
 };
 ACT.diningForget=async el=>{
  if(!confirm('Remove this visit and its rating from your profile?'))return;
@@ -683,8 +687,8 @@ function diningOptions(){
  return {mode:$('#eatMode').value,rule:$('#eatRule').value,minutes:+$('#eatTimer').value,drive:+$('#eatDrive').value,hideChains:$('#eatChains').checked,recent:$('#eatRecent').checked,anonymous:$('#eatAnon').checked};
 }
 function diningReason(p){
- const rating=ME.prefs.dining?.find(x=>x.name.toLowerCase()===p.name.toLowerCase());
- if(rating)return 'Your visit · '+rating.food+'/5 food · '+rating.value+'/5 value · '+(rating.again==='yes'?'would return':rating.again==='no'?'would skip':'maybe again')+(rating.order?' · '+rating.order:'');
+ const rating=ME.prefs.dining?.find(x=>x.name.toLowerCase()===p.name.toLowerCase()&&(x.lat==null||x.lat===p.lat&&x.lon===p.lon));
+ if(rating)return (rating.favorite?'Favorite · '+rating.favorite+' · ':'')+'Your visit · '+rating.food+'/5 food · '+rating.value+'/5 value · '+(rating.again==='yes'?'would return':rating.again==='no'?'would skip':'maybe again')+(rating.order?' · '+rating.order:'');
  const saved=restaurants().find(x=>x.title.toLowerCase()===p.name.toLowerCase());
  if(saved)return saved.favs?.includes(ME.id)?'One of your favorites':saved.visited?'Visited before':'On your saved list';
  const result=DWTastes.score({...p,title:p.name,category:'restaurant'},'idea',DWTastes.learn());
@@ -735,7 +739,7 @@ function bindDining(r){
    catch(e){if(e.status===409){toast(e.message);await loadData(['eatround']);if(SHEET_LIVE===here)here();return}throw e}
    if(owner!==ME)return;
    if(res.round)acceptDining(res.round);else try{await loadData(['eatround'])}catch{toast('Vote saved. Refresh for current results.');return}
-   if(SHEET_LIVE===here&&ME===owner){if(res.match){Four.celebrate('heart');buzz()}here()}
+   if(SHEET_LIVE===here&&ME===owner){if(res.match){Four.milestone('You found a match!');buzz()}here()}
  },()=>{
    if(r.ballot.loading||Four.pending(r).length)return toast('Wait for the list and votes to sync.');
    if(r.radius>=25)return toast('This round is at its search limit.');
@@ -752,13 +756,17 @@ ACT.eatReview=el=>{
  SHEET_LIVE=null;
  const rate=(k,t)=>`<div class="field"><label for="${k}">${t}</label><select required id="${k}"><option value="">Choose a rating</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${n} / 5</option>`).join('')}</select></div>`;
  openSheet(`<h2>${esc(p.name)}</h2><form data-act="eatReviewSave" data-arg="${esc(r.id)}">${rate('rvFood','Food')}${rate('rvValue','Value for money')}
+ <label class="field">Service<select id="rvService"><option value="">Optional</option>${[5,4,3,2,1].map(n=>`<option value="${n}">${n} / 5</option>`).join('')}</select></label>
+ <label class="field">Favorite dish<input id="rvFavorite" maxlength="80"></label>
+ <label class="field">Approximate spend<input id="rvSpent" placeholder="$35 for two" maxlength="25"></label>
+ <label class="field">Shared album photo<select id="rvPicture"><option value="">No photo</option>${D.photo.map((ph,i)=>`<option value="${esc(ph.id)}">${esc(ph.caption||ph.name||'Photo '+(i+1))}</option>`).join('')}</select></label>
  <div class="field"><label for="rvAgain">Go back?</label><select id="rvAgain"><option value="yes">Yes</option><option value="maybe">Maybe</option><option value="no">No</option></select></div>
  <div class="field"><label for="rvOrder">What did you order? (optional)</label><input id="rvOrder" maxlength="100"></div>
  <p class="small dim">Private to you. Your last 40 visit ratings personalize suggestions. Order notes stay out of AI requests.</p><button class="btn">Save my visit</button></form>`)
 };
 ACT.eatReviewSave=async(el,e)=>{
  e.preventDefault();const owner=ME;
- try{const r=await api('profile',{diningReview:{id:el.dataset.arg,food:+$('#rvFood').value,value:+$('#rvValue').value,again:$('#rvAgain').value,order:$('#rvOrder').value}});
+ try{const r=await api('profile',{diningReview:{id:el.dataset.arg,service:+$('#rvService').value,spent:$('#rvSpent').value,favorite:$('#rvFavorite').value,photo:$('#rvPicture').value,food:+$('#rvFood').value,value:+$('#rvValue').value,again:$('#rvAgain').value,order:$('#rvOrder').value}});
  if(owner===ME){ME.prefs=r.prefs;saveSnap();toast('Visit saved');showEat()}}catch(x){toast(x.message)}
 };
 
@@ -804,12 +812,18 @@ function snapSheet(msg = '') {
   <p class="dim tiny" style="margin-top:8px">Links are opened by DayWeaver’s server; most recipe sites publish the recipe in a standard format that’s read directly. Otherwise, and for pictures, Cloudflare’s AI reads it once and nothing is kept.</p>`;
 }
 ACT.recipeSnap = () => { SHEET_LIVE = null; openSheet(snapSheet()); };
+function reviewImport(d,via){
+  const same=D.recipe.find(r=>r.name.toLowerCase()===d.name.toLowerCase());
+  const missing=['ingredients','steps'].filter(k=>!d[k]?.length);
+  const info=[same?'A recipe with this name already exists. Saving creates another copy.':'',missing.length?'Check missing '+missing.join(' and ')+'.':'',!d.servings?'Confirm servings.':''].filter(Boolean).join(' ');
+  openSheet((info?`<p class="glass card small" role="status">${esc(info)}</p>`:'')+recipeForm(draftToForm(d,via)));
+}
 const draftToForm = (d, via) => ({ name: d.name, description: d.description || '', servings: d.servings, prep: d.prep, cook: d.cook, cuisine: d.cuisine || '', tags: [], slots: [], ingredients: (d.ingredients || []).map(parseIng), steps: d.steps || [], sourceUrl: d.sourceUrl || '', notes: '', _via: via });
 const snapBusy = (on, t) => { const m = $('#snMsg'); if (m) m.textContent = t || ''; document.querySelectorAll('#sheet .btn').forEach(b => { b.disabled = on; b.style.opacity = on ? .6 : ''; }); };
 ACT.recipeLink = async (el, e) => {
   e.preventDefault(); const url = $('#snU').value.trim(); if (!url) return;
   snapBusy(true, 'Reading the recipe…');
-  try { const r = await api('recipe-read', { url }); SHEET_LIVE = null; openSheet(recipeForm(draftToForm(r.recipe, r.via))); }
+  try { const r = await api('recipe-read', { url }); SHEET_LIVE = null; reviewImport(r.recipe,r.via); }
   catch (x) { snapBusy(false, x.message); }
 };
 ACT.recipeShot = async el => {
@@ -818,7 +832,7 @@ ACT.recipeShot = async el => {
     const fd = new FormData(); fd.append('image', await shrinkShot(f), 'recipe.jpg');
     const r = await fetch('/api/dw/recipe-read', { method: 'POST', credentials: 'same-origin', body: fd }), j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'That picture couldn’t be read.');
-    SHEET_LIVE = null; openSheet(recipeForm(draftToForm(j.recipe, 'ai')));
+    SHEET_LIVE = null; reviewImport(j.recipe,'ai');
   } catch (x) { snapBusy(false, x.message); }
   el.value = '';
 };

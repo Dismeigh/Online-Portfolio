@@ -92,7 +92,7 @@ const Organize=(()=>{
    ];
    if(VIEW==='lists')basics.push(...basics.splice(0,2));
    if(VIEW==='us')sections.unshift(sections.splice(3,1)[0]);
-   sheet('Create',`<button class="btn" data-act="dwText">Quick entry</button><p class="small dim">Type or dictate a shift, meal or plan.</p><h3>${esc(longDate(d))}</h3><div class="dw-create">${basics.map(r=>button(...r)).join('')}</div>`+sections.map(([title,items])=>`<details class="dw-fold" name="create-group"><summary>${title}</summary>${links(items)}</details>`).join(''));
+   sheet('Create',`<button class="btn" data-act="dwText">Quick add with Weaver</button><p class="small dim">Try “I work Friday from 8 to 4 and we’re having tacos for dinner.” Review before saving.</p><h3>${esc(longDate(d))}</h3><div class="dw-create">${basics.map(r=>button(...r)).join('')}</div>`+sections.map(([title,items])=>`<details class="dw-fold" name="create-group"><summary>${title}</summary>${links(items)}</details>`).join(''));
  }
  ACT.newMeal=el=>{
    const d=el.dataset.arg;

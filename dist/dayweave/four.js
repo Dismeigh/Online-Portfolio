@@ -77,7 +77,7 @@ const Four=(()=>{
  }
  const key=p=>JSON.stringify([p.name,p.lat,p.lon]);
  function withPhotos(deck){
-   const photos=new Map(saved().filter(x=>x.photo&&havePhoto(x.photo)).map(x=>[key(x),x.photo]));
+   const photos=new Map([...(ME.prefs.dining||[]).slice().reverse(),...saved()].filter(x=>x.photo&&havePhoto(x.photo)).map(x=>[key(x),x.photo]));
    return photos.size?deck.map(p=>photos.has(key(p))?{...p,album:photoSrc(photos.get(key(p)),false)}:p):deck;
  }
  const saved=()=>ME.prefs.restaurantLists||[];
@@ -119,6 +119,17 @@ const Four=(()=>{
    if(!motion())return;
    const node=document.createElement('div');node.className='four-done';node.setAttribute('aria-hidden','true');node.innerHTML=icon(k);document.body.append(node);
    node.animate([{opacity:0,transform:'translate(-50%,10px) scale(.65)'},{opacity:1,offset:.3,transform:'translate(-50%,-6px) scale(1.08)'},{opacity:0,transform:'translate(-50%,-42px)'}],{duration:760}).finished.finally(()=>node.remove());
+ }
+ function milestone(text,k='heart'){
+   if(!motion()||document.querySelector('.hubMoment'))return;
+   const el=document.createElement('div');el.className='hubMoment';el.setAttribute('role','status');
+   el.innerHTML=icon(k)+'<span>'+esc(text)+'</span>';
+   document.body.append(el);
+   el.animate([{opacity:0,transform:'translate(-50%,16px) scale(.94)'},{opacity:1,transform:'translate(-50%,0)',offset:.14},{opacity:1,transform:'translate(-50%,0)',offset:.84},{opacity:0,transform:'translate(-50%,-10px)'}],{duration:2300,easing:'ease-out'}).finished.finally(()=>el.remove());
+ }
+ function specialDay(){
+   const today=todayIso(),label=annivInfo()?.days===0?'Happy anniversary!':D.travel.some(x=>x.start===today)?'Your trip starts today!':'';
+   if(label&&Organize.get('specialDay')!==today&&motion()){Organize.put('specialDay',today);milestone(label)}
  }
  function tick(){
    const card=$('#fourToday');if(!ME||document.hidden||!card)return;
@@ -180,5 +191,5 @@ const Four=(()=>{
      if(ok&&owner===ME&&SHEET_LIVE===paint)paint();
    }).catch(()=>{});
  }
- return {today,nextWindow,light,icon,celebrate,progress,collect,dock,keepVote,pending,mine,queue,withPhotos,immediate};
+ return {milestone,specialDay,today,nextWindow,light,icon,celebrate,progress,collect,dock,keepVote,pending,mine,queue,withPhotos,immediate};
 })();

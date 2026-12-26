@@ -25,9 +25,12 @@ const Assist=(()=>{
  function parse(text){
    const rows=[],missed=[],base=todayIso();
    const clean=text.replace(/[’]/g,"'").replace(/\b([ap])\.m\./gi,'$1m').replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi,w=>String('zero one two three four five six seven eight nine ten eleven twelve'.split(' ').indexOf(w.toLowerCase())));
+   let sharedDay="";
    for(const raw of clean.split(/[\n;]+|[.!?]+(?:\s+|$)|,?\s+and\s+(?=(?:we|i|he|she|dinner|lunch|breakfast|remind|add|schedule|[a-z]+ works?)\b)|,\s*(?=[a-z])/i)){
-     const s=raw.trim().replace(/^and\s+/i,"");if(!s)continue;
+     let s=raw.trim().replace(/^and\s+/i,"");if(!s)continue;
      try{
+       if(sharedDay&&!s.match(dayRe)&&/\b(breakfast|lunch|dinner|having|eating)\b/i.test(s))s+=' '+sharedDay;
+       sharedDay='';
        const matches=[...s.matchAll(dayRe)];if(!matches.length||matches.length>2||/\b(every|repeat|next|except|cancel|remove|delete|not|don't)\b/i.test(s))throw Error();
        const dates=[dateFor(matches[0][0],base)];
        if(matches.length===2){
@@ -65,6 +68,7 @@ const Assist=(()=>{
          kind='event';item={title:rest.replace(/^(add|schedule)\s+/i,''),start,end:range?timeFor(range[2],tmin(start)):DWRest.hh(tmin(start)+60),category:'shared',visibility:'shared'};
        }else throw Error();
        if(item.title!==undefined&&(!item.title||item.title.length>80))throw Error();
+       if(dates.length===1)sharedDay=dates[0];
        for(const date of dates)rows.push({kind,item:{...item,id:newId(),[kind==='task'?'due':'date']:date}});
      }catch{missed.push(s)}
    }

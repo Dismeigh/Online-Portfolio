@@ -156,8 +156,9 @@ async function boot() {
   const local=await loadSnap();
   if(local?.ME.id===ME.id&&!ME.prefs.studio?.idle){Object.assign(D,local.D);lastSnapshot=local.at;RANGE=local.range||wantRange()}
   DWPlus.overlay();
+  if(navigator.onLine)await api('letter-open',{}).catch(()=>{});
   try { await loadData(); } catch (x) { toast(x.message); }
-  show(VIEW); LiveChanges.start(); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
+  show(VIEW); Four.specialDay(); LiveChanges.start(); Together.visit(); checkPhone(); Living.beat(); pollSync(); flushOut(); startupReveals(); openNotifHash();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/dayweave/sw.js', { scope: '/dayweave/' }).catch(() => {});
 }
 ACT.retry = () => boot();
@@ -445,7 +446,7 @@ function viewHome() {
   const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
   const picker=`<div class="dw-days">${days}</div>`;
   return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>
-    ${renderDashboard(cards,picker+Four.today(sel)+(current?Companion.home()+Atlas.next():''))}
+    ${renderDashboard(cards,picker+Four.today(sel)+(current?HomeHub.toolbar()+Companion.home()+Atlas.next():''))}
     ${attention?'<section class="dw-attention"><h3>Needs attention</h3>'+attention+'</section>':''}
     <div id="actionReminder">${actionReminder()}</div>
     ${quickRow()}<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>`;

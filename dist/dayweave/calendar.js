@@ -15,11 +15,12 @@ function viewCalendar() {
   const today = dayParts().iso; CALM_M = CALM_M || today.slice(0, 7);
   const seg = `<div class="seg calendar-seg" role="tablist">${[['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda'], ['timeline', 'Timeline'],['free','Free']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${CALV === k}" class="${CALV === k ? 'on' : ''}" data-act="calView" data-arg="${k}">${n}</button>`).join('')}</div>`;
 
-  const actions=`<div class="dw-cal-tools">${['timeline','free'].includes(CALV)?'':`<button class="chip" data-act="calFilters">Filters${Object.values(CALF).includes(false)?' •':''}</button>`}<button class="chip" data-act="calMore">More ···</button></div>`;
+  const actions=`<div class="dw-cal-tools">${Refine.chip("importShots","Scan shifts")}${['timeline','free'].includes(CALV)?'':`<button class="chip" data-act="calFilters">Filters${Object.values(CALF).includes(false)?' •':''}</button>`}<button class="chip" data-act="calMore">More ···</button></div>`;
   const filt=clashCard();
-  if(CALV==='free')return topBar('Calendar')+seg+actions+filt+`<section class="glass card"><h3>Shared availability</h3><p class="dim small">Next two weeks</p><div class="list">${Array.from({length:14},(_,i)=>{
+  if(CALV==='free')return topBar('Calendar')+seg+actions+filt+`<section class="glass card"><h3>Shared availability</h3><p class="dim small">Free time · 7 AM to 11 PM. Together shows shared openings of at least an hour. ? means unconfirmed.</p><div class="list">${Array.from({length:14},(_,i)=>{
     const d=isoAdd(today,i),[text,desc]=ourTimeText(ourTime(d));
-    return `<button data-act="dayOpen" data-arg="${d}"><span class="grow"><b>${esc(whenLabel(d))}</b><small>${esc(text)} · ${esc(desc)}</small></span>${ico('chev')}</button>`;
+    const conflicts=CLASH.list.filter(c=>c.date===d||c.day===d);
+    return `<button data-act="dayOpen" data-arg="${d}"><span class="grow"><b>${esc(whenLabel(d))}</b><small>${esc(text)} · ${esc(desc)}</small>${conflicts.length?`<small style="color:var(--warn)">${conflicts.length} possible conflicts</small>`:''}${HomeHub.availability(d)}</span>${ico('chev')}</button>`;
   }).join('')}</div></section>`;
   if(CALV==='timeline')return topBar('Calendar')+seg+actions+filt+Daily.view();
   let body = '';
