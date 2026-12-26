@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=121;
+ const root=document.documentElement, key='dw-device-locked', version=122;
  const release='4.1.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'A clearer day together',[
+   [version,'Centered button labels',['Dashboard shortcuts and other pill buttons now center their labels, including when the text wraps.']],
+   [121,'A clearer day together',[
      'Open Household for the next tasks, Activity for a grouped feed, or Briefing for today’s plan.',
      'Compare availability on Calendar → Free. Scan a schedule or import a recipe and review it before saving.',
      'Send a letter for the next app open or difficult check-in. Request sitter updates and save favorite dishes.',
