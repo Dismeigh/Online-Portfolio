@@ -1,9 +1,13 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=119;
- const release='4.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=120;
+ const release='4.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Your day together',[
+   [version,'Feeding summaries',[
+     'See how many pets have eaten on Home. When everyone is fed, tap the notification to see who fed each pet and when.',
+     'If a meal is still unfinished after 30 minutes, the reminder names the pets still waiting.'
+   ]],
+   [119,'Your day together',[
      'See both statuses and your next shared window on Home. Tap to open your daily timeline. Choose Heading home from your status.',
      'Start voting while nearby places load. Save restaurants to your own collections and see partner progress on non-anonymous rounds.',
      'Untimed Best Match swipes can wait on this device for a connection. Final votes still need a connection.',

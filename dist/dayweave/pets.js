@@ -98,9 +98,9 @@ ACT.petFed = async el => {
   const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt,slot:slot?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
     if (x.status === 409 && x.data && x.data.already) { const a = x.data.already, who = a.sitter ? `${a.sitter} (sitter)` : a.by === ME.id ? 'you' : nameOf(a.by); if (confirm(`${p.name} was already fed at ${clock(a.at)} by ${who}${x.data.time ? ` (for ${tfmt(hm2m(x.data.time))})` : ''}. Feed again anyway?`)) return go(true); await loadData(['pet']).catch(() => {}); return false; }
     toast(x.message); return false; } };
-  if(await go(false))Four.celebrate("paw"); el.disabled = false; if (SHEET_LIVE) SHEET_LIVE(); else refresh();
+  if(await go(false))Four.celebrate("paw"); el.disabled = false; refresh();
 };
-ACT.petUnfed = async el => { const [id, at] = el.dataset.arg.split('|'); try { await api('pet-unfed', { id, at: Number(at) }); await loadData(['pet']); toast('Undone'); if (SHEET_LIVE) SHEET_LIVE(); } catch (x) { toast(x.message); } };
+ACT.petUnfed = async el => { const [id, at] = el.dataset.arg.split('|'); try { await api('pet-unfed', { id, at: Number(at) }); await loadData(['pet']); toast('Undone'); refresh(); } catch (x) { toast(x.message); } };
 ACT.petPhotoPick = el => { const p = D.pet.find(x => x.id === el.dataset.arg); SHEET_LIVE = null;
   openSheet(`<h2>${esc(p.name)}’s photo</h2>${fileBtn('petPhotoUp', 'Upload a photo', p.id)}<p class="dim small" style="margin:12px 2px 8px">Or pick one you’ve already added:</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">${D.photo.slice().sort((a, b) => (b.created || 0) - (a.created || 0)).slice(0, 24).map(ph => `<button type="button" data-act="petPhotoSet" data-arg="${esc(p.id)}|${esc(ph.id)}" style="aspect-ratio:1;border-radius:10px;overflow:hidden;${ph.id === p.photo ? 'outline:3px solid var(--accent)' : ''}" aria-label="Use this photo"><img src="${photoSrc(ph.id, true)}" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy"></button>`).join('') || '<p class="dim small">No photos yet.</p>'}</div>${p.photo ? `<button type="button" class="btn ghost" style="margin-top:12px" data-act="petPhotoSet" data-arg="${esc(p.id)}|">Remove photo</button>` : ''}`); };
 ACT.petPhotoSet = async el => { const [id, ph] = el.dataset.arg.split('|'), p = D.pet.find(x => x.id === id); if (await save('pet', petItem(p, { photo: ph }))) live(() => { const n = D.pet.find(x => x.id === id); if (n) openSheet(petView(n)); }); };
@@ -157,3 +157,31 @@ function petAvatar(p,n){
  const [i,x,y,u,v,fur]=a;
  return `<span aria-hidden="true" class="pet-art ${fedNow(p)?'fed':''}" style="width:${n}px;height:${n}px;--speed:${4.9+i*.57}s;--fur:${fur};--pos:${i%2*100}% ${i>1?100:0}%"><i><em style="--x:${x}%;--y:${y}%"></em><em style="--x:${u}%;--y:${v}%"></em></i></span>`;
 }
+
+// Count the current scheduled meal, including early and locally queued taps.
+function feedingProgress(){
+  const groups=new Map(),now=new Date();
+  for(const p of D.pet){
+    const slot=slotNow(p,now);
+    if(!slot)continue;
+    if(!groups.has(slot.key))groups.set(slot.key,[]);
+    groups.get(slot.key).push(p.fed?.filter(f=>f.slot===slot.key).at(-1));
+  }
+  return [...groups].map(([key,feeds])=>{
+    const total=feeds.length,count=feeds.filter(Boolean).length;
+    return `<button type="button" data-act="openPets" style="width:100%;text-align:left;padding:6px 0 12px">
+      <span class="spread small"><span>${esc(tfmt(hm2m(key.slice(-5))))} feeding</span><strong>${count} of ${total} fed</strong></span>
+      <progress aria-label="Pets fed" value="${count}" max="${total}" style="display:block;width:100%;height:7px;accent-color:var(--accent);margin-top:6px"></progress>
+      ${feeds.some(f=>f?.pending)?'<span class="tiny dim">Waiting to sync</span>':''}</button>`;
+  }).join('');
+}
+ACT.feedingSummary=el=>{
+  let data;
+  try{data=JSON.parse(el.dataset.arg)}catch{return ACT.openPets()}
+  const {slot,rows}=data;
+  openSheet(`<h2>${ico('paw')} Feeding summary</h2>
+    <p class="dim small">${esc(slot.slice(0,10))} · ${esc(tfmt(hm2m(slot.slice(-5))))} feeding</p>
+    <h3>All ${rows.length} fed</h3>
+    <div class="glass card">${rows.map(([name,by,time])=>`<div class="li"><div class="grow"><strong>${esc(name)}</strong><div class="small dim">Fed by ${esc(by)}</div></div><b>${esc(time)}</b></div>`).join('')}</div>
+    <button type="button" class="btn" data-act="openPets">Open pet care</button>`);
+};

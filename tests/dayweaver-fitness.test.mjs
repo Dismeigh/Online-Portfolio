@@ -90,7 +90,7 @@ test('no fitness details in either inbox or shared release notes', async () => {
     const inbox = await m.get('/api/dw/inbox'); assert.equal(inbox.status, 200);
     assert.ok(!/fitness|workout|macro|yogurt|bench/i.test(inbox.text), 'nothing in the bell');
   }
-  assert.equal(installedRelease, '4.0.0', 'shared release version');
+  assert.equal(installedRelease, '4.0.1', 'shared release version');
   const v = JSON.parse(fs.readFileSync(new URL('../dist/dayweave/version.json', import.meta.url)));
   assert.equal(v.release, installedRelease);
   const refine = fs.readFileSync(new URL('../dist/dayweave/refine.js', import.meta.url), 'utf8');
