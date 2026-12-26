@@ -1,8 +1,14 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=118;
- const release='3.6.5', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=119;
+ const release='4.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
+   [version,'Your day together',[
+     'See both statuses and your next shared window on Home. Tap to open your daily timeline. Choose Heading home from your status.',
+     'Start voting while nearby places load. Save restaurants to your own collections and see partner progress on non-anonymous rounds.',
+     'Untimed Best Match swipes can wait on this device for a connection. Final votes still need a connection.',
+     'Scenic light now reaches the dock and cards. Updated icons and quieter transitions follow your motion settings.'
+   ]],
    [110,'What should we eat? What should we do?',[
      'New: What should we do? Stay in votes on your date ideas for staying in; Go out votes on real places nearby. Same private voting as restaurants, and Weaver learns which kinds of places you both pick, then leans the next vote toward them and says why.',
      'Find places nearby for date nights now searches with Geoapify first: faster, and your phone no longer contacts OpenStreetMap unless Geoapify can’t answer. New kinds: theme & water parks, escape rooms, climbing & trampolines, theaters & shows, and viewpoints & lighthouses.',
@@ -307,7 +313,7 @@ const Refine=(()=>{
    location.reload();
  }
  const expire=()=>ME&&studio().idle&&Date.now()-last>=studio().idle*60000;
- const interval=()=>Date.now()-last<20000?(area?2200:4200):15000;
+ const interval=()=>document.querySelector('[data-ballot-root]')?3000:Date.now()-last<20000?(area?2200:4200):15000;
  function sent(path,body,j){
    if(['signin','passkey-signin','join','reset'].includes(path)){
      try{localStorage.removeItem(key)}catch{} last=Date.now();

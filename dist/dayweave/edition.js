@@ -138,10 +138,10 @@ const LiveChanges=(()=>{
  }
  function start(){
    if(!ME||!PARTNER||!window.EventSource||document.hidden||!navigator.onLine||document.body.classList.contains('gated'))return stop();
-   if(owner===ME.id&&source)return;
+   if(owner===ME.id&&source&&source.readyState!==2)return;
    stop();owner=ME.id;
    const stream=source=new EventSource('/api/dw/changes?since='+SEQ);
-   stream.onopen=()=>{if(stream===source){failures=0;display()}};
+   stream.onopen=()=>{if(stream===source){if(failures)wake();failures=0;display()}};
    stream.onmessage=e=>{if(stream===source&&ME?.id===owner&&Number(e.data)>SEQ)wake()};
    stream.onerror=()=>{
      if(stream!==source)return;

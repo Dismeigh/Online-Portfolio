@@ -85,12 +85,12 @@ test('the other member can’t see, count, find, change, delete or restore any o
   assert.equal((await fetch(S.url + '/api/dw/fit-read', { method: 'POST', headers: { Origin: S.url, Cookie: herCookie, 'x-fake-ip': '203.0.113.62' }, body: fd })).status, 404);
 });
 
-test('no bell for either of you, and no release announcement', async () => {
+test('no fitness details in either inbox or shared release notes', async () => {
   for (const m of [him, her]) {
     const inbox = await m.get('/api/dw/inbox'); assert.equal(inbox.status, 200);
     assert.ok(!/fitness|workout|macro|yogurt|bench/i.test(inbox.text), 'nothing in the bell');
   }
-  assert.equal(installedRelease, '3.6.5', 'release unchanged, so no "new version" notice goes out');
+  assert.equal(installedRelease, '4.0.0', 'shared release version');
   const v = JSON.parse(fs.readFileSync(new URL('../dist/dayweave/version.json', import.meta.url)));
   assert.equal(v.release, installedRelease);
   const refine = fs.readFileSync(new URL('../dist/dayweave/refine.js', import.meta.url), 'utf8');

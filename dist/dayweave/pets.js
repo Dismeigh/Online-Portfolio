@@ -80,7 +80,7 @@ function fedStrip(p) {
 }
 function fedCard(p) {
   const meals = mealsToday(p), done = fedNow(p), sl = slotNow(p);
-  return `<div class="glass card" style="padding:12px 14px"><div class="spread"><h3 style="margin:0">🍽️ Fed already?</h3></div>
+  return `<div class="glass card" style="padding:12px 14px"><div class="spread"><h3 style="margin:0">${Four.icon('sit')} Fed already?</h3></div>
   <p style="margin:8px 0;font-size:18px;font-weight:700">${done ? `Yes — ${esc(clock(done.at))} by ${esc(fedWho(done))}` : sl ? `Not yet for ${esc(tfmt(hm2m(sl.time)))}` : 'Not in the last 4 hours'}</p>
   ${meals.length ? `<div class="list">${meals.map(m => `<div class="li small"><span class="grow">${esc(tfmt(hm2m(m.time)))}</span>${m.fed ? `<span>✓ ${esc(clock(m.fed.at))} · ${esc(fedWho(m.fed))}</span>` : '<span class="dim">—</span>'}</div>`).join('')}</div>` : '<p class="dim tiny" style="margin:0 0 8px">Add feeding times (Edit) to track each meal.</p>'}
   <button type="button" class="btn" style="margin-top:8px" data-act="petFed" data-arg="${esc(p.id)}">${done ? 'Fed again' : `Fed ${esc(p.name)}`}</button>
@@ -98,7 +98,7 @@ ACT.petFed = async el => {
   const go = async force => { try { const r = await api('pet-fed', { id:p.id,force,fedAt,slot:slot?.key||'' }); if(r.queued){DWPlus.overlay();saveSnap();toast('Feeding saved on this phone · waiting to sync');return true} if(r.item)upsert('pet', r.item); saveSnap(); toast(`${p.name} fed 🍽️`); return true; } catch (x) {
     if (x.status === 409 && x.data && x.data.already) { const a = x.data.already, who = a.sitter ? `${a.sitter} (sitter)` : a.by === ME.id ? 'you' : nameOf(a.by); if (confirm(`${p.name} was already fed at ${clock(a.at)} by ${who}${x.data.time ? ` (for ${tfmt(hm2m(x.data.time))})` : ''}. Feed again anyway?`)) return go(true); await loadData(['pet']).catch(() => {}); return false; }
     toast(x.message); return false; } };
-  await go(false); el.disabled = false; if (SHEET_LIVE) SHEET_LIVE(); else refresh();
+  if(await go(false))Four.celebrate("paw"); el.disabled = false; if (SHEET_LIVE) SHEET_LIVE(); else refresh();
 };
 ACT.petUnfed = async el => { const [id, at] = el.dataset.arg.split('|'); try { await api('pet-unfed', { id, at: Number(at) }); await loadData(['pet']); toast('Undone'); if (SHEET_LIVE) SHEET_LIVE(); } catch (x) { toast(x.message); } };
 ACT.petPhotoPick = el => { const p = D.pet.find(x => x.id === el.dataset.arg); SHEET_LIVE = null;

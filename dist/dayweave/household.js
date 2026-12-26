@@ -67,7 +67,7 @@ ACT.taskSave = async (el, e) => {
 };
 ACT.taskDone = async el => {
   const id = el.dataset.arg, t = D.task.find(x => x.id === id);
-  try { const r = await api('task-done', { id }); if (r.queued) { t._hold = true; refresh(); return snack(`“${t.title}” done — will sync when you’re online`); } await loadData(['task']); refresh(); DWLook.finish(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
+  try { const r = await api('task-done', { id }); if (r.queued) { t._hold = true; refresh(); return snack(`“${t.title}” done — will sync when you’re online`); } await loadData(['task']); refresh(); Four.celebrate("check"); DWLook.finish(); snack(r.due && t.rule.freq !== 'none' ? `Done — next ${whenLabel(r.due).toLowerCase()}${t.assign === 'rotate' ? `, ${nameOf(r.who)}’s turn` : ''}` : `“${t.title}” done`, async () => { await api('task-undo', { id }); await loadData(['task']); refresh(); }); } catch (x) { toast(x.message); }
 };
 ACT.taskUndo = async el => { try { await api('task-undo', { id: el.dataset.arg }); await loadData(['task']); closeSheet(); refresh(); toast('Undone'); } catch (x) { toast(x.message); } };
 ACT.subTick = async el => { const [id, sub] = el.dataset.arg.split('|'); try { await api('subtask', { id, sub, done: el.checked }); await loadData(['task']); } catch (x) { toast(x.message); } };
@@ -207,7 +207,7 @@ ACT.noteFilter = el => { NV.f = el.dataset.arg; live(() => openSheet(notesSheet(
 ACT.noteSearch = el => { NV.q = el.value; const p = el.selectionStart; openSheet(notesSheet()); const i = $('#ntQ'); i.focus(); i.setSelectionRange(p, p); };
 function noteView(n) {
   const mine = n.owner === ME.id, pinned = (n.pins || []).includes(ME.id);
-  return `<div class="spread"><h2 style="margin:0">${esc(n.title || 'Untitled')}</h2><button type="button" class="iconbtn" data-act="notePin" data-arg="${esc(n.id)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Unpin' : 'Pin'}">📌</button></div>
+  return `<div class="spread"><h2 style="margin:0">${esc(n.title || 'Untitled')}</h2><button type="button" class="iconbtn" data-act="notePin" data-arg="${esc(n.id)}" aria-pressed="${pinned}" aria-label="${pinned ? 'Unpin' : 'Pin'}">${Four.icon('pin')}</button></div>
   <p class="dim tiny">${n.visibility === 'shared' ? 'Shared' : n.visibility === 'private' ? '🔒 Only you can see this' : n.revealed ? '🎁 Surprise — revealed' : `🤫 Surprise — hidden from ${esc(PARTNER ? PARTNER.name : 'your partner')}${n.autoReveal ? ` until ${esc(longDate(n.revealOn))}` : ' until you reveal it'}`}${mine ? '' : ` · by ${esc(nameOf(n.owner))}`}</p>
   ${n.body ? `<div class="glass card" style="white-space:pre-wrap">${esc(n.body)}</div>` : ''}
   ${n.checklist.length ? `<div class="glass card" style="padding:6px 14px">${n.checklist.map(c => `<label class="row" style="padding:8px 0"><input type="checkbox" data-act="noteCheck" data-arg="${esc(n.id)}|${esc(c.id)}" ${c.done ? 'checked' : ''} style="width:22px;height:22px"><span style="${c.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(c.t)}</span></label>`).join('')}</div>` : ''}

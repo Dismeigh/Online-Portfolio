@@ -244,6 +244,7 @@ function dashboardSky(){
   const now=hour*60+new Date().getMinutes(), rise=day?.sunrise?tmin(day.sunrise):390, set=day?.sunset?tmin(day.sunset):1080;
   const k=now<rise-40||now>=set+45?3:now<rise+50?0:now>=set-55?2:1;
   const condition=['Clear','Cloudy','Rain','Snow','Fog','Thunderstorms'][forecast];
+  Four.light(k,forecast);
   const phase=['Sunrise','Daytime','Sunset','Night'][k];
   const caption=wx?.temp!=null ? Math.round(wx.temp)+'°F · '+condition : HH?.name || 'Your days, connected.';
   const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');

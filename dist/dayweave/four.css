@@ -1,0 +1,45 @@
+/* DayWeaver 4 · use the chosen scene and preserve each theme's contrast settings. */
+:root{--four-light:var(--dw-primary)}
+#fourToday{padding:0;overflow:hidden;position:relative;isolation:isolate}
+#fourToday:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 98% 0%,color-mix(in srgb,var(--four-light) 20%,transparent),transparent 70%)}
+#fourToday summary{padding:15px 17px 13px;display:block;position:relative;list-style:none;cursor:pointer}
+#fourToday summary::-webkit-details-marker{display:none}
+#fourToday summary:after{position:absolute;right:21px;top:23px;content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg)}
+#fourToday details[open] summary:after{transform:rotate(225deg)}
+#fourToday summary span{display:flex;align-items:center;gap:10px;padding-right:24px;font-size:1.06rem;letter-spacing:-.025em}
+#fourToday summary svg,.four-event svg,.four-icon{color:var(--dw-primary);flex-shrink:0}
+#fourToday small{display:block;font-size:.79rem;line-height:1.38;font-weight:450;margin-top:4px;opacity:.82}
+#fourToday summary small{padding-left:32px}
+#fourToday .chip{margin:8px 16px 14px}
+#fourToday p{margin:8px 16px}
+.four-pair{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid color-mix(in srgb,currentColor 13%,transparent)}
+.four-pair button{padding:13px 16px;min-width:0;text-align:left;font-weight:650;overflow-wrap:anywhere}
+.four-pair button+button{border-left:1px solid color-mix(in srgb,currentColor 12%,transparent)}
+.four-pair .dot{display:inline-block;margin-right:7px;width:9px;height:9px}
+.four-event{display:grid;width:100%;grid-template-columns:5.4rem 24px 1fr;text-align:left;align-items:center;padding:10px 16px;min-height:46px;gap:8px;overflow-wrap:anywhere}
+.four-event time{font-variant-numeric:tabular-nums;font-size:.82rem}
+.four-event.current{background:color-mix(in srgb,var(--dw-primary) 12%,transparent);box-shadow:inset 3px 0 var(--dw-primary)}
+.four-icon{vertical-align:middle;margin-right:4px}
+.on .four-icon,.btn .four-icon{color:currentColor}
+.four-progress{display:flex;align-items:center;gap:10px;font-size:.82rem;margin:10px 0;color:var(--text)}
+.four-progress progress{flex:1;min-width:24px;accent-color:var(--dw-secondary);height:9px}
+.four-progress span{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.four-done{pointer-events:none;position:fixed;z-index:10000;bottom:24%;left:50%;padding:15px;border-radius:50%;color:var(--dw-primary);background:var(--surface);box-shadow:0 0 32px color-mix(in srgb,var(--four-light) 32%,transparent)}
+.four-done svg{display:block;width:30px;height:30px}
+html[data-theme] nav#dock{border-top-color:color-mix(in srgb,var(--four-light) 48%,transparent);border-radius:28px;box-shadow:0 9px 26px #06102e40,inset 0 1px #ffffff26,0 0 24px -12px var(--four-light)}
+html nav#dock:before{border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--four-light) 24%,transparent),color-mix(in srgb,var(--dw-secondary) 10%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--four-light) 33%,transparent);transform:translateX(calc(var(--four-index,0)*100%))}
+html nav#dock button[aria-current=page]{box-shadow:none;color:var(--dw-primary)}
+html nav#dock button[aria-current=page] svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--four-light) 50%,transparent))}
+html[data-theme] #root .glass.card{border-top-color:color-mix(in srgb,var(--four-light) 26%,transparent)}
+html[data-theme] #sheet .bar{box-shadow:inset 0 -1px color-mix(in srgb,var(--four-light) 15%,transparent)}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.rf-low,.rf-battery,.dw-still,.calm,.dw-no-drift,.dw-economy) nav#dock:before{transition:transform .25s cubic-bezier(.22,.84,.28,1)}
+ html:not(.rf-low,.rf-battery,.dw-still,.calm,.dw-no-drift,.dw-economy) [data-ballot-root] [data-swipe]{animation:fourDeal .17s ease-out}
+}
+@keyframes fourDeal{from{opacity:.68;translate:0 5px}to{opacity:1;translate:0 0}}
+#root>.wrap.fade{animation:none}
+@media(forced-colors:active){html nav#dock button[aria-current=page]{outline:2px solid Highlight}}
+
+.four-album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.four-album img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+#sheetBody button.glass span[aria-hidden=true]>.four-icon{width:36px;height:36px}

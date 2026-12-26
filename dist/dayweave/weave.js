@@ -247,12 +247,12 @@ function drawDock() {
     ? `<button type="button" class="create" data-act="create" aria-label="Create"><span class="plus">${ico('plus', '')}</span><span>${n}</span></button>`
     : `<button type="button" data-act="${['home','calendar','lists','us'].includes(id)?'go':id}" data-arg="${['home','calendar','lists','us'].includes(id)?id:''}" ${VIEW === id ? 'aria-current="page"' : ''}>${sceneIcon(i)}<span>${n}</span></button>`).join('');
   Atlas.dock();
+  Four.dock();
 }
 ACT.go = el => {
  const v=el.dataset.arg,owner=ME;
  const move=()=>{if(!ME||owner!==ME)return;Refine.nav(v);show(v);scrollTo(0,0)};
- if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.matches('.dw-still,.dw-no-drift,.calm,.rf-low,.rf-battery')||$('#sheet.on'))return move();
- document.startViewTransition(move);
+ move();
 };
 function show(v) { VIEW = v; drawDock(); const f = { home: viewHome, calendar: viewCalendar, lists: viewLists, us: viewUs, settings: viewSettings, about: Refine.about }[v] || viewHome; $('#root').innerHTML = `<div class="wrap fade">${f().replace(/<h3\b/g, '<h2 class="h3"').replace(/<\/h3>/g, '</h2>')}</div>`; dashboardMounted(v); Refine.mounted(); HealthPanel.sync(); }  // cards are level-2 headings on a page (level 3 inside sheets)
 const topBar = title => `<div class="top" style="display:flex;justify-content:space-between;align-items:center"><div class="brand">${LOGO}<span>${esc(title)}</span></div>${typeof topTools === 'function' && ME ? topTools() : ''}</div>`;
@@ -418,7 +418,7 @@ function viewHome() {
     surprises: current && surpriseCard(), dining: current && eatHomeCard(), leftovers: current && leftHomeCard(),
     year: current && yearBanner(), notes: current && handoffCard(), now: nowCard(), question: current && qaCard(),
     radar: current && radarCard(), dayOff: current && dayOffCard(),
-    work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">📷</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${Atlas.work(sel)}
+    work: `<section class="glass card" aria-labelledby="hWork"><div class="spread"><h3 id="hWork">${ico('briefcase')}Work schedules</h3><span class="row" style="gap:6px"><button type="button" class="tag" data-act="importShots" aria-label="Add shifts from a screenshot">${Four.icon('camera')}</button><button type="button" class="tag" data-act="shiftNew" data-arg="${sel}">+ Shift</button></span></div>${Atlas.work(sel)}
     ${PARTNER ? '' : `<p class="dim small" style="margin:6px 0 0">Your partner hasn’t joined yet.</p>`}</section>`,
     time: ourPanel(sel), sleep: sleepCard(sel),
     plans: loosePlansCard(sel), reminders: current && staleCard(),
@@ -445,7 +445,7 @@ function viewHome() {
   const attention=current?Moments.incoming()+inboundCard()+clashCard():'';
   const picker=`<div class="dw-days">${days}</div>`;
   return `<div class="panorama">${topBar('DayWeaver')}${dashboardSky()}</div>
-    ${renderDashboard(cards,picker+(current?Companion.home()+Atlas.next():''))}
+    ${renderDashboard(cards,picker+Four.today(sel)+(current?Companion.home()+Atlas.next():''))}
     ${attention?'<section class="dw-attention"><h3>Needs attention</h3>'+attention+'</section>':''}
     <div id="actionReminder">${actionReminder()}</div>
     ${quickRow()}<button class="btn ghost" data-act="editDashboard">Edit dashboard</button>`;
@@ -484,6 +484,7 @@ function patchPartnerView(){
        if(match.contains(document.activeElement)&&document.activeElement.matches(input))continue;
        if(match.matches('.tiles,.cal')&&match.className===node.className){reconcile(match,node);continue}
        if(match.tagName==='DETAILS')node.open=match.open;
+       if(match.id==='fourToday'&&match.querySelector('details[open]'))node.querySelector('details').open=true;
        const x=match.scrollLeft,y=match.scrollTop;
        match.replaceWith(node);if(x)node.scrollLeft=x;if(y)node.scrollTop=y;
      }
@@ -492,6 +493,7 @@ function patchPartnerView(){
    reconcile(wrap,tpl.content);Refine.mounted();
  }
  if(SHEET_LIVE){
+   if(Four.keepVote())return;
    const field=document.activeElement;
    if(field.matches(input)&&field.closest('#sheet')){
      const refreshList=SHEET_LIVE;

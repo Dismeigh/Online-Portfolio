@@ -5,9 +5,9 @@ const activeLate = uid => D.late.filter(l => l.owner === uid && !l.cancelled && 
 const activeStatus = uid => D.status.filter(s => s.owner === uid && (!s.until || s.until > Date.now())).sort((a, b) => b.updated - a.updated)[0];
 function nowCard() {
   const row = p => { const l = activeLate(p.id), s = activeStatus(p.id), st = s && STATES[s.state], md = moodOf(p.id);
-    return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${md ? `<span role="img" title="${esc(MOODS[md.weather])}" aria-label="Today: ${esc(MOODS[md.weather])}">${Atlas.feeling(md.weather)}</span> ` : ''}${st ? `${st[0]} ${esc(s.text || st[1])}` : (md ? '' : '<span class="dim">—</span>')}</span></div>`; };
+    return `<div class="row" style="padding:7px 0"><span class="dot" style="background:${esc(p.color)}"></span><span class="grow">${esc(p.name)}${p.me ? ' <span class="dim small">(you)</span>' : ''}${l ? `<span class="small" style="display:block;color:var(--warn);font-weight:700">⏱ Running ${l.minutes} min late${l.arrive ? ` · here ~${esc(tfmt(tmin(l.arrive)))}` : ''}</span>${l.message ? `<span class="dim tiny" style="display:block">“${esc(l.message)}”</span>` : ''}` : ''}</span><span class="small">${md ? `<span role="img" title="${esc(MOODS[md.weather])}" aria-label="Today: ${esc(MOODS[md.weather])}">${Atlas.feeling(md.weather)}</span> ` : ''}${st ? `${Four.icon(s.state)} ${esc(s.text || st[1])}` : (md ? '' : '<span class="dim">—</span>')}</span></div>`; };
   return `${moodCareCard()}<section class="glass card" aria-labelledby="hNow"><div class="spread"><h3 id="hNow">${ico('users')}Daily Check-in</h3></div>${people().map(row).join('')}${moodPicker()}${Moments.energy()}
-  ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? '<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">🏠 I made it home</button>' : ''}
+  ${shiftEndedToday() && !(activeStatus(ME.id) && activeStatus(ME.id).state === 'home') ? `<button type="button" class="btn" style="margin-top:8px" data-act="homeSafe">${ico("home")} I made it home</button>` : ''}
   ${PARTNER ? `<button type="button" class="btn ghost" style="margin-top:8px" data-act="pulse" aria-label="Send ${esc(PARTNER.name)} a pulse: thinking of you">💜 Pulse — thinking of you</button>` : ''}
   <div class="btns" style="margin-top:6px"><button type="button" class="btn ghost" data-act="lateOpen">${activeLate(ME.id) ? 'Update “running late”' : '⏱ Running late'}</button><button type="button" class="btn ghost" data-act="statusOpen">Set my status</button></div></section>`;
 }
@@ -30,12 +30,14 @@ ACT.lateSend = async (el, e) => {
   if (await save('late', item)) { closeSheet(); refresh(); toast(`${PARTNER ? PARTNER.name : 'Your partner'} knows`); }
 };
 ACT.lateCancel = async () => { const l = activeLate(ME.id); if (l && await save('late', { id: l.id, version: l.version, minutes: l.minutes, arrive: l.arrive, message: l.message, until: Date.now() + 600000, cancelled: true })) { closeSheet(); refresh(); toast('Cancelled'); } };
-ACT.statusOpen = () => { SHEET_LIVE = null; const s = activeStatus(ME.id); openSheet(`<h2>My status</h2><div class="list glass card" style="padding:2px 12px">${Object.entries(STATES).filter(([k]) => k !== 'custom').map(([k, [em, nm]]) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="statusSet" data-arg="${k}">${em} <span class="grow">${nm}</span>${s && s.state === k ? '✓' : ''}</button>`).join('')}</div>
+ACT.statusOpen = () => { SHEET_LIVE = null; const s = activeStatus(ME.id); openSheet(`<h2>My status</h2><div class="list glass card" style="padding:2px 12px">${Object.entries(STATES).filter(([k]) => k !== 'custom').map(([k, [em, nm]]) => `<button type="button" class="li" style="width:100%;text-align:left" data-act="statusSet" data-arg="${k}">${Four.icon(k)} <span class="grow">${nm}</span>${s && s.state === k ? '✓' : ''}</button>`).join('')}</div>
+  <button class="chip" data-act="fourHeading">${Four.icon('road')} Heading home · 1h by default</button>
   <form data-act="statusCustom" class="row" style="gap:8px"><input id="stT" maxlength="60" placeholder="Or say something…" class="grow" aria-label="Custom status" value="${esc(s && s.state === 'custom' ? s.text : '')}"><button class="btn" style="width:auto;padding:12px 16px">Set</button></form>
   <div class="field" style="margin-top:10px"><label for="stU">Clear it</label><select id="stU"><option value="0">When I change it</option><option value="3600000">In 1 hour</option><option value="14400000">In 4 hours</option><option value="tonight">At midnight</option></select></div>
   ${s ? '<button type="button" class="btn ghost" data-act="statusClear">Clear my status</button>' : ''}`); };
 const stUntil = () => { const v = $('#stU').value; if (v === 'tonight') { const d = new Date(); d.setHours(23, 59, 0, 0); return +d; } return Number(v) ? Date.now() + Number(v) : 0; };
 async function setStatus(state, text) { const s = D.status.find(x => x.owner === ME.id), item = { state, text, until: stUntil() }; if (s) Object.assign(item, { id: s.id, version: s.version }); if (await save('status', item)) { closeSheet(); refresh(); } }
+ACT.fourHeading=()=>{if($('#stU').value==='0')$('#stU').value='3600000';return setStatus('custom','Heading home')};
 ACT.statusSet = el => setStatus(el.dataset.arg, '');
 ACT.statusCustom = (el, e) => { e.preventDefault(); const t = $('#stT').value.trim(); if (t) setStatus('custom', t); };
 ACT.statusClear = async () => { const s = D.status.find(x => x.owner === ME.id); if (s && await save('status', { id: s.id, version: s.version, state: s.state, text: s.text, until: Date.now() + 300000 })) { s.until = Date.now() - 1; closeSheet(); refresh(); } };
@@ -274,13 +276,13 @@ ACT.askChip = el => DayGuide.ask(el.dataset.arg);
 // carries an id so it's never applied twice. A change that clashes with one your partner made is never dropped or
 // forced through: you choose. Nothing in the queue is ever thrown away without you saying so.
 const QUEUEABLE = new Set(['pet-fed','save', 'remove', 'tick', 'task-done', 'task-undo', 'subtask', 'routine-step', 'inv-adjust', 'bulk-shifts', 'bulk-groceries', 'vote', 'fav', 'note-pin', 'idea-rate']);
-const LABELS = { 'pet-fed':'Pet feeding', save: 'Change', remove: 'Delete', tick: 'Grocery check-off', 'task-done': 'Chore done', 'task-undo': 'Chore undo', subtask: 'Checklist tick', 'routine-step': 'Routine step', 'inv-adjust': 'Pantry count', 'bulk-shifts': 'Work shifts', 'bulk-groceries': 'Groceries', vote: 'Vote', fav: 'Favorite', 'note-pin': 'Pin', 'idea-rate': 'Rating' };
+const LABELS = { 'eat-swipe':'Private vote', 'pet-fed':'Pet feeding', save: 'Change', remove: 'Delete', tick: 'Grocery check-off', 'task-done': 'Chore done', 'task-undo': 'Chore undo', subtask: 'Checklist tick', 'routine-step': 'Routine step', 'inv-adjust': 'Pantry count', 'bulk-shifts': 'Work shifts', 'bulk-groceries': 'Groceries', vote: 'Vote', fav: 'Favorite', 'note-pin': 'Pin', 'idea-rate': 'Rating' };
 let OUT = [], ISSUES = [], OFFLINE = false, SYNCING = false;
 const newId = () => [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
 const newOp = () => 'op-' + newId();
 async function storeOut(strict=false) { if (!ME) return; try { await idbS('outbox', 'readwrite', st => st.put({ out: OUT, issues: ISSUES }, ME.id)); } catch {if(strict)throw Error("Could not store this change offline. Free device storage and try again.")} drawSync(); }
 async function loadOut() { OUT=[];ISSUES=[];try { const v = await idbS('outbox', 'readonly', st => st.get(ME.id)); OUT = (v && v.out) || []; ISSUES = (v && v.issues) || []; } catch {} drawSync(); }
-async function enqueue(path, body) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); OFFLINE = true; try{await storeOut(true);if(['tick','subtask','fav','note-pin'].includes(path)){DWPlus.overlay();saveSnap()}}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
+async function enqueue(path, body,background=false) { OUT.push({ path, body, at: Date.now(), label: LABELS[path] || 'Change', what: body.kind ? (body.item && (body.item.title || body.item.name)) || body.kind : '' }); if(!background||!navigator.onLine)OFFLINE = true; try{await storeOut(true);if(['tick','subtask','fav','note-pin'].includes(path)){DWPlus.overlay();saveSnap()}}catch(e){OUT=OUT.filter(x=>x.body!==body);throw e} }
 // what this phone last saw, for opening offline
 let SNAP_T = 0;
 let lastSnapshot=0,snapshotError=false;
@@ -320,7 +322,8 @@ function drawSync() {
   const line=$('#brief97');
   if(line&&ME){const next=Companion.home();if(next!==line.outerHTML)line.outerHTML=next}
   const stale = !n && !bad && !SYNCING && syncStale();
-  el.hidden = !(OFFLINE || n || bad || SYNCING || stale);
+  const quick=!bad&&!OFFLINE&&navigator.onLine&&OUT.every(x=>x.path==='eat-swipe')&&!!$('[data-ballot-root]')&&n<=2;
+  el.hidden = quick&&!stale || !(OFFLINE || n || bad || SYNCING || stale);
   el.textContent = bad ? `⚠️ ${bad} change${bad === 1 ? '' : 's'} need${bad === 1 ? 's' : ''} you` : SYNCING ? `Syncing ${n}…` : OFFLINE ? `Offline${n ? ` · ${n} waiting` : ''}` : stale ? `Last synced ${syncWhen(LiveChanges.last || SYNC_OPENED)}` : `${n} waiting to sync`;
   el.classList.toggle('bad', !!bad);
 }
@@ -337,14 +340,27 @@ async function flushOut() {
       const j = await r.json().catch(() => ({}));
       if(account!==ME||OUT[0]!==x){SYNCING=false;drawSync();return}
       if (r.status === 401||j.wrongAccount) { stop = true; break; }
-      if ((r.ok&&j&&!j.error&&Object.keys(j).length) || (x.path==="pet-fed"&&r.status===409&&j.already)) { OUT.shift(); changed.add(x.body.kind || x.path); }
+      if ((r.ok&&j&&!j.error&&Object.keys(j).length) || (x.path==="pet-fed"&&r.status===409&&j.already)) { OUT.shift();
+        if(x.path==='eat-swipe'&&j.round&&D.eatround.some(v=>v.id===j.round.id)){
+          acceptDining(j.round);
+          if(j.match)Four.celebrate('heart');
+        }
+        changed.add(j.replay?'replay':x.body.kind || x.path); }
       else if (r.ok||r.status >= 500||r.status===429) { stop = true; }
       else { OUT.shift();changed.add(x.path); ISSUES.push({ ...x, error: j.error || 'That change couldn’t be saved.', conflict: !!j.conflict, current: j.current || null }); }
     } catch { stop = true; OFFLINE = true; }
     await storeOut();
   }
   if (!stop) OFFLINE = false;
+  if(stop&&account===ME&&navigator.onLine&&OUT.length){
+    clearTimeout(flushOut.retry);
+    flushOut.retry=setTimeout(()=>{if(account===ME&&!document.hidden)flushOut()},12000);
+  }
   SYNCING = false; drawSync();
+  if(changed.size===1&&changed.has('eat-swipe')&&account===ME&&!ISSUES.some(x=>x.path==='eat-swipe')){
+    if(!stop&&account===ME)patchPartnerView()
+    return;
+  }
   if (changed.size && account===ME) { try { await loadData(); if(account===ME){await snapshot();patchPartnerView();if(SHEET_LIVE)SHEET_LIVE()} } catch {} if (!OUT.length) toast(ISSUES.length ? 'Synced — one or more changes need you' : 'All changes synced'); }
 }
 window.addEventListener('online', () => { OFFLINE = false; drawSync(); flushOut(); });

@@ -319,3 +319,47 @@ test('Old favorites: hearted, would-go-back and past winners; no if anyone said 
   assert.equal((await startRound(env, mine, { mode: 'do', go: 'fav', ballot: { mode: 'quick' }, room: false, visits: false }, bump)).status, 200);
   assert.ok(!(await round()).deck.some(c => c.name === 'Noodle House'), 'left out when you choose');
 });
+
+test('progressive restaurant search merges without losing a swipe, changing card ids or exceeding the household limit',async t=>{
+ const {env,read}=setup(20),tasks=[],pages=[];
+ env.GEOAPIFY_API_KEY='sample';
+ let release;
+ const gate=new Promise(resolve=>{release=resolve});
+ t.mock.method(globalThis,'fetch',async url=>{
+   const params=new URL(url).searchParams,offset=Number(params.get('offset'));
+   pages.push([offset,Number(params.get('limit'))]);
+   if(offset)await gate;
+   return Response.json({features:Array.from({length:12},(_,i)=>({properties:{
+     ...query.center,place_id:'place'+(offset+i),name:'House '+(offset+i),categories:['catering.restaurant'],
+     datasource:{raw:{'image:food':'https://example.org/dish.jpg','image:interior':'javascript:test'}}
+   }}))});
+ });
+ const a=await (await eatArea(env,me,{...nearby,progressive:true},bump,x=>tasks.push(x))).json();
+ assert.equal(a.round.deck.length,12);
+ assert.equal(a.round.ballot.loading,true);
+ const card=a.round.deck[0];
+ assert.deepEqual(card.photos,['https://example.org/dish.jpg']);
+ const vote=await swipeRound(env,me,{id:a.id,place:card.id,action:'vote',value:'yes',revision:1},bump);
+ assert.equal(vote.status,200);
+ release();await Promise.all(tasks);
+ assert.deepEqual(pages,[[0,12],[12,500]]);
+ const d=read();
+ assert.equal(d.deck.length,20);
+ assert.equal(d.deck[0].name,card.name);
+ assert.equal(d.swipes.a[card.id],'yes');
+ assert.equal(new Set(d.deck.map(p=>p.id)).size,20);
+ assert.equal(publicBallot(d,'b').loading,false);
+ assert.equal(roundForViewer(d,'b').swipes.a,undefined);
+});
+test('private collections use actual locations, allow removal and skip only the marked branch',async()=>{
+ const {env}=setup();
+ const first=await (await startRound(env,me,query,bump)).json();
+ const p=first.round.deck[0];
+ const result=await (await saveProfile(env,me,{restaurantList:{id:first.id,place:p.id,list:'avoid'}})).json();
+ assert.equal(result.prefs.restaurantLists[0].name,p.name);
+ const after=await (await startRound(env,{...me,prefs:result.prefs},{...query,places:[...query.places,['node',9,36.81,-76.2,p.name,'restaurant']]},bump)).json();
+ assert.equal(after.round.deck.length,4);
+ assert.equal(after.round.deck.find(x=>x.name===p.name).lat,36.81);
+ const removed=await (await saveProfile(env,{...me,prefs:result.prefs},{restaurantList:{remove:JSON.stringify([p.name,p.lat,p.lon])}})).json();
+ assert.deepEqual(removed.prefs.restaurantLists,[]);
+});
