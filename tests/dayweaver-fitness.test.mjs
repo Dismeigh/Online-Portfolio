@@ -12,7 +12,8 @@ let S, A, him, her, himCookie, herCookie, himId, herId;
 const cookieFrom = r => (r.headers.getSetCookie?.() || []).map(c => c.split(';')[0]).filter(c => c.startsWith('dw_session=') && !c.endsWith('=')).join('; ');
 const member = (n, cookie) => { const v = S.visitor(n); return { get: p => v.get(p, { Cookie: cookie }), post: (p, b) => v.post(p, b, { Cookie: cookie }) }; };
 const KINDS = 'kinds=' + FIT_KINDS.join(',') + '&from=0000-01-01&to=9999-12-31';
-const today = new Date().toISOString().slice(0, 10);
+// Match the test household’s default timezone, including evenings after UTC midnight.
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York' }).format(new Date());
 
 before(async () => {
   S = await site(); A = await S.admin();
@@ -90,7 +91,7 @@ test('no fitness details in either inbox or shared release notes', async () => {
     const inbox = await m.get('/api/dw/inbox'); assert.equal(inbox.status, 200);
     assert.ok(!/fitness|workout|macro|yogurt|bench/i.test(inbox.text), 'nothing in the bell');
   }
-  assert.equal(installedRelease, '5.0.0', 'shared release version');
+  assert.equal(installedRelease, '5.0.1', 'shared release version');
   const v = JSON.parse(fs.readFileSync(new URL('../dist/dayweave/version.json', import.meta.url)));
   assert.equal(v.release, installedRelease);
   const refine = fs.readFileSync(new URL('../dist/dayweave/refine.js', import.meta.url), 'utf8');

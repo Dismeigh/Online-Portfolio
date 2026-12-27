@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=124;
- const release='5.0.0', releaseChannel='Stable', label='v'+release+' · Build '+version;
+ const root=document.documentElement, key='dw-device-locked', version=125;
+ const release='5.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Better Together',[
+   [version,'Mobile alignment',['Our time keeps both tab names on one line. Pulse and other buttons now center icons with their labels.']],
+   [124,'Better Together',[
     'Try Cook together from a recipe for shared steps, assignments and timers. Paste or scan into DayWeaver Clipboard from Create.',
     'Explore restaurant passports and redesigned voting cards. Open a pet for their personality and care timeline.',
     'Customize your profile banner. Look for the sync indicator on Home, lighter navigation and grouped alerts.'

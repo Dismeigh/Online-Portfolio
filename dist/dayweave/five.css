@@ -82,3 +82,23 @@
 form[aria-busy=true] button:not([type=button]){opacity:.72;cursor:progress}
 @media(max-width:360px){.v5fields select{font-size:1rem;padding:5px}}
 
+
+/* Keep both view names intact. Move the pair below the title as a unit. */
+.spread:has(>.rest-tabs){flex-wrap:wrap}
+.spread:has(>.rest-tabs)>:is(h2,h3,.h3){flex:none;white-space:nowrap}
+.spread>.rest-tabs{display:grid;grid-template-columns:repeat(2,minmax(max-content,1fr));flex:none;overflow-wrap:normal}
+.seg.rest-tabs button{white-space:nowrap;min-height:36px;padding-inline:9px;font-size:12px}
+@media(max-width:380px){
+  .dw-block .spread:first-child:has(>.rest-tabs){padding-inline-end:0}
+  .spread>.rest-tabs{width:100%}
+}
+
+/* Center icons against the entire label, including two-line labels. */
+:where(main,#sheet) :is(.btn,.chip):not(.row,[hidden]):has(>svg:only-child){display:flex;align-items:center;justify-content:center;overflow-wrap:normal}
+:where(main,#sheet) :is(.btn,.chip):not(.row)>svg:only-child{display:block;flex:none;margin:0}
+.btns:has(>.btn>svg:only-child){flex-wrap:wrap}
+.btns:has(>.btn>svg:only-child)>.btn{flex:1 1 9rem}
+
+.dw-cal-tools{flex-wrap:wrap}
+.dw-cal-tools>.chip{white-space:nowrap;overflow-wrap:normal}
+@media(max-width:380px){.dw-cal-tools>.chip{padding-inline:8px}}
