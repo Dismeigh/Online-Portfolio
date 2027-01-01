@@ -1,9 +1,10 @@
 // Navigation, shared scheduling and foreground lifecycle.
 const Refine=(()=>{
- const root=document.documentElement, key='dw-device-locked', version=125;
+ const root=document.documentElement, key='dw-device-locked', version=126;
  const release='5.0.1', releaseChannel='Stable', label='v'+release+' · Build '+version;
  const historyRows=[
-   [version,'Mobile alignment',['Our time keeps both tab names on one line. Pulse and other buttons now center icons with their labels.']],
+   [version,'Startup recovery',['The app’s cached startup files and recovery version now stay in sync.']],
+   [125,'Mobile alignment',['Our time keeps both tab names on one line. Pulse and other buttons now center icons with their labels.']],
    [124,'Better Together',[
     'Try Cook together from a recipe for shared steps, assignments and timers. Paste or scan into DayWeaver Clipboard from Create.',
     'Explore restaurant passports and redesigned voting cards. Open a pet for their personality and care timeline.',

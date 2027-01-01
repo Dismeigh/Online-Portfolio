@@ -14,7 +14,8 @@ const schema = MIGRATIONS.flat().join('\n');
 
 test('every table the code creates is in lib/schema.js', () => {
   const missing = [];
-  for (const [f, s] of code) for (const m of s.matchAll(/CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS (\w+)/g)) if (!schema.includes(`IF NOT EXISTS ${m[1]} `)) missing.push(`${m[1]} (${f})`);
+  const declared = new Set([...schema.matchAll(/CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS (\w+)(?=\s|\()/g)].map(m => m[1]));
+  for (const [f, s] of code) for (const m of s.matchAll(/CREATE (?:UNIQUE )?(?:TABLE|INDEX) IF NOT EXISTS (\w+)/g)) if (!declared.has(m[1])) missing.push(`${m[1]} (${f})`);
   assert.deepEqual(missing, [], 'Add these to a new migration at the end of lib/schema.js');
 });
 test('every column the code adds is in lib/schema.js', () => {
